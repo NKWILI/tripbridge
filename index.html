@@ -1417,6 +1417,14 @@ window.go=go;window.companies=companies;window.state=state;window.byId=byId;wind
   }
   document.addEventListener('DOMContentLoaded', refreshJourney);
   refreshJourney();
+  // After workspace.js overrides are live, open Setup first when it is the current step
+  if (typeof window.landOnInitialJourney === 'function') {
+    window.landOnInitialJourney();
+  } else {
+    document.addEventListener('DOMContentLoaded', () => {
+      if (typeof window.landOnInitialJourney === 'function') window.landOnInitialJourney();
+    });
+  }
 })();
 </script>
 </body></html>

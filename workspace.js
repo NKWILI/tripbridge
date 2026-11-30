@@ -1524,7 +1524,6 @@
               ${TB.BUSINESS_TYPES.map(bt => `<button type="button" class="onboard-chip ${ (d.businessTypes || []).includes(bt.id) ? 'selected' : ''}" onclick="onboardToggleBusinessType('${bt.id}')">${t('ob_bt_' + bt.id)}</button>`).join('')}
             </div>
           </div>
-          <div><label>${t('ob_industry')}</label><input value="${t('ob_industry_fixed')}" disabled></div>
         </div>
         <label class="onboard-select-label">${t('ob_product_cats')}</label>
         <div class="onboard-product-grid">

@@ -178,10 +178,30 @@
     return progress;
   }
 
+  /**
+   * First paint: open Company Setup when that is the current journey step
+   * (or onboarding is incomplete). Otherwise leave the default Overview alone.
+   */
+  function landOnInitialJourney() {
+    if (window.__tbInitialLanded) return;
+    window.__tbInitialLanded = true;
+    const progress = buildProgress();
+    const incompleteOnboarding = !(window.state && window.state.onboardingComplete);
+    if (incompleteOnboarding || progress.currentStepId === 'setup') {
+      if (typeof window.openOnboarding === 'function') {
+        window.openOnboarding(!!(window.state && window.state.onboardingComplete));
+      } else if (typeof window.goJourneyStep === 'function') {
+        window.goJourneyStep('setup');
+      }
+      renderJourneyGuide();
+    }
+  }
+
   window.goJourneyStep = goJourneyStep;
   window.toggleMobileJourney = toggleMobileJourney;
   window.renderJourneyGuide = renderJourneyGuide;
   window.getJourneyProgress = buildProgress;
+  window.landOnInitialJourney = landOnInitialJourney;
 
   // Close mobile panel on outside-ish navigation is handled in goJourneyStep
 })();

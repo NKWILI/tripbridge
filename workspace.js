@@ -465,7 +465,7 @@
       <section class="card mi-section">
         <h3 class="mi-section-title">2. ${sourcing ? t('mi_sec_competitors_supply') : t('mi_sec_competitors')}</h3>
         ${needsProduct ? `<p class="mi-empty-inline">${t('mi_product_missing_meta')}</p>` : (namedCompetitors.length ? `
-          <table class="mi-table">
+          <div class="table-scroll" role="region" aria-label="${t('mi_sec_competitors')}" tabindex="0"><table class="mi-table">
             <thead><tr><th>${t('mi_brand')}</th><th>${t('mi_products')}</th><th>${t('mi_positioning')}</th><th>${t('mi_pricing')}</th></tr></thead>
             <tbody>
               ${namedCompetitors.map(comp => `
@@ -476,7 +476,7 @@
                   <td>${comp.pricing == null ? t('mi_research_pending') : safe(String(comp.pricing))}</td>
                 </tr>`).join('')}
             </tbody>
-          </table>` : `<p class="mi-empty-inline">${t('mi_competitors_empty')}</p>`)}
+          </table></div>` : `<p class="mi-empty-inline">${t('mi_competitors_empty')}</p>`)}
       </section>
 
       <section class="card mi-section">
@@ -715,7 +715,7 @@
 
   function renderPrepItemRows(items, kind) {
     if (!items.length) return `<p class="mi-empty-inline">${t('tp_none_for_case')}</p>`;
-    return `<table class="tp-table"><thead><tr>
+    return `<div class="table-scroll" role="region" aria-label="${t('tp_col_name')}" tabindex="0"><table class="tp-table"><thead><tr>
       <th>${t('tp_col_name')}</th><th>${t('tp_col_responsible')}</th><th>${t('tp_col_applicability')}</th>
       <th>${t('tp_col_source')}</th><th>${t('tp_col_status')}</th><th>${t('tp_col_notes')}</th>
     </tr></thead><tbody>
@@ -736,7 +736,7 @@
           <td><input class="tp-note" value="${safe(item.notes || '')}" placeholder="${t('tp_notes_ph')}" onchange="setPrepItemNotes('${item.id}', this.value)"></td>
         </tr>`;
       }).join('')}
-    </tbody></table>`;
+    </tbody></table></div>`;
   }
 
   function renderCepaStatusBoard() { /* rendered inside renderTradeWorkspace */ }

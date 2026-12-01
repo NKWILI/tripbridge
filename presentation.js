@@ -1,6 +1,7 @@
 /* TripBridge cultural presentation profiles.
  * Same facts and features — different information organization and guidance density.
- * Profiles are optional UX preferences, not nationality inference.
+ * Default profile follows Company Setup home country (Indonesia → Guided, Germany → Compact).
+ * The presentation control remains available as a manual override.
  */
 (function (global) {
   const STORAGE_KEY = 'tripbridge-presentation-profile';
@@ -58,11 +59,30 @@
     return !isGuided();
   }
 
+  /** Map Company Setup home country / role → presentation profile. */
+  function suggestProfileForHomeCountry(countryOrRole) {
+    const v = String(countryOrRole || '').trim().toLowerCase();
+    if (v === 'indonesia' || v === 'indonesian' || v === 'id') return 'id_guided';
+    if (v === 'germany' || v === 'german' || v === 'de') return 'de_compact';
+    return null;
+  }
+
   function suggestProfileForLang(lang) {
-    // Optional first-run suggestion only — never inferred from IP/company/location
+    // Fallback only when home country is unknown
     if (lang === 'de') return 'de_compact';
     if (lang === 'id') return 'id_guided';
     return null;
+  }
+
+  /** Apply Guided/Compact from home country. No-op if already matching. */
+  function syncPresentationFromHomeCountry(countryOrRole, opts = {}) {
+    const id = suggestProfileForHomeCountry(countryOrRole);
+    if (!id) return null;
+    if (currentProfileId() === id && !opts.force) {
+      applyProfileToDom(id);
+      return id;
+    }
+    return setPresentationProfile(id, { ...opts, fromHomeCountry: true });
   }
 
   function applyProfileToDom(profileId) {
@@ -109,14 +129,23 @@
   }
 
   function ensurePresentationProfile() {
-    let id = readStoredProfile();
+    let id = null;
+    // Prefer active case / role home country over language
+    const caseCountry = global.state?.cases?.find?.(c => c.id === global.state.activeCaseId)?.originCountry
+      || global.state?.cases?.[0]?.originCountry;
+    const roleOrCountry = caseCountry
+      || global.state?.role
+      || global.state?.profile?.role;
+    const fromHome = suggestProfileForHomeCountry(roleOrCountry);
+    if (fromHome) id = fromHome;
+    if (!id) id = readStoredProfile();
     if (!id && global.state && !global.state.presentationProfileChosen) {
-      const suggested = suggestProfileForLang(global.state.lang);
-      if (suggested) id = suggested;
+      id = suggestProfileForLang(global.state.lang);
     }
     id = id || 'de_compact';
     if (global.state) global.state.presentationProfile = id;
     applyProfileToDom(id);
+    try { localStorage.setItem(STORAGE_KEY, id); } catch (e) {}
     return id;
   }
 
@@ -147,7 +176,9 @@
     currentProfile,
     isGuided,
     isCompact,
+    suggestProfileForHomeCountry,
     suggestProfileForLang,
+    syncPresentationFromHomeCountry,
     setPresentationProfile,
     ensurePresentationProfile,
     applyProfileToDom,

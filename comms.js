@@ -4,6 +4,9 @@
   const TB = window.TBCase;
   let activeChatPartner = null;
   let factoryMeetingId = null;
+  /** Simulated Meet-style call (no real WebRTC room). */
+  let activeCall = null;
+  let callTimerHandle = null;
 
   function ac() {
     const c = typeof ensureCase === 'function' ? ensureCase() : null;
@@ -31,7 +34,10 @@
     return c.partnerReadiness[companyId];
   }
 
-  let readyOpenSections = { legal: true, product: false, logistics: false, commercial: false, aftersales: false };
+  let readyOpenSections = { product: true, legal: false, logistics: false, commercial: false, aftersales: false };
+  let readyAssessmentStage = 'screening'; // 'screening' | 'diligence'
+  let readyShowAllActions = false;
+  let readyShowNotAssessed = false;
   let pendingDocRequest = null; // { companyId, itemId } while draft sits in chat input
 
   /** Interpret datetime-local wall clock in an IANA zone (handles DE DST via Intl). */
@@ -161,9 +167,9 @@
   }
 
   window.showCommsTab = function (tab) {
-    const allowed = ['chat', 'docs', 'meetings', 'prep'];
+    const allowed = ['chat', 'docs', 'call', 'meetings', 'prep'];
     const key = allowed.includes(tab) ? tab : 'chat';
-    const map = { chat: 'commsChat', docs: 'commsDocs', meetings: 'commsMeetings', prep: 'commsPrep' };
+    const map = { chat: 'commsChat', docs: 'commsDocs', call: 'commsCall', meetings: 'commsMeetings', prep: 'commsPrep' };
     Object.keys(map).forEach(k => {
       const el = byId(map[k]);
       if (el) el.style.display = k === key ? '' : 'none';
@@ -171,6 +177,7 @@
     document.querySelectorAll('#commsTabs .tab').forEach(b => b.classList.toggle('active', b.dataset.comms === key));
     if (key === 'chat') renderCommsChat();
     if (key === 'docs') renderCommsDocs();
+    if (key === 'call') renderCommsCall();
     if (key === 'meetings') { renderMeetingScheduler(); if (typeof renderMeetings === 'function') renderMeetings(); }
     if (key === 'prep') renderMeetingPrep();
   };
@@ -192,10 +199,15 @@
         : t('cm_sim_notice');
     }
     const tabs = document.querySelectorAll('#commsTabs .tab');
-    if (tabs[0]) tabs[0].textContent = t('cm_tab_chat');
-    if (tabs[1]) tabs[1].textContent = t('cm_tab_docs');
-    if (tabs[2]) tabs[2].textContent = t('cm_tab_meetings');
-    if (tabs[3]) tabs[3].textContent = t('cm_tab_prep');
+    const tabNodes = [...document.querySelectorAll('#commsTabs .tab')];
+    tabNodes.forEach(btn => {
+      const k = btn.dataset.comms;
+      if (k === 'chat') btn.textContent = t('cm_tab_chat');
+      if (k === 'docs') btn.textContent = t('cm_tab_docs');
+      if (k === 'call') btn.textContent = t('cm_tab_call');
+      if (k === 'meetings') btn.textContent = t('cm_tab_meetings');
+      if (k === 'prep') btn.textContent = t('cm_tab_prep');
+    });
 
     const strip = byId('commsCaseStrip');
     if (strip) {
@@ -213,7 +225,7 @@
     if (!partner) {
       if (tabsEl) tabsEl.style.display = 'none';
       if (notice) notice.style.display = 'none';
-      ['commsChat', 'commsDocs', 'commsMeetings', 'commsPrep'].forEach(id => {
+      ['commsChat', 'commsDocs', 'commsCall', 'commsMeetings', 'commsPrep'].forEach(id => {
         const el = byId(id); if (el) el.style.display = id === 'commsChat' ? '' : 'none';
       });
       if (byId('commsChat')) {
@@ -306,6 +318,11 @@
       <div class="comms-threads">${partners.map(p => `<button class="comms-thread ${Number(p.id) === Number(activeChatPartner) ? 'active' : ''}" onclick="openChatThread(${p.id})"><strong>${safe(p.name.replace(' (FICTIONAL)', ''))}</strong><small>${safe(p.city)} · ${t('cm_simulated')}</small></button>`).join('')}</div>
       <div class="comms-pane">
         <div class="comms-banner">${t('cm_chat_banner')}</div>
+        <div class="comms-callbar" role="toolbar" aria-label="${t('cm_call_toolbar')}">
+          <button type="button" class="btn small" onclick="startCommsCall(${activeChatPartner},'video')">${t('cm_start_video')}</button>
+          <button type="button" class="btn small outline" onclick="startCommsCall(${activeChatPartner},'audio')">${t('cm_start_audio')}</button>
+          <span class="mi-meta">${t('cm_call_demo_note')}</span>
+        </div>
         <p class="mi-meta" style="margin:0;padding:8px 12px">${safe(c.companyName)} → ${safe(activeCo?.name?.replace(' (FICTIONAL)', '') || '')} · ${safe(selectedProductLabel(c))}</p>
         <div class="comms-msgs" id="commsMsgs">${conv.messages.map(m => `<div class="msg ${m.from === 'me' ? 'me' : 'them'}">${safe(m.text)}<span class="meta">${m.from === 'me' ? t('cm_you') : t('cm_sim_partner')}${m.kind === 'doc_request' ? ` · ${t('cm_doc_msg')}` : ''} · ${new Date(m.ts).toLocaleString(typeof window.uiLocale === 'function' ? window.uiLocale() : undefined)}</span></div>`).join('')}</div>
         ${pendingDocRequest && Number(pendingDocRequest.companyId) === Number(activeChatPartner) ? `<div class="notice" style="margin:0;border-radius:0">${t('cm_draft_ready')}</div>` : ''}
@@ -404,7 +421,249 @@
     }, 50);
   };
 
-  window.renderCommsVideo = function () { showCommsTab('meetings'); };
+  window.renderCommsVideo = function () { showCommsTab('call'); };
+
+  function stopLocalMedia() {
+    if (activeCall?.localStream) {
+      activeCall.localStream.getTracks().forEach(tr => tr.stop());
+      activeCall.localStream = null;
+    }
+  }
+
+  function clearCallTimer() {
+    if (callTimerHandle) {
+      clearInterval(callTimerHandle);
+      callTimerHandle = null;
+    }
+  }
+
+  function callElapsedLabel() {
+    if (!activeCall?.startedAt) return '00:00';
+    const sec = Math.max(0, Math.floor((Date.now() - activeCall.startedAt) / 1000));
+    const m = String(Math.floor(sec / 60)).padStart(2, '0');
+    const s = String(sec % 60).padStart(2, '0');
+    return `${m}:${s}`;
+  }
+
+  function partnerInitials(partner) {
+    if (partner?.initials) return partner.initials;
+    const name = (partner?.name || 'P').replace(' (FICTIONAL)', '');
+    return name.split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase() || 'P';
+  }
+
+  async function attachSelfPreview() {
+    if (!activeCall || activeCall.mode !== 'video' || !activeCall.camOn) return;
+    if (!navigator.mediaDevices?.getUserMedia) return;
+    try {
+      stopLocalMedia();
+      const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+      if (!activeCall || !activeCall.camOn) {
+        stream.getTracks().forEach(tr => tr.stop());
+        return;
+      }
+      activeCall.localStream = stream;
+      const v = byId('callSelfVideo');
+      if (v) {
+        v.srcObject = stream;
+        v.style.display = 'block';
+        v.play?.().catch(() => {});
+      }
+    } catch (e) {
+      /* Camera optional — avatar fallback stays visible */
+    }
+  }
+
+  window.startCommsCall = function (partnerId, mode, meetingId) {
+    const c = ac();
+    const id = Number(partnerId || activeChatPartner || c?.selectedPartners?.[0]);
+    const partner = companies.find(x => Number(x.id) === id);
+    if (!partner) {
+      toast(t('cm_call_need_partner'));
+      return;
+    }
+    if (!c.selectedPartners.includes(id)) {
+      c.selectedPartners = [id, ...c.selectedPartners];
+    }
+    TB.shortlistPartner(c, id);
+    activeChatPartner = id;
+    stopLocalMedia();
+    clearCallTimer();
+    activeCall = {
+      partnerId: id,
+      mode: mode === 'audio' ? 'audio' : 'video',
+      micOn: true,
+      camOn: mode !== 'audio',
+      sharing: false,
+      startedAt: Date.now(),
+      meetingId: meetingId || null,
+      localStream: null
+    };
+    // Log a simulated system line in chat
+    const conv = ensureConversation(c, id);
+    conv.messages.push({
+      id: 'm-' + Date.now(),
+      from: 'me',
+      text: mode === 'audio' ? t('cm_call_started_audio') : t('cm_call_started_video'),
+      ts: new Date().toISOString(),
+      kind: 'call_event'
+    });
+    c.videoCalls = c.videoCalls || [];
+    c.videoCalls.push({
+      id: 'live-' + Date.now().toString(36),
+      partnerId: id,
+      proposedAt: new Date().toISOString(),
+      purpose: mode === 'audio' ? 'Voice call (demo)' : 'Video call (demo)',
+      status: 'In progress',
+      meetingId: meetingId || null,
+      mode: activeCall.mode
+    });
+    touchCase(c); persist();
+    showCommsTab('call');
+    callTimerHandle = setInterval(() => {
+      const el = byId('callTimer');
+      if (el) el.textContent = callElapsedLabel();
+    }, 1000);
+    if (activeCall.mode === 'video' && activeCall.camOn) attachSelfPreview();
+    toast(t('cm_call_joined_toast'));
+  };
+
+  window.joinMeetingCall = function (meetingId) {
+    const m = (window.state.meetings || []).find(x => x.id === meetingId || String(x.id) === String(meetingId));
+    if (!m) return;
+    startCommsCall(m.companyId, m.format === 'in_person' ? 'audio' : 'video', m.id);
+  };
+
+  window.toggleCallMic = function () {
+    if (!activeCall) return;
+    activeCall.micOn = !activeCall.micOn;
+    renderCommsCall();
+  };
+
+  window.toggleCallCam = function () {
+    if (!activeCall) return;
+    if (activeCall.mode === 'audio') {
+      activeCall.mode = 'video';
+      activeCall.camOn = true;
+      renderCommsCall();
+      attachSelfPreview();
+      return;
+    }
+    activeCall.camOn = !activeCall.camOn;
+    if (!activeCall.camOn) stopLocalMedia();
+    renderCommsCall();
+    if (activeCall.camOn) attachSelfPreview();
+  };
+
+  window.toggleCallShare = function () {
+    if (!activeCall) return;
+    activeCall.sharing = !activeCall.sharing;
+    renderCommsCall();
+    toast(activeCall.sharing ? t('cm_call_share_on') : t('cm_call_share_off'));
+  };
+
+  window.endCommsCall = function () {
+    if (!activeCall) {
+      showCommsTab('chat');
+      return;
+    }
+    const c = ac();
+    const pid = activeCall.partnerId;
+    const duration = callElapsedLabel();
+    stopLocalMedia();
+    clearCallTimer();
+    const live = (c.videoCalls || []).filter(v => v.partnerId === pid && v.status === 'In progress');
+    live.forEach(v => { v.status = 'Completed'; v.endedAt = new Date().toISOString(); });
+    if (activeCall.meetingId) {
+      const m = (window.state.meetings || []).find(x => x.id === activeCall.meetingId);
+      if (m && m.status === 'Confirmed') m.status = 'Completed';
+    }
+    const conv = ensureConversation(c, pid);
+    conv.messages.push({
+      id: 'm-' + Date.now(),
+      from: 'them',
+      text: t('cm_call_ended_msg', { duration }),
+      ts: new Date().toISOString(),
+      kind: 'call_event'
+    });
+    activeCall = null;
+    touchCase(c); persist();
+    renderCommsCall();
+    toast(t('cm_call_ended_toast'));
+  };
+
+  window.renderCommsCall = function () {
+    const node = byId('commsCall');
+    if (!node) return;
+    const c = ac();
+    const partnerId = activeCall?.partnerId || activeChatPartner || c?.selectedPartners?.[0];
+    const partner = companies.find(x => Number(x.id) === Number(partnerId));
+    if (!partner) {
+      node.innerHTML = `<div class="empty">${t('cm_call_need_partner')}</div>`;
+      return;
+    }
+    const displayName = partner.name.replace(' (FICTIONAL)', '');
+    const youLabel = c.companyName || t('cm_you');
+
+    if (!activeCall) {
+      node.innerHTML = `<div class="meet-room meet-idle">
+        <span class="meet-status-chip">${t('cm_call_sim_badge')}</span>
+        <h3 style="margin:16px 0 8px;color:#fff">${t('cm_call_idle_title')}</h3>
+        <p class="muted" style="max-width:420px;margin:0 auto 18px;color:#a9b4c4">${t('cm_call_idle_body', { partner: displayName })}</p>
+        <div>
+          <button class="btn" onclick="startCommsCall(${partner.id},'video')">${t('cm_start_video')}</button>
+          <button class="btn outline" onclick="startCommsCall(${partner.id},'audio')">${t('cm_start_audio')}</button>
+        </div>
+      </div>`;
+      return;
+    }
+
+    const partnerMute = false;
+    const camClass = activeCall.camOn ? '' : 'cam-off';
+    const micClass = activeCall.micOn ? '' : 'muted-mic';
+    node.innerHTML = `<div class="meet-room" role="region" aria-label="${t('cm_tab_call')}">
+      <div class="meet-room-top">
+        <div>
+          <strong>${safe(displayName)}</strong>
+          <span class="muted" style="font-size:12px">${safe(partner.city)} · ${activeCall.mode === 'audio' ? t('cm_call_mode_audio') : t('cm_call_mode_video')}${activeCall.sharing ? ` · ${t('cm_call_sharing')}` : ''}</span>
+        </div>
+        <div style="text-align:right">
+          <span class="meet-status-chip" id="callTimer">${callElapsedLabel()}</span>
+          <div class="muted" style="font-size:11px;margin-top:6px">${t('cm_call_sim_badge')}</div>
+        </div>
+      </div>
+      <div class="meet-stage">
+        <div class="meet-tile ${partnerMute ? 'muted-mic' : ''}" aria-label="${safe(displayName)}">
+          <div class="meet-avatar" aria-hidden="true">${safe(partnerInitials(partner))}</div>
+          <span class="meet-tile-label">${safe(displayName)}</span>
+        </div>
+        <div class="meet-side">
+          <div class="meet-tile self ${camClass} ${micClass}" aria-label="${safe(youLabel)}">
+            <video id="callSelfVideo" playsinline muted autoplay></video>
+            <div class="meet-avatar" id="callSelfAvatar" aria-hidden="true">${safe((youLabel || 'Y').slice(0, 2).toUpperCase())}</div>
+            <span class="meet-tile-label">${safe(youLabel)}${activeCall.micOn ? '' : ` · ${t('cm_call_muted')}`}</span>
+          </div>
+          <p class="muted" style="font-size:12px;color:#a9b4c4;margin:0">${t('cm_call_controls_hint')}</p>
+        </div>
+      </div>
+      <div class="meet-controls" role="toolbar" aria-label="${t('cm_call_toolbar')}">
+        <button type="button" class="meet-ctrl ${activeCall.micOn ? '' : 'off'}" onclick="toggleCallMic()" title="${t('cm_call_mic')}" aria-pressed="${!activeCall.micOn}">${activeCall.micOn ? '🎤' : '🔇'}</button>
+        <button type="button" class="meet-ctrl ${activeCall.camOn ? '' : 'off'}" onclick="toggleCallCam()" title="${t('cm_call_cam')}" aria-pressed="${!activeCall.camOn}">${activeCall.camOn ? '📷' : '🚫'}</button>
+        <button type="button" class="meet-ctrl ${activeCall.sharing ? '' : 'off'}" onclick="toggleCallShare()" title="${t('cm_call_share')}" aria-pressed="${!!activeCall.sharing}">🖥️</button>
+        <button type="button" class="meet-ctrl end" onclick="endCommsCall()">${t('cm_call_leave')}</button>
+      </div>
+    </div>`;
+    if (activeCall.camOn && activeCall.mode === 'video') {
+      if (activeCall.localStream) {
+        const v = byId('callSelfVideo');
+        if (v) {
+          v.srcObject = activeCall.localStream;
+          v.style.display = 'block';
+        }
+      } else {
+        attachSelfPreview();
+      }
+    }
+  };
 
   /* —— Document requests (from readiness gaps / actions) —— */
   window.renderCommsDocs = function () {
@@ -801,6 +1060,7 @@
   /* —— Partnership readiness UI —— */
   window.toggleReadySection = function (sectionId) {
     readyOpenSections[sectionId] = !readyOpenSections[sectionId];
+    // Keep other open sections stable; re-render for accessible expanded state
     renderPartnerReadiness();
   };
 
@@ -815,6 +1075,38 @@
     if (pr.profile === 'supplier' || pr.profile === 'german_supplier') return t('pr_sec_logistics_mfr');
     return t('pr_sec_logistics');
   }
+
+  function partnerSourceLabel(partner) {
+    if (!partner) return '';
+    if (partner.directory === 'research' || partner.fictional === false) return t('pr_source_research');
+    return t('pr_source_demo');
+  }
+
+  function responsibilityLabel(code) {
+    const map = {
+      our_company: t('pr_resp_our'),
+      potential_partner: t('pr_resp_partner'),
+      joint: t('pr_resp_joint'),
+      third_party: t('pr_resp_third'),
+      unassigned: t('pr_resp_unassigned')
+    };
+    return map[code] || code || t('pr_resp_unassigned');
+  }
+
+  window.setReadyAssessmentStage = function (stage) {
+    readyAssessmentStage = stage === 'diligence' ? 'diligence' : 'screening';
+    renderPartnerReadiness();
+  };
+
+  window.toggleReadyShowAllActions = function () {
+    readyShowAllActions = !readyShowAllActions;
+    renderPartnerReadiness();
+  };
+
+  window.toggleReadyNotAssessed = function () {
+    readyShowNotAssessed = !readyShowNotAssessed;
+    renderPartnerReadiness();
+  };
 
   window.renderPartnerReadiness = function () {
     const node = byId('partnerReadyWorkspace');
@@ -836,17 +1128,12 @@
     }
 
     if (strip) {
-      if (!partner) {
-        strip.innerHTML = '';
-      } else {
-        strip.innerHTML = `<div class="case-strip"><div><strong>${t('title_readiness')}</strong>
+      strip.innerHTML = partner
+        ? `<div class="case-strip"><div><strong>${t('title_readiness')}</strong>
           <div class="muted">${safe(product)} · ${safe(profileRoleLabel(ensureReady(c, partner.id), partner))} · ${safe(partner.country)}</div></div>
-          <button class="btn small outline" onclick="go('partners')">${t('pr_find_partners')}</button></div>`;
-      }
+          <button class="btn small outline" onclick="go('partners')">${t('pr_find_partners')}</button></div>`
+        : '';
     }
-
-    const notice = byId('readinessNotice');
-    if (notice) notice.style.display = partner ? 'none' : 'none';
 
     if (!partner) {
       node.innerHTML = `<div class="empty pr-empty">
@@ -865,54 +1152,70 @@
     const gap = TB.buildGapAnalysis(c, partner.id, country, opts);
     const progress = gap.progress || TB.assessmentProgress(pr);
     const roleLabel = profileRoleLabel(pr, partner);
-
     const guided = !!(window.TBPresentation && window.TBPresentation.isGuided && window.TBPresentation.isGuided());
+    const displayName = partner.name.replace(' (FICTIONAL)', '');
+
     const guidedIntro = guided
-      ? `<div class="pres-guided-banner notice mi-status-banner" role="note">${t('pr_guided_intro')}</div>
-         <div class="pres-next-action" role="note"><div class="pres-next-kicker">${t('pres_next_action')}</div><strong>${t('pr_guided_next_title')}</strong><p>${t('pr_guided_next_body')}</p></div>`
+      ? `<div class="pres-guided-banner notice mi-status-banner" role="note">${t('pr_guided_intro')}</div>`
       : '';
-    const header = `${guidedIntro}<div class="pr-header card">
-      <div class="split" style="align-items:flex-start;gap:12px">
-        <div>
-          <h3 style="margin:0">${safe(c.companyName || t('mi_your_company'))} → ${safe(partner.name.replace(' (FICTIONAL)', ''))}</h3>
-          <p class="muted" style="margin:6px 0 0;font-size:13px">${safe(product)} · ${safe(roleLabel)} · ${safe(partner.country)} · <span class="demo-tag">${t('pd_fictional')}</span></p>
-        </div>
-        <div class="ready-progress-meta">
-          <strong>${progress.percent}%</strong>
-          <div class="progress" style="width:140px;margin-top:6px"><div style="width:${progress.percent}%"></div></div>
-          <small class="muted">${t('pr_progress', { a: progress.assessed, b: progress.applicable })}</small>
-        </div>
+
+    const overview = `<div class="pr-overview card" id="prOverview">
+      <div class="pr-overview-main">
+        <p class="pr-kicker">${t('title_readiness')}</p>
+        <h3 class="pr-pair">${safe(c.companyName || t('mi_your_company'))} → ${safe(displayName)}</h3>
+        <p class="muted pr-meta-line">${t('pr_product')}: ${safe(product || '—')} · ${t('pr_partner_country')}: ${safe(partner.country)} · ${t('pr_partner_role')}: ${safe(roleLabel)}</p>
+        <p class="mi-meta">${t('pr_source')}: ${safe(partnerSourceLabel(partner))}</p>
       </div>
-      <p class="mi-meta" style="margin:10px 0 0">${guided ? t('pr_progress_note_guided') : t('pr_progress_note')}</p>
-      ${progress.unanswered
-        ? `<p class="mi-meta" style="margin:6px 0 0">${t('pr_unanswered', { n: progress.unanswered })}</p>`
-        : ''}
-      ${(gap.summary.counts.missing + gap.summary.counts.inReview) > 0
-        ? `<p class="mi-meta" style="margin:6px 0 0">${t('pr_open_gaps', { n: gap.summary.counts.missing + gap.summary.counts.inReview })}</p>`
-        : ''}
+      <div class="pr-stat-grid" role="group" aria-label="${t('pr_progress_aria')}">
+        <div class="pr-stat"><span class="pr-stat-val">${progress.assessed}/${progress.applicable}</span><span class="pr-stat-lbl">${t('pr_stat_assessed')}</span></div>
+        <div class="pr-stat"><span class="pr-stat-val">${progress.gapsIdentified || 0}</span><span class="pr-stat-lbl">${t('pr_stat_gaps')}</span></div>
+        <div class="pr-stat"><span class="pr-stat-val">${progress.needsVerification || 0}</span><span class="pr-stat-lbl">${t('pr_stat_verify')}</span></div>
+        <div class="pr-stat"><span class="pr-stat-val">${progress.notAssessed || progress.unanswered || 0}</span><span class="pr-stat-lbl">${t('pr_stat_not_assessed')}</span></div>
+      </div>
+      <p class="mi-meta pr-progress-note">${guided ? t('pr_progress_note_guided') : t('pr_progress_note')}</p>
     </div>`;
+
+    const stageBar = `<div class="pr-stage-bar" role="tablist" aria-label="${t('pr_stages_aria')}">
+      <button type="button" role="tab" class="pr-stage-btn ${readyAssessmentStage === 'screening' ? 'active' : ''}"
+        aria-selected="${readyAssessmentStage === 'screening'}" onclick="setReadyAssessmentStage('screening')">${t('pr_stage_screening')}</button>
+      <button type="button" role="tab" class="pr-stage-btn ${readyAssessmentStage === 'diligence' ? 'active' : ''}"
+        aria-selected="${readyAssessmentStage === 'diligence'}" onclick="setReadyAssessmentStage('diligence')">${t('pr_stage_diligence')}</button>
+    </div>
+    <p class="muted pr-stage-lead">${readyAssessmentStage === 'screening' ? t('pr_stage_screening_lead') : t('pr_stage_diligence_lead')}</p>`;
 
     const sections = (TB.READY_SECTIONS || []).map(sec => {
       const title = sec.id === 'logistics' ? logisticsSectionTitle(pr) : t('pr_sec_' + sec.id);
       const items = pr.items.filter(i => {
         const meta = catalog.find(x => x.id === i.id);
-        return (meta?.section || i.section) === sec.id;
+        const sectionOk = (meta?.section || i.section) === sec.id;
+        if (!sectionOk) return false;
+        const stage = TB.assessmentStageForItem(i.id);
+        return readyAssessmentStage === 'screening' ? stage === 'screening' : true;
       });
       if (!items.length) return '';
       const open = !!readyOpenSections[sec.id];
       const done = items.filter(i => TB.assessmentResponseFromItem(i)).length;
-      const body = open ? items.map(item => renderReadyItem(partner, item, catalog.find(x => x.id === item.id) || item)).join('') : '';
-      return `<div class="pr-section card ${open ? 'open' : ''}">
-        <button type="button" class="pr-section-head" onclick="toggleReadySection('${sec.id}')" aria-expanded="${open}">
-          <span><strong>${safe(title)}</strong> <span class="muted">${done}/${items.length}</span></span>
-          <span class="pr-caret">${open ? '−' : '+'}</span>
+      const gapsInSec = items.filter(i => TB.assessmentResponseFromItem(i) === 'missing').length;
+      const expl = guided ? `<p class="pr-sec-expl">${t('pr_sec_why_' + sec.id)}</p>` : '';
+      const body = open
+        ? `${expl}${items.map(item => renderReadyItem(partner, item, catalog.find(x => x.id === item.id) || item)).join('')}`
+        : '';
+      return `<div class="pr-section ${open ? 'open' : ''}">
+        <button type="button" class="pr-section-head" onclick="toggleReadySection('${sec.id}')"
+          aria-expanded="${open}" aria-controls="pr-sec-${sec.id}">
+          <span><strong>${safe(title)}</strong>
+            <span class="muted">${done}/${items.length}</span>
+            ${gapsInSec ? `<span class="pr-sec-gap">${t('pr_stat_gaps')}: ${gapsInSec}</span>` : ''}
+          </span>
+          <span class="pr-caret" aria-hidden="true">${open ? '−' : '+'}</span>
         </button>
-        ${open ? `<div class="pr-section-body">${body}</div>` : ''}
+        <div class="pr-section-body" id="pr-sec-${sec.id}" ${open ? '' : 'hidden'}>${body}</div>
       </div>`;
     }).join('');
 
-    node.innerHTML = header + `<div class="pr-sections">${sections}</div>` +
-      renderReadyReport(partner, gap, progress.percent) +
+    node.innerHTML = guidedIntro + overview + stageBar +
+      `<div class="pr-sections" aria-label="${t('pr_areas_aria')}">${sections}</div>` +
+      renderReadyFindings(gap, progress) +
       renderReadyActions(c, partner, pr, gap) +
       `<div class="pr-footer-actions">
         <button class="btn outline" onclick="savePartnerAssessment(${partner.id})">${t('pr_save')}</button>
@@ -946,88 +1249,104 @@
     const title = readyItemText(item.id, 'title', meta.title || item.id);
     const question = readyItemText(item.id, 'q', meta.question || meta.hint || '');
     const hint = readyItemText(item.id, 'hint', meta.hint || '');
-    return `<div class="pr-item ${resp}">
+    const statusLbl = !resp ? t('pr_status_not_assessed')
+      : resp === 'confirmed' ? t('pr_status_confirmed')
+        : resp === 'missing' ? t('pr_status_gap')
+          : resp === 'needs_verification' ? t('pr_status_needs')
+            : t('pr_resp_na');
+    const guided = !!(window.TBPresentation && window.TBPresentation.isGuided && window.TBPresentation.isGuided());
+    return `<div class="pr-item ${resp || 'not-assessed'}">
       <div class="split" style="gap:8px;align-items:flex-start">
         <div style="flex:1;min-width:0">
           <strong>${safe(title)}</strong>
           <p style="margin:4px 0 0;font-size:13px;line-height:1.4">${safe(question)}</p>
-          <p class="muted" style="margin:6px 0 0;font-size:12px">${safe(hint)}</p>
-          ${window.TBPresentation && window.TBPresentation.isGuided && window.TBPresentation.isGuided()
-            ? `<p class="pres-contact-note">${t('pr_why_matters')}: ${safe(hint || question)}</p>`
-            : ''}
+          ${guided ? `<p class="muted" style="margin:6px 0 0;font-size:12px">${safe(hint)}</p>` : ''}
+          ${guided ? `<p class="pres-contact-note">${t('pr_why_matters')}: ${safe(hint || question)}</p>` : ''}
         </div>
-        <span class="cat-pill ${item.category}">${safe((item.category || '').replace('_', ' '))}</span>
+        <span class="status-pill ${resp === 'missing' ? 'challenging' : resp === 'confirmed' ? 'sourced' : 'hypothesis'}">${safe(statusLbl)}</span>
       </div>
       ${responseButtons(partner.id, item)}
       ${resp === 'confirmed' ? `<p class="mi-meta" style="margin:8px 0 0">${t('pr_self_reported')}</p>` : ''}
+      ${!resp ? `<p class="mi-meta" style="margin:8px 0 0">${t('pr_not_assessed_hint')}</p>` : ''}
       <div class="formgroup" style="margin-top:10px"><label>${t('pr_evidence')}</label>
         <input value="${safe(item.evidenceNote || '')}" onchange="setPartnerReadyNote(${partner.id},'${item.id}',this.value)" placeholder="${t('pr_evidence_ph')}">
       </div>
       <div class="formgroup"><label>${t('pr_notes')}</label>
         <textarea rows="2" onchange="setPartnerReadyItemNotes(${partner.id},'${item.id}',this.value)" placeholder="${t('pr_notes_ph')}">${safe(item.notes || '')}</textarea>
       </div>
-      <div class="formgroup"><label>${t('pr_ask_partner')}</label>
-        <input value="${safe(item.askPartner || '')}" onchange="setPartnerAskQuestion(${partner.id},'${item.id}',this.value)" placeholder="${t('pr_ask_ph')}">
-      </div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
-        <button class="btn small outline" onclick="requestPartnerDoc(${partner.id},'${item.id}')">${t('pr_request_doc')}</button>
-      </div>
+      ${(resp === 'missing' || resp === 'needs_verification') ? `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+        <button class="btn small" onclick="requestPartnerDoc(${partner.id},'${item.id}')">${t('pr_prepare_request')}</button>
+      </div>` : ''}
     </div>`;
   }
 
-  function renderReadyReport(partner, gap, pct) {
-    const pill = (r) => {
-      const cls = r.response === 'not_applicable' || r.status === 'reviewed' ? 'sourced'
-        : r.response === 'confirmed' || r.response === 'needs_verification' || r.reportLabel === 'Later-stage requirement' ? 'hypothesis'
-          : 'challenging';
-      return `<span class="status-pill ${cls}">${safe(r.reportLabel)}</span>`;
-    };
-    const openRows = gap.rows.filter(r =>
-      r.category !== 'post_appointment' &&
-      (r.response === 'missing' || r.response === 'needs_verification' || !r.response)
-    );
-    return `<div class="card" id="gapAnalysisCard" style="margin-top:16px">
-      <div class="split"><div><h3 style="margin:0">${t('pr_gap_title')}</h3>
-        <p class="muted" style="margin:4px 0 0;font-size:12px">${t('pr_gap_lead')}</p>
-      </div><strong>${pct}%</strong></div>
-      <p style="margin:10px 0 0;font-size:14px"><strong>${safe(gap.summary.partnerReadyLabel)}</strong></p>
-      <p class="muted" style="font-size:12px;margin:6px 0 0">${t('pr_gap_counts', {
-        missing: gap.summary.counts.missing,
-        review: gap.summary.counts.inReview,
-        open: gap.summary.counts.unanswered
-      })} · ${safe(gap.disclaimer)}</p>
-      <div class="gap-table-wrap" style="margin-top:14px">
-        <table class="gap-table">
-          <thead><tr><th>${t('pr_col_requirement')}</th><th>${t('pr_col_section')}</th><th>${t('pr_col_status')}</th></tr></thead>
-          <tbody>${(openRows.length ? openRows : gap.rows.slice(0, 6)).map(r => `<tr>
-            <td><strong>${safe(r.title)}</strong>${r.evidenceNote ? `<small>${safe(r.evidenceNote)}</small>` : ''}</td>
-            <td><span class="cat-pill commercial">${safe(r.section || r.category)}</span></td>
-            <td>${pill(r)}</td>
-          </tr>`).join('')}</tbody>
-        </table>
-      </div>
-      <div class="grid2" style="margin-top:16px">
-        <div>
-          <h4 style="margin:0 0 8px;font-size:13px">${t('pr_risks')}</h4>
-          <ul style="margin:0;padding-left:18px;font-size:13px;line-height:1.5">${gap.risks.map(r => `<li>${safe(r)}</li>`).join('')}</ul>
+  function renderFindingRow(r, partnerId) {
+    return `<div class="pr-finding">
+      <div class="split" style="gap:8px;align-items:flex-start">
+        <div style="flex:1;min-width:0">
+          <strong>${safe(r.title)}</strong>
+          <p class="muted" style="margin:4px 0 0;font-size:12px">${safe(r.notes || r.evidenceNote || r.question || '')}</p>
+          ${r.nextAction ? `<p style="margin:6px 0 0;font-size:12px"><b>${t('pr_recommended')}:</b> ${safe(r.nextAction)}</p>` : ''}
         </div>
-        <div>
-          <h4 style="margin:0 0 8px;font-size:13px">${t('pr_open_qs')}</h4>
-          <ul style="margin:0;padding-left:18px;font-size:13px;line-height:1.5">${(gap.questions.slice(0, 8).length ? gap.questions.slice(0, 8) : [t('pr_no_open_qs')]).map(q => `<li>${safe(q)}</li>`).join('')}</ul>
-        </div>
+        <span class="status-pill ${r.response === 'missing' ? 'challenging' : 'hypothesis'}">${safe(r.reportLabel)}</span>
       </div>
+      ${(r.response === 'missing' || r.response === 'needs_verification')
+        ? `<button class="btn small outline" style="margin-top:8px" onclick="requestPartnerDoc(${partnerId},'${r.id}')">${t('pr_prepare_request')}</button>`
+        : ''}
+    </div>`;
+  }
+
+  function renderReadyFindings(gap, progress) {
+    const partnerId = ac()?.selectedPartners?.[0];
+    const gaps = gap.missing || [];
+    const verify = (gap.inReview || []).filter(r => r.response === 'needs_verification');
+    const notAssessed = gap.unanswered || [];
+    const emptyFindings = !gaps.length && !verify.length;
+
+    let body = '';
+    if (emptyFindings && notAssessed.length === (progress.applicable || notAssessed.length)) {
+      body = `<p class="pr-findings-empty">${t('pr_findings_empty')}</p>`;
+    } else {
+      if (gaps.length) {
+        body += `<h4 class="pr-findings-h">${t('pr_findings_gaps')} (${gaps.length})</h4>
+          ${gaps.map(r => renderFindingRow(r, partnerId)).join('')}`;
+      }
+      if (verify.length) {
+        body += `<h4 class="pr-findings-h">${t('pr_findings_verify')} (${verify.length})</h4>
+          ${verify.map(r => renderFindingRow(r, partnerId)).join('')}`;
+      }
+      if (!gaps.length && !verify.length) {
+        body += `<p class="muted" style="font-size:13px">${t('pr_findings_none_yet')}</p>`;
+      }
+      body += `<div class="pr-not-assessed">
+        <button type="button" class="btn small outline" onclick="toggleReadyNotAssessed()" aria-expanded="${readyShowNotAssessed}">
+          ${t('pr_findings_not_assessed')}: ${notAssessed.length} ${readyShowNotAssessed ? '▴' : '▾'}
+        </button>
+        ${readyShowNotAssessed && notAssessed.length
+          ? `<ul class="pr-not-assessed-list">${notAssessed.slice(0, 20).map(r =>
+              `<li>${safe(r.title)} <span class="muted">— ${t('pr_status_not_assessed')}</span></li>`).join('')}</ul>`
+          : ''}
+      </div>`;
+    }
+
+    return `<div class="card pr-findings" id="gapAnalysisCard">
+      <h3 style="margin:0">${t('pr_findings_title')}</h3>
+      <p class="muted" style="margin:4px 0 12px;font-size:12px">${t('pr_findings_lead')}</p>
+      ${body}
     </div>`;
   }
 
   function renderReadyActions(c, partner, pr, gap) {
     if (!(pr.actionPlan || []).length) TB.syncActionPlan(c, partner.id, partnerCountry(partner.id), partnerOpts(partner.id));
-    const actions = (pr.actionPlan || []).filter(a => a.status !== 'completed' || true).slice(0, 12);
-    return `<div class="card" style="margin-top:16px">
-      <div class="split"><div><h3 style="margin:0">${t('pr_actions_title')}</h3>
-        <p class="muted" style="margin:4px 0 0;font-size:12px">${t('pr_actions_lead')}</p>
+    const active = (pr.actionPlan || []).filter(a => !a.archived && a.source !== 'legacy_unanswered' && a.status !== 'completed');
+    const visible = readyShowAllActions ? active : active.slice(0, 5);
+    const hiddenCount = Math.max(0, active.length - 5);
+    return `<div class="card pr-actions-card">
+      <div class="split"><div><h3 style="margin:0">${t('pr_next_actions_title')}</h3>
+        <p class="muted" style="margin:4px 0 0;font-size:12px">${t('pr_next_actions_lead')}</p>
       </div>
         <button class="btn small outline" onclick="refreshReadyActions(${partner.id})">${t('pr_refresh_actions')}</button></div>
-      ${actions.length ? actions.map(a => {
+      ${visible.length ? visible.map(a => {
         const related = gap.rows.find(r => r.id === a.itemId);
         const prio = a.priority === 1 ? t('pr_prio_high') : a.priority === 2 ? t('pr_prio_med') : t('pr_prio_low');
         return `<div class="ready-action">
@@ -1035,8 +1354,12 @@
             <div style="flex:1">
               <strong>${safe(a.title)}</strong>
               <p class="muted" style="margin:4px 0 0;font-size:12px">${safe(a.description || '')}</p>
-              <p style="margin:6px 0 0;font-size:12px"><b>${t('pr_responsible')}:</b> ${safe(a.owner || '—')}
-                ${related ? ` · <b>${t('pr_related')}:</b> ${safe(related.title)}` : ''}</p>
+              <p style="margin:6px 0 0;font-size:12px">
+                <b>${t('pr_action_owner')}:</b> ${safe(a.owner || responsibilityLabel(a.actionOwner))}
+                ${a.evidenceProvider && a.evidenceProvider !== 'unassigned' ? ` · <b>${t('pr_evidence_provider')}:</b> ${safe(responsibilityLabel(a.evidenceProvider))}` : ''}
+                ${related ? ` · <b>${t('pr_related')}:</b> ${safe(related.title)}` : ''}
+              </p>
+              <p class="mi-meta" style="margin:4px 0 0">${t('pr_task_no_legal')}</p>
             </div>
             <span class="badge">${prio}</span>
           </div>
@@ -1049,11 +1372,16 @@
             </select></label>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
-            ${a.itemId && a.kind === 'request' ? `<button class="btn small" onclick="requestPartnerDoc(${partner.id},'${a.itemId}')">${t('pr_request_doc')}</button>` : ''}
+            ${a.itemId && a.kind === 'request' ? `<button class="btn small" onclick="requestPartnerDoc(${partner.id},'${a.itemId}')">${t('pr_prepare_request')}</button>` : ''}
             ${a.kind === 'meeting' ? `<button class="btn small secondary" onclick="prepareQualificationMeeting(${partner.id})">${t('pr_prep_meeting')}</button>` : ''}
+            ${a.status !== 'in_progress' ? `<button class="btn small outline" onclick="updateReadyAction(${partner.id},'${a.id}','status','in_progress')">${t('pr_mark_progress')}</button>` : ''}
+            ${a.status !== 'completed' ? `<button class="btn small outline" onclick="updateReadyAction(${partner.id},'${a.id}','status','completed')">${t('pr_mark_done')}</button>` : ''}
           </div>
         </div>`;
       }).join('') : `<div class="empty">${t('pr_no_actions')}</div>`}
+      ${hiddenCount > 0 ? `<button type="button" class="btn small outline" style="margin-top:10px" onclick="toggleReadyShowAllActions()">
+        ${readyShowAllActions ? t('pr_show_fewer') : t('pr_show_all', { n: active.length })}
+      </button>` : ''}
     </div>`;
   }
 
@@ -1244,7 +1572,7 @@
     const item = pr.items.find(i => i.id === itemId);
     if (item) {
       item.evidenceNote = String(note || '').slice(0, 500);
-      if (item.evidenceNote && item.status === 'unknown') item.status = 'supplied';
+      // Notes alone must not mark an unanswered item as confirmed / supplied.
     }
     TB.syncActionPlan(c, companyId, partnerCountry(companyId), partnerOpts(companyId));
     touchCase(c); persist();

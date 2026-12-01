@@ -1,0 +1,145 @@
+{
+  "failed": 0,
+  "passed": 2,
+  "total": 2,
+  "results": [
+    {
+      "id": "suite-de_compact",
+      "errors": [],
+      "checks": {
+        "empty": {
+          "stats": [
+            "0/18 ASSESSMENT PROGRESS",
+            "0 GAPS IDENTIFIED",
+            "0 NEEDS VERIFICATION",
+            "18 NOT ASSESSED"
+          ],
+          "findings": "Assessment Findings\n\nIdentified gaps and verification needs only. Unanswered questions are listed separately.\n\nComplete the partner assessment to identify gaps and verification needs.",
+          "actions": [],
+          "notAssessedHints": true
+        },
+        "afterGap": {
+          "stats": "1/18 ASSESSMENT PROGRESS | 1 GAPS IDENTIFIED | 0 NEEDS VERIFICATION | 17 NOT ASSESSED",
+          "findings": "Assessment Findings\n\nIdentified gaps and verification needs only. Unanswered questions are listed separately.\n\nGaps identified (1)\nSpecific product coverage\n\nDoes the partner explicitly handle the selected product (not only the broader category)?\n\nRecommended next action: Which exact products in this family do you currently distribute?\n\nGap identified\nPrepare document request\nNot assessed: 17 ▾",
+          "actions": [
+            "Which exact products in this family do you currently distribute?",
+            "Schedule an introductory qualification call"
+          ]
+        },
+        "afterVerify": {
+          "stats": "2/18 ASSESSMENT PROGRESS | 1 GAPS IDENTIFIED | 1 NEEDS VERIFICATION | 16 NOT ASSESSED",
+          "findings": "Assessment Findings\n\nIdentified gaps and verification needs only. Unanswered questions are listed separately.\n\nGaps identified (1)\nSpecific product coverage\n\nCompatibility unclear for brake pads SKU set.\n\nRecommended next action: Which exact products in this family do you currently distribute?\n\nGap identified\nPrepare document request\nNeeds verification (1)\nCompany identity\n\nHas the partner’s legal company identity been confirmed for correspondence?\n\nRecommended next action: Please confirm the exact legal company name and registered address for diligence.\n\nNeeds verification\nPrepare document request\nNot assessed: 16 ▾",
+          "hasPrepare": true
+        },
+        "afterNa": {
+          "progress": {
+            "total": 20,
+            "applicable": 17,
+            "assessed": 2,
+            "unanswered": 15,
+            "notAssessed": 15,
+            "gapsIdentified": 1,
+            "needsVerification": 1,
+            "notApplicable": 1,
+            "later": 2,
+            "unresolved": 17,
+            "percent": 12
+          },
+          "missing": [
+            "product_match"
+          ],
+          "actions": [
+            "product_match",
+            "company_identity",
+            null
+          ]
+        },
+        "persisted": {
+          "actStatus": "in_progress",
+          "assessed": 2,
+          "company": "Berlin BrakeTech GmbH"
+        },
+        "comms": {
+          "onMeetings": true,
+          "sim": true,
+          "hasDraft": true,
+          "stillUnverified": true
+        },
+        "legacy": {
+          "legacyArchived": true,
+          "activeAssess": 0,
+          "dupes": false
+        }
+      }
+    },
+    {
+      "id": "suite-id_guided",
+      "errors": [],
+      "checks": {
+        "empty": {
+          "stats": [
+            "0/18 ASSESSMENT PROGRESS",
+            "0 GAPS IDENTIFIED",
+            "0 NEEDS VERIFICATION",
+            "18 NOT ASSESSED"
+          ],
+          "findings": "Assessment Findings\n\nIdentified gaps and verification needs only. Unanswered questions are listed separately.\n\nComplete the partner assessment to identify gaps and verification needs.",
+          "actions": [],
+          "notAssessedHints": true
+        },
+        "afterGap": {
+          "stats": "1/18 ASSESSMENT PROGRESS | 1 GAPS IDENTIFIED | 0 NEEDS VERIFICATION | 17 NOT ASSESSED",
+          "findings": "Assessment Findings\n\nIdentified gaps and verification needs only. Unanswered questions are listed separately.\n\nGaps identified (1)\nSpecific product coverage\n\nDoes the partner explicitly handle the selected product (not only the broader category)?\n\nRecommended next action: Which exact products in this family do you currently distribute?\n\nGap identified\nPrepare document request\nNot assessed: 17 ▾",
+          "actions": [
+            "Which exact products in this family do you currently distribute?",
+            "Schedule an introductory qualification call"
+          ]
+        },
+        "afterVerify": {
+          "stats": "2/18 ASSESSMENT PROGRESS | 1 GAPS IDENTIFIED | 1 NEEDS VERIFICATION | 16 NOT ASSESSED",
+          "findings": "Assessment Findings\n\nIdentified gaps and verification needs only. Unanswered questions are listed separately.\n\nGaps identified (1)\nSpecific product coverage\n\nCompatibility unclear for brake pads SKU set.\n\nRecommended next action: Which exact products in this family do you currently distribute?\n\nGap identified\nPrepare document request\nNeeds verification (1)\nCompany identity\n\nHas the partner’s legal company identity been confirmed for correspondence?\n\nRecommended next action: Please confirm the exact legal company name and registered address for diligence.\n\nNeeds verification\nPrepare document request\nNot assessed: 16 ▾",
+          "hasPrepare": true
+        },
+        "afterNa": {
+          "progress": {
+            "total": 20,
+            "applicable": 17,
+            "assessed": 2,
+            "unanswered": 15,
+            "notAssessed": 15,
+            "gapsIdentified": 1,
+            "needsVerification": 1,
+            "notApplicable": 1,
+            "later": 2,
+            "unresolved": 17,
+            "percent": 12
+          },
+          "missing": [
+            "product_match"
+          ],
+          "actions": [
+            "product_match",
+            "company_identity",
+            null
+          ]
+        },
+        "persisted": {
+          "actStatus": "in_progress",
+          "assessed": 2,
+          "company": "Berlin BrakeTech GmbH"
+        },
+        "comms": {
+          "onMeetings": true,
+          "sim": true,
+          "hasDraft": true,
+          "stillUnverified": true
+        },
+        "legacy": {
+          "legacyArchived": true,
+          "activeAssess": 0,
+          "dupes": false
+        }
+      }
+    }
+  ]
+}

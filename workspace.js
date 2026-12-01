@@ -409,6 +409,12 @@
       roleEl.value = c.originCountry === 'Indonesia' ? 'indonesian' : 'german';
       if (window.state) window.state.role = roleEl.value;
     }
+    // Keep Compact/Guided aligned with the active case home country
+    const home = (c && c.originCountry) || window.state?.role;
+    if (home && window.TBPresentation && typeof window.TBPresentation.syncPresentationFromHomeCountry === 'function') {
+      window.TBPresentation.syncPresentationFromHomeCountry(home, { silent: true, skipPersist: true });
+      if (typeof updatePresentationHint === 'function') updatePresentationHint();
+    }
     updatePresentationHint();
   }
 
@@ -1738,6 +1744,7 @@
         ${m.status === 'Draft' || m.status === 'Requested' || m.status === 'Proposed' ? `<button class="btn small" onclick="confirmMeeting(${m.id})">${t('cm_meet_confirm')}</button>` : ''}
         ${m.status === 'Confirmed' && !format ? `<button class="btn small" onclick="setMeetingFormat(${m.id},'in_person')">${t('cm_meet_set_in_person')}</button>
         <button class="btn small outline" onclick="setMeetingFormat(${m.id},'online')">${t('cm_meet_set_online')}</button>` : ''}
+        ${(format === 'online' || !format) && m.status !== 'Cancelled' && m.status !== 'Completed' ? `<button class="btn small" onclick="joinMeetingCall(${m.id})">${t('cm_join_demo_call')}</button>` : ''}
         ${m.status === 'Confirmed' ? `<button class="btn small outline" onclick="setMeetingStatus(${m.id},'Completed')">${t('cm_meet_complete')}</button>` : ''}
         ${tripOk ? `<button class="btn small" onclick="go('itinerary')">${t('cm_pack_trip')}</button>
         <button class="btn small outline" onclick="openFactoryPrep(${m.id})">${t('cm_meet_factory')}</button>` : ''}
@@ -1874,6 +1881,11 @@
     if (!['german', 'indonesian'].includes(role)) return;
     onboardingDraft.role = role;
     onboardingDraft.targetCity = 'all';
+    // Home country drives presentation: Indonesia → Guided, Germany → Compact
+    if (window.TBPresentation && typeof window.TBPresentation.syncPresentationFromHomeCountry === 'function') {
+      window.TBPresentation.syncPresentationFromHomeCountry(role, { silent: true, skipPersist: true });
+    }
+    if (typeof updatePresentationHint === 'function') updatePresentationHint();
     renderOnboarding();
   };
 
@@ -2058,6 +2070,9 @@
     window.state.role = d.role;
     window.state.lang = d.preferredLanguage || window.state.lang || 'en';
     if (typeof setLang === 'function') setLang(window.state.lang);
+    if (window.TBPresentation && typeof window.TBPresentation.syncPresentationFromHomeCountry === 'function') {
+      window.TBPresentation.syncPresentationFromHomeCountry(d.role, { silent: true });
+    }
     window.state.profile = {
       role: d.role,
       goal: d.goal || objective,
@@ -2311,7 +2326,11 @@
     const gi = byId('marketDirection').selectedIndex === 0;
     c.originCountry = gi ? 'Germany' : 'Indonesia';
     c.targetCountry = gi ? 'Indonesia' : 'Germany';
-    touchCase(c); persist(); renderMarket();
+    if (window.state) window.state.role = gi ? 'german' : 'indonesian';
+    if (window.TBPresentation && typeof window.TBPresentation.syncPresentationFromHomeCountry === 'function') {
+      window.TBPresentation.syncPresentationFromHomeCountry(c.originCountry, { silent: true });
+    }
+    touchCase(c); persist(); syncCasePersona(); renderMarket();
   };
 
   // Refresh UI once overrides are live

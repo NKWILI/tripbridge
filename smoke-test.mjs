@@ -52,8 +52,8 @@ assert(item('api_u').status === 'unknown', 'No answer leaves importer evidence m
 
 let gap = TB.buildGapAnalysis(c1, 1, 'Indonesia', { partnerType: 'Distribution partner' });
 assert(gap.missing.some(m => m.id === 'api_u'), 'Gap analysis identifies missing importer-status evidence');
-assert(/self-reported|Confirmed with evidence/i.test(gap.rows.find(r => r.id === 'nib_kbli').reportLabel), 'NIB shows confirmed/self-reported evidence');
-assert(gap.rows.find(r => r.id === 'api_u').reportLabel === 'Evidence missing' || gap.rows.find(r => r.id === 'api_u').reportLabel === 'Missing', 'API-U shows Evidence missing');
+assert(/self-reported|Confirmed/i.test(gap.rows.find(r => r.id === 'nib_kbli').reportLabel), 'NIB shows confirmed/self-reported evidence');
+assert(/Gap identified|Missing/i.test(gap.rows.find(r => r.id === 'api_u').reportLabel), 'API-U shows Gap identified');
 assert(gap.rows.find(r => r.id === 'stp').reportLabel === 'Later-stage requirement', 'STP is later-stage');
 assert(gap.actions.some(a => /importer|API-U|import|authorization|Importer/i.test(a.title || a.text || a.description || '')), 'Action plan recommends requesting importer evidence');
 assert(!/score|% ready|certified company/i.test(JSON.stringify(gap.summary)), 'No invented readiness score');
@@ -102,9 +102,9 @@ assert(c2.partnerReadiness[6].items.some(i => i.id === 'handelsregister'), 'DE b
 assert(c2.partnerReadiness[6].items.some(i => i.id === 'eori'), 'DE buyer catalog has EORI');
 const gapB = TB.buildGapAnalysis(c2, 6, 'Germany', { partnerType: 'Buyer' });
 assert(
-  gapB.unanswered.some(m => m.id === 'handelsregister' || m.id === 'buyer_specs' || m.id === 'product_match') ||
-  gapB.missing.some(m => m.id === 'handelsregister' || m.id === 'buyer_specs'),
-  'German buyer gaps identified'
+  gapB.unanswered.some(m => m.id === 'handelsregister' || m.id === 'buyer_specs' || m.id === 'product_match') &&
+  gapB.missing.length === 0,
+  'German buyer empty assessment: unanswered listed, no auto gaps'
 );
 TB.syncActionPlan(c2, 6, 'Germany', { partnerType: 'Buyer' });
 const packB = TB.buildQualificationMeetingPack(c2, {
@@ -141,7 +141,9 @@ assert(naItem, 'Supplier catalog includes optional export-licence question');
 TB.applyAssessmentResponse(naItem, 'not_applicable');
 const prog1 = TB.assessmentProgress(supplierReady);
 assert(prog1.assessed >= 1 && prog1.percent > 0, 'Progress increases when applicable questions are assessed');
-assert(prog1.applicable === supplierReady.items.length - 1, 'Not-applicable questions excluded from progress denominator');
+const primaryCount = supplierReady.items.filter(i => i.category !== 'post_appointment').length;
+assert(prog1.applicable === primaryCount - 1, 'Not-applicable questions excluded from progress denominator');
+assert(prog1.applicable === prog1.assessed + prog1.notAssessed, 'Assessed + not assessed equals applicable');
 assert(TB.assessmentResponseFromItem(supplierReady.items.find(i => i.id === 'nib_kbli')) === 'confirmed',
   'Confirmed response maps from stored item');
 assert(/self-reported|not independently verified/i.test(supplierReady.items.find(i => i.id === 'nib_kbli').evidenceNote),
@@ -811,22 +813,30 @@ TB.applyAssessmentResponse(jItems.find(i => i.id === 'product_match'), 'needs_ve
 TB.applyAssessmentResponse(jItems.find(i => i.id === 'warehouse'), 'missing');
 TB.applyAssessmentResponse(jItems.find(i => i.id === 'payment_delivery'), 'needs_verification');
 TB.applyAssessmentResponse(jItems.find(i => i.id === 'aftersales'), 'missing');
-const jProgress = TB.assessmentProgress(journey.partnerReadiness[1]);
-assert(jProgress.assessed === 5 && jProgress.percent === 25, 'Journey progress is 5/20 = 25% completion');
 const jGap = TB.buildGapAnalysis(journey, 1, 'Indonesia', { partnerType: 'Distribution partner' });
+const jProgress = TB.assessmentProgress(journey.partnerReadiness[1]);
+assert(jProgress.assessed === 5 && jProgress.applicable === 18 && jProgress.percent === 28,
+  'Journey progress is 5/18 ≈ 28% (post_appointment excluded from applicable)');
 assert(jGap.missing.map(m => m.id).sort().join(',') === 'aftersales,warehouse', 'Journey missing gaps are warehouse + aftersales only');
 assert(jGap.inReview.filter(r => r.response === 'needs_verification').map(r => r.id).sort().join(',') === 'api_u,payment_delivery,product_match',
   'Journey needs-verification gaps are api_u, product_match, payment_delivery');
 assert(jGap.unanswered.length === 13, 'Unanswered non-later-stage questions remain unresolved separately');
-assert(jProgress.unanswered === 15, 'Progress unanswered counts all unassessed applicable questions');
+assert(jProgress.unanswered === 13 && jProgress.unanswered === jGap.unanswered.length,
+  'Progress unanswered matches findings unanswered (shared model)');
 const plan1 = TB.syncActionPlan(journey, 1, 'Indonesia', { partnerType: 'Distribution partner' });
 const plan2 = TB.syncActionPlan(journey, 1, 'Indonesia', { partnerType: 'Distribution partner' });
 assert(plan1.filter(a => a.itemId === 'api_u').length === 1, 'API-U action is single after first sync');
 assert(plan2.filter(a => a.itemId === 'api_u').length === 1, 'Repeated save does not duplicate API-U action');
 assert(plan2.filter(a => a.itemId === 'warehouse').length === 1, 'Repeated save does not duplicate warehouse action');
 const apiAct = plan2.find(a => a.itemId === 'api_u');
-assert(apiAct && /API-U|importer|import/i.test(apiAct.title) && apiAct.owner === 'Potential partner' && apiAct.status === 'todo',
-  'Import authorization action targets potential partner and stays Open');
+assert(apiAct && /API-U|importer|import/i.test(apiAct.title) && apiAct.status === 'todo',
+  'Import authorization action stays Open');
+assert(apiAct.evidenceProvider === 'potential_partner' || /partner/i.test(apiAct.owner || ''),
+  'Import authorization expects partner evidence');
+assert(apiAct.actionOwner === 'our_company' || !!apiAct.owner,
+  'Import authorization has an action owner for follow-up');
+assert(!plan2.some(a => a.kind === 'review' && !a.archived && a.status !== 'completed'),
+  'Unanswered questions do not create active Assess: actions');
 assert(TB.isShortlisted(journey, 1), 'Journey partner remains shortlisted');
 assert(journey.selectedPartners[0] === 1, 'Journey partner remains selected on case');
 

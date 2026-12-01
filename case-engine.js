@@ -33,12 +33,48 @@
   const ASSESSMENT_RESPONSES = ['confirmed', 'missing', 'needs_verification', 'not_applicable'];
   const ACTION_STATUSES = ['todo', 'in_progress', 'completed'];
   const READY_SECTIONS = [
-    { id: 'legal', title: 'Company & Legal Registration' },
     { id: 'product', title: 'Product Compatibility' },
+    { id: 'legal', title: 'Company & Legal Registration' },
     { id: 'logistics', title: 'Logistics & Distribution' },
     { id: 'commercial', title: 'Commercial Readiness' },
     { id: 'aftersales', title: 'After-Sales & Support' }
   ];
+
+  /** Initial Partner Screening question ids (Stage 1). All other catalog ids are Detailed Due Diligence. */
+  const SCREENING_ITEM_IDS = new Set([
+    'product_match', 'technical_fit', 'market_segment', 'product_specs', 'buyer_specs',
+    'company_identity',
+    'coverage', 'dist_network',
+    'dist_experience', 'mfg_experience', 'export_experience'
+  ]);
+
+  function assessmentStageForItem(itemId) {
+    return SCREENING_ITEM_IDS.has(itemId) ? 'screening' : 'diligence';
+  }
+
+  const RESPONSIBILITY_ROLES = ['our_company', 'potential_partner', 'joint', 'third_party', 'unassigned'];
+
+  function normalizeResponsibility(v) {
+    return RESPONSIBILITY_ROLES.includes(v) ? v : 'unassigned';
+  }
+
+  /** Default action owner / evidence provider for a suggested readiness action. */
+  function responsibilityForSuggestion(kind, itemId, caseCompanyName) {
+    if (kind === 'meeting' || kind === 'review') {
+      return {
+        actionOwner: 'our_company',
+        evidenceProvider: 'unassigned',
+        ownerLabel: caseCompanyName || 'Our company'
+      };
+    }
+    // Evidence requests: we follow up; partner (or authority) supplies
+    const thirdParty = /handelsregister|eori|nib|api_u|stp|iso|certificate|customs/i.test(String(itemId || ''));
+    return {
+      actionOwner: 'our_company',
+      evidenceProvider: thirdParty ? 'potential_partner' : 'potential_partner',
+      ownerLabel: caseCompanyName || 'Our company'
+    };
+  }
 
   const normalizeReadyStatus = (s) => {
     if (s === 'provided_unverified') return 'supplied';
@@ -103,17 +139,36 @@
       && normalizeAnswer(item.answer) !== 'not_applicable';
   }
 
-  /** Progress = assessed applicable / applicable (completion, not legal reliability). */
+  /**
+   * Shared assessment counters for all readiness views.
+   * Progress = assessed applicable / applicable (completion only — not reliability).
+   * Unanswered ≠ gap. N/A is assessed but excluded from applicable capability conclusions.
+   */
   function assessmentProgress(pr) {
     const items = (pr && pr.items) || [];
-    const applicable = items.filter(itemApplicable);
+    // Primary counters exclude later-stage (post_appointment) so overview/findings share one model.
+    const primary = items.filter(i => i.category !== 'post_appointment');
+    const applicable = primary.filter(itemApplicable);
     const assessed = applicable.filter(itemAssessed);
-    const unresolved = applicable.filter(i => !itemAssessed(i) || ['missing', 'needs_verification'].includes(assessmentResponseFromItem(i)));
+    const notAssessed = applicable.filter(i => !itemAssessed(i));
+    const gapsIdentified = applicable.filter(i => assessmentResponseFromItem(i) === 'missing');
+    const needsVerification = applicable.filter(i => assessmentResponseFromItem(i) === 'needs_verification');
+    const notApplicable = primary.filter(i => assessmentResponseFromItem(i) === 'not_applicable');
+    const later = items.filter(i => i.category === 'post_appointment');
+    const unresolved = applicable.filter(i =>
+      !itemAssessed(i) || ['missing', 'needs_verification'].includes(assessmentResponseFromItem(i))
+    );
     const pct = applicable.length ? Math.round(assessed.length / applicable.length * 100) : 0;
     return {
+      total: items.length,
       applicable: applicable.length,
       assessed: assessed.length,
-      unanswered: applicable.filter(i => !itemAssessed(i)).length,
+      unanswered: notAssessed.length,
+      notAssessed: notAssessed.length,
+      gapsIdentified: gapsIdentified.length,
+      needsVerification: needsVerification.length,
+      notApplicable: notApplicable.length,
+      later: later.length,
       unresolved: unresolved.length,
       percent: pct
     };
@@ -307,29 +362,31 @@
       description: a.description || '',
       itemId: a.itemId == null ? null : a.itemId,
       owner: a.owner || '',
+      actionOwner: normalizeResponsibility(a.actionOwner || ''),
+      evidenceProvider: normalizeResponsibility(a.evidenceProvider || ''),
       priority: Number(a.priority) || 2,
       deadline: a.deadline || '',
       status: st,
       suggestedNext: a.suggestedNext || '',
       source: a.source || 'gap_analysis',
-      kind: a.kind || (a.source === 'manual' ? 'manual' : 'request')
+      kind: a.kind || (a.source === 'manual' ? 'manual' : 'request'),
+      archived: !!a.archived
     };
   }
 
   function reportStatusLabel(row) {
-    if (row.category === 'post_appointment' && row.status !== 'reviewed' && row.status !== 'not_applicable') {
-      return 'Later-stage requirement';
+    const response = row.response != null ? row.response : assessmentResponseFromItem(row);
+    if (response === 'not_applicable' || row.status === 'not_applicable') return 'Not applicable';
+    if (row.category === 'post_appointment' && !response) return 'Later-stage requirement';
+    if (response === 'confirmed' || row.status === 'supplied' || row.status === 'reviewed') {
+      return 'Confirmed — self-reported (not independently verified)';
     }
-    if (row.status === 'reviewed') return 'Needs independent verification';
-    if (row.status === 'under_review') return 'Needs verification';
-    if (row.status === 'supplied') return 'Confirmed with evidence (self-reported / not independently verified)';
-    if (row.status === 'requested') return 'Needs verification';
-    if (row.status === 'not_applicable') return 'Not applicable';
-    if (row.status === 'unknown') {
-      if (row.answer === 'no') return 'Missing';
-      return 'Evidence missing';
+    if (response === 'needs_verification' || row.status === 'under_review' || row.status === 'requested') {
+      return 'Needs verification';
     }
-    return row.status;
+    if (response === 'missing' || row.answer === 'no') return 'Gap identified';
+    if (!response) return 'Not assessed';
+    return row.status || 'Not assessed';
   }
 
   function emptyMeetingPack() {
@@ -2410,6 +2467,10 @@
     return (c.shortlistedPartners || []).some(x => shortlistIdMatches(x, companyId));
   }
 
+  /**
+   * Confirmed gaps + verification needs only (not unanswered).
+   * Partner Discovery counts should match Assessment Findings semantics.
+   */
   function readinessGaps(c, companyId, partnerCountry, opts = {}) {
     ensureCaseShape(c);
     const country = partnerCountry || (c.originCountry === 'Indonesia' ? 'Germany' : 'Indonesia');
@@ -2417,10 +2478,12 @@
       c.partnerReadiness[companyId] = migratePartnerReadiness(c.partnerReadiness[companyId], country, opts);
     }
     const pr = c.partnerReadiness[companyId] || defaultPartnerReadiness(country, opts);
-    return (pr.items || []).filter(i =>
-      (i.category === 'mandatory' || i.category === 'commercial' || i.category === 'conditional') &&
-      ['unknown', 'requested', 'supplied', 'under_review'].includes(normalizeReadyStatus(i.status))
-    );
+    return (pr.items || []).filter(i => {
+      if (i.category === 'post_appointment') return false;
+      if (!itemApplicable(i)) return false;
+      const resp = assessmentResponseFromItem(i);
+      return resp === 'missing' || resp === 'needs_verification';
+    });
   }
 
   function openDiligenceQuestions(c, companyId, partnerCountry, opts = {}) {
@@ -2430,11 +2493,11 @@
     const qs = [];
     gaps.forEach(g => {
       const meta = catalog.find(x => x.id === g.id);
-      const status = normalizeReadyStatus(g.status);
-      if (status === 'unknown' || status === 'requested') {
-        qs.push(meta?.question || `Confirm status of: ${meta?.title || g.id}`);
-      } else if (status === 'supplied' || status === 'under_review') {
-        qs.push(`Review pending (not legally verified): ${meta?.title || g.id}${meta?.question ? ' — ' + meta.question : ''}`);
+      const resp = assessmentResponseFromItem(g);
+      if (resp === 'missing') {
+        qs.push(meta?.evidenceAsk || meta?.question || `Request evidence for: ${meta?.title || g.id}`);
+      } else if (resp === 'needs_verification') {
+        qs.push(`Needs verification (not legally certified): ${meta?.title || g.id}${meta?.question ? ' — ' + meta.question : ''}`);
       }
     });
     (c.tradePreparation?.unresolvedQuestions || []).forEach(q => {
@@ -2617,7 +2680,7 @@
     const id = Number(partnerId);
     syncActionPlan(c, id, partnerCountry, opts);
     const pr = c.partnerReadiness[id];
-    const actions = (pr?.actionPlan || []).filter(a => a.status !== 'completed');
+    const actions = (pr?.actionPlan || []).filter(a => a.status !== 'completed' && !a.archived && a.source !== 'legacy_unanswered');
     let added = 0;
     actions.forEach(a => {
       const exists = (c.followUpTasks || []).some(t =>
@@ -2707,24 +2770,24 @@
         evidenceAsk: meta.evidenceAsk || '',
         nextAction: null
       };
+      row.stage = assessmentStageForItem(item.id);
       row.reportLabel = reportStatusLabel(row);
-      if (response === 'missing' || status === 'unknown' || status === 'requested') {
-        row.nextAction = meta.evidenceAsk || `Ask the potential partner to provide evidence for: ${meta.title}`;
-      } else if (response === 'needs_verification' || status === 'supplied' || status === 'under_review') {
-        row.nextAction = `Verify (not legally certify): ${meta.title}`;
+      if (response === 'missing') {
+        row.nextAction = meta.evidenceAsk || `Request evidence for: ${meta.title}`;
+      } else if (response === 'needs_verification' || status === 'requested') {
+        row.nextAction = meta.evidenceAsk || `Request supporting evidence for: ${meta.title}`;
+      } else if (response === 'confirmed') {
+        row.nextAction = `Keep on file (self-reported — not independently verified): ${meta.title}`;
       }
       return row;
     });
-    // Missing = explicitly marked missing / requested — not merely unanswered
+    // Gaps = explicitly assessed as missing. Unanswered ≠ gap.
     const missing = rows.filter(r =>
-      r.category !== 'post_appointment' &&
-      (r.response === 'missing' || r.status === 'requested')
+      r.category !== 'post_appointment' && r.response === 'missing'
     );
     const inReview = rows.filter(r =>
-      r.category !== 'post_appointment' &&
-      (r.response === 'needs_verification' || r.status === 'under_review')
+      r.category !== 'post_appointment' && r.response === 'needs_verification'
     );
-    // Confirmed self-reported still appears as reviewable evidence, not as missing
     const confirmedReview = rows.filter(r => r.response === 'confirmed' && r.category !== 'post_appointment');
     const unanswered = rows.filter(r => !r.response && r.category !== 'post_appointment');
     const ok = rows.filter(r => ['reviewed', 'not_applicable'].includes(r.status) || r.response === 'not_applicable');
@@ -2751,59 +2814,53 @@
     if (family === 'braking' && (c.targetCountry === 'Indonesia' || country === 'Indonesia')) {
       risks.push('Brake-pad partnerships may involve product-specific standards — confirm applicability before quoting.');
     }
-    if (!risks.length && (missing.length || unanswered.length)) {
-      risks.push('Outstanding assessment items should be clarified before committing travel budget.');
+    if (!risks.length && missing.length) {
+      risks.push('Identified gaps should be clarified before committing travel budget.');
     }
-    if (!missing.length && !unanswered.length) {
+    if (!missing.length && !inReview.some(m => m.response === 'needs_verification') && !unanswered.length) {
       risks.push('Assessment questions are complete for demo purposes — this is not legal verification.');
     }
 
     const questions = openDiligenceQuestions(c, companyId, country, opts);
     const suggestedActions = [];
-    missing.forEach(m => suggestedActions.push({
+    const pushAction = (sug) => {
+      if (sug.itemId && suggestedActions.some(a => a.itemId === sug.itemId && a.kind === sug.kind)) return;
+      const resp = responsibilityForSuggestion(sug.kind, sug.itemId, c.companyName);
+      suggestedActions.push({
+        ...sug,
+        actionOwner: sug.actionOwner || resp.actionOwner,
+        evidenceProvider: sug.evidenceProvider || resp.evidenceProvider,
+        owner: sug.owner || resp.ownerLabel
+      });
+    };
+    missing.forEach(m => pushAction({
       priority: m.category === 'mandatory' ? 1 : 2,
-      title: m.nextAction,
-      description: m.hint || m.question,
+      title: m.id === 'api_u' || /import|API-U|EORI/i.test(m.title)
+        ? (m.evidenceAsk || m.nextAction || `Request importer registration evidence`)
+        : (m.nextAction || `Request evidence: ${m.title}`),
+      description: m.hint || m.question || 'Identified gap — request evidence. Completing this task does not confirm legal compliance.',
       text: m.nextAction,
       itemId: m.id,
-      owner: 'Potential partner',
       kind: 'request',
-      suggestedNext: 'Request evidence or ask in partner chat'
+      suggestedNext: 'Prepare document request in Communication'
     }));
-    unanswered.forEach(m => {
-      if (suggestedActions.some(a => a.itemId === m.id)) return;
-      suggestedActions.push({
-        priority: m.category === 'mandatory' ? 1 : 3,
-        title: `Assess: ${m.title}`,
-        description: m.question || m.hint,
-        text: `Assess: ${m.title}`,
-        itemId: m.id,
-        owner: c.companyName || 'Case owner',
-        kind: 'review',
-        suggestedNext: 'Complete this assessment question'
-      });
-    });
-    inReview.filter(m => m.response === 'needs_verification').forEach(m => {
-      if (suggestedActions.some(a => a.itemId === m.id)) return;
-      suggestedActions.push({
-        priority: m.category === 'mandatory' ? 1 : 2,
-        title: m.evidenceAsk || m.nextAction || `Request evidence: ${m.title}`,
-        description: 'Marked as needs verification — request supporting evidence from the potential partner. Not independent legal verification.',
-        text: m.evidenceAsk || m.nextAction || `Request evidence: ${m.title}`,
-        itemId: m.id,
-        owner: 'Potential partner',
-        kind: 'request',
-        suggestedNext: 'Request evidence in partner chat'
-      });
-    });
-    if (missing.length || unanswered.length || inReview.some(m => m.response === 'needs_verification')) {
-      suggestedActions.push({
+    // Do NOT auto-generate tasks from unanswered questions.
+    inReview.filter(m => m.response === 'needs_verification').forEach(m => pushAction({
+      priority: m.category === 'mandatory' ? 1 : 2,
+      title: m.evidenceAsk || m.nextAction || `Request evidence: ${m.title}`,
+      description: 'Needs verification — request supporting evidence. Not independent legal verification.',
+      text: m.evidenceAsk || m.nextAction || `Request evidence: ${m.title}`,
+      itemId: m.id,
+      kind: 'request',
+      suggestedNext: 'Prepare document request in Communication'
+    }));
+    if (missing.length || inReview.some(m => m.response === 'needs_verification')) {
+      pushAction({
         priority: 3,
         title: 'Schedule an introductory qualification call',
-        description: 'Discuss open registration, product, logistics and after-sales questions before travel.',
+        description: 'Discuss identified gaps and verification needs before travel.',
         text: 'Schedule an introductory qualification call',
         itemId: null,
-        owner: c.companyName || 'Case owner',
         kind: 'meeting',
         suggestedNext: 'Prepare Qualification Meeting Pack'
       });
@@ -2812,20 +2869,26 @@
 
     const summary = {
       partnerReadyLabel: missing.filter(m => m.category === 'mandatory').length
-        ? 'Mandatory evidence still missing — clarify before travel'
-        : unanswered.filter(m => m.category === 'mandatory').length
-          ? 'Mandatory assessment questions still unanswered'
-          : inReview.some(m => m.response === 'needs_verification')
-            ? 'Assessment in progress — verification still required'
-            : 'Assessment complete for demo purposes (not legally verified)',
+        ? 'Mandatory gaps identified — clarify before travel'
+        : inReview.some(m => m.response === 'needs_verification')
+          ? 'Verification needed — assessment in progress'
+          : unanswered.length === progress.applicable
+            ? 'Complete the partner assessment to identify gaps and verification needs'
+            : unanswered.length
+              ? 'Assessment in progress — unanswered questions are not gaps'
+              : 'Assessment complete for demo purposes (not legally verified)',
       counts: {
         total: rows.length,
         applicable: progress.applicable,
         assessed: progress.assessed,
         missing: missing.length,
+        gapsIdentified: progress.gapsIdentified,
         inReview: inReview.filter(m => m.response === 'needs_verification').length,
+        needsVerification: progress.needsVerification,
         settled: ok.length,
         unanswered: unanswered.length,
+        notAssessed: progress.notAssessed,
+        notApplicable: progress.notApplicable,
         later: later.length,
         progressPercent: progress.percent
       }
@@ -2843,11 +2906,15 @@
       questions,
       actions: suggestedActions,
       productHints: hints,
-      disclaimer: 'Assessment progress measures completion only. Confirmed answers are self-reported / not independently verified.'
+      disclaimer: 'Assessment progress measures completion only. Confirmed answers are self-reported / not independently verified. Unanswered questions are not gaps.'
     };
   }
 
-  /** Sync persisted action plan from current gaps; preserve user edits on matching itemId+kind. */
+  /**
+   * Sync persisted action plan from identified gaps / verification needs only.
+   * Preserves user edits; archives legacy "Assess:" tasks from unanswered questions;
+   * does not delete historical tasks when assessment changes.
+   */
   function syncActionPlan(c, companyId, partnerCountry, opts = {}) {
     ensureCaseShape(c);
     const country = partnerCountry || (c.originCountry === 'Indonesia' ? 'Germany' : 'Indonesia');
@@ -2858,38 +2925,65 @@
     }
     const pr = c.partnerReadiness[companyId];
     const gap = buildGapAnalysis(c, companyId, country, opts);
-    const existing = Object.fromEntries((pr.actionPlan || []).map(a => [`${a.itemId || 'none'}::${a.kind || a.source}`, a]));
+    const prior = (pr.actionPlan || []).map(normalizeAction);
+    const existing = Object.fromEntries(prior.map(a => [`${a.itemId || 'none'}::${a.kind || a.source}`, a]));
+    const activeKeys = new Set();
     const next = gap.actions.map(sug => {
       const key = `${sug.itemId || 'none'}::${sug.kind}`;
+      activeKeys.add(key);
       const prev = existing[key];
       const item = sug.itemId ? pr.items.find(i => i.id === sug.itemId) : null;
-      const autoDone = item && ['reviewed', 'not_applicable'].includes(normalizeReadyStatus(item.status));
-      const autoProgress = item && ['supplied', 'under_review', 'requested'].includes(normalizeReadyStatus(item.status));
+      const resp = item ? assessmentResponseFromItem(item) : '';
+      const autoDone = item && (resp === 'not_applicable' || normalizeReadyStatus(item.status) === 'reviewed' || resp === 'confirmed');
+      const autoProgress = item && normalizeReadyStatus(item.status) === 'requested';
       let status = prev?.status || 'todo';
-      if (autoDone) status = 'completed';
-      else if (status === 'completed' && item && ['unknown'].includes(normalizeReadyStatus(item.status))) status = 'todo';
-      else if (autoProgress && status === 'todo' && sug.kind === 'request' && normalizeReadyStatus(item.status) === 'requested') {
-        status = 'in_progress';
-      }
+      if (autoDone && status !== 'completed') status = 'completed';
+      else if (autoProgress && status === 'todo' && sug.kind === 'request') status = 'in_progress';
+      // Do not reopen user-completed tasks when the suggestion still exists
+      if (prev?.status === 'completed') status = 'completed';
       const due = prev?.deadline || (() => { const d = new Date(); d.setDate(d.getDate() + (sug.priority === 1 ? 5 : 10)); return d.toISOString().slice(0, 10); })();
+      const respMeta = responsibilityForSuggestion(sug.kind, sug.itemId, c.companyName);
       return normalizeAction({
         id: prev?.id,
-        title: sug.title || sug.text,
+        title: prev?.title || sug.title || sug.text,
         description: prev?.description || sug.description || '',
         itemId: sug.itemId,
-        owner: prev?.owner || sug.owner || (sug.kind === 'request' ? 'Potential partner' : (c.companyName || 'Case owner')),
+        owner: prev?.owner || sug.owner || respMeta.ownerLabel,
+        actionOwner: prev?.actionOwner || sug.actionOwner || respMeta.actionOwner,
+        evidenceProvider: prev?.evidenceProvider || sug.evidenceProvider || respMeta.evidenceProvider,
         priority: sug.priority,
         deadline: due,
         status,
         suggestedNext: sug.suggestedNext || '',
-        source: 'gap_analysis',
-        kind: sug.kind
+        source: prev?.source === 'manual' ? 'manual' : 'gap_analysis',
+        kind: sug.kind,
+        archived: false
       });
     });
-    // Keep manually added actions not tied to gap keys
-    (pr.actionPlan || []).filter(a => a.source === 'manual').forEach(a => {
-      if (!next.some(n => n.id === a.id)) next.push(normalizeAction(a));
+
+    prior.forEach(a => {
+      if (a.source === 'manual') {
+        if (!next.some(n => n.id === a.id)) next.push(normalizeAction({ ...a, archived: !!a.archived }));
+        return;
+      }
+      const key = `${a.itemId || 'none'}::${a.kind || a.source}`;
+      if (activeKeys.has(key)) return;
+      // Legacy auto tasks from unanswered questions (kind review / "Assess:") — archive, do not delete
+      const isLegacyUnanswered = a.kind === 'review' || /^Assess:/i.test(a.title || '');
+      const item = a.itemId ? pr.items.find(i => i.id === a.itemId) : null;
+      const resp = item ? assessmentResponseFromItem(item) : '';
+      const resolved = item && (resp === 'confirmed' || resp === 'not_applicable' || resp === 'missing' || resp === 'needs_verification');
+      next.push(normalizeAction({
+        ...a,
+        source: isLegacyUnanswered ? 'legacy_unanswered' : (a.source || 'gap_analysis'),
+        status: a.status === 'completed' ? 'completed' : (resolved || isLegacyUnanswered ? 'completed' : a.status),
+        archived: true,
+        description: a.description || (isLegacyUnanswered
+          ? 'Archived: previously generated from an unanswered question (no longer treated as a gap).'
+          : 'No longer an active recommendation — assessment changed. History preserved.')
+      }));
     });
+
     pr.actionPlan = next;
     return pr.actionPlan;
   }
@@ -2899,9 +2993,27 @@
     const country = partner?.country || (c.originCountry === 'Indonesia' ? 'Germany' : 'Indonesia');
     const gap = buildGapAnalysis(c, partner?.id, country, { partnerType: partner?.type, ...opts });
     const missingDocs = gap.rows
-      .filter(r => ['unknown', 'requested'].includes(r.status) || r.reportLabel === 'Later-stage requirement')
+      .filter(r =>
+        r.response === 'missing' ||
+        r.response === 'needs_verification' ||
+        r.status === 'requested' ||
+        r.reportLabel === 'Later-stage requirement'
+      )
       .map(r => `${r.title}: ${r.reportLabel}`);
+    // Discussion prompts: confirmed findings first; then a few not-yet-assessed screening questions (not gaps).
     const techQs = gap.questions.slice(0, 8);
+    if (techQs.length < 4) {
+      gap.unanswered.filter(r => r.stage === 'screening').slice(0, 4 - techQs.length).forEach(r => {
+        const q = r.question || `Not yet assessed: ${r.title}`;
+        if (!techQs.includes(q)) techQs.push(q);
+      });
+    }
+    if (!techQs.length) {
+      gap.unanswered.slice(0, 4).forEach(r => {
+        const q = r.question || `Not yet assessed: ${r.title}`;
+        if (!techQs.includes(q)) techQs.push(q);
+      });
+    }
     const agenda = [
       '1) Introductions and partnership objective',
       '2) Product scope and technical requirements',
@@ -2978,8 +3090,13 @@
     assessmentResponseFromItem,
     applyAssessmentResponse,
     assessmentProgress,
+    assessmentStageForItem,
+    SCREENING_ITEM_IDS,
     READY_SECTIONS,
     ASSESSMENT_RESPONSES,
+    RESPONSIBILITY_ROLES,
+    normalizeResponsibility,
+    responsibilityForSuggestion,
     emptyMeetingPack,
     normalizeDocRequest,
     syncDocumentRequestsFromGaps,

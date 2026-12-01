@@ -407,6 +407,36 @@ body.onboarding-open{overflow:hidden}
 .msg .meta{display:block;font-size:10px;opacity:.75;margin-top:4px}
 .comms-compose{display:flex;gap:8px;padding:12px;border-top:1px solid var(--line);background:#fff}
 .comms-compose input{flex:1;border:1px solid #dbe4eb;border-radius:8px;padding:10px 12px}
+.comms-callbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--line);background:#f7fafb}
+.comms-callbar .btn.small{min-height:36px}
+.meet-room{background:#1a1f2c;color:#f4f7fb;border-radius:16px;overflow:hidden;min-height:480px;display:flex;flex-direction:column;border:1px solid #2a3344}
+.meet-room-top{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;padding:14px 16px;background:#121722;border-bottom:1px solid #2a3344}
+.meet-room-top strong{display:block;font-size:15px}
+.meet-room-top .mi-meta,.meet-room-top .muted{color:#a9b4c4}
+.meet-stage{flex:1;display:grid;grid-template-columns:1fr 220px;gap:12px;padding:16px;min-height:320px}
+.meet-tile{position:relative;border-radius:14px;background:linear-gradient(160deg,#243044,#161c28);overflow:hidden;display:flex;align-items:center;justify-content:center;min-height:240px}
+.meet-tile.self{min-height:160px}
+.meet-tile video{width:100%;height:100%;object-fit:cover;display:none;position:absolute;inset:0}
+.meet-avatar{width:96px;height:96px;border-radius:50%;background:#3d8b84;display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:800;letter-spacing:.02em}
+.meet-tile.self .meet-avatar{width:72px;height:72px;font-size:22px;background:#4a5d7a}
+.meet-tile-label{position:absolute;left:12px;bottom:12px;background:#0009;padding:4px 10px;border-radius:999px;font-size:12px}
+.meet-tile.cam-off .meet-avatar{opacity:1}
+.meet-tile.muted-mic .meet-tile-label::after{content:' · 🔇'}
+.meet-side{display:flex;flex-direction:column;gap:12px}
+.meet-controls{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;padding:14px 16px 18px;background:#121722;border-top:1px solid #2a3344}
+.meet-ctrl{border:0;border-radius:999px;width:48px;height:48px;cursor:pointer;font-size:18px;background:#2b3548;color:#fff;display:inline-flex;align-items:center;justify-content:center}
+.meet-ctrl:hover{background:#3a465c}
+.meet-ctrl.off{background:#5a6578;opacity:.85}
+.meet-ctrl.end{background:#d93025;width:auto;padding:0 18px;font-size:13px;font-weight:700}
+.meet-ctrl:focus-visible{outline:2px solid #7dd3c7;outline-offset:2px}
+.meet-idle{padding:28px 20px;text-align:center}
+.meet-idle .btn{margin:6px}
+.meet-status-chip{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;background:#0f766e33;color:#9de8df;font-size:12px;font-weight:700}
+@media(max-width:900px){
+  .meet-stage{grid-template-columns:1fr}
+  .meet-side{order:-1}
+  .meet-tile.self{min-height:120px}
+}
 .trip-map{height:280px;border-radius:12px;border:1px solid var(--line);background:#e8eef2;margin-bottom:12px;overflow:hidden}
 .trip-stop{border:1px solid var(--line);border-radius:10px;padding:12px;margin:8px 0;background:#fbfcfd}
 .trip-stop-confirmed{border-left:3px solid #2f7a81}
@@ -448,16 +478,38 @@ body.onboarding-open{overflow:hidden}
 .ready-action-edit input,.ready-action-edit select{font:inherit;padding:10px 11px;border:1px solid var(--line);border-radius:var(--radius-sm);font-weight:500;color:var(--ink);min-height:42px;background:#fff}
 .ready-scan-card{animation:readyIn .35s var(--ease) both}
 .pr-header{margin-bottom:12px}
+.pr-overview{margin-bottom:14px;padding:16px 18px}
+.pr-kicker{margin:0 0 4px;font-size:11px;letter-spacing:.06em;text-transform:uppercase;font-weight:800;color:var(--muted)}
+.pr-pair{margin:0 0 8px;font-size:1.15rem;line-height:1.3}
+.pr-meta-line{margin:0;font-size:13px;line-height:1.45}
+.pr-stat-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:14px}
+.pr-stat{background:#f4f8fa;border:1px solid var(--line);border-radius:10px;padding:10px 8px;text-align:center}
+.pr-stat-val{display:block;font-weight:800;font-size:1.05rem;color:var(--ink)}
+.pr-stat-lbl{display:block;font-size:10px;letter-spacing:.03em;text-transform:uppercase;color:var(--muted);margin-top:2px;line-height:1.3}
+.pr-progress-note{margin:10px 0 0}
+.pr-stage-bar{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 8px}
+.pr-stage-btn{border:1px solid var(--line);background:#fff;border-radius:999px;padding:8px 14px;font:inherit;font-weight:700;font-size:13px;cursor:pointer;color:var(--muted)}
+.pr-stage-btn.active{background:#0f4a44;border-color:#0f4a44;color:#fff}
+.pr-stage-btn:focus-visible,.pr-section-head:focus-visible,.ready-ans:focus-visible{outline:2px solid #24a69b;outline-offset:2px}
+.pr-stage-lead{margin:0 0 12px;font-size:12px}
 .pr-sections{display:flex;flex-direction:column;gap:10px}
-.pr-section{padding:0;overflow:hidden}
+.pr-section{padding:0;overflow:hidden;border:1px solid var(--line);border-radius:var(--radius);background:#fff;box-shadow:var(--shadow)}
 .pr-section-head{width:100%;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 16px;border:0;background:transparent;cursor:pointer;text-align:left;font:inherit;color:inherit}
 .pr-section-head:hover{background:#f7fbfa}
 .pr-caret{font-weight:800;color:var(--teal-deep);font-size:18px;line-height:1}
 .pr-section-body{padding:0 16px 14px;border-top:1px solid var(--line)}
+.pr-sec-expl{margin:10px 0 0;font-size:12px;color:var(--muted);line-height:1.45}
+.pr-sec-gap{margin-left:8px;font-size:11px;color:#a85b2d;font-weight:700}
 .pr-item{padding:14px 0;border-bottom:1px solid #eef3f6}
 .pr-item:last-child{border-bottom:0;padding-bottom:0}
+.pr-findings,.pr-actions-card{margin-top:14px}
+.pr-findings-h{margin:14px 0 8px;font-size:13px}
+.pr-findings-empty,.pr-not-assessed{margin-top:8px}
+.pr-finding{border:1px solid var(--line);border-radius:10px;padding:12px;margin:8px 0;background:#fafcfd}
+.pr-not-assessed-list{margin:8px 0 0;padding-left:18px;font-size:13px;line-height:1.45}
 .pr-footer-actions{display:flex;flex-wrap:wrap;gap:10px;margin:16px 0 8px}
 .pr-empty{padding:28px 16px}
+@media(max-width:720px){.pr-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @keyframes readyIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 @media(max-width:980px){.ready-tabs{border-radius:16px}.ready-tab{flex:1;text-align:center;padding:10px 8px;font-size:11px}.ready-ans{flex:1 1 calc(50% - 10px)}.ready-ans:hover{transform:none}}
 @media(max-width:980px){.comms-shell{grid-template-columns:1fr;min-height:0}.comms-threads{display:flex;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line)}.comms-thread{min-width:160px;border-bottom:0;border-right:1px solid #e6ecef}.trip-map{height:220px}.steps{grid-template-columns:repeat(2,1fr)}}
@@ -1174,7 +1226,7 @@ img,svg,video,canvas,iframe{max-width:100%}
 <section class="page" id="trade"><div id="tradeCaseStrip" style="display:none"></div><div class="pagehead"><h1 id="tradePageTitle">Trade Preparation &amp; CEPA</h1><p id="tradePageLead"></p></div><div id="tradeWorkspace" class="mi-stack"></div><div style="display:none" aria-hidden="true"><div id="tradeFrame"></div><div id="tradeNotice"></div><div id="cepaStatusBoard"></div><div id="classificationBox" class="cls-box"></div><div id="tradechecks" class="tcheck-list"></div><div id="tradeSummary"></div><span id="tradeChecksTitle"></span><span id="tradeCheckBadge"></span><span id="tradeCheckLead"></span><div id="tradeResources"></div><input id="productName"><input id="productUse"><input id="hsCodeInput"><select id="tradeDirection"><option>Export Germany → Indonesia</option><option>Export Indonesia → Germany</option></select><div id="tradeResult"></div></div></section>
 <section class="page" id="partners"><div class="pagehead"><h1 id="partnersPageTitle">Partner Discovery</h1><p id="partnersPageLead"></p></div><div class="toolbar partner-filters" id="partnerFilters"><div><label for="partnerCategory">Product category</label><select id="partnerCategory" class="field" aria-label="Product category"><option value="all">All categories</option></select></div><div><label for="partnerProduct">Specific product</label><select id="partnerProduct" class="field" aria-label="Specific product"><option value="all">All products</option></select></div><div><label for="partnerType">Partner type</label><select id="partnerType" class="field" aria-label="Partner role"><option value="all">All roles</option><option value="Distribution partner">Distributor / Importer</option><option value="Manufacturing partner">Manufacturer / Supplier</option><option value="Buyer">Buyer</option><option value="Technology supplier">Technology supplier</option><option value="Commercial agent">Agent</option><option value="Service partner">Service</option></select></div><div><label for="partnerCountry">Country</label><select id="partnerCountry" class="field" aria-label="Partner country"><option value="Indonesia">Indonesia</option><option value="Germany">Germany</option></select></div><div><label for="partnerCity">City / region</label><select id="partnerCity" class="field" aria-label="Partner city"><option value="all">Whole target country</option><option>Jakarta</option><option>Bekasi</option><option>Bandung</option><option>Karawang</option><option>Surabaya</option><option>Berlin</option><option>Stuttgart</option><option>Munich</option><option>Hamburg</option></select></div><div class="partner-filter-note" id="partnerFilterHint"></div></div><div id="partnerDirectoryToggle" style="margin-bottom:12px"></div><div class="notice mi-status-banner" id="partnersNotice">Demo companies are fictional and have not been independently verified.</div><div id="partnerShortlistBar" class="partner-shortlist-bar" style="display:none"></div><div id="companyGrid" class="companies mi-partner-grid"></div><select id="partnerSector" class="field" style="display:none" aria-hidden="true"><option value="Automotive" selected>Automotive components</option></select></section>
 <section class="page" id="company"><div id="companyProfile"></div></section>
-<section class="page" id="meetings"><div id="commsCaseStrip"></div><div class="pagehead"><h1 id="commsPageTitle">Communication</h1><p id="commsPageLead">Exchange information, request evidence and prepare meetings for the selected partner.</p></div><div class="notice" id="commsSimNotice">Chat and meetings are <strong>simulated for this POC</strong>. Messages are not delivered to real companies. No real calendar booking or video call is created.</div><div class="tabs" id="commsTabs"><button class="tab active" data-comms="chat" onclick="showCommsTab('chat')">Conversation</button><button class="tab" data-comms="docs" onclick="showCommsTab('docs')">Document requests</button><button class="tab" data-comms="meetings" onclick="showCommsTab('meetings')">Meetings</button><button class="tab" data-comms="prep" onclick="showCommsTab('prep')">Meeting preparation</button></div><div id="commsChat" class="comms-panel"></div><div id="commsDocs" class="comms-panel" style="display:none"></div><div id="commsMeetings" class="comms-panel" style="display:none"><div id="meetingScheduler"></div><div class="card" style="margin-top:12px"><div class="split"><h3 style="margin:0" id="meetingsListTitle">Your meetings</h3><button class="btn small outline" onclick="go('partners')">Find partners</button></div><div id="meetingList"></div></div></div><div id="commsPrep" class="comms-panel" style="display:none"><div id="commsPrepWorkspace"></div><div id="commsPitch" style="display:none" aria-hidden="true"><input id="pitchName"><textarea id="pitchOffer"></textarea><textarea id="pitchAsk"></textarea><div id="pitchOutput"></div></div><div id="commsPack" style="display:none" aria-hidden="true"></div></div><div id="commsVideo" class="comms-panel" style="display:none" aria-hidden="true"></div><div id="commsHistory" class="comms-panel" style="display:none" aria-hidden="true"></div></section>
+<section class="page" id="meetings"><div id="commsCaseStrip"></div><div class="pagehead"><h1 id="commsPageTitle">Communication</h1><p id="commsPageLead">Exchange information, request evidence and prepare meetings for the selected partner.</p></div><div class="notice" id="commsSimNotice">Chat and meetings are <strong>simulated for this POC</strong>. Messages are not delivered to real companies. No real calendar booking or video call is created.</div><div class="tabs" id="commsTabs"><button class="tab active" data-comms="chat" onclick="showCommsTab('chat')">Conversation</button><button class="tab" data-comms="docs" onclick="showCommsTab('docs')">Document requests</button><button class="tab" data-comms="call" onclick="showCommsTab('call')">Video call</button><button class="tab" data-comms="meetings" onclick="showCommsTab('meetings')">Meetings</button><button class="tab" data-comms="prep" onclick="showCommsTab('prep')">Meeting preparation</button></div><div id="commsChat" class="comms-panel"></div><div id="commsDocs" class="comms-panel" style="display:none"></div><div id="commsCall" class="comms-panel" style="display:none"></div><div id="commsMeetings" class="comms-panel" style="display:none"><div id="meetingScheduler"></div><div class="card" style="margin-top:12px"><div class="split"><h3 style="margin:0" id="meetingsListTitle">Your meetings</h3><button class="btn small outline" onclick="go('partners')">Find partners</button></div><div id="meetingList"></div></div></div><div id="commsPrep" class="comms-panel" style="display:none"><div id="commsPrepWorkspace"></div><div id="commsPitch" style="display:none" aria-hidden="true"><input id="pitchName"><textarea id="pitchOffer"></textarea><textarea id="pitchAsk"></textarea><div id="pitchOutput"></div></div><div id="commsPack" style="display:none" aria-hidden="true"></div></div><div id="commsVideo" class="comms-panel" style="display:none" aria-hidden="true"></div><div id="commsHistory" class="comms-panel" style="display:none" aria-hidden="true"></div></section>
 <section class="page" id="itinerary"><div id="tripCaseStrip"></div><div class="pagehead"><h1 id="tripPageTitle">Business trip</h1><p id="tripPageLead">Organize travel and visit preparation for confirmed in-person meetings.</p></div><div id="tripWorkspace" class="mi-stack"></div><div style="display:none" aria-hidden="true"><select id="tripCity"><option>Jakarta</option><option>Bekasi</option><option>Bandung</option><option>Surabaya</option><option>Stuttgart</option><option>Berlin</option><option>Hamburg</option><option>Munich</option></select><input type="date" id="tripDate"><select id="tripDays"><option value="2">2</option><option value="3">3</option><option value="4">4</option></select><select id="tripStart"><option value="hotel">hotel</option><option value="airport">airport</option></select><div id="tripOutput"></div></div></section>
 <section class="page" id="readiness"><div id="readyCaseStrip"></div><div class="pagehead"><h1 id="readinessTitle">Partnership readiness</h1><p id="readinessDesc">Select a potential partner from Partner Discovery to start an assessment.</p></div><div id="readinessNotice" class="notice" style="display:none" aria-hidden="true"></div><div id="partnerReadyWorkspace"></div><div style="display:none" aria-hidden="true"><strong id="readyPercent">0%</strong><div class="progress"><div id="readyBar" style="width:0%"></div></div><div id="readychecks"></div></div></section>
 <section class="page" id="followup"><div id="fuCaseStrip"></div><div class="pagehead"><h1 id="fuPageTitle">Partnership Follow-up</h1><p id="fuPageLead">Track meeting outcomes, actions, negotiations and partnership status after discussions with a potential partner.</p></div><div id="followupWorkspace" class="mi-stack"></div></section>
@@ -1500,7 +1552,7 @@ window.ensureActiveNavVisible=ensureActiveNavVisible;
 window.updateSidebarOverflowHint=updateSidebarOverflowHint;
 function closeSidebar(){byId('sidebar')?.classList.remove('open');byId('sidebarScrim')?.classList.remove('show');document.body.classList.remove('nav-open')}
 function toggleSidebar(){const open=byId('sidebar').classList.toggle('open');byId('sidebarScrim')?.classList.toggle('show',open);document.body.classList.toggle('nav-open',open)}
-byId('mobilemenu').onclick=toggleSidebar;byId('sidebarScrim')?.addEventListener('click',closeSidebar);byId('role').value=state.role;byId('role').onchange=e=>{state.role=e.target.value;state.profile={...(state.profile||{}),role:state.role,goal:null,targetCity:'all'};ensureCase();state.case.partnerId=null;state.case.directionIndex=state.role==='indonesian'?1:0;persist();syncOnboardingPreferences();render();toast(t('toast_role'))};
+byId('mobilemenu').onclick=toggleSidebar;byId('sidebarScrim')?.addEventListener('click',closeSidebar);byId('role').value=state.role;byId('role').onchange=e=>{state.role=e.target.value;state.profile={...(state.profile||{}),role:state.role,goal:null,targetCity:'all'};const c=ensureCase();c.originCountry=state.role==='indonesian'?'Indonesia':'Germany';c.targetCountry=state.role==='indonesian'?'Germany':'Indonesia';state.case.partnerId=null;state.case.directionIndex=state.role==='indonesian'?1:0;if(window.TBPresentation&&typeof window.TBPresentation.syncPresentationFromHomeCountry==='function'){window.TBPresentation.syncPresentationFromHomeCountry(state.role,{silent:true});}if(typeof updatePresentationHint==='function')updatePresentationHint();persist();syncOnboardingPreferences();render();toast(t('toast_role'))};
 function renderSidebarNext(){
   /* Journey guide owns the sticky sidebar footer CTA */
   if(typeof window.renderJourneyGuide==='function')window.renderJourneyGuide();

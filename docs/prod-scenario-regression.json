@@ -1,0 +1,624 @@
+{
+  "base": "https://tripbridge.vercel.app",
+  "failed": 0,
+  "passed": 9,
+  "total": 9,
+  "consoleErrors": [],
+  "results": [
+    {
+      "id": "A-de_compact",
+      "errors": [],
+      "checks": {
+        "assets": {
+          "scripts": [
+            "i18n.js",
+            "presentation.js",
+            "market-data.js",
+            "trade-data.js",
+            "companies-data.js",
+            "case-engine.js",
+            "journey-guide.js",
+            "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js",
+            "workspace.js",
+            "comms.js",
+            "trip-maps.js",
+            "followup.js"
+          ],
+          "presentation": true,
+          "companies": 24,
+          "research": 24,
+          "market": true,
+          "trade": true,
+          "caseEngine": true
+        },
+        "persona": "Germany · Manufacturer",
+        "corridor": {
+          "complete": true,
+          "missing": [],
+          "homeCountry": "Germany",
+          "targetPartnerCountry": "Indonesia",
+          "targetCity": "Jakarta",
+          "exportOrigin": "Germany",
+          "importDestination": "Indonesia",
+          "marketResearchCountry": "Indonesia",
+          "partnerRole": "Distribution partner",
+          "partnerTypes": [
+            "Distribution partner",
+            "Commercial agent",
+            "Service partner"
+          ],
+          "objective": "find_distributor",
+          "sourcing": false,
+          "viewMode": "destination_market",
+          "product": {
+            "id": "brake_pads",
+            "label": "Brake pads",
+            "categoryId": "braking",
+            "family": "braking",
+            "custom": false,
+            "customLabel": ""
+          },
+          "goodsFlowLabel": "Germany → Indonesia",
+          "message": null
+        },
+        "modules": {
+          "market": true,
+          "trade": true,
+          "partners": true,
+          "readiness": true,
+          "meetings": true,
+          "itinerary": true,
+          "followup": true,
+          "dashboard": true
+        },
+        "tradeHasExplain": true,
+        "cepaNotInForce": true,
+        "partners": {
+          "cards": 3,
+          "notice": "Companies are listed from public research for demonstration purposes. No partnership or endorsement is implied.",
+          "gridText": "AO\nPT Astra Otoparts Tbk\nJakarta, Indonesia · RESEARCH-LISTED\nDistribution partner\nExact product match\nCompany identified\nProduct activity (research)\nRegistration not checked\nCertificates not checked\nImport/export auth not checked\n\nRelevant products: Oil filters, Air filters, Brake pads, Brake discs, Shock absorbers\n\nCapabilities (unverified): distribution, warehouse, import\n\nCountry: Indonesia — "
+        },
+        "commsSim": true
+      }
+    },
+    {
+      "id": "A-id_guided",
+      "errors": [],
+      "checks": {
+        "assets": {
+          "scripts": [
+            "i18n.js",
+            "presentation.js",
+            "market-data.js",
+            "trade-data.js",
+            "companies-data.js",
+            "case-engine.js",
+            "journey-guide.js",
+            "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js",
+            "workspace.js",
+            "comms.js",
+            "trip-maps.js",
+            "followup.js"
+          ],
+          "presentation": true,
+          "companies": 24,
+          "research": 24,
+          "market": true,
+          "trade": true,
+          "caseEngine": true
+        },
+        "persona": "Germany · Manufacturer",
+        "corridor": {
+          "complete": true,
+          "missing": [],
+          "homeCountry": "Germany",
+          "targetPartnerCountry": "Indonesia",
+          "targetCity": "Jakarta",
+          "exportOrigin": "Germany",
+          "importDestination": "Indonesia",
+          "marketResearchCountry": "Indonesia",
+          "partnerRole": "Distribution partner",
+          "partnerTypes": [
+            "Distribution partner",
+            "Commercial agent",
+            "Service partner"
+          ],
+          "objective": "find_distributor",
+          "sourcing": false,
+          "viewMode": "destination_market",
+          "product": {
+            "id": "brake_pads",
+            "label": "Brake pads",
+            "categoryId": "braking",
+            "family": "braking",
+            "custom": false,
+            "customLabel": ""
+          },
+          "goodsFlowLabel": "Germany → Indonesia",
+          "message": null
+        },
+        "modules": {
+          "market": true,
+          "trade": true,
+          "partners": true,
+          "readiness": true,
+          "meetings": true,
+          "itinerary": true,
+          "followup": true,
+          "dashboard": true
+        },
+        "tradeHasExplain": true,
+        "cepaNotInForce": true,
+        "partners": {
+          "cards": 3,
+          "notice": "Companies are listed from public research for demonstration purposes. No partnership or endorsement is implied.\nCompare companies by business role, product activity and available evidence. Contact per",
+          "gridText": "AO\nPT Astra Otoparts Tbk\nJakarta, Indonesia · RESEARCH-LISTED\nDistribution partner\nExact product match\nCompany identified\nProduct activity (research)\nRegistration not checked\nCertificates not checked\nImport/export auth not checked\n\nRelevant products: Oil filters, Air filters, Brake pads, Brake discs, Shock absorbers\n\nCapabilities (unverified): distribution, warehouse, import\n\nBusiness context: Dis"
+        },
+        "commsSim": true
+      }
+    },
+    {
+      "id": "B-de_compact",
+      "errors": [],
+      "checks": {
+        "assets": {
+          "scripts": [
+            "i18n.js",
+            "presentation.js",
+            "market-data.js",
+            "trade-data.js",
+            "companies-data.js",
+            "case-engine.js",
+            "journey-guide.js",
+            "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js",
+            "workspace.js",
+            "comms.js",
+            "trip-maps.js",
+            "followup.js"
+          ],
+          "presentation": true,
+          "companies": 24,
+          "research": 24,
+          "market": true,
+          "trade": true,
+          "caseEngine": true
+        },
+        "persona": "Indonesia · Manufacturer",
+        "corridor": {
+          "complete": true,
+          "missing": [],
+          "homeCountry": "Indonesia",
+          "targetPartnerCountry": "Germany",
+          "targetCity": "Hamburg",
+          "exportOrigin": "Indonesia",
+          "importDestination": "Germany",
+          "marketResearchCountry": "Germany",
+          "partnerRole": "Distribution partner",
+          "partnerTypes": [
+            "Distribution partner",
+            "Commercial agent",
+            "Service partner"
+          ],
+          "objective": "find_distributor",
+          "sourcing": false,
+          "viewMode": "destination_market",
+          "product": {
+            "id": "oil_filters",
+            "label": "Oil filters",
+            "categoryId": "filtration",
+            "family": "filtration",
+            "custom": false,
+            "customLabel": ""
+          },
+          "goodsFlowLabel": "Indonesia → Germany",
+          "message": null
+        },
+        "modules": {
+          "market": true,
+          "trade": true,
+          "partners": true,
+          "readiness": true,
+          "meetings": true,
+          "itinerary": true,
+          "followup": true,
+          "dashboard": true
+        },
+        "tradeHasExplain": true,
+        "cepaNotInForce": true,
+        "partners": {
+          "cards": 3,
+          "notice": "Companies are listed from public research for demonstration purposes. No partnership or endorsement is implied.",
+          "gridText": "FB\nFerdinand Bilstein GmbH + Co. KG\nEnnepetal, Germany · RESEARCH-LISTED\nDistribution partner\nExact product match\nCompany identified\nProduct activity (research)\nRegistration not checked\nCertificates not checked\nImport/export auth not checked\n\nRelevant products: Oil filters, Air filters, Brake pads, Brake discs, Shock absorbers\n\nCapabilities (unverified): distribution, warehouse, import\n\nCountry: G"
+        },
+        "commsSim": true
+      }
+    },
+    {
+      "id": "B-id_guided",
+      "errors": [],
+      "checks": {
+        "assets": {
+          "scripts": [
+            "i18n.js",
+            "presentation.js",
+            "market-data.js",
+            "trade-data.js",
+            "companies-data.js",
+            "case-engine.js",
+            "journey-guide.js",
+            "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js",
+            "workspace.js",
+            "comms.js",
+            "trip-maps.js",
+            "followup.js"
+          ],
+          "presentation": true,
+          "companies": 24,
+          "research": 24,
+          "market": true,
+          "trade": true,
+          "caseEngine": true
+        },
+        "persona": "Indonesia · Manufacturer",
+        "corridor": {
+          "complete": true,
+          "missing": [],
+          "homeCountry": "Indonesia",
+          "targetPartnerCountry": "Germany",
+          "targetCity": "Hamburg",
+          "exportOrigin": "Indonesia",
+          "importDestination": "Germany",
+          "marketResearchCountry": "Germany",
+          "partnerRole": "Distribution partner",
+          "partnerTypes": [
+            "Distribution partner",
+            "Commercial agent",
+            "Service partner"
+          ],
+          "objective": "find_distributor",
+          "sourcing": false,
+          "viewMode": "destination_market",
+          "product": {
+            "id": "oil_filters",
+            "label": "Oil filters",
+            "categoryId": "filtration",
+            "family": "filtration",
+            "custom": false,
+            "customLabel": ""
+          },
+          "goodsFlowLabel": "Indonesia → Germany",
+          "message": null
+        },
+        "modules": {
+          "market": true,
+          "trade": true,
+          "partners": true,
+          "readiness": true,
+          "meetings": true,
+          "itinerary": true,
+          "followup": true,
+          "dashboard": true
+        },
+        "tradeHasExplain": true,
+        "cepaNotInForce": true,
+        "partners": {
+          "cards": 3,
+          "notice": "Companies are listed from public research for demonstration purposes. No partnership or endorsement is implied.\nCompare companies by business role, product activity and available evidence. Contact per",
+          "gridText": "FB\nFerdinand Bilstein GmbH + Co. KG\nEnnepetal, Germany · RESEARCH-LISTED\nDistribution partner\nExact product match\nCompany identified\nProduct activity (research)\nRegistration not checked\nCertificates not checked\nImport/export auth not checked\n\nRelevant products: Oil filters, Air filters, Brake pads, Brake discs, Shock absorbers\n\nCapabilities (unverified): distribution, warehouse, import\n\nBusiness c"
+        },
+        "commsSim": true
+      }
+    },
+    {
+      "id": "C-de_compact",
+      "errors": [],
+      "checks": {
+        "assets": {
+          "scripts": [
+            "i18n.js",
+            "presentation.js",
+            "market-data.js",
+            "trade-data.js",
+            "companies-data.js",
+            "case-engine.js",
+            "journey-guide.js",
+            "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js",
+            "workspace.js",
+            "comms.js",
+            "trip-maps.js",
+            "followup.js"
+          ],
+          "presentation": true,
+          "companies": 24,
+          "research": 24,
+          "market": true,
+          "trade": true,
+          "caseEngine": true
+        },
+        "persona": "Indonesia · Distributor / Importer",
+        "corridor": {
+          "complete": true,
+          "missing": [],
+          "homeCountry": "Indonesia",
+          "targetPartnerCountry": "Germany",
+          "targetCity": "Stuttgart",
+          "exportOrigin": "Germany",
+          "importDestination": "Indonesia",
+          "marketResearchCountry": "Germany",
+          "partnerRole": "Manufacturing partner",
+          "partnerTypes": [
+            "Manufacturing partner",
+            "Technology supplier"
+          ],
+          "objective": "find_manufacturer",
+          "sourcing": true,
+          "viewMode": "supplier_landscape",
+          "product": {
+            "id": "brake_pads",
+            "label": "Brake pads",
+            "categoryId": "braking",
+            "family": "braking",
+            "custom": false,
+            "customLabel": ""
+          },
+          "goodsFlowLabel": "Germany → Indonesia",
+          "message": null
+        },
+        "modules": {
+          "market": true,
+          "trade": true,
+          "partners": true,
+          "readiness": true,
+          "meetings": true,
+          "itinerary": true,
+          "followup": true,
+          "dashboard": true
+        },
+        "tradeHasExplain": true,
+        "cepaNotInForce": true,
+        "partners": {
+          "cards": 3,
+          "notice": "Companies are listed from public research for demonstration purposes. No partnership or endorsement is implied.",
+          "gridText": "TM\nTMD Friction Holdings GmbH\nLeverkusen, Germany · RESEARCH-LISTED\nManufacturing partner\nExact product match\nCompany identified\nProduct activity (research)\nRegistration not checked\nCertificates not checked\nImport/export auth not checked\n\nRelevant products: Brake pads\n\nCapabilities (unverified): manufacturing, braking\n\nCountry: Germany — matches\nBusiness type: Manufacturing partner — matches\nProdu"
+        },
+        "commsSim": true
+      }
+    },
+    {
+      "id": "C-id_guided",
+      "errors": [],
+      "checks": {
+        "assets": {
+          "scripts": [
+            "i18n.js",
+            "presentation.js",
+            "market-data.js",
+            "trade-data.js",
+            "companies-data.js",
+            "case-engine.js",
+            "journey-guide.js",
+            "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js",
+            "workspace.js",
+            "comms.js",
+            "trip-maps.js",
+            "followup.js"
+          ],
+          "presentation": true,
+          "companies": 24,
+          "research": 24,
+          "market": true,
+          "trade": true,
+          "caseEngine": true
+        },
+        "persona": "Indonesia · Distributor / Importer",
+        "corridor": {
+          "complete": true,
+          "missing": [],
+          "homeCountry": "Indonesia",
+          "targetPartnerCountry": "Germany",
+          "targetCity": "Stuttgart",
+          "exportOrigin": "Germany",
+          "importDestination": "Indonesia",
+          "marketResearchCountry": "Germany",
+          "partnerRole": "Manufacturing partner",
+          "partnerTypes": [
+            "Manufacturing partner",
+            "Technology supplier"
+          ],
+          "objective": "find_manufacturer",
+          "sourcing": true,
+          "viewMode": "supplier_landscape",
+          "product": {
+            "id": "brake_pads",
+            "label": "Brake pads",
+            "categoryId": "braking",
+            "family": "braking",
+            "custom": false,
+            "customLabel": ""
+          },
+          "goodsFlowLabel": "Germany → Indonesia",
+          "message": null
+        },
+        "modules": {
+          "market": true,
+          "trade": true,
+          "partners": true,
+          "readiness": true,
+          "meetings": true,
+          "itinerary": true,
+          "followup": true,
+          "dashboard": true
+        },
+        "tradeHasExplain": true,
+        "cepaNotInForce": true,
+        "partners": {
+          "cards": 3,
+          "notice": "Companies are listed from public research for demonstration purposes. No partnership or endorsement is implied.\nCompare companies by business role, product activity and available evidence. Contact per",
+          "gridText": "TM\nTMD Friction Holdings GmbH\nLeverkusen, Germany · RESEARCH-LISTED\nManufacturing partner\nExact product match\nCompany identified\nProduct activity (research)\nRegistration not checked\nCertificates not checked\nImport/export auth not checked\n\nRelevant products: Brake pads\n\nCapabilities (unverified): manufacturing, braking\n\nBusiness context: Manufacturing partner · Leverkusen · Distributors and OE/afte"
+        },
+        "commsSim": true
+      }
+    },
+    {
+      "id": "D-de_compact",
+      "errors": [],
+      "checks": {
+        "assets": {
+          "scripts": [
+            "i18n.js",
+            "presentation.js",
+            "market-data.js",
+            "trade-data.js",
+            "companies-data.js",
+            "case-engine.js",
+            "journey-guide.js",
+            "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js",
+            "workspace.js",
+            "comms.js",
+            "trip-maps.js",
+            "followup.js"
+          ],
+          "presentation": true,
+          "companies": 24,
+          "research": 24,
+          "market": true,
+          "trade": true,
+          "caseEngine": true
+        },
+        "persona": "Germany · Wholesaler",
+        "corridor": {
+          "complete": true,
+          "missing": [],
+          "homeCountry": "Germany",
+          "targetPartnerCountry": "Indonesia",
+          "targetCity": "Jakarta",
+          "exportOrigin": "Indonesia",
+          "importDestination": "Germany",
+          "marketResearchCountry": "Indonesia",
+          "partnerRole": "Manufacturing partner",
+          "partnerTypes": [
+            "Manufacturing partner",
+            "Technology supplier",
+            "Distribution partner"
+          ],
+          "objective": "find_supplier",
+          "sourcing": true,
+          "viewMode": "supplier_landscape",
+          "product": {
+            "id": "shock_absorbers",
+            "label": "Shock absorbers",
+            "categoryId": "suspension",
+            "family": "suspension",
+            "custom": false,
+            "customLabel": ""
+          },
+          "goodsFlowLabel": "Indonesia → Germany",
+          "message": null
+        },
+        "modules": {
+          "market": true,
+          "trade": true,
+          "partners": true,
+          "readiness": true,
+          "meetings": true,
+          "itinerary": true,
+          "followup": true,
+          "dashboard": true
+        },
+        "tradeHasExplain": true,
+        "cepaNotInForce": true,
+        "partners": {
+          "cards": 3,
+          "notice": "Companies are listed from public research for demonstration purposes. No partnership or endorsement is implied.",
+          "gridText": "KY\nPT Kayaba Indonesia\nBekasi, Indonesia · RESEARCH-LISTED\nManufacturing partner\nExact product match\nCompany identified\nProduct activity (research)\nRegistration not checked\nCertificates not checked\nImport/export auth not checked\n\nRelevant products: Shock absorbers\n\nCapabilities (unverified): manufacturing, suspension\n\nCountry: Indonesia — matches\nBusiness type: Manufacturing partner — matches\nProd"
+        },
+        "commsSim": true
+      }
+    },
+    {
+      "id": "D-id_guided",
+      "errors": [],
+      "checks": {
+        "assets": {
+          "scripts": [
+            "i18n.js",
+            "presentation.js",
+            "market-data.js",
+            "trade-data.js",
+            "companies-data.js",
+            "case-engine.js",
+            "journey-guide.js",
+            "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js",
+            "workspace.js",
+            "comms.js",
+            "trip-maps.js",
+            "followup.js"
+          ],
+          "presentation": true,
+          "companies": 24,
+          "research": 24,
+          "market": true,
+          "trade": true,
+          "caseEngine": true
+        },
+        "persona": "Germany · Wholesaler",
+        "corridor": {
+          "complete": true,
+          "missing": [],
+          "homeCountry": "Germany",
+          "targetPartnerCountry": "Indonesia",
+          "targetCity": "Jakarta",
+          "exportOrigin": "Indonesia",
+          "importDestination": "Germany",
+          "marketResearchCountry": "Indonesia",
+          "partnerRole": "Manufacturing partner",
+          "partnerTypes": [
+            "Manufacturing partner",
+            "Technology supplier",
+            "Distribution partner"
+          ],
+          "objective": "find_supplier",
+          "sourcing": true,
+          "viewMode": "supplier_landscape",
+          "product": {
+            "id": "shock_absorbers",
+            "label": "Shock absorbers",
+            "categoryId": "suspension",
+            "family": "suspension",
+            "custom": false,
+            "customLabel": ""
+          },
+          "goodsFlowLabel": "Indonesia → Germany",
+          "message": null
+        },
+        "modules": {
+          "market": true,
+          "trade": true,
+          "partners": true,
+          "readiness": true,
+          "meetings": true,
+          "itinerary": true,
+          "followup": true,
+          "dashboard": true
+        },
+        "tradeHasExplain": true,
+        "cepaNotInForce": true,
+        "partners": {
+          "cards": 3,
+          "notice": "Companies are listed from public research for demonstration purposes. No partnership or endorsement is implied.\nCompare companies by business role, product activity and available evidence. Contact per",
+          "gridText": "KY\nPT Kayaba Indonesia\nBekasi, Indonesia · RESEARCH-LISTED\nManufacturing partner\nExact product match\nCompany identified\nProduct activity (research)\nRegistration not checked\nCertificates not checked\nImport/export auth not checked\n\nRelevant products: Shock absorbers\n\nCapabilities (unverified): manufacturing, suspension\n\nBusiness context: Manufacturing partner · Bekasi · Commercial partners\n\nDecision"
+        },
+        "commsSim": true
+      }
+    },
+    {
+      "id": "responsive-A",
+      "errors": [],
+      "checks": {
+        "desktop": true,
+        "tablet": true,
+        "mobile": true
+      }
+    }
+  ]
+}

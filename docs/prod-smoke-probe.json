@@ -1,10 +1,8 @@
 {
   "url": "https://tripbridge.vercel.app",
-  "startedAt": "2026-12-01T12:10:50.792Z",
-  "ok": false,
-  "errors": [
-    "Missing script tags vs validated build: presentation.js, companies-data.js"
-  ],
+  "startedAt": "2026-12-01T12:16:20.281Z",
+  "ok": true,
+  "errors": [],
   "consoleErrors": [],
   "networkFails": [],
   "checks": {
@@ -12,8 +10,10 @@
     "hasOnboarding": 1,
     "scripts": [
       "i18n.js",
+      "presentation.js",
       "market-data.js",
       "trade-data.js",
+      "companies-data.js",
       "case-engine.js",
       "journey-guide.js",
       "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js",
@@ -22,16 +22,13 @@
       "trip-maps.js",
       "followup.js"
     ],
-    "hasPresentationSelect": 0,
-    "hasCasePersona": 0,
+    "hasPresentationSelect": 1,
+    "hasCasePersona": 1,
     "journeySteps": 8,
-    "missingScripts": [
-      "presentation.js",
-      "companies-data.js"
-    ],
-    "persona": "",
-    "presLabel": null,
+    "missingScripts": [],
+    "persona": "Germany · Manufacturer",
+    "presLabel": "Compact",
     "afterSetupUrl": "https://tripbridge.vercel.app/"
   },
-  "finishedAt": "2026-12-01T12:11:57.068Z"
+  "finishedAt": "2026-12-01T12:16:26.570Z"
 }

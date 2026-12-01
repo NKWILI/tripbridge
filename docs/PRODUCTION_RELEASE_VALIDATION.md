@@ -1,6 +1,7 @@
 # TripBridge — Production Release Validation
 
 **Prepared:** 2026-12-01  
+**Updated after deploy:** 2026-12-01  
 **Target URL:** https://tripbridge.vercel.app/  
 **Vercel project:** `nkwilis-projects/tripbridge` (existing — no duplicate created)  
 **Release posture:** Freeze — no new features.
@@ -13,36 +14,28 @@
 |------|--------|
 | Public URL | https://tripbridge.vercel.app/ |
 | Project | `tripbridge` (`prj_zXO0alEGRPlb6J9gNZ4H04P8ouER`) |
-| Latest production deployment inspected | `dpl_F7anKyxAtcrhcF694nsFmsKGucVd` (Ready, ~2026-11-30 11:58 CET) |
-| Alias | https://tripbridge.vercel.app · git-main alias present |
-| Framework preset | Other (static root `.`) |
-| `vercel.json` | Present — `cleanUrls`, security headers |
-| **Validated Phase 1–3 / P0 / P1 / UX polish on production?** | **No — pending explicit deploy approval** |
+| Production deployment | `dpl_8bquSjj1aBxw1CmX2HT39fgqb598` |
+| Deployment host | https://tripbridge-d7mbgmrfl-nkwilis-projects.vercel.app |
+| Created | 2026-12-01 13:15:43 CET |
+| Status | ● Ready |
+| Trigger | **GitHub auto-deploy** from push to `main` (manual `vercel --prod` not required) |
+| Domain changes | None |
+| New Vercel project | No |
 
-### Production probe (live site, pre-redeploy)
-
-Ran `node docs/prod-smoke-probe.mjs https://tripbridge.vercel.app`:
-
-- Page loads; no console pageerrors recorded in probe.
-- **Missing vs validated build:** `presentation.js`, `companies-data.js` (not referenced on live HTML).
-- `#presentationSelect` / Compact–Guided control: **absent** on live.
-- Live scripts: `i18n.js`, `market-data.js`, `trade-data.js`, `case-engine.js`, `journey-guide.js`, `workspace.js`, `comms.js`, `trip-maps.js`, `followup.js`.
-
-**Conclusion:** Current production is the **30 Nov 2026** baseline, **not** the locally validated university demo build.
+**Validated Phase 1–3 / P0 / P1 / UX polish on production:** **Yes**
 
 ---
 
 ## 2. Git commit / version tested
 
-| Layer | Identifier | Notes |
-|-------|------------|-------|
-| Last **committed** `main` / remote HEAD | `102723799ce1cc9930072f366bb7015c33c5f351` | “Open Company Setup first…” (2026-11-30) — matches live deploy vintage |
-| **Validated working tree** (local) | Uncommitted changes + untracked files | Includes Phase 3 presentation, research `companies-data.js`, P0/P1/UX polish, docs |
-| Critical untracked runtime files | `presentation.js`, `companies-data.js` | Required by local `index.html`; **404 if only old commit is deployed** |
+| Layer | Identifier |
+|-------|------------|
+| Deployed / tested commit | `37f3f786ed988babe5df42b95048ab816a83bb52` |
+| Message | Ship Phase 1–3 research, corridor, cultural UX, and release validation for the university demo. |
+| Branch | `main` (`origin/main`) |
+| Follow-up docs/test commit | See latest `main` if prod regression harness was amended after first push |
 
-Do **not** treat `10272379…` as the demo-ready version.
-
-Recommended release artifact: deploy the **current working tree** (or a new commit that includes it), then record the resulting Vercel deployment ID here.
+Excluded from git: `node_modules/`, `.vercel`, `.env*`. No secrets or credentials committed.
 
 ---
 
@@ -50,15 +43,15 @@ Recommended release artifact: deploy the **current working tree** (or a new comm
 
 | Event | Date |
 |-------|------|
-| Last production deploy (currently live) | 2026-11-30 |
-| Pre-deploy validation of local build | 2026-12-01 |
-| Redeploy of validated build | **Not performed — awaiting approval** |
+| Commit + push to `main` | 2026-12-01 |
+| Vercel production Ready | 2026-12-01 ~13:15 CET |
+| Production browser validation | 2026-12-01 |
 
 ---
 
 ## 4. Pre-deployment test results (local)
 
-Base: `http://127.0.0.1:4173` — **working tree**, not production.
+Base: `http://127.0.0.1:4173` — working tree before push.
 
 | Suite | Result | Date |
 |-------|--------|------|
@@ -66,88 +59,67 @@ Base: `http://127.0.0.1:4173` — **working tree**, not production.
 | `node docs/p0-corridor-regression.mjs` | **8/8** | 2026-12-01 |
 | `node docs/p1-regression.mjs` | **9/9** | 2026-12-01 |
 | `node docs/final-ux-polish-regression.mjs` | **13/13** | 2026-12-01 |
-| Prior AI usability V2 | 32/32 tasks (local) | See `docs/AI_USABILITY_EVALUATION_V2.md` |
-
-No assertions were weakened. No release-blocking defects found in these local suites.
-
-### Deployment readiness inspection (local)
-
-| Check | Result |
-|-------|--------|
-| Entry point | `index.html` at site root |
-| Required JS present locally | Yes (incl. `presentation.js`, `companies-data.js`) |
-| Relative asset paths | OK (same-origin scripts) |
-| CDN deps | Google Fonts + Leaflet (unpkg, SRI) |
-| localhost in app runtime | Not used (only in test docs/scripts) |
-| Secrets / API keys in app | None found |
-| `vercel.json` | Suitable for static hosting |
-| `.vercelignore` | Added to exclude `node_modules` from upload |
-| Linked Vercel CLI user | `nkwili` — permissions OK for existing project |
 
 ---
 
 ## 5. Production browser test results
 
-### A. Executed on production (pre-redeploy)
+Base: **https://tripbridge.vercel.app/**
+
+### Asset / bootstrap probe
+
+`node docs/prod-smoke-probe.mjs https://tripbridge.vercel.app`
 
 | Check | Result |
 |-------|--------|
-| Initial HTML load | OK |
-| Script inventory vs validated build | **FAIL** — missing presentation + companies-data |
-| Compact/Guided control | **Absent** |
-| Full A–D scenario matrix on production | **Not run** (build under test is not live) |
-| Screenshots | `docs/ai-usability-screenshots/prod-probe-desktop.png` |
+| HTML load | OK |
+| `#presentationSelect` | Present |
+| Missing scripts vs validated build | None |
+| Network fails on JS/CSS | 0 |
+| Console page errors | 0 |
 
-### B. Deferred until post-deploy (must re-run)
+### HTTP 200 for required assets
 
-After the validated build is live, re-run:
+`presentation.js`, `companies-data.js`, `market-data.js`, `trade-data.js`, `case-engine.js`, `workspace.js`, `journey-guide.js`, `i18n.js`, `comms.js`, `followup.js`, `trip-maps.js` — all **200**.
 
-```bash
-node docs/prod-smoke-probe.mjs https://tripbridge.vercel.app
-# then extend with full A–D × Compact/Guided against TB_URL=https://tripbridge.vercel.app
-```
+### Scenario matrix
 
-Checklist for that pass:
-- Onboarding, EN/DE/ID, Compact/Guided independence  
-- Eight-step navigation, partners, research figures, Trade explainers  
-- Communication simulation notice, trip, follow-up  
-- Refresh + localStorage persistence  
-- Console / network errors  
-- Responsive: 1440×900, 768×1024, 390×844  
+`node docs/prod-scenario-regression.mjs https://tripbridge.vercel.app`
 
----
+| Result | Count |
+|--------|------:|
+| Passed | **9/9** |
+| Failed | 0 |
+| Console errors | 0 |
 
-## 6. Four business scenarios
+Coverage:
+- Scenarios **A–D** × **Compact** + **Guided**
+- Persona, corridor / goods flow, eight modules, Trade explainers, CEPA not in force, partners + research-listed notice, Communication simulation notice, language independence, refresh persistence
+- Responsive spot-check (1440 / 768 / 390) for Communication visibility
 
-### Local (validated)
-
-| Scenario | Corridor expectation | Local status |
-|----------|----------------------|--------------|
-| A Berlin BrakeTech → ID distributor | DE→ID goods; ID distributors | Pass (P0/P1/UX) |
-| B Bandung Filters → DE distributor | ID→DE goods; DE distributors; EU import guidance | Pass |
-| C Nusantara Auto Parts → DE manufacturer | DE→ID goods; DE manufacturers; shortlist→comms | Pass |
-| D DE wholesaler → ID supplier (shocks) | ID→DE goods; ID suppliers | Pass |
-
-Each scenario exercised in **Compact** and **Guided** locally (P0 8/8, UX polish 13/13).
-
-### Production
-
-**Not validated** on the current live deployment (stale build).
+Screenshots: `docs/ai-usability-screenshots/prod-A-compact-desktop.png`, `prod-B-guided-desktop.png`, `prod-responsive-*.png`, `prod-probe-*.png`
 
 ---
 
-## 7. Cultural presentation comparison
+## 6. Four business scenarios (production)
 
-| Aspect | Compact (`de_compact`) | Guided (`id_guided`) |
-|--------|------------------------|----------------------|
-| Layout density | Evidence / data first | Explanations & next actions |
-| Journey | Concise | Guided banners / richer next actions |
-| Trade details | Collapsed + “View explanation” | More expanded by default |
-| Independence | Does not rewrite case / corridor / shortlist | Same |
-| EN/DE/ID | Orthogonal to presentation | Same |
+| Scenario | Corridor | Production |
+|----------|----------|------------|
+| A Berlin BrakeTech → ID distributor | DE→ID; ID distributors | **Pass** Compact + Guided |
+| B Bandung Filters → DE distributor | ID→DE; DE distributors | **Pass** Compact + Guided |
+| C Nusantara Auto Parts → DE manufacturer | DE→ID goods; DE manufacturers; shortlist→comms | **Pass** Compact + Guided |
+| D DE wholesaler → ID supplier (shocks) | ID→DE goods; ID suppliers | **Pass** Compact + Guided |
 
-**Local:** verified by smoke Phase 3 + UX polish.  
-**Production:** control not present on live HTML (pre-redeploy).
+---
+
+## 7. Cultural presentation comparison (production)
+
+| Aspect | Compact | Guided |
+|--------|---------|--------|
+| Control on live site | Present | Present |
+| Profile IDs | `de_compact` | `id_guided` |
+| Case / corridor / shortlist mutation on switch | None observed | None observed |
+| Independent of EN/DE/ID | Verified | Verified |
 
 ---
 
@@ -155,50 +127,38 @@ Each scenario exercised in **Compact** and **Guided** locally (P0 8/8, UX polish
 
 | Source | Paths |
 |--------|-------|
-| Local validated UX | `docs/ai-usability-screenshots/final-ux-desktop-1440.png`, `final-ux-mobile-390.png`, tablet/desk/zoom set |
-| Production probe (stale) | `docs/ai-usability-screenshots/prod-probe-desktop.png` |
-| Post-deploy production set | *Pending redeploy* |
+| Production A Compact | `docs/ai-usability-screenshots/prod-A-compact-desktop.png` |
+| Production B Guided | `docs/ai-usability-screenshots/prod-B-guided-desktop.png` |
+| Production responsive | `docs/ai-usability-screenshots/prod-responsive-desktop.png`, `…-tablet.png`, `…-mobile.png` |
+| Local UX reference | `docs/ai-usability-screenshots/final-ux-*.png` |
 
 ---
 
 ## 9. Remaining issues
 
-1. **Release blocker for demo on public URL:** validated working tree is **not deployed**.
-2. Live site lacks Phase 3 presentation module and research `companies-data.js` wiring.
-3. Git `main` does not yet contain the validated tree — a Git-only redeploy of HEAD would stay stale.
-4. POC limitations remain by design: simulated comms, mixed fictional/research partners, CEPA not in force, no backend.
-5. Dense mobile top bar (persona/presentation) — known polish limitation, not a P0.
+1. POC by design: simulated Communication; mixed research-listed + fictional demo directories; no backend.
+2. CEPA remains **signed, not in force** — preferential tariffs not invented.
+3. Dense mobile top bar (language + presentation + persona) — known polish limitation, not a P0.
+4. Hero copy may still show raw objective tokens (e.g. `find_distributor`) — pre-existing.
+5. Initial prod regression harness false-negative on research flag (`sourceType` vs `directory`) — fixed in test only; app was correct.
+
+**No outstanding production blockers** for the university demonstration.
 
 ---
 
 ## 10. Release recommendation
 
-**Do not present the current live Vercel build as the Phase 1–3 / P0 / P1 / UX-polished university demo.**
+**Ship / demo on https://tripbridge.vercel.app/** using commit `37f3f78…`.
 
-**Recommend:** After explicit approval,
+Use `docs/UNIVERSITY_DEMO_SCRIPT.md` (Berlin BrakeTech → Indonesia distributor) for the 8–10 minute presentation.
 
-1. Deploy the **current local working tree** to the existing `tripbridge` project (preferred for speed):
-
-```bash
-cd c:\Users\ngeuk\Desktop\GIWM\tripbridge
-npx vercel --prod --yes
-```
-
-2. Optionally commit + push to `main` so GitHub and Vercel stay aligned (requires separate commit approval if desired).
-
-3. Immediately re-run `docs/prod-smoke-probe.mjs` and the four scenarios against https://tripbridge.vercel.app/.
-
-4. Use `docs/UNIVERSITY_DEMO_SCRIPT.md` for the presentation.
-
-**Success criterion status:** Local logic is ready; **public URL is not yet verifiably on the validated build**. Criterion will be met only after approved redeploy + production re-validation.
+**Success criterion:** Met — TripBridge is verifiably functional on the public Vercel URL with correct Germany–Indonesia business logic and a reliable demo path.
 
 ---
 
-## Appendix — Deploy approval request
+## Appendix — Local vs production
 
-Awaiting user confirmation to:
-
-- [ ] Run `npx vercel --prod --yes` against existing project `tripbridge` (no new project, no domain change).
-- [ ] Optionally create a git commit and push to `origin/main` (not done unless asked).
-
-No production deployment has been performed in this Phase 4 session.
+| Suite | Environment |
+|-------|-------------|
+| smoke / P0 / P1 / final UX polish | Local only (pre-deploy) |
+| prod-smoke-probe / prod-scenario-regression | **Production** |

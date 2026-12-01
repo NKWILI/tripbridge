@@ -492,12 +492,38 @@ html[data-culture="id"] .pres-next-action,html.profile-id-guided .pres-next-acti
   .meet-side{order:-1}
   .meet-tile.self{min-height:120px}
 }
-.trip-map{height:280px;border-radius:12px;border:1px solid var(--line);background:#e8eef2;margin-bottom:12px;overflow:hidden}
+.trip-map{height:200px;border-radius:var(--radius-sm);border:1px solid var(--line);background:linear-gradient(180deg,#e4edf2,#dce7ee);overflow:hidden}
 .trip-context-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 14px;margin:0 0 16px;border:1px solid var(--line);border-radius:var(--radius-sm);background:var(--surface)}
 .trip-context-main{min-width:0;font-size:13px;line-height:1.4}
 .trip-context-main strong{color:var(--ink)}
-.trip-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 14px}
-.trip-tab{border:1px solid var(--line);background:var(--surface);border-radius:var(--radius-sm);padding:12px 10px;text-align:left;color:var(--ink);min-height:64px;display:flex;flex-direction:column;gap:4px;transition:border-color .16s var(--ease),background .16s var(--ease),box-shadow .16s var(--ease)}
+.trip-context-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.trip-time-home{display:block;font-size:11px;color:var(--muted);font-weight:500;margin-top:2px}
+.trip-day{display:flex;flex-direction:column;gap:10px;margin-bottom:12px}
+.trip-day-label{font-size:11px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.trip-day-block{display:flex;flex-direction:column;gap:8px}
+.trip-day-part{margin:0;font-size:12px;font-weight:750;color:var(--navy)}
+.trip-details-nudge{margin:0 0 12px;padding:10px 12px;border:1px solid #efd7a8;border-radius:var(--radius-sm);background:#fff6e8;color:#8a5a12;font-size:12px;line-height:1.4}
+.trip-host-brief{display:flex;flex-direction:column;gap:12px;padding:12px;border:1px solid var(--line);border-radius:var(--radius-sm);background:#fff}
+.trip-host-lead{margin:4px 0 0;font-size:12px;color:var(--muted)}
+.trip-host-card{display:flex;flex-direction:column;gap:8px;padding:10px 12px;border:1px solid var(--line);border-radius:var(--radius-sm);background:var(--surface-soft)}
+.trip-host-row{display:grid;grid-template-columns:88px minmax(0,1fr);gap:8px;font-size:13px}
+.trip-host-row span{color:var(--muted)}
+.trip-host-actions{display:flex;flex-wrap:wrap;gap:8px}
+.trip-host-visitor-prep h5{margin:0 0 6px;font-size:12px;color:var(--navy)}
+.trip-host-visitor-prep ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted)}
+.trip-host-visitor-prep li.is-ready{color:var(--teal-deep);font-weight:650}
+.trip-prep-next.is-optional{border-color:#c5d0d8;background:#f7fafb}
+.trip-nearby summary.trip-nearby-summary{cursor:pointer;list-style:none;display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.trip-nearby summary.trip-nearby-summary::-webkit-details-marker{display:none}
+.trip-nearby-summary strong{display:block;font-size:13px;color:var(--navy)}
+.trip-nearby-body{display:flex;flex-direction:column;gap:10px;margin-top:10px}
+.trip-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0 0 14px}
+.trip-map-page{display:flex;flex-direction:column;gap:12px}
+.trip-map-page-head{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:10px}
+.trip-map-page-lead{margin:4px 0 0;font-size:12px;line-height:1.4}
+.trip-map-page-actions{display:flex;flex-wrap:wrap;gap:8px}
+.trip-map-page .trip-map{height:min(52vh,420px);min-height:260px}
+.trip-tab{border:1px solid var(--line);background:var(--surface);border-radius:var(--radius-sm);padding:12px 10px;text-align:left;color:var(--ink);min-height:64px;display:flex;flex-direction:column;gap:4px;transition:border-color .16s var(--ease),background .16s var(--ease),box-shadow .16s var(--ease);touch-action:manipulation}
 .trip-tab strong{font-size:13px;letter-spacing:-.01em}
 .trip-tab small{font-size:11px;line-height:1.35;color:var(--muted)}
 .trip-tab:hover{border-color:#9fc9c2;background:#f7fbfa}
@@ -505,10 +531,76 @@ html[data-culture="id"] .pres-next-action,html.profile-id-guided .pres-next-acti
 .trip-tab.active strong{color:var(--teal-deep)}
 .trip-tab.active small{color:#3d6f68}
 .trip-tab-panel{margin:0}
-.trip-subhead{margin:18px 0 10px;font-size:13px;letter-spacing:.02em;text-transform:uppercase;color:var(--muted)}
-.trip-map-block,.trip-visit-block{margin-top:8px;padding-top:4px;border-top:1px solid var(--line)}
-.trip-map-start{margin:0 0 10px;max-width:420px}
-.trip-agenda-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.trip-subhead{margin:0;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:800}
+.trip-agenda-unified{display:flex;flex-direction:column;gap:16px}
+.trip-map-block{display:flex;flex-direction:column;gap:10px;padding:12px;border:1px solid var(--line);border-radius:var(--radius-sm);background:var(--surface-soft)}
+.trip-nearby{display:flex;flex-direction:column;gap:0;padding:12px;border:1px solid var(--line);border-radius:var(--radius-sm);background:#fff}
+.trip-nearby-lead{display:block;margin:4px 0 0;font-size:12px;line-height:1.4;color:var(--muted);font-weight:500}
+.trip-near-chips{display:flex;flex-wrap:wrap;gap:8px}
+.trip-near-chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:8px 12px;font-size:12px;font-weight:750;color:#5a7388;cursor:pointer;min-height:40px;touch-action:manipulation}
+.trip-near-chip.active{background:var(--navy);border-color:var(--navy);color:#e8f6f2}
+.trip-near-chip:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.trip-near-list{display:flex;flex-direction:column;gap:10px}
+.trip-near-card{display:grid;grid-template-columns:112px minmax(0,1fr);gap:0;border:1px solid var(--line);border-radius:var(--radius-sm);background:var(--surface-soft);overflow:hidden}
+.trip-near-card.is-active{border-color:#9fc9c2;background:var(--mint)}
+.trip-near-card-media{background:#e8eef3;min-height:96px}
+.trip-near-card-media img{display:block;width:100%;height:100%;min-height:96px;object-fit:cover}
+.trip-near-card-body{display:flex;flex-direction:column;gap:8px;padding:10px 12px;min-width:0}
+.trip-near-card-main{display:flex;flex-direction:column;gap:2px;min-width:0}
+.trip-near-card-main strong{font-size:13px;color:var(--navy);line-height:1.3}
+.trip-near-reason{font-size:12px;color:var(--muted);line-height:1.35}
+.trip-near-demo{font-size:10px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--teal-deep)}
+.trip-near-card-actions{display:flex;flex-wrap:wrap;gap:8px}
+@media(max-width:560px){
+  .trip-near-card{grid-template-columns:1fr}
+  .trip-near-card-media img{min-height:120px;max-height:140px}
+}
+.trip-map-toolbar{display:flex;flex-direction:column;gap:6px}
+.trip-map-start{margin:0;display:flex;flex-direction:column;gap:4px}
+.trip-map-start label{font-size:11px;font-weight:700;color:var(--muted)}
+.trip-map-start select{min-height:40px;border-radius:var(--radius-sm);border:1px solid var(--line);padding:8px 10px;font:inherit;background:#fff;color:var(--ink)}
+.trip-route-hint{margin:0;font-size:11px;line-height:1.35;color:var(--muted)}
+.trip-map-footnote{margin:0;font-size:11px;line-height:1.35;color:var(--muted)}
+.trip-focus-strip{min-height:0}
+.trip-focus-empty{margin:0;font-size:12px;color:var(--muted)}
+.trip-focus-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border:1px solid #9fc9c2;border-radius:var(--radius-sm);background:#fff}
+.trip-focus-bar.is-manual{border-color:#e8c89a;background:#fffaf3}
+.trip-focus-bar-copy{display:flex;align-items:flex-start;gap:10px;min-width:0;flex:1}
+.trip-focus-bar-copy strong{display:block;font-size:13px;color:var(--navy);line-height:1.3}
+.trip-focus-bar-meta{display:block;margin-top:2px;font-size:11px;color:var(--muted);line-height:1.35}
+.trip-focus-actions{display:flex;flex-wrap:wrap;gap:8px}
+.trip-stops-block{display:flex;flex-direction:column;gap:8px}
+.trip-stops-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.trip-itinerary-lead{margin:0;font-size:12px;line-height:1.4}
+.trip-stop-list{display:flex;flex-direction:column;gap:0;position:relative;padding-left:2px}
+.trip-stop{position:relative;display:grid;grid-template-columns:1fr 44px;grid-template-rows:auto auto;gap:0 4px;padding:0;margin:0;border:0;border-radius:0;background:transparent;box-shadow:none}
+.trip-stop+ .trip-stop{margin-top:4px}
+.trip-stop-hit{grid-column:1;grid-row:1;display:flex;gap:12px;align-items:flex-start;width:100%;padding:10px 8px 10px 0;border:0;background:transparent;text-align:left;font:inherit;color:inherit;cursor:pointer;border-radius:var(--radius-sm);touch-action:manipulation;transition:background .16s var(--ease)}
+.trip-stop-hit:hover{background:#f4f8f7}
+.trip-stop-hit:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.trip-stop.is-focused .trip-stop-hit{background:var(--mint)}
+.trip-stop-seq{flex:0 0 28px;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:800;color:#fff;background:var(--navy);box-shadow:0 0 0 3px #fff}
+.trip-stop-manual .trip-stop-seq{background:#a66b22}
+.trip-stop.is-focused .trip-stop-seq{background:var(--teal)}
+.trip-stop-main{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1;padding-top:1px}
+.trip-stop-kicker{font-size:10px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--teal-deep)}
+.trip-stop-manual .trip-stop-kicker{color:#a66b22}
+.trip-stop-title{display:block;font-size:14px;font-weight:800;color:var(--navy);line-height:1.3;letter-spacing:-.01em}
+.trip-stop-meta,.trip-stop-loc{font-size:12px;color:var(--muted);line-height:1.35}
+.trip-stop-map-btn{grid-column:2;grid-row:1;align-self:center;justify-self:center;width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:#fff;color:var(--teal-deep);display:grid;place-items:center;cursor:pointer;padding:0;touch-action:manipulation;transition:border-color .16s var(--ease),background .16s var(--ease),color .16s var(--ease)}
+.trip-stop-map-btn:hover{border-color:#9fc9c2;background:var(--mint)}
+.trip-stop-map-btn:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.trip-stop.is-focused .trip-stop-map-btn{border-color:var(--teal);background:var(--mint);color:var(--teal-deep)}
+.trip-stop-more{grid-column:1 / -1;grid-row:2;margin:0 0 4px 40px}
+.trip-stop-more>summary{cursor:pointer;font-size:12px;font-weight:700;color:var(--teal-deep);list-style:none;width:fit-content;min-height:32px;display:inline-flex;align-items:center;touch-action:manipulation}
+.trip-stop-more>summary::-webkit-details-marker{display:none}
+.trip-stop-more-body{margin-top:6px;padding:10px 12px;border:1px solid var(--line);border-radius:var(--radius-sm);background:#fff;display:flex;flex-direction:column;gap:8px}
+.trip-stop-objective{margin:0;font-size:12px;line-height:1.4;color:#3d5568}
+.trip-stop-more-actions{display:flex;flex-wrap:wrap;gap:8px}
+.trip-map-num-wrap{background:transparent;border:0}
+.trip-map-num{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;font:800 12px/1 system-ui,sans-serif;color:#fff;background:var(--navy);border:2px solid #fff;box-shadow:0 2px 8px rgba(16,37,60,.28)}
+.trip-map-num.is-focused{background:var(--teal);transform:scale(1.12)}
+.trip-map-num.is-manual{background:#a66b22}
 .trip-actions{margin-top:16px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .trip-actions .mi-meta{flex:1 1 100%;margin:4px 0 0}
 @media(max-width:560px){
@@ -516,10 +608,17 @@ html[data-culture="id"] .pres-next-action,html.profile-id-guided .pres-next-acti
   .trip-tab{padding:10px 8px;min-height:58px}
   .trip-tab strong{font-size:12px}
   .trip-tab small{font-size:10px}
+  .trip-map{height:180px}
 }
-.trip-stop{border:1px solid var(--line);border-radius:10px;padding:12px;margin:8px 0;background:#fbfcfd}
-.trip-stop-confirmed{border-left:3px solid #2f7a81}
-.trip-stop-manual{border-left:3px solid #a66b22;background:#fffaf3}
+.trip-stop-confirmed,.trip-stop-manual{border-left:0;background:transparent}
+@media(min-width:900px){
+  .trip-agenda-unified{display:flex;flex-direction:column;gap:16px}
+  .trip-near-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+  .trip-map-page .trip-map{height:min(60vh,520px)}
+}
+@media(max-width:720px){
+  .trip-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
 .trip-section{margin:0}
 .ready-item{border:1px solid var(--line);border-radius:11px;padding:12px;margin:8px 0;background:#fff}
 .ready-item.mandatory{border-color:#cfe8e1}.ready-item.conditional{border-color:#f1dfb7}.ready-item.commercial{border-color:#dbe4eb}.ready-item.post_appointment{border-color:#e6e6e6;opacity:.95}
@@ -589,7 +688,7 @@ html[data-culture="id"] .pres-next-action,html.profile-id-guided .pres-next-acti
 @media(max-width:720px){.pr-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @keyframes readyIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 @media(max-width:980px){.ready-tabs{border-radius:16px}.ready-tab{flex:1;text-align:center;padding:10px 8px;font-size:11px}.ready-ans{flex:1 1 calc(50% - 10px)}.ready-ans:hover{transform:none}}
-@media(max-width:980px){.comms-shell{grid-template-columns:1fr;min-height:0}.comms-threads{display:flex;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line)}.comms-thread{min-width:160px;border-bottom:0;border-right:1px solid #e6ecef}.trip-map{height:220px}.steps{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:980px){.comms-shell{grid-template-columns:1fr;min-height:0}.comms-threads{display:flex;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line)}.comms-thread{min-width:160px;border-bottom:0;border-right:1px solid #e6ecef}.steps{grid-template-columns:repeat(2,1fr)}}
 
 /* —— UI polish layer (automotive B2B shell) —— */
 .sidebar{border-right:1px solid #ffffff0d}
@@ -668,8 +767,8 @@ html[data-culture="id"] .pres-next-action,html.profile-id-guided .pres-next-acti
 .setup-context{border-radius:var(--radius);box-shadow:var(--shadow)}
 .setup-link{transition:background .18s var(--ease),border-color .18s var(--ease);min-height:44px}
 .lang-btn{min-height:34px;transition:background .16s var(--ease),color .16s var(--ease)}
-.tcheck-item,.ready-item,.trip-stop,.strategy-opt{transition:border-color .18s var(--ease),box-shadow .18s var(--ease),background .18s var(--ease)}
-.tcheck-item:hover,.ready-item:hover,.trip-stop:hover{border-color:#c5ddd8}
+.tcheck-item,.ready-item,.strategy-opt{transition:border-color .18s var(--ease),box-shadow .18s var(--ease),background .18s var(--ease)}
+.tcheck-item:hover,.ready-item:hover{border-color:#c5ddd8}
 .onboard-shell{box-shadow:0 28px 80px #0e344a33;border:1px solid #ffffff22}
 .onboard-option{transition:border-color .16s var(--ease),background .16s var(--ease),transform .16s var(--ease),box-shadow .16s var(--ease);min-height:44px}
 .onboard-next{transition:background .16s var(--ease),transform .16s var(--ease);min-height:44px}
@@ -778,9 +877,6 @@ html[data-culture="id"] .pres-next-action,html.profile-id-guided .pres-next-acti
 .comms-compose{gap:10px;padding:14px;background:rgba(255,255,255,.95)}
 .comms-compose input{min-height:44px;border-radius:var(--radius-sm)}
 .comms-compose .btn{min-height:44px}
-.trip-map{height:300px;border-radius:var(--radius);box-shadow:inset 0 0 0 1px var(--line);background:linear-gradient(180deg,#e4edf2,#dce7ee)}
-.trip-stop{border-radius:var(--radius);padding:14px;background:#fff;box-shadow:var(--shadow);transition:border-color .18s var(--ease)}
-.trip-stop:hover{border-color:#b7d8d1}
 .timeline{border-left-color:#c5ddd8;margin-top:20px}
 .event:before{background:var(--teal);box-shadow:0 0 0 1px var(--teal)}
 .event strong{font-weight:800;letter-spacing:-.01em;margin:2px 0}
@@ -826,44 +922,61 @@ html[data-culture="id"] .pres-next-action,html.profile-id-guided .pres-next-acti
 .travel-doc-sources{margin:12px 0 0;font-size:12px;color:var(--muted)}
 .travel-doc-sources a{color:var(--teal-deep);font-weight:700;text-decoration:none}
 .travel-doc-sources a:hover{text-decoration:underline;text-underline-offset:3px}
-.trip-wallet-progress{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin:0 0 14px;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:linear-gradient(135deg,#f7fbfa,#eef6f4)}
-.trip-wallet-progress strong{font-size:15px;color:var(--navy)}
-.trip-wallet-bar{flex:1;min-width:140px;height:8px;border-radius:999px;background:#d9e6e3;overflow:hidden}
-.trip-wallet-bar>span{display:block;height:100%;background:linear-gradient(90deg,#0a7f78,#24a69b);border-radius:999px}
-.trip-wallet-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;margin:0 0 18px}
-.trip-doc-card{position:relative;display:flex;flex-direction:column;gap:10px;padding:12px;border:1px solid var(--line);border-radius:16px;background:#fff;box-shadow:0 1px 2px #10253c08;transition:border-color .16s var(--ease),box-shadow .16s var(--ease),transform .16s var(--ease)}
-.trip-doc-card:hover{border-color:#9fc9c2;box-shadow:0 6px 18px #10253c0d}
-.trip-doc-card.is-ready{border-color:#7ec8b8;background:linear-gradient(180deg,#f4fbf9,#fff)}
-.trip-doc-card.is-verify{border-color:#e2c48a;background:linear-gradient(180deg,#fffaf0,#fff)}
-.trip-doc-card.is-na{opacity:.72;border-style:dashed}
-.trip-doc-visual{display:flex;gap:12px;align-items:center}
-.trip-doc-thumb{flex:0 0 64px;width:64px;height:80px;border-radius:10px;position:relative;overflow:hidden;box-shadow:0 4px 12px #10253c22;border:1px solid #ffffff55}
-.trip-doc-thumb:after{content:attr(data-icon);position:absolute;inset:0;display:grid;place-items:center;font-size:22px;filter:drop-shadow(0 1px 1px #0004)}
-.trip-doc-thumb.passport{background:linear-gradient(160deg,#6b1d2a,#9a3040 55%,#c45a5a)}
-.trip-doc-thumb.visa{background:linear-gradient(160deg,#1e3a5f,#2f6ea5 60%,#7eb6e0)}
-.trip-doc-thumb.insurance{background:linear-gradient(160deg,#0f4a44,#1a8f7f 55%,#7dd3c7)}
-.trip-doc-thumb.invitation,.trip-doc-thumb.entry_docs{background:linear-gradient(160deg,#4a5563,#718096 50%,#cbd5e0)}
-.trip-doc-thumb.flight{background:linear-gradient(160deg,#0b3d5c,#1d6fa5 45%,#fff 45%,#fff 55%,#e8f2fa)}
-.trip-doc-thumb.airport_transfer,.trip-doc-thumb.local_transport,.trip-doc-thumb.between_meetings{background:linear-gradient(160deg,#243044,#4a5d7a)}
-.trip-doc-thumb.hotel,.trip-doc-thumb.checkin,.trip-doc-thumb.hotel_area,.trip-doc-thumb.hotel_ref{background:linear-gradient(160deg,#5b3a29,#a67c52 55%,#e8c9a0)}
-.trip-doc-thumb.meeting_pack,.trip-doc-thumb.presentation,.trip-doc-thumb.catalogue,.trip-doc-thumb.specs,.trip-doc-thumb.samples,.trip-doc-thumb.readiness_qs,.trip-doc-thumb.commercial_points{background:linear-gradient(160deg,#12353f,#1f6b6a 55%,#9ad5cb)}
-.trip-doc-meta{min-width:0;flex:1}
-.trip-doc-meta strong{display:block;font-size:13px;line-height:1.35;color:var(--navy);letter-spacing:-.01em}
-.trip-doc-meta .trip-doc-hint{display:block;margin-top:4px;font-size:11px;line-height:1.4;color:var(--muted)}
-.trip-doc-status{display:inline-flex;align-items:center;gap:4px;margin-top:6px;font-size:11px;font-weight:700;color:#5f7385}
-.trip-doc-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:auto}
-.trip-doc-check{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);background:#f7fafb;border-radius:999px;padding:8px 12px;font:inherit;font-size:12px;font-weight:700;cursor:pointer;color:var(--navy);min-height:40px}
-.trip-doc-check:hover{border-color:#9fc9c2;background:#eef8f5}
-.trip-doc-check[aria-pressed="true"]{background:#0a7f78;border-color:#0a7f78;color:#fff}
-.trip-doc-check .box{width:16px;height:16px;border-radius:4px;border:2px solid currentColor;display:inline-grid;place-items:center;font-size:11px;line-height:1}
-.trip-doc-more{border:0;background:transparent;color:var(--muted);font:inherit;font-size:11px;font-weight:700;cursor:pointer;text-decoration:underline;text-underline-offset:2px;padding:4px}
-.trip-doc-more-menu{display:none;gap:6px;flex-wrap:wrap;width:100%}
-.trip-doc-card.menu-open .trip-doc-more-menu{display:flex}
-.trip-doc-more-menu button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 10px;font:inherit;font-size:11px;cursor:pointer}
-.trip-wallet-foot{margin:8px 0 0;font-size:11px;color:var(--muted);line-height:1.45}
-@media(max-width:640px){
-  .trip-wallet-grid{grid-template-columns:1fr}
-}
+.trip-prep{display:flex;flex-direction:column;gap:12px}
+.trip-prep-summary{display:flex;flex-direction:column;gap:8px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:#f7fbfa}
+.trip-prep-summary strong{display:block;font-size:15px;color:var(--navy)}
+.trip-prep-summary .muted{margin:4px 0 0;font-size:12px;line-height:1.4}
+.trip-prep-progress{height:6px;border-radius:999px;background:#d9e8e5;overflow:hidden}
+.trip-prep-progress>span{display:block;height:100%;background:linear-gradient(90deg,#5cc9bc,#0a7f78);border-radius:inherit}
+.trip-prep-next{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:12px 14px;border:1px solid #9fc9c2;border-radius:12px;background:#fff;position:sticky;top:8px;z-index:3;box-shadow:0 8px 20px rgba(16,37,60,.06)}
+.trip-prep-next.is-ready{border-color:#cfe8e1;background:#f7fbfa;box-shadow:none}
+.trip-prep-next-copy{display:flex;flex-direction:column;gap:2px;min-width:0}
+.trip-prep-next-copy .eyebrow{font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#08766d}
+.trip-prep-guidance{margin:0}
+.trip-prep-filters{display:flex;flex-wrap:wrap;gap:6px}
+.trip-prep-filter{border:1px solid var(--line);background:#fff;border-radius:999px;padding:7px 12px;font-size:12px;font-weight:700;color:#5a7388;cursor:pointer;min-height:36px}
+.trip-prep-filter.active{background:var(--navy);border-color:var(--navy);color:#e8f6f2}
+.trip-prep-areas{display:flex;flex-direction:column;gap:8px}
+.trip-prep-area{border:1px solid var(--line);border-radius:12px;background:#fff;overflow:hidden}
+.trip-prep-area.status-completed{border-color:#9fc9c2}
+.trip-prep-area-head{display:flex;align-items:center;gap:10px;width:100%;padding:12px 14px;border:0;background:#fff;cursor:pointer;font:inherit;color:inherit;text-align:left}
+.trip-prep-area.is-open .trip-prep-area-head{border-bottom:1px solid #e3eeec;background:#f7fbfa}
+.trip-prep-area-title{display:flex;align-items:center;gap:8px;flex:1;min-width:0}
+.trip-prep-area-title strong{font-size:14px;color:var(--navy)}
+.trip-prep-area-count{font-size:11px;font-weight:800;color:#6d8193;background:#eef4f5;border-radius:999px;padding:3px 8px}
+.trip-prep-area-badge{font-size:11px;font-weight:750;color:#08766d;white-space:nowrap}
+.trip-prep-area.status-not_started .trip-prep-area-badge{color:#6d8193}
+.trip-prep-area.status-in_progress .trip-prep-area-badge{color:#a66b22}
+.trip-prep-chevron{color:#6d8193;font-size:12px}
+.trip-prep-area-body{padding:10px 12px 12px;display:flex;flex-direction:column;gap:8px}
+.trip-prep-item{display:flex;align-items:flex-start;gap:10px;padding:10px;border:1px solid var(--line);border-radius:10px;background:#fff}
+.trip-prep-item.is-ready{border-color:#9fc9c2;background:#f7fbfa}
+.trip-prep-item.is-verify{border-color:#e8c89a;background:#fffaf3}
+.trip-prep-check{flex:0 0 28px;width:28px;height:28px;border-radius:8px;border:1px solid #9fc9c2;background:#fff;display:grid;place-items:center;cursor:pointer;padding:0;margin-top:1px}
+.trip-prep-check .box{width:16px;height:16px;display:grid;place-items:center;font-size:12px;font-weight:900;color:#08766d}
+.trip-prep-check[aria-pressed="true"]{background:#08766d;border-color:#08766d;color:#fff}
+.trip-prep-check[aria-pressed="true"] .box{color:#fff}
+.trip-prep-item-icon{flex:0 0 28px;width:28px;height:28px;border-radius:8px;display:grid;place-items:center;background:#eef4f5;color:var(--navy);margin-top:1px}
+.trip-prep-item-icon .trip-doc-icon{width:16px;height:16px}
+.trip-prep-item-main{flex:1;min-width:0}
+.trip-prep-item-top{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.trip-prep-item-top strong{font-size:13px;color:var(--navy)}
+.trip-prep-item-meta{font-size:11px;color:#6d8193;margin-top:3px}
+.trip-prep-item-link{margin-top:6px}
+.trip-pri{font-size:9px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;border-radius:5px;padding:2px 6px}
+.trip-pri.required{background:#e8f6f2;color:#08766d}
+.trip-pri.optional{background:#eef3f7;color:#4d6275}
+.trip-pri.if_applicable{background:#fff3e3;color:#a66b22}
+.trip-prep-more{position:relative}
+.trip-prep-more>summary{list-style:none;cursor:pointer;font-size:12px;font-weight:700;color:#5a7388;padding:6px 8px;border-radius:8px}
+.trip-prep-more>summary::-webkit-details-marker{display:none}
+.trip-prep-more-menu{position:absolute;right:0;top:100%;z-index:4;min-width:160px;display:flex;flex-direction:column;gap:2px;padding:6px;border:1px solid var(--line);border-radius:10px;background:#fff;box-shadow:0 10px 24px rgba(16,37,60,.12)}
+.trip-prep-more-menu button{border:0;background:transparent;text-align:left;padding:8px 10px;border-radius:8px;font-size:12px;font-weight:650;cursor:pointer;color:var(--navy)}
+.trip-prep-more-menu button:hover{background:#f0f7f6}
+.trip-prep-optional-toggle{border:0;background:transparent;color:#08766d;font-size:12px;font-weight:750;cursor:pointer;padding:4px 0;text-align:left}
+.trip-prep-booking{margin-top:4px;padding-top:10px;border-top:1px solid #e3eeec}
+.trip-prep-booking h5{margin:0 0 8px;font-size:12px;letter-spacing:.02em;text-transform:uppercase;color:#6d8193}
+.trip-prep-visit-meta{padding:8px 10px;border-radius:10px;background:#f7fbfa;border:1px solid #e3eeec}
 .empty strong{font-weight:800;letter-spacing:-.02em}
 #tradeResources .feature a{display:inline-flex;min-height:40px;align-items:center}
 .mi-toolbar>div,.toolbar>div{flex:1;min-width:160px}
@@ -1350,7 +1463,7 @@ img,svg,video,canvas,iframe{max-width:100%}
     <div class="sidebottom">Automotive demo · Germany ↔ Indonesia<br><span style="color:var(--logo-span)">Arrive prepared for distributor meetings.</span></div>
   </div>
 </aside><div class="main"><header class="topbar"><div style="display:flex;align-items:center;gap:12px"><button type="button" class="pill mobilemenu" id="mobilemenu" aria-label="Open or close sidebar" aria-controls="sidebar" aria-expanded="true" title="Open / close sidebar">☰</button><div><div class="crumb">Workspace / <span id="crumb">Overview</span></div><strong id="topTitle">Automotive dashboard</strong></div></div><div class="topright"><div class="lang-switch" role="group" aria-label="Language"><button type="button" class="lang-btn active" data-lang="en" onclick="setLang('en')">EN</button><button type="button" class="lang-btn" data-lang="id" onclick="setLang('id')">ID</button><button type="button" class="lang-btn" data-lang="de" onclick="setLang('de')">DE</button></div><div id="casePersona" class="pill case-persona" aria-live="polite">Complete company setup</div><select id="role" class="pill" hidden aria-hidden="true" tabindex="-1"><option value="german">🇩🇪 German automotive SME</option><option value="indonesian">🇮🇩 Indonesian automotive SME</option></select><button class="pill edit-setup" onclick="openOnboarding(true)" title="Edit workspace preferences">Edit setup</button><div class="avatar">TB</div></div></header><main class="content">
-<section class="page active" id="dashboard"><div class="hero"><div><div class="eyebrow">AUTOMOTIVE COMPONENTS WORKSPACE</div><h1 id="heroTitle">Find Indonesian distributors before you fly.</h1><p id="heroDesc">Prepare market, trade and partner readiness for automotive components — then plan factory visits with fewer unknowns.</p><button class="btn secondary" onclick="go('partners')">Find automotive distributors →</button></div></div><div id="setupContext" class="setup-context" style="display:none"></div><div id="caseBar" class="case-bar" style="display:none"></div><div class="stats"><div class="card"><div class="stat-label">Demo partner profiles</div><div class="stat-value" id="countProfiles">6</div><div class="stat-note">Sample directory</div></div><div class="card"><div class="stat-label">Saved partners</div><div class="stat-value" id="countSaved">0</div><div class="stat-note">Your shortlist</div></div><div class="card"><div class="stat-label">Meeting requests</div><div class="stat-value" id="countMeetings">0</div><div class="stat-note">Stored in this browser</div></div><div class="card"><div class="stat-label">Preparation completed</div><div class="stat-value" id="countReady">0%</div><div class="stat-note">Readiness checklist</div></div></div><div class="sectiontitle dash-journey-title"><h2>Your automotive journey</h2><span class="section-sub">Use the sidebar steps — one Partnership Case from setup to follow-up</span></div><div class="steps dash-journey-steps" aria-hidden="true"><div class="step" onclick="goJourneyStep('setup')"><div class="circle">1</div><strong>Setup</strong><small>Company & objective</small></div><div class="step" onclick="go('market')"><div class="circle">2</div><strong>Market</strong><small>Research demand</small></div><div class="step" onclick="go('trade')"><div class="circle">3</div><strong>Trade</strong><small>CEPA & requirements</small></div><div class="step" onclick="go('partners')"><div class="circle">4</div><strong>Partners</strong><small>Find & shortlist</small></div><div class="step" onclick="go('readiness')"><div class="circle">5</div><strong>Readiness</strong><small>Assess gaps</small></div><div class="step" onclick="go('meetings')"><div class="circle">6</div><strong>Communicate</strong><small>Docs & meetings</small></div><div class="step" onclick="go('itinerary')"><div class="circle">7</div><strong>Trip</strong><small>Optional visits</small></div><div class="step" onclick="go('followup')"><div class="circle">8</div><strong>Follow-up</strong><small>Negotiate</small></div></div><div class="grid2" style="margin-top:20px"><div class="card"><div class="split"><h3 style="margin:0">Suggested business partners</h3><button class="btn small outline" onclick="go('partners')">View all</button></div><div id="suggested"></div></div><div class="card"><h3 style="margin:0 0 10px">Preparation checklist</h3><p class="muted" style="font-size:12px">Get ready for a meaningful first meeting.</p><div id="dashchecks"></div><button class="btn small outline" style="margin-top:15px" onclick="go('readiness')">Open full checklist →</button></div></div></section>
+<section class="page active" id="dashboard"><div class="hero"><div><div class="eyebrow">AUTOMOTIVE COMPONENTS WORKSPACE</div><h1 id="heroTitle">Find Indonesian distributors before you fly.</h1><p id="heroDesc">Prepare market, trade and partner readiness for automotive components — then plan factory visits with fewer unknowns.</p><button class="btn secondary" onclick="go('partners')">Find automotive distributors →</button></div></div><div id="setupContext" class="setup-context" style="display:none"></div><div id="caseBar" class="case-bar" style="display:none"></div><div class="stats"><div class="card"><div class="stat-label">Demo partner profiles</div><div class="stat-value" id="countProfiles">6</div><div class="stat-note">Sample directory</div></div><div class="card"><div class="stat-label">Saved partners</div><div class="stat-value" id="countSaved">0</div><div class="stat-note">Your shortlist</div></div><div class="card"><div class="stat-label">Meeting requests</div><div class="stat-value" id="countMeetings">0</div><div class="stat-note">Your requests</div></div><div class="card"><div class="stat-label">Preparation completed</div><div class="stat-value" id="countReady">0%</div><div class="stat-note">Readiness checklist</div></div></div><div class="sectiontitle dash-journey-title"><h2>Your automotive journey</h2><span class="section-sub">Use the sidebar steps — one Partnership Case from setup to follow-up</span></div><div class="steps dash-journey-steps" aria-hidden="true"><div class="step" onclick="goJourneyStep('setup')"><div class="circle">1</div><strong>Setup</strong><small>Company & objective</small></div><div class="step" onclick="go('market')"><div class="circle">2</div><strong>Market</strong><small>Research demand</small></div><div class="step" onclick="go('trade')"><div class="circle">3</div><strong>Trade</strong><small>CEPA & requirements</small></div><div class="step" onclick="go('partners')"><div class="circle">4</div><strong>Partners</strong><small>Find & shortlist</small></div><div class="step" onclick="go('readiness')"><div class="circle">5</div><strong>Readiness</strong><small>Assess gaps</small></div><div class="step" onclick="go('meetings')"><div class="circle">6</div><strong>Communicate</strong><small>Docs & meetings</small></div><div class="step" onclick="go('itinerary')"><div class="circle">7</div><strong>Trip</strong><small>Optional visits</small></div><div class="step" onclick="go('followup')"><div class="circle">8</div><strong>Follow-up</strong><small>Negotiate</small></div></div><div class="grid2" style="margin-top:20px"><div class="card"><div class="split"><h3 style="margin:0">Suggested business partners</h3><button class="btn small outline" onclick="go('partners')">View all</button></div><div id="suggested"></div></div><div class="card"><h3 style="margin:0 0 10px">Preparation checklist</h3><p class="muted" style="font-size:12px">Get ready for a meaningful first meeting.</p><div id="dashchecks"></div><button class="btn small outline" style="margin-top:15px" onclick="go('readiness')">Open full checklist →</button></div></div></section>
 <section class="page" id="market"><div id="marketCaseStrip" style="display:none"></div><div class="pagehead"><h1 id="marketPageTitle">Market intelligence</h1><p id="marketPageLead"></p></div><div class="mi-toolbar" style="display:none" aria-hidden="true"><div><label for="marketSector">Sector</label><select class="field" id="marketSector" aria-label="Sector"><option value="Automotive components" selected>Automotive components</option></select></div><div><label for="marketDirection">Corridor</label><select class="field" id="marketDirection" aria-label="Trade corridor"><option>Germany → Indonesia</option><option>Indonesia → Germany</option></select></div></div><div id="marketWorkspace" class="mi-stack"></div></section>
 <section class="page" id="trade"><div id="tradeCaseStrip" style="display:none"></div><div class="pagehead"><h1 id="tradePageTitle">Trade Preparation &amp; CEPA</h1><p id="tradePageLead"></p></div><div id="tradeWorkspace" class="mi-stack"></div><div style="display:none" aria-hidden="true"><div id="tradeFrame"></div><div id="tradeNotice"></div><div id="cepaStatusBoard"></div><div id="classificationBox" class="cls-box"></div><div id="tradechecks" class="tcheck-list"></div><div id="tradeSummary"></div><span id="tradeChecksTitle"></span><span id="tradeCheckBadge"></span><span id="tradeCheckLead"></span><div id="tradeResources"></div><input id="productName"><input id="productUse"><input id="hsCodeInput"><select id="tradeDirection"><option>Export Germany → Indonesia</option><option>Export Indonesia → Germany</option></select><div id="tradeResult"></div></div></section>
 <section class="page" id="partners"><div class="pagehead"><h1 id="partnersPageTitle">Partner Discovery</h1><p id="partnersPageLead"></p></div><div class="toolbar partner-filters" id="partnerFilters"><div><label for="partnerCategory">Product category</label><select id="partnerCategory" class="field" aria-label="Product category"><option value="all">All categories</option></select></div><div><label for="partnerProduct">Specific product</label><select id="partnerProduct" class="field" aria-label="Specific product"><option value="all">All products</option></select></div><div><label for="partnerType">Partner type</label><select id="partnerType" class="field" aria-label="Partner role"><option value="all">All roles</option><option value="Distribution partner">Distributor / Importer</option><option value="Manufacturing partner">Manufacturer / Supplier</option><option value="Buyer">Buyer</option><option value="Technology supplier">Technology supplier</option><option value="Commercial agent">Agent</option><option value="Service partner">Service</option></select></div><div><label for="partnerCountry">Country</label><select id="partnerCountry" class="field" aria-label="Partner country"><option value="Indonesia">Indonesia</option><option value="Germany">Germany</option></select></div><div><label for="partnerCity">City / region</label><select id="partnerCity" class="field" aria-label="Partner city"><option value="all">Whole target country</option><option>Jakarta</option><option>Bekasi</option><option>Bandung</option><option>Karawang</option><option>Surabaya</option><option>Berlin</option><option>Stuttgart</option><option>Munich</option><option>Hamburg</option></select></div><div class="partner-filter-note" id="partnerFilterHint"></div></div><div id="partnerDirectoryToggle" style="margin-bottom:12px"></div><div id="partnerShortlistBar" class="partner-shortlist-bar" style="display:none"></div><div id="companyGrid" class="companies mi-partner-grid"></div><select id="partnerSector" class="field" style="display:none" aria-hidden="true"><option value="Automotive" selected>Automotive components</option></select></section>
@@ -1418,7 +1531,7 @@ img,svg,video,canvas,iframe{max-width:100%}
       <div id="onboardBody" class="onboard-body"></div>
       <div class="onboard-footer">
         <div class="onboard-bottom"><button id="onboardBack" class="onboard-back" onclick="onboardPrevious()">← Back</button><button id="onboardNext" class="onboard-next" onclick="onboardNext()">Continue <span aria-hidden="true">→</span></button></div>
-        <div class="onboard-footnote">Interactive product demonstration. Preferences are stored only in this browser; no account is created.</div>
+        <div class="onboard-footnote">Interactive product demonstration. No account is created.</div>
       </div>
     </div>
   </div>
@@ -2010,9 +2123,9 @@ function syncOnboardingPreferences(){
  const tripStart=byId('tripStart');
  if(tripStart){
   if(state.role==='indonesian'){
-   tripStart.innerHTML='<option value="hotel_stuttgart">Demo hotel — Stuttgart centre</option><option value="airport_str">Stuttgart airport area (demo pin)</option>';
+   tripStart.innerHTML='<option value="hotel_stuttgart">Hotel — Stuttgart centre</option><option value="airport_str">Stuttgart airport area</option>';
   }else{
-   tripStart.innerHTML='<option value="hotel">Demo hotel — Menteng, Jakarta</option><option value="airport">Soekarno-Hatta area (demo pin)</option>';
+   tripStart.innerHTML='<option value="hotel">Hotel — Menteng, Jakarta</option><option value="airport">Soekarno-Hatta area</option>';
   }
  }
 }

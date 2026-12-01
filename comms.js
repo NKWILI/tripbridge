@@ -842,6 +842,14 @@
     const fmt = byId('meetFormat')?.value || 'online';
     if (byId('meetLinkGroup')) byId('meetLinkGroup').style.display = fmt === 'online' ? '' : 'none';
     if (byId('meetLocGroup')) byId('meetLocGroup').style.display = fmt === 'in_person' ? '' : 'none';
+    // In-person visits: default timezone to partner destination so wall times match the visit city
+    if (fmt === 'in_person' && byId('meetTz')) {
+      const c = ac();
+      const partner = resolvePartner(c);
+      const destCountry = partner?.country || c?.targetCountry || '';
+      byId('meetTz').value = destCountry === 'Germany' ? 'Europe/Berlin' : 'Asia/Jakarta';
+      if (typeof previewVideoZones === 'function') previewVideoZones();
+    }
   };
 
   window.proposeBusinessMeeting = function () {
@@ -857,7 +865,11 @@
     if (!when) { toast(t('toast_cm_meet_when')); return; }
     const d = new Date(when);
     if (Number.isNaN(d.getTime())) { toast(t('toast_cm_meet_when')); return; }
-    const tz = byId('meetTz')?.value || 'Europe/Berlin';
+    let tz = byId('meetTz')?.value || 'Europe/Berlin';
+    // In-person: store appointment in destination zone so Agenda shows business-local hours
+    if (format === 'in_person') {
+      tz = partner.country === 'Germany' ? 'Europe/Berlin' : 'Asia/Jakarta';
+    }
     const instant = wallTimeInZone(when, tz);
     const date = when.slice(0, 10);
     const time = when.slice(11, 16) || '09:00';

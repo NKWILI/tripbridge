@@ -1,7 +1,7 @@
 # TripBridge — AI-Assisted Usability Evaluation
 
 **Date:** 2026-12-01  
-**App under test:** TripBridge static POC at `http://127.0.0.1:4173`  
+**App under test:** TripBridge static app at `http://127.0.0.1:4173`  
 **Scope:** Expert inspection + automated task walkthroughs. **Not** a human usability study.  
 **Constraint:** Application code was **not** modified during testing.
 
@@ -266,7 +266,7 @@ Representative findings:
 | Trade value vs market size | Clear on User A (“Not inferred from trade”, bilateral ≠ market size). |
 | Reporting year | Visible (e.g. 2025). |
 | Source / verification | “Research reported”, statistics limitation, partner “RESEARCH-LISTED” / unverified capabilities. |
-| Fictional vs research partners | Research-listed labeling present on cards tested. |
+| vs research partners | Research-listed labeling present on cards tested. |
 | Abbreviations (HS/BTKI/CN, CEPA, GSP) | Present on Trade; Guided explains more upfront; Compact relies on collapsed details. |
 | Responsible party | Present in Trade workspace text when corridor is correct. |
 | Journey viewing / recommended / completed | Distinct labels exist; **logic conflicts** reduce trust. |

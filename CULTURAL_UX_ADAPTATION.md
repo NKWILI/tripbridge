@@ -67,7 +67,7 @@ Storage keys:
 2. Hofstede scores are country-level aggregates; individuals and firms vary widely.
 3. Organizational and professional cultures (automotive B2B) may dominate national stereotypes in practice.
 4. Guided copy is team-authored scaffolding, not mandated etiquette.
-5. No formal A/B or cross-cultural usability test has been completed for this prototype; classroom demo feedback remains future work.
+5. No formal A/B or cross-cultural usability test has been completed for this release; classroom feedback remains future work.
 
 ## Research references used
 

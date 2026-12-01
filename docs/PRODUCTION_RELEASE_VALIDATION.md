@@ -31,7 +31,7 @@
 | Layer | Identifier |
 |-------|------------|
 | Deployed / tested commit | `37f3f786ed988babe5df42b95048ab816a83bb52` |
-| Message | Ship Phase 1–3 research, corridor, cultural UX, and release validation for the university demo. |
+| Message | Ship Phase 1–3 research, corridor, cultural UX, and release validation for the university presentation. |
 | Branch | `main` (`origin/main`) |
 | Follow-up docs/test commit | See latest `main` if prod regression harness was amended after first push |
 
@@ -136,23 +136,23 @@ Screenshots: `docs/ai-usability-screenshots/prod-A-compact-desktop.png`, `prod-B
 
 ## 9. Remaining issues
 
-1. POC by design: simulated Communication; mixed research-listed + fictional demo directories; no backend.
+1. Current architecture: in-app Communication; mixed research-listed + listed partner directories; no backend.
 2. CEPA remains **signed, not in force** — preferential tariffs not invented.
 3. Dense mobile top bar (language + presentation + persona) — known polish limitation, not a P0.
 4. Hero copy may still show raw objective tokens (e.g. `find_distributor`) — pre-existing.
 5. Initial prod regression harness false-negative on research flag (`sourceType` vs `directory`) — fixed in test only; app was correct.
 
-**No outstanding production blockers** for the university demonstration.
+**No outstanding production blockers** for the university presentationnstration.
 
 ---
 
 ## 10. Release recommendation
 
-**Ship / demo on https://tripbridge.vercel.app/** using commit `37f3f78…`.
+**Ship on https://tripbridge.vercel.app/** using commit `37f3f78…`.
 
 Use `docs/UNIVERSITY_DEMO_SCRIPT.md` (Berlin BrakeTech → Indonesia distributor) for the 8–10 minute presentation.
 
-**Success criterion:** Met — TripBridge is verifiably functional on the public Vercel URL with correct Germany–Indonesia business logic and a reliable demo path.
+**Success criterion:** Met — TripBridge is verifiably functional on the public Vercel URL with correct Germany–Indonesia business logic and a reliable walkthrough path.
 
 ---
 

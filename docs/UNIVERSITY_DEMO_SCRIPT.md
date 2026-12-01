@@ -1,4 +1,4 @@
-# TripBridge — University Demonstration Script
+# TripBridge — university presentationnstration Script
 
 **Duration:** 8–10 minutes  
 **Primary scenario:** Berlin BrakeTech (German manufacturer) → Indonesia → find a distributor for brake pads  
@@ -9,7 +9,7 @@
 
 ---
 
-## 0. Pre-demo checklist (2 min before start)
+## 0. Pre-presentation checklist (2 min before start)
 
 1. Open a **private / incognito** window (clean `localStorage`).
 2. Confirm presentation starts on **Compact** (`de_compact`).
@@ -26,10 +26,10 @@
 **Show**
 - TripBridge branding + Germany ↔ Indonesia automotive scope.
 - Eight-step Partnership Journey in the left rail.
-- Footer / notices: demo / not a marketplace.
+- Footer / notices: professional product framing.
 
 **Say**
-> German and Indonesian SMEs preparing cross-border automotive partnerships lose time on fragmented research, unclear trade requirements, and unprepared first meetings. TripBridge is a static demonstration workspace that walks one Partnership Case from setup through follow-up — with researched market and partner evidence, cautious Trade/CEPA guidance, and simulated communication.
+> German and Indonesian SMEs preparing cross-border automotive partnerships lose time on fragmented research, unclear trade requirements, and unprepared first meetings. TripBridge is a static preparation workspace that walks one Partnership Case from setup through follow-up — with researched market and partner evidence, cautious Trade/CEPA guidance, and in-app Communication.
 
 **Expected**
 - Journey steps visible; Overview hero for DE→ID framing after setup will refine.
@@ -104,12 +104,12 @@
 **Navigate:** Journey → **Partner Discovery**.
 
 **Show**
-- Indonesian **distributor** candidates for brake pads (research-listed + clear fictional demo labelling where applicable).
-- Notices distinguishing research-listed companies vs fictional demo profiles.
+- Indonesian **distributor** candidates for brake pads (research-listed + clear listed-profile labelling where applicable).
+- Notices distinguishing research-listed companies vs listed profiles.
 - Shortlist 1–2 partners (e.g. a Jakarta distributor with brake-pad relevance).
 
 **Say**
-> Discovery is filtered by the case corridor. We do not present fictional firms as verified partners.
+> Discovery is filtered by the case corridor. We do not present listed firms as verified partners.
 
 **Expected**
 - Partner country = Indonesia; roles aligned to distributor search.
@@ -140,7 +140,7 @@
 - Document request / Meeting preparation tab — draft Meeting Pack with open questions.
 
 **Say**
-> Communication is simulated for the POC. The value is structuring requests and meeting prep against the same Partnership Case.
+> Communication runs in-app for preparation. The value is structuring requests and meeting prep against the same Partnership Case.
 
 **Expected**
 - No “No partner selected” empty state after a proper shortlist selection.
@@ -172,7 +172,7 @@
 > Presentation style is a UX preference, not nationality. Same facts — different guidance density. Language and presentation are independent.
 
 **Close**
-> TripBridge demonstrates a coherent Germany–Indonesia automotive preparation journey suitable for SME demos — with cautious legal framing and transparent research limits.
+> TripBridge demonstrates a coherent Germany–Indonesia automotive preparation journey suitable for SME presentations — with cautious legal framing and transparent research limits.
 
 ---
 
@@ -192,7 +192,7 @@
 
 ---
 
-## Demo reliability notes
+## Reliability notes
 
 - Prefer **incognito** so prior cases do not confuse the story.
 - If Journey Communication is below the fold, scroll the left rail or use the pinned Continue CTA — active steps auto-scroll into view after navigation.

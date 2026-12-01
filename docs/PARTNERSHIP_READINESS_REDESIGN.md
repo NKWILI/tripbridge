@@ -128,7 +128,7 @@ Base URL for browser suites: `http://127.0.0.1:4173`.
 
 ## 11. Remaining limitations
 
-- POC only: no live partner messaging or independent legal verification.
+- Current scope: no live partner messaging or independent legal verification.
 - Self-reported “Confirmed” can still be over-trusted if users ignore the disclaimer.
 - Responsibility defaults are role-based, not named employees.
 - Later-stage (`post_appointment`) items remain in the catalog but are excluded from primary progress/gap counters.

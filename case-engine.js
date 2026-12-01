@@ -1,3150 +1,3150 @@
-/* TripBridge Partnership Case engine — automotive Germany↔Indonesia POC */
+/* TripBridge Partnership Case engine — automotive Germany↔Indonesia */
 (function (global) {
-  const uid = () => 'case-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-
-  const defaultTradeTasks = () => ([
-    { id: 'cls', status: 'not_started', notes: '', applicable: true },
-    { id: 'eif', status: 'not_started', notes: '', applicable: true },
-    { id: 'tariff', status: 'not_started', notes: '', applicable: true },
-    { id: 'origin', status: 'not_started', notes: '', applicable: true },
-    { id: 'ntm', status: 'not_started', notes: '', applicable: true },
-    { id: 'taxes', status: 'not_started', notes: '', applicable: true },
-    { id: 'transit', status: 'not_started', notes: '', applicable: true },
-    { id: 'docs', status: 'not_started', notes: '', applicable: true },
-    { id: 'remedies', status: 'not_started', notes: '', applicable: true },
-    { id: 'contract', status: 'not_started', notes: '', applicable: true },
-    { id: 'retention', status: 'not_started', notes: '', applicable: true }
-  ]);
-
-  const defaultInvestTasks = () => ([
-    { id: 'inv_obj', status: 'not_started', notes: '', applicable: true },
-    { id: 'inv_kbli', status: 'not_started', notes: '', applicable: true },
-    { id: 'inv_fdi', status: 'not_started', notes: '', applicable: true },
-    { id: 'inv_struct', status: 'not_started', notes: '', applicable: true },
-    { id: 'inv_dd', status: 'not_started', notes: '', applicable: true },
-    { id: 'inv_docs', status: 'not_started', notes: '', applicable: true },
-    { id: 'inv_risk', status: 'not_started', notes: '', applicable: true },
-    { id: 'inv_meet', status: 'not_started', notes: '', applicable: true }
-  ]);
-
-  /** Partner qualification items — user marks ≠ legal verification */
-  const READY_STATUSES = ['unknown', 'requested', 'supplied', 'under_review', 'reviewed', 'not_applicable'];
-  const READY_ANSWERS = ['yes', 'no', 'not_sure', 'not_applicable'];
-  const ASSESSMENT_RESPONSES = ['confirmed', 'missing', 'needs_verification', 'not_applicable'];
-  const ACTION_STATUSES = ['todo', 'in_progress', 'completed'];
-  const READY_SECTIONS = [
-    { id: 'product', title: 'Product Compatibility' },
-    { id: 'legal', title: 'Company & Legal Registration' },
-    { id: 'logistics', title: 'Logistics & Distribution' },
-    { id: 'commercial', title: 'Commercial Readiness' },
-    { id: 'aftersales', title: 'After-Sales & Support' }
-  ];
-
-  /** Initial Partner Screening question ids (Stage 1). All other catalog ids are Detailed Due Diligence. */
-  const SCREENING_ITEM_IDS = new Set([
-    'product_match', 'technical_fit', 'market_segment', 'product_specs', 'buyer_specs',
-    'company_identity',
-    'coverage', 'dist_network',
-    'dist_experience', 'mfg_experience', 'export_experience'
-  ]);
-
-  function assessmentStageForItem(itemId) {
-    return SCREENING_ITEM_IDS.has(itemId) ? 'screening' : 'diligence';
-  }
-
-  const RESPONSIBILITY_ROLES = ['our_company', 'potential_partner', 'joint', 'third_party', 'unassigned'];
-
-  function normalizeResponsibility(v) {
-    return RESPONSIBILITY_ROLES.includes(v) ? v : 'unassigned';
-  }
-
-  /** Default action owner / evidence provider for a suggested readiness action. */
-  function responsibilityForSuggestion(kind, itemId, caseCompanyName) {
-    if (kind === 'meeting' || kind === 'review') {
-      return {
-        actionOwner: 'our_company',
-        evidenceProvider: 'unassigned',
-        ownerLabel: caseCompanyName || 'Our company'
-      };
-    }
-    // Evidence requests: we follow up; partner (or authority) supplies
-    const thirdParty = /handelsregister|eori|nib|api_u|stp|iso|certificate|customs/i.test(String(itemId || ''));
-    return {
-      actionOwner: 'our_company',
-      evidenceProvider: thirdParty ? 'potential_partner' : 'potential_partner',
-      ownerLabel: caseCompanyName || 'Our company'
-    };
-  }
-
-  const normalizeReadyStatus = (s) => {
-    if (s === 'provided_unverified') return 'supplied';
-    return READY_STATUSES.includes(s) ? s : 'unknown';
-  };
-
-  const normalizeAnswer = (a) => (READY_ANSWERS.includes(a) ? a : '');
-
-  /** Map questionnaire answer → workflow status (does not overwrite requested/supplied/under_review/reviewed). */
-  function answerToStatus(answer, currentStatus) {
-    const cur = normalizeReadyStatus(currentStatus);
-    if (['requested', 'supplied', 'under_review', 'reviewed'].includes(cur) && answer !== 'not_applicable' && answer !== 'no') {
-      return cur;
-    }
-    if (answer === 'yes') return cur === 'unknown' || cur === 'not_applicable' ? 'supplied' : cur;
-    if (answer === 'no') return 'unknown';
-    if (answer === 'not_sure') return cur === 'reviewed' ? 'under_review' : (cur === 'supplied' ? 'under_review' : (cur === 'unknown' ? 'under_review' : cur));
-    if (answer === 'not_applicable') return 'not_applicable';
-    return cur;
-  }
-
-  /** UI assessment response derived from stored answer/status (legacy-compatible). */
-  function assessmentResponseFromItem(item) {
-    if (!item) return '';
-    const ans = normalizeAnswer(item.answer);
-    const st = normalizeReadyStatus(item.status);
-    if (ans === 'not_applicable' || st === 'not_applicable') return 'not_applicable';
-    if (ans === 'yes' || st === 'supplied' || st === 'reviewed') return 'confirmed';
-    if (ans === 'no') return 'missing';
-    if (ans === 'not_sure' || st === 'under_review' || st === 'requested') return 'needs_verification';
-    return '';
-  }
-
-  function applyAssessmentResponse(item, response) {
-    const r = ASSESSMENT_RESPONSES.includes(response) ? response : '';
-    if (!r) return item;
-    if (r === 'confirmed') {
-      item.answer = 'yes';
-      item.status = item.status === 'reviewed' ? 'reviewed' : 'supplied';
-      if (!item.evidenceNote) item.evidenceNote = 'Self-reported / Not independently verified';
-      if (!item.suppliedAt) item.suppliedAt = new Date().toISOString();
-    } else if (r === 'missing') {
-      item.answer = 'no';
-      item.status = 'unknown';
-    } else if (r === 'needs_verification') {
-      item.answer = 'not_sure';
-      item.status = item.status === 'requested' ? 'requested' : 'under_review';
-    } else if (r === 'not_applicable') {
-      item.answer = 'not_applicable';
-      item.status = 'not_applicable';
-    }
-    return item;
-  }
-
-  function itemAssessed(item) {
-    return !!assessmentResponseFromItem(item);
-  }
-
-  function itemApplicable(item) {
-    return assessmentResponseFromItem(item) !== 'not_applicable'
-      && normalizeReadyStatus(item.status) !== 'not_applicable'
-      && normalizeAnswer(item.answer) !== 'not_applicable';
-  }
-
-  /**
-   * Shared assessment counters for all readiness views.
-   * Progress = assessed applicable / applicable (completion only — not reliability).
-   * Unanswered ≠ gap. N/A is assessed but excluded from applicable capability conclusions.
-   */
-  function assessmentProgress(pr) {
-    const items = (pr && pr.items) || [];
-    // Primary counters exclude later-stage (post_appointment) so overview/findings share one model.
-    const primary = items.filter(i => i.category !== 'post_appointment');
-    const applicable = primary.filter(itemApplicable);
-    const assessed = applicable.filter(itemAssessed);
-    const notAssessed = applicable.filter(i => !itemAssessed(i));
-    const gapsIdentified = applicable.filter(i => assessmentResponseFromItem(i) === 'missing');
-    const needsVerification = applicable.filter(i => assessmentResponseFromItem(i) === 'needs_verification');
-    const notApplicable = primary.filter(i => assessmentResponseFromItem(i) === 'not_applicable');
-    const later = items.filter(i => i.category === 'post_appointment');
-    const unresolved = applicable.filter(i =>
-      !itemAssessed(i) || ['missing', 'needs_verification'].includes(assessmentResponseFromItem(i))
-    );
-    const pct = applicable.length ? Math.round(assessed.length / applicable.length * 100) : 0;
-    return {
-      total: items.length,
-      applicable: applicable.length,
-      assessed: assessed.length,
-      unanswered: notAssessed.length,
-      notAssessed: notAssessed.length,
-      gapsIdentified: gapsIdentified.length,
-      needsVerification: needsVerification.length,
-      notApplicable: notApplicable.length,
-      later: later.length,
-      unresolved: unresolved.length,
-      percent: pct
-    };
-  }
-
-  const partnerReadinessCatalogIdDistributor = () => ([
-    { id: 'company_identity', section: 'legal', category: 'mandatory', title: 'Company identity', hint: 'Confirm legal name and location against the demo profile — not independent KYC.', question: 'Has the partner’s legal company identity been confirmed for correspondence?', evidenceAsk: 'Please confirm the exact legal company name and registered address for diligence.' },
-    { id: 'nib_kbli', section: 'legal', category: 'mandatory', title: 'Company registration (NIB / KBLI)', hint: 'Business registration and licensed KBLI activities for distribution. Marks are not legal verification.', question: 'Can the distributor provide its NIB, and does registered KBLI cover automotive parts distribution?', evidenceAsk: 'Please share NIB evidence and confirm the KBLI activities covering automotive parts distribution.' },
-    { id: 'api_u', section: 'legal', category: 'mandatory', title: 'Importer identification (API-U)', hint: 'Relevant if the partner will import for resale. Confirm who is importer of record — not automatically mandatory for every case.', question: 'Does the partner have appropriate API-U importer status if it will import for resale?', evidenceAsk: 'Please confirm importer-of-record responsibility and share API-U / importer-status evidence if you will import our parts for resale.' },
-    { id: 'stp', section: 'legal', category: 'post_appointment', title: 'Distribution registration (STP)', hint: 'Often relevant after formal appointment — later-stage requirement.', question: 'Is STP registration relevant at the current appointment stage?', evidenceAsk: 'Is STP registration expected once a distribution appointment is signed?' },
-    { id: 'product_match', section: 'product', category: 'mandatory', title: 'Specific product coverage', hint: 'Distinguish exact product listing from category-only claims in demo data.', question: 'Does the partner explicitly handle the selected product (not only the broader category)?', evidenceAsk: 'Which exact products in this family do you currently distribute?' },
-    { id: 'product_certs', section: 'product', category: 'conditional', title: 'Standards & certifications', hint: 'Product-family dependent — mark N/A if not yet applicable.', question: 'Are relevant product standards or certifications addressed for this component family?', evidenceAsk: 'Which product-specific permits or certifications apply to this automotive component family?' },
-    { id: 'technical_fit', section: 'product', category: 'commercial', title: 'Technical specification handling', hint: 'Ability to handle manufacturer specs — self-reported until verified.', question: 'Can the partner handle the manufacturer’s technical specifications for this product?', evidenceAsk: 'Can you confirm capability to handle our technical specifications, drawings and packaging requirements?' },
-    { id: 'market_segment', section: 'product', category: 'commercial', title: 'Automotive market focus', hint: 'Aftermarket / OEM / workshop channel relevance.', question: 'Does the partner serve the relevant automotive replacement-parts market segment?', evidenceAsk: 'Which automotive customer segments do you serve with comparable parts?' },
-    { id: 'dist_network', section: 'logistics', category: 'commercial', title: 'Distribution network', hint: 'Sales / dealer network claims remain unverified demo statements.', question: 'Does the partner operate a distribution network suitable for these components?', evidenceAsk: 'Please describe your distribution network (regions, channels, key accounts).' },
-    { id: 'coverage', section: 'logistics', category: 'commercial', title: 'Geographic coverage', hint: 'City/region coverage relative to the Partnership Case preference.', question: 'Does the partner’s geographic coverage match the intended market area?', evidenceAsk: 'Which cities or regions would you cover for our product line?' },
-    { id: 'warehouse', section: 'logistics', category: 'commercial', title: 'Warehouse & inventory capability', hint: 'Storage and inbound/outbound capacity for components.', question: 'Does the partner have warehouse and inventory capability suitable for these components?', evidenceAsk: 'Please describe warehouse location, capacity and inventory capability for our components.' },
-    { id: 'import_customs', section: 'logistics', category: 'conditional', title: 'Import & customs handling', hint: 'Who handles customs when goods enter Indonesia — not legal advice.', question: 'Are import and customs-handling arrangements clear for this partnership?', evidenceAsk: 'Who will handle customs clearance and what forwarder/importer arrangements do you use?' },
-    { id: 'dist_experience', section: 'commercial', category: 'commercial', title: 'Automotive distribution experience', hint: 'Relevant product-line distribution history (self-reported until verified).', question: 'Does the partner already distribute comparable automotive components?', evidenceAsk: 'Can you outline your experience distributing comparable automotive components (brands, channels, years)?' },
-    { id: 'order_quantities', section: 'commercial', category: 'commercial', title: 'Expected order quantities', hint: 'Do not invent volumes — capture discussion status only.', question: 'Have expected order quantities or MOQ expectations been discussed?', evidenceAsk: 'What order quantities or MOQ would you expect for an initial trial and ongoing supply?' },
-    { id: 'pricing_terms', section: 'commercial', category: 'commercial', title: 'Pricing & commercial expectations', hint: 'No assumed agreed prices in this demo.', question: 'Have pricing and commercial expectations been clarified (without assuming agreement)?', evidenceAsk: 'What commercial expectations should we prepare for (price lists, margins, exclusivity)?' },
-    { id: 'payment_delivery', section: 'commercial', category: 'commercial', title: 'Payment & delivery terms', hint: 'Discussion status only — not negotiated contracts.', question: 'Have preferred payment and delivery terms been identified for discussion?', evidenceAsk: 'Which payment and Incoterms / delivery terms do you typically use with foreign principals?' },
-    { id: 'post_appointment_docs', section: 'commercial', category: 'post_appointment', title: 'Post-appointment documentation', hint: 'Documents typically obtained only after formal appointment.', question: 'Which post-appointment documents will both parties need after signing?', evidenceAsk: 'Which commercial documents do you expect after a formal appointment?' },
-    { id: 'aftersales', section: 'aftersales', category: 'commercial', title: 'Warranty & technical support', hint: 'Technicians, spare-parts stock, warranty handling.', question: 'Can the partner provide warranty handling and technical support?', evidenceAsk: 'Please share your warranty policy and technical/after-sales support procedures.' },
-    { id: 'returns', section: 'aftersales', category: 'commercial', title: 'Returns handling', hint: 'Returns/RMA process claims are self-reported.', question: 'Does the partner have a returns process suitable for these components?', evidenceAsk: 'How do you handle returns, defects and credit notes for imported parts?' },
-    { id: 'training', section: 'aftersales', category: 'commercial', title: 'Product training & customer service', hint: 'Workshop training and customer-service capacity.', question: 'Can the partner provide product training and customer service for this line?', evidenceAsk: 'What training and customer-service support can you provide for our products?' }
-  ]);
-
-  const partnerReadinessCatalogIdSupplier = () => ([
-    { id: 'company_identity', section: 'legal', category: 'mandatory', title: 'Company identity', hint: 'Confirm legal name and manufacturing location — not independent KYC.', question: 'Has the supplier’s legal company identity been confirmed?', evidenceAsk: 'Please confirm the exact legal company name and factory address for diligence.' },
-    { id: 'nib_kbli', section: 'legal', category: 'mandatory', title: 'Business registration (NIB / KBLI)', hint: 'Registration and activities covering manufacturing / supply.', question: 'Can the supplier confirm NIB/KBLI activities covering automotive component manufacturing?', evidenceAsk: 'Please share NIB evidence and confirm KBLI activities covering manufacturing of our component type.' },
-    { id: 'export_licence', section: 'legal', category: 'conditional', title: 'Export-related registrations', hint: 'Mark N/A if not relevant at this enquiry stage — do not invent mandatory licences.', question: 'Are any export-related registrations relevant for this supplier relationship?', evidenceAsk: 'Which export-related registrations or documents apply to shipments of this product?' },
-    { id: 'product_match', section: 'product', category: 'mandatory', title: 'Specific product capability', hint: 'Exact product vs category-level manufacturing claims.', question: 'Does the supplier manufacture or supply the exact selected product?', evidenceAsk: 'Which exact products in this family can you currently supply?' },
-    { id: 'product_specs', section: 'product', category: 'mandatory', title: 'Product specifications', hint: 'Drawings, materials, tolerances — not independently verified here.', question: 'Can the supplier provide product specifications for this component?', evidenceAsk: 'Please share product specifications relevant to our enquiry.' },
-    { id: 'iso_iatf', section: 'product', category: 'conditional', title: 'ISO 9001 / IATF 16949', hint: 'Customer-dependent — mark N/A if not required for this enquiry stage.', question: 'Does the supplier hold ISO 9001 or IATF 16949 where relevant to the customer?', evidenceAsk: 'Please share ISO 9001 / IATF 16949 certificate references if held (demo reference only).' },
-    { id: 'inspection_reports', section: 'product', category: 'commercial', title: 'Testing & inspection reports', hint: 'Sample/inspection evidence for qualification.', question: 'Can the supplier provide product testing or inspection reports?', evidenceAsk: 'Please share available testing/inspection report references for this product family.' },
-    { id: 'mfg_experience', section: 'logistics', category: 'commercial', title: 'Production capacity', hint: 'Stated capacity remains self-reported until verified.', question: 'Does the supplier have production capacity matching expected volumes?', evidenceAsk: 'Please outline current production capacity and typical lead times for this component.' },
-    { id: 'lead_times', section: 'logistics', category: 'commercial', title: 'Lead times & delivery', hint: 'Sample and serial lead-time claims are discussion points only.', question: 'Have sample and production lead times been clarified?', evidenceAsk: 'What sample and serial-production lead times should we plan for?' },
-    { id: 'export_experience', section: 'logistics', category: 'commercial', title: 'Export experience', hint: 'Prior export to EU/Germany if claimed.', question: 'Does the supplier have export experience to the EU or Germany?', evidenceAsk: 'Please summarise prior export experience to the EU/Germany if any.' },
-    { id: 'traceability', section: 'logistics', category: 'commercial', title: 'Quality management & traceability', hint: 'Lot/batch traceability practices.', question: 'Does the supplier maintain production traceability for these components?', evidenceAsk: 'Please describe production traceability (lot/batch) for these components.' },
-    { id: 'order_quantities', section: 'commercial', category: 'commercial', title: 'MOQ & order quantities', hint: 'Do not invent volumes.', question: 'Have MOQ and expected order quantities been discussed?', evidenceAsk: 'What MOQ and packaging quantities apply to this product?' },
-    { id: 'pricing_terms', section: 'commercial', category: 'commercial', title: 'Pricing & commercial expectations', hint: 'No assumed agreed prices.', question: 'Have pricing expectations been clarified for discussion (without assuming agreement)?', evidenceAsk: 'What pricing basis and commercial expectations should we prepare for?' },
-    { id: 'payment_delivery', section: 'commercial', category: 'commercial', title: 'Payment & delivery terms', hint: 'Discussion status only.', question: 'Have preferred payment and delivery terms been identified?', evidenceAsk: 'Which payment and delivery terms do you typically use for export orders?' },
-    { id: 'post_appointment_docs', section: 'commercial', category: 'post_appointment', title: 'Supply-agreement stage documents', hint: 'Formal supply terms typically after technical qualification.', question: 'What commercial documents are expected before a first serial order?', evidenceAsk: 'What commercial documents do you expect before a first order?' },
-    { id: 'aftersales', section: 'aftersales', category: 'commercial', title: 'Warranty policy', hint: 'Warranty claims remain self-reported.', question: 'Has the supplier’s warranty policy been clarified?', evidenceAsk: 'Please share your warranty policy for exported components.' },
-    { id: 'defect_handling', section: 'aftersales', category: 'commercial', title: 'Defect & replacement handling', hint: 'How claims and replacements are handled.', question: 'How does the supplier handle defects and replacement parts?', evidenceAsk: 'Please describe your defect-claim and replacement-parts process.' },
-    { id: 'tech_docs', section: 'aftersales', category: 'commercial', title: 'Technical documentation & support', hint: 'Datasheets, installation notes, support contacts.', question: 'Can the supplier provide technical documentation and product support?', evidenceAsk: 'Which technical documents and support contacts accompany shipments?' }
-  ]);
-
-  const partnerReadinessCatalogDeDistributor = () => ([
-    { id: 'company_identity', section: 'legal', category: 'mandatory', title: 'Company identity', hint: 'Confirm legal name and location — not independent KYC.', question: 'Has the partner’s legal company identity been confirmed?', evidenceAsk: 'Please confirm the exact legal company name and registered address.' },
-    { id: 'handelsregister', section: 'legal', category: 'mandatory', title: 'Commercial register (Handelsregister)', hint: 'Register extract / number for identity checks — not financial reliability proof.', question: 'Can the partner share current Handelsregister information?', evidenceAsk: 'Please share a current Handelsregisterauszug or register number for diligence.' },
-    { id: 'vat_id', section: 'legal', category: 'mandatory', title: 'VAT identification (USt-IdNr.)', hint: 'Useful for commercial identity — not a suitability certificate.', question: 'Can the partner confirm its VAT identification for correspondence?', evidenceAsk: 'What VAT ID (USt-IdNr.) should we use for commercial correspondence?' },
-    { id: 'eori', section: 'legal', category: 'conditional', title: 'EORI (if handling EU customs)', hint: 'Relevant if this company acts as EU importer of record — not automatically mandatory.', question: 'Is EORI relevant because this partner handles EU customs clearance?', evidenceAsk: 'Who is the EU importer of record, and do they hold an EORI?' },
-    { id: 'product_match', section: 'product', category: 'mandatory', title: 'Specific product coverage', hint: 'Exact product vs category-only distribution claims.', question: 'Does the partner explicitly handle the selected product?', evidenceAsk: 'Which exact products in this family do you currently distribute or buy?' },
-    { id: 'buyer_specs', section: 'product', category: 'mandatory', title: 'Technical & commercial expectations', hint: 'Quality, sample and documentation expectations.', question: 'What technical requirements apply to this product partnership?', evidenceAsk: 'What supplier qualification, sample approval and documentation steps do you require?' },
-    { id: 'quality_expectation', section: 'product', category: 'commercial', title: 'Quality-system expectations', hint: 'ISO 9001 / IATF or other buyer-specific requirements.', question: 'Which quality certificates or process evidence are expected?', evidenceAsk: 'Which quality certificates or process evidence are mandatory for your approved-supplier list?' },
-    { id: 'market_segment', section: 'product', category: 'commercial', title: 'Automotive market focus', hint: 'Aftermarket / OEM channel relevance.', question: 'Does the partner serve the relevant automotive market segment?', evidenceAsk: 'Which automotive customer segments do you serve?' },
-    { id: 'procurement_auth', section: 'logistics', category: 'commercial', title: 'Distribution / procurement capability', hint: 'Purchasing authority or distribution reach as applicable.', question: 'Does the partner have distribution or procurement capabilities matching this partnership?', evidenceAsk: 'Who is authorised to approve sampling, purchasing or distribution commitments?' },
-    { id: 'coverage', section: 'logistics', category: 'commercial', title: 'Geographic coverage', hint: 'German / EU coverage claims are self-reported.', question: 'Does the partner’s geographic coverage match the intended market area?', evidenceAsk: 'Which regions would you cover for this product line?' },
-    { id: 'warehouse', section: 'logistics', category: 'commercial', title: 'Warehouse & logistics', hint: 'Storage and inbound capacity.', question: 'Does the partner have warehouse or logistics arrangements suitable for these components?', evidenceAsk: 'Please describe warehouse / logistics arrangements for imported components.' },
-    { id: 'import_customs', section: 'logistics', category: 'conditional', title: 'Import & customs handling', hint: 'Who clears EU customs — discussion only.', question: 'Are EU import and customs-handling arrangements clear?', evidenceAsk: 'Who handles EU customs clearance for your imports?' },
-    { id: 'order_quantities', section: 'commercial', category: 'commercial', title: 'Expected order quantities', hint: 'Do not invent volumes.', question: 'Have expected order quantities been discussed?', evidenceAsk: 'What trial and ongoing order quantities would you expect?' },
-    { id: 'pricing_terms', section: 'commercial', category: 'commercial', title: 'Pricing & commercial expectations', hint: 'No assumed agreed prices.', question: 'Have pricing expectations been clarified for discussion?', evidenceAsk: 'What commercial expectations should we prepare for?' },
-    { id: 'payment_delivery', section: 'commercial', category: 'commercial', title: 'Payment & delivery terms', hint: 'Discussion status only.', question: 'Have preferred payment and delivery terms been identified?', evidenceAsk: 'Which payment and delivery terms do you typically use?' },
-    { id: 'post_appointment_docs', section: 'commercial', category: 'post_appointment', title: 'Supply-agreement stage documents', hint: 'Formal terms after qualification.', question: 'What commercial documents do you expect before a first order?', evidenceAsk: 'What commercial documents do you expect before a first order?' },
-    { id: 'aftersales', section: 'aftersales', category: 'commercial', title: 'Warranty & technical support', hint: 'Self-reported capability.', question: 'Can the partner provide warranty handling and technical support?', evidenceAsk: 'Please share warranty and after-sales procedures for this product line.' },
-    { id: 'returns', section: 'aftersales', category: 'commercial', title: 'Returns handling', hint: 'RMA process claims are self-reported.', question: 'Does the partner have a suitable returns process?', evidenceAsk: 'How do you handle returns and defects for imported parts?' },
-    { id: 'training', section: 'aftersales', category: 'commercial', title: 'Product training & customer service', hint: 'Training capacity claims are self-reported.', question: 'Can the partner provide product training and customer service?', evidenceAsk: 'What training and customer-service support can you provide?' }
-  ]);
-
-  const partnerReadinessCatalogDeSupplier = () => ([
-    { id: 'company_identity', section: 'legal', category: 'mandatory', title: 'Company identity', hint: 'Confirm legal name and manufacturing location.', question: 'Has the manufacturer’s legal company identity been confirmed?', evidenceAsk: 'Please confirm the exact legal company name and factory address.' },
-    { id: 'handelsregister', section: 'legal', category: 'mandatory', title: 'Commercial register (Handelsregister)', hint: 'Register extract / number — not financial reliability proof.', question: 'Can the manufacturer share current Handelsregister information?', evidenceAsk: 'Please share a current Handelsregisterauszug or register number.' },
-    { id: 'vat_id', section: 'legal', category: 'mandatory', title: 'VAT identification (USt-IdNr.)', hint: 'Commercial identity for correspondence.', question: 'Can the manufacturer confirm its VAT identification?', evidenceAsk: 'What VAT ID (USt-IdNr.) should we use for correspondence?' },
-    { id: 'eori', section: 'legal', category: 'conditional', title: 'EORI (if exporting / customs)', hint: 'Relevant if the manufacturer handles EU export customs — not always mandatory.', question: 'Is EORI relevant for this manufacturer’s export process?', evidenceAsk: 'Do you hold an EORI for export customs formalities?' },
-    { id: 'product_match', section: 'product', category: 'mandatory', title: 'Specific product capability', hint: 'Exact product vs category-level claims.', question: 'Does the manufacturer produce the exact selected product?', evidenceAsk: 'Which exact products in this family can you supply?' },
-    { id: 'product_specs', section: 'product', category: 'mandatory', title: 'Product specifications', hint: 'Drawings, materials, tolerances.', question: 'Can the manufacturer provide product specifications for this component?', evidenceAsk: 'Please share product specifications relevant to our enquiry.' },
-    { id: 'iso_iatf', section: 'product', category: 'conditional', title: 'ISO 9001 / IATF 16949', hint: 'Mark N/A if not required at this stage.', question: 'Does the manufacturer hold ISO 9001 or IATF 16949 where relevant?', evidenceAsk: 'Please share ISO 9001 / IATF 16949 certificate references if held.' },
-    { id: 'quality_expectation', section: 'product', category: 'commercial', title: 'Quality evidence', hint: 'PPAP/sample/inspection expectations.', question: 'What quality evidence can the manufacturer provide for qualification?', evidenceAsk: 'Which quality documents accompany samples and serial supply?' },
-    { id: 'mfg_experience', section: 'logistics', category: 'commercial', title: 'Production capacity', hint: 'Self-reported capacity.', question: 'Does the manufacturer have production capacity matching expected volumes?', evidenceAsk: 'Please outline production capacity and typical lead times.' },
-    { id: 'lead_times', section: 'logistics', category: 'commercial', title: 'Lead times & delivery', hint: 'Sample and serial lead times.', question: 'Have sample and production lead times been clarified?', evidenceAsk: 'What sample and serial lead times should we plan for?' },
-    { id: 'export_experience', section: 'logistics', category: 'commercial', title: 'Export experience', hint: 'Prior export to Indonesia / ASEAN if claimed.', question: 'Does the manufacturer have export experience to Indonesia or ASEAN?', evidenceAsk: 'Please summarise prior export experience to Indonesia/ASEAN if any.' },
-    { id: 'traceability', section: 'logistics', category: 'commercial', title: 'Quality management & delivery', hint: 'Traceability and delivery capability.', question: 'Does the manufacturer maintain traceability and reliable delivery processes?', evidenceAsk: 'Please describe lot/batch traceability and delivery arrangements.' },
-    { id: 'order_quantities', section: 'commercial', category: 'commercial', title: 'MOQ & order quantities', hint: 'Do not invent volumes.', question: 'Have MOQ and expected order quantities been discussed?', evidenceAsk: 'What MOQ applies to this product?' },
-    { id: 'pricing_terms', section: 'commercial', category: 'commercial', title: 'Pricing & commercial expectations', hint: 'No assumed agreed prices.', question: 'Have pricing expectations been clarified for discussion?', evidenceAsk: 'What pricing basis should we prepare for?' },
-    { id: 'payment_delivery', section: 'commercial', category: 'commercial', title: 'Payment & delivery terms', hint: 'Discussion status only.', question: 'Have preferred payment and delivery terms been identified?', evidenceAsk: 'Which payment and delivery terms do you typically use for export?' },
-    { id: 'post_appointment_docs', section: 'commercial', category: 'post_appointment', title: 'Supply-agreement stage documents', hint: 'Formal terms after qualification.', question: 'What commercial documents are expected before a first order?', evidenceAsk: 'What commercial documents do you expect before a first order?' },
-    { id: 'aftersales', section: 'aftersales', category: 'commercial', title: 'Warranty policy', hint: 'Self-reported.', question: 'Has the manufacturer’s warranty policy been clarified?', evidenceAsk: 'Please share your warranty policy for exported components.' },
-    { id: 'defect_handling', section: 'aftersales', category: 'commercial', title: 'Defect & replacement handling', hint: 'Claims process.', question: 'How does the manufacturer handle defects and replacement parts?', evidenceAsk: 'Please describe your defect-claim and replacement-parts process.' },
-    { id: 'tech_docs', section: 'aftersales', category: 'commercial', title: 'Technical documentation & support', hint: 'Datasheets and support.', question: 'Can the manufacturer provide technical documentation and product support?', evidenceAsk: 'Which technical documents and support contacts accompany shipments?' }
-  ]);
-
-  function isSupplierPartnerType(type) {
-    return /manufactur|supplier|tier|technology/.test(String(type || '').toLowerCase());
-  }
-
-  function resolvePartnerProfile(partnerCountry, opts = {}) {
-    const type = String(opts.partnerType || opts.type || '').toLowerCase();
-    const supplier = isSupplierPartnerType(type);
-    if (partnerCountry === 'Germany') {
-      if (supplier) {
-        return { side: 'german_supplier', catalog: partnerReadinessCatalogDeSupplier(), profile: 'german_supplier' };
-      }
-      return {
-        side: 'german_partner',
-        catalog: partnerReadinessCatalogDeDistributor(),
-        profile: /buyer/.test(type) ? 'buyer' : 'german_distributor'
-      };
-    }
-    if (supplier) {
-      return { side: 'indonesian_supplier', catalog: partnerReadinessCatalogIdSupplier(), profile: 'supplier' };
-    }
-    return { side: 'indonesian_distributor', catalog: partnerReadinessCatalogIdDistributor(), profile: 'distributor' };
-  }
-
-  const partnerReadinessCatalog = (partnerCountry, opts = {}) =>
-    resolvePartnerProfile(partnerCountry, opts).catalog;
-
-  function emptyReadyItem(meta) {
-    return {
-      id: meta.id,
-      category: meta.category,
-      section: meta.section || 'commercial',
-      status: 'unknown',
-      answer: '',
-      evidenceNote: '',
-      notes: '',
-      askPartner: '',
-      requestedAt: null,
-      suppliedAt: null,
-      reviewedAt: null,
-      reviewedBy: ''
-    };
-  }
-
-  function defaultPartnerReadiness(partnerCountry, opts = {}) {
-    const profile = resolvePartnerProfile(partnerCountry, opts);
-    return {
-      side: profile.side,
-      profile: profile.profile,
-      scanStep: 0,
-      scanComplete: false,
-      items: profile.catalog.map(emptyReadyItem),
-      actionPlan: [],
-      qualificationNotes: '',
-      missingWarnings: []
-    };
-  }
-
-  function migratePartnerReadiness(pr, partnerCountry, opts = {}) {
-    if (!pr) return defaultPartnerReadiness(partnerCountry, opts);
-    const profile = resolvePartnerProfile(partnerCountry, opts);
-    const byId = Object.fromEntries((pr.items || []).map(i => [i.id, i]));
-    pr.side = profile.side;
-    pr.profile = profile.profile;
-    if (pr.scanStep == null) pr.scanStep = 0;
-    if (pr.scanComplete == null) pr.scanComplete = false;
-    if (!Array.isArray(pr.actionPlan)) pr.actionPlan = [];
-    pr.items = profile.catalog.map(meta => {
-      const prev = byId[meta.id];
-      if (!prev) return emptyReadyItem(meta);
-      return {
-        id: meta.id,
-        category: meta.category,
-        section: meta.section || prev.section || 'commercial',
-        status: normalizeReadyStatus(prev.status),
-        answer: normalizeAnswer(prev.answer),
-        evidenceNote: prev.evidenceNote || '',
-        notes: prev.notes || '',
-        askPartner: prev.askPartner || '',
-        requestedAt: prev.requestedAt || null,
-        suppliedAt: prev.suppliedAt || null,
-        reviewedAt: prev.reviewedAt || null,
-        reviewedBy: prev.reviewedBy || ''
-      };
-    });
-    pr.actionPlan = (pr.actionPlan || []).map(normalizeAction);
-    return pr;
-  }
-
-  function normalizeAction(a = {}) {
-    let st = a.status;
-    if (st === 'done' || st === 'completed') st = 'completed';
-    else if (st === 'open' || st === 'todo') st = 'todo';
-    else if (st === 'in_progress') st = 'in_progress';
-    else st = 'todo';
-    return {
-      id: a.id || ('act-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5)),
-      title: a.title || a.text || '',
-      description: a.description || '',
-      itemId: a.itemId == null ? null : a.itemId,
-      owner: a.owner || '',
-      actionOwner: normalizeResponsibility(a.actionOwner || ''),
-      evidenceProvider: normalizeResponsibility(a.evidenceProvider || ''),
-      priority: Number(a.priority) || 2,
-      deadline: a.deadline || '',
-      status: st,
-      suggestedNext: a.suggestedNext || '',
-      source: a.source || 'gap_analysis',
-      kind: a.kind || (a.source === 'manual' ? 'manual' : 'request'),
-      archived: !!a.archived
-    };
-  }
-
-  function reportStatusLabel(row) {
-    const response = row.response != null ? row.response : assessmentResponseFromItem(row);
-    if (response === 'not_applicable' || row.status === 'not_applicable') return 'Not applicable';
-    if (row.category === 'post_appointment' && !response) return 'Later-stage requirement';
-    if (response === 'confirmed' || row.status === 'supplied' || row.status === 'reviewed') {
-      return 'Confirmed — self-reported (not independently verified)';
-    }
-    if (response === 'needs_verification' || row.status === 'under_review' || row.status === 'requested') {
-      return 'Needs verification';
-    }
-    if (response === 'missing' || row.answer === 'no') return 'Gap identified';
-    if (!response) return 'Not assessed';
-    return row.status || 'Not assessed';
-  }
-
-  function emptyMeetingPack() {
-    return {
-      objective: '',
-      partnerSnapshot: '',
-      productSpecs: '',
-      marketFindings: [],
-      missingDocs: [],
-      openTradeQuestions: [],
-      techCommercialQuestions: [],
-      agenda: '',
-      expectedDecisions: '',
-      proposedAt: '',
-      meetingLink: '',
-      status: 'Draft',
-      updatedAt: null
-    };
-  }
-
-  const DOC_REQUEST_STATUSES = ['draft', 'requested', 'received', 'closed'];
-
-  function normalizeDocRequest(dr = {}) {
-    return {
-      id: dr.id || ('dr-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5)),
-      partnerId: dr.partnerId == null ? null : Number(dr.partnerId),
-      itemId: dr.itemId == null ? null : dr.itemId,
-      actionId: dr.actionId == null ? null : dr.actionId,
-      title: dr.title || '',
-      draftMessage: dr.draftMessage || '',
-      status: DOC_REQUEST_STATUSES.includes(dr.status) ? dr.status : 'draft',
-      evidenceNote: dr.evidenceNote || '',
-      messageId: dr.messageId || null,
-      createdAt: dr.createdAt || new Date().toISOString(),
-      updatedAt: dr.updatedAt || null
-    };
-  }
-
-  /** Sync draft document requests from readiness action-plan request items — no duplicates. */
-  function syncDocumentRequestsFromGaps(c, companyId, partnerCountry, opts = {}) {
-    ensureCaseShape(c);
-    const id = Number(companyId);
-    if (!c.documentRequests[id]) c.documentRequests[id] = [];
-    const list = c.documentRequests[id].map(normalizeDocRequest);
-    c.documentRequests[id] = list;
-    const country = partnerCountry || (c.originCountry === 'Indonesia' ? 'Germany' : 'Indonesia');
-    syncActionPlan(c, id, country, opts);
-    const pr = c.partnerReadiness[id];
-    const catalog = partnerReadinessCatalog(country, opts);
-    const actions = (pr?.actionPlan || []).filter(a => a.kind === 'request' && a.itemId && a.status !== 'completed');
-    actions.forEach(a => {
-      if (list.some(dr => dr.itemId === a.itemId && dr.status !== 'closed')) return;
-      const meta = catalog.find(x => x.id === a.itemId);
-      list.push(normalizeDocRequest({
-        partnerId: id,
-        itemId: a.itemId,
-        actionId: a.id,
-        title: meta?.title || a.title,
-        draftMessage: meta?.evidenceAsk || a.title || a.description,
-        status: 'draft'
-      }));
-    });
-    c.documentRequests[id] = list;
-    return list;
-  }
-
-  function documentRequestsForPartner(c, companyId) {
-    ensureCaseShape(c);
-    const id = Number(companyId);
-    if (!Array.isArray(c.documentRequests[id])) c.documentRequests[id] = [];
-    c.documentRequests[id] = c.documentRequests[id].map(normalizeDocRequest);
-    return c.documentRequests[id];
-  }
-
-  /** Automotive replacement-parts catalog used by onboarding + case products */
-  const PRODUCT_CATEGORIES = [
-    {
-      id: 'braking',
-      label: 'Braking Systems',
-      image: 'https://images.unsplash.com/photo-1486262715619-67b85e0b08d3?auto=format&fit=crop&w=480&q=60',
-      products: [
-        { id: 'brake_pads', label: 'Brake pads', family: 'braking', inScope: true },
-        { id: 'brake_discs', label: 'Brake discs', family: 'braking', inScope: true },
-        { id: 'calipers', label: 'Calipers', family: 'braking', futureScope: true }
-      ]
-    },
-    {
-      id: 'filtration',
-      label: 'Filtration Systems',
-      image: 'https://images.unsplash.com/photo-1492144534655-ae79c964c9d7?auto=format&fit=crop&w=480&q=60',
-      products: [
-        { id: 'oil_filters', label: 'Oil filters', family: 'filtration', inScope: true },
-        { id: 'air_filters', label: 'Air filters', family: 'filtration', inScope: true },
-        { id: 'fuel_filters', label: 'Fuel filters', family: 'filtration', futureScope: true }
-      ]
-    },
-    {
-      id: 'suspension',
-      label: 'Suspension Systems',
-      image: 'https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=480&q=60',
-      products: [
-        { id: 'shock_absorbers', label: 'Shock absorbers', family: 'suspension', inScope: true },
-        { id: 'control_arms', label: 'Control arms', family: 'suspension', futureScope: true },
-        { id: 'steering_components', label: 'Steering components', family: 'suspension', futureScope: true }
-      ]
-    },
-    {
-      id: 'engine',
-      label: 'Engine Components',
-      image: 'https://images.unsplash.com/photo-1558618666-fcd25c85cd64?auto=format&fit=crop&w=480&q=60',
-      products: [
-        { id: 'pistons', label: 'Pistons', family: 'engine', futureScope: true },
-        { id: 'belts', label: 'Belts', family: 'engine', futureScope: true },
-        { id: 'water_pumps', label: 'Water pumps', family: 'engine', futureScope: true }
-      ]
-    },
-    {
-      id: 'transmission',
-      label: 'Transmission & Drivetrain',
-      image: 'https://images.unsplash.com/photo-1493238792000-8113da705763?auto=format&fit=crop&w=480&q=60',
-      products: [
-        { id: 'clutches', label: 'Clutches', family: 'transmission', futureScope: true },
-        { id: 'gearboxes', label: 'Gearboxes', family: 'transmission', futureScope: true },
-        { id: 'drive_shafts', label: 'Drive shafts', family: 'transmission', futureScope: true }
-      ]
-    },
-    {
-      id: 'electrical',
-      label: 'Electrical Components',
-      image: 'https://images.unsplash.com/photo-1511919884225-aad5a2a3f0c5?auto=format&fit=crop&w=480&q=60',
-      products: [
-        { id: 'sensors', label: 'Sensors', family: 'electrical', futureScope: true },
-        { id: 'alternators', label: 'Alternators', family: 'electrical', futureScope: true },
-        { id: 'starters', label: 'Starters', family: 'electrical', futureScope: true }
-      ]
-    },
-    {
-      id: 'cooling',
-      label: 'Cooling Systems',
-      image: 'https://images.unsplash.com/photo-1449965408869-eaa3f722e40d?auto=format&fit=crop&w=480&q=60',
-      products: [
-        { id: 'radiators', label: 'Radiators', family: 'cooling', futureScope: true },
-        { id: 'cooling_fans', label: 'Cooling fans', family: 'cooling', futureScope: true },
-        { id: 'thermostats', label: 'Thermostats', family: 'cooling', futureScope: true }
-      ]
-    },
-    {
-      id: 'other',
-      label: 'Other Replacement Parts',
-      image: 'https://images.unsplash.com/photo-1487754180451-c456f719a1fc?auto=format&fit=crop&w=480&q=60',
-      products: [
-        { id: 'custom', label: 'Custom product', family: 'general_auto', custom: true, futureScope: true }
-      ]
-    }
-  ];
-
-  const PRIORITY_PRODUCT_IDS = [
-    'oil_filters', 'air_filters', 'brake_pads', 'brake_discs', 'shock_absorbers'
-  ];
-
-  function isProductInResearchScope(productIdOrEntry) {
-    const id = productIdOrEntry && typeof productIdOrEntry === 'object'
-      ? productIdOrEntry.id
-      : productIdOrEntry;
-    if (!id || id === 'legacy' || id === 'custom') return false;
-    const meta = findProductMeta(id);
-    return !!(meta && meta.inScope);
-  }
-
-  function isCaseInResearchScope(c) {
-    const primary = primaryCaseProduct(c);
-    return primary ? isProductInResearchScope(primary) : false;
-  }
-
-  function listOnboardingCategories() {
-    return PRODUCT_CATEGORIES
-      .map(cat => ({
-        ...cat,
-        products: cat.products.filter(p => p.inScope)
-      }))
-      .filter(cat => cat.products.length > 0);
-  }
-
-  function partnerIdForShortlist(companyId) {
-    if (companyId == null || companyId === '') return companyId;
-    const s = String(companyId).trim();
-    const n = Number(companyId);
-    if (!Number.isFinite(n) || String(n) !== s) return companyId;
-    return companyId;
-  }
-
-  function shortlistIdMatches(stored, companyId) {
-    if (stored === companyId) return true;
-    const n = Number(companyId);
-    if (Number.isFinite(n) && stored === n) return true;
-    return String(stored) === String(companyId);
-  }
-
-  const BUSINESS_TYPES = [
-    { id: 'manufacturer', label: 'Manufacturer', objectives: [{ id: 'find_distributor', label: 'Find a distributor' }] },
-    { id: 'distributor', label: 'Distributor / Importer', objectives: [{ id: 'find_manufacturer', label: 'Find a manufacturer' }] },
-    { id: 'wholesaler', label: 'Wholesaler', objectives: [{ id: 'find_supplier', label: 'Find a supplier' }] }
-  ];
-
-  /** Target cities used in onboarding → partner/market country. */
-  const TARGET_CITY_COUNTRY = {
-    Berlin: 'Germany',
-    Hamburg: 'Germany',
-    Munich: 'Germany',
-    Stuttgart: 'Germany',
-    Jakarta: 'Indonesia',
-    Bekasi: 'Indonesia',
-    Bandung: 'Indonesia',
-    Surabaya: 'Indonesia'
-  };
-
-  function isSourcingObjective(objective) {
-    return ['find_manufacturer', 'find_supplier', 'find_tech_partner'].includes(objective);
-  }
-
-  function normalizeCorridorCountry(value) {
-    const s = String(value || '').trim();
-    if (/^germany$/i.test(s)) return 'Germany';
-    if (/^indonesia$/i.test(s)) return 'Indonesia';
-    return null;
-  }
-
-  /**
-   * Single case-derived trade context for Market, Partners and Trade Preparation.
-   * Does not invent a corridor when home country, target country or objective are missing.
-   */
-  function resolveCaseTradeContext(c) {
-    if (!c) {
-      return {
-        complete: false,
-        missing: ['partnership case'],
-        homeCountry: null,
-        targetPartnerCountry: null,
-        targetCity: 'all',
-        exportOrigin: null,
-        importDestination: null,
-        marketResearchCountry: null,
-        partnerRole: null,
-        partnerTypes: null,
-        objective: null,
-        sourcing: null,
-        viewMode: null,
-        product: null,
-        goodsFlowLabel: null,
-        message: 'Create or open a Partnership Case to determine trade direction.'
-      };
-    }
-    ensureCaseShape(c);
-
-    let homeCountry = normalizeCorridorCountry(c.originCountry);
-    if (!homeCountry && c.role === 'german') homeCountry = 'Germany';
-    if (!homeCountry && c.role === 'indonesian') homeCountry = 'Indonesia';
-
-    const targetCity = c.targetCity && c.targetCity !== 'all' ? c.targetCity : null;
-    let targetPartnerCountry = normalizeCorridorCountry(c.targetCountry);
-    // Legacy heal: derive target country from known city only when target country was never saved.
-    if (!targetPartnerCountry && targetCity && TARGET_CITY_COUNTRY[targetCity]) {
-      targetPartnerCountry = TARGET_CITY_COUNTRY[targetCity];
-    }
-
-    const objective = c.objective || null;
-    const product = primaryCaseProduct(c);
-    const missing = [];
-    if (!homeCountry) missing.push('home country');
-    if (!targetPartnerCountry) missing.push('target partner country');
-    if (!objective) missing.push('business objective');
-    if (!product || isGenericProductLabel(product.customLabel || product.label)) missing.push('product');
-
-    const complete = missing.length === 0;
-    const sourcing = objective ? isSourcingObjective(objective) : null;
-    let exportOrigin = null;
-    let importDestination = null;
-    let marketResearchCountry = null;
-    if (homeCountry && targetPartnerCountry && objective) {
-      if (sourcing) {
-        // Find manufacturer/supplier: goods originate in target country, import into home market
-        exportOrigin = targetPartnerCountry;
-        importDestination = homeCountry;
-        marketResearchCountry = targetPartnerCountry;
-      } else {
-        // Find distributor/buyers: export from home into target market
-        exportOrigin = homeCountry;
-        importDestination = targetPartnerCountry;
-        marketResearchCountry = targetPartnerCountry;
-      }
-    }
-
-    const partnerTypes = objective ? partnerTypesForObjective(objective) : null;
-    const partnerRole = objective ? defaultPartnerTypeForObjective(objective) : null;
-    const viewMode = sourcing == null
-      ? null
-      : (sourcing ? 'supplier_landscape' : 'destination_market');
-
-    return {
-      complete: complete && !!(exportOrigin && importDestination),
-      missing,
-      homeCountry,
-      targetPartnerCountry,
-      targetCity: targetCity || 'all',
-      exportOrigin,
-      importDestination,
-      marketResearchCountry,
-      partnerRole,
-      partnerTypes,
-      objective,
-      sourcing,
-      viewMode,
-      product: product && !isGenericProductLabel(product.customLabel || product.label) ? product : null,
-      goodsFlowLabel: (exportOrigin && importDestination) ? `${exportOrigin} → ${importDestination}` : null,
-      message: missing.length
-        ? `Trade direction needs: ${missing.join(', ')}. Open Edit setup to complete the Partnership Case.`
-        : null
-    };
-  }
-
-  function objectivesForBusinessTypes(types) {
-    const seen = new Set();
-    const out = [];
-    (types || []).forEach(tid => {
-      const bt = BUSINESS_TYPES.find(b => b.id === tid);
-      (bt?.objectives || []).forEach(o => {
-        if (!seen.has(o.id)) { seen.add(o.id); out.push(o); }
-      });
-    });
-    return out;
-  }
-
-  function findProductMeta(productId) {
-    for (const cat of PRODUCT_CATEGORIES) {
-      const p = cat.products.find(x => x.id === productId);
-      if (p) return { ...p, categoryId: cat.id, categoryLabel: cat.label, image: cat.image };
-    }
-    return null;
-  }
-
-  /** Match catalog product by exact/near label when id is missing or legacy. */
-  function findProductMetaByLabel(label) {
-    const raw = String(label || '').trim().toLowerCase();
-    if (!raw || isGenericProductLabel(raw)) return null;
-    const all = PRODUCT_CATEGORIES.flatMap(cat =>
-      cat.products.map(p => ({ ...p, categoryId: cat.id, categoryLabel: cat.label, image: cat.image }))
-    );
-    const exact = all.find(p => String(p.label).toLowerCase() === raw);
-    if (exact) return exact;
-    // Prefer longest label contained in the free-text (avoids "filter" matching too broadly)
-    const contained = all
-      .filter(p => raw.includes(String(p.label).toLowerCase()))
-      .sort((a, b) => String(b.label).length - String(a.label).length);
-    return contained[0] || null;
-  }
-
-  function categoryIdForFamily(family) {
-    if (!family || family === 'general_auto') return '';
-    const cat = PRODUCT_CATEGORIES.find(c => c.id === family || c.products.some(p => p.family === family));
-    return cat ? cat.id : '';
-  }
-
-  function normalizeProductEntry(p) {
-    if (!p) return null;
-    if (typeof p === 'string') {
-      const meta = findProductMeta(p) || findProductMetaByLabel(p);
-      if (meta) {
-        return {
-          id: meta.id,
-          label: meta.label,
-          categoryId: meta.categoryId,
-          family: meta.family || detectProductFamily(meta.label),
-          custom: !!meta.custom,
-          customLabel: meta.custom ? p : ''
-        };
-      }
-      const family = detectProductFamily(p);
-      const categoryId = categoryIdForFamily(family) || 'other';
-      return { id: 'legacy', label: p, categoryId, family: family || 'general_auto', custom: true, customLabel: p };
-    }
-    const byId = p.id && p.id !== 'legacy' && p.id !== 'custom' ? findProductMeta(p.id) : null;
-    const labelHint = p.customLabel || p.label || '';
-    const byLabel = (!byId && labelHint) ? findProductMetaByLabel(labelHint) : null;
-    const meta = byId || byLabel || {};
-    const family = p.family || meta.family || detectProductFamily(labelHint || meta.label || '');
-    let categoryId = p.categoryId || meta.categoryId || '';
-    // Heal mis-tagged legacy / "other" entries when family or catalog match is known
-    if ((!categoryId || categoryId === 'other') && meta.categoryId) categoryId = meta.categoryId;
-    if ((!categoryId || categoryId === 'other') && family && family !== 'general_auto') {
-      categoryId = categoryIdForFamily(family) || categoryId || 'other';
-    }
-    if (!categoryId) categoryId = 'other';
-    const resolvedId = (p.id && p.id !== 'legacy') ? (meta.id || p.id) : (meta.id || p.id || 'custom');
-    const custom = !!(p.custom || meta.custom) && !byId && !byLabel;
-    return {
-      id: resolvedId,
-      label: meta.label || p.label || p.customLabel || 'Custom product',
-      categoryId,
-      family: family || 'general_auto',
-      custom,
-      customLabel: custom ? (p.customLabel || p.label || '') : (byLabel && p.customLabel ? p.customLabel : '')
-    };
-  }
-
-  function productsToDescription(products) {
-    return (products || []).map(p => (p.custom && p.customLabel) ? p.customLabel : p.label).filter(Boolean).join(', ');
-  }
-
-  function detectProductFamily(text) {
-    const s = String(text || '').toLowerCase();
-    if (/brake|braking|pad|disc brake|caliper|friction/.test(s)) return 'braking';
-    if (/filter|filtration|oil filter|air filter|fuel filter/.test(s)) return 'filtration';
-    if (/shock|absorber|control arm|steering|suspension/.test(s)) return 'suspension';
-    if (/piston|belt|water pump|engine/.test(s)) return 'engine';
-    if (/clutch|gearbox|drive shaft|transmission|drivetrain/.test(s)) return 'transmission';
-    if (/sensor|alternator|starter|electrical|mechatronic|actuator/.test(s)) return 'electrical';
-    if (/radiator|cooling fan|thermostat|cooling/.test(s)) return 'cooling';
-    if (/seal|nvh|gasket|damping/.test(s)) return 'sealing_nvh';
-    if (/bracket|stamp|metal|mounting|pressed/.test(s)) return 'metal_stamp';
-    return 'general_auto';
-  }
-
-  function partnerTypesForObjective(objective) {
-    if (objective === 'find_distributor') return ['Distribution partner', 'Commercial agent', 'Service partner'];
-    if (objective === 'find_manufacturer') return ['Manufacturing partner', 'Technology supplier'];
-    if (objective === 'find_supplier') return ['Manufacturing partner', 'Technology supplier', 'Distribution partner'];
-    if (objective === 'find_buyers') return ['Buyer', 'Technology supplier'];
-    return null; // no hard filter
-  }
-
-  /** Default partner-type filter value for a case objective (dropdown option value). */
-  function defaultPartnerTypeForObjective(objective) {
-    const wanted = partnerTypesForObjective(objective) || [];
-    if (objective === 'find_distributor') return 'Distribution partner';
-    if (objective === 'find_manufacturer') return 'Manufacturing partner';
-    if (objective === 'find_supplier') return 'Manufacturing partner';
-    if (objective === 'find_buyers') return 'Buyer';
-    return wanted[0] || 'all';
-  }
-
-  function entryStrategiesForObjective(objective, targetCountry) {
-    const dest = targetCountry || 'Indonesia';
-    if (objective === 'find_manufacturer' || objective === 'find_supplier' || objective === 'find_tech_partner') {
-      return [
-        { id: 'direct_sourcing', title: 'Direct sourcing from manufacturer', how: `Import ${dest === 'Germany' ? 'German' : 'Indonesian'} parts directly from the manufacturer.`, pros: 'Margin control; direct technical dialogue.', risks: 'You carry importer duties and stock risk.', investigate: ['MOQ', 'Quality docs', 'Importer role'] },
-        { id: 'authorised_distribution', title: 'Authorized distribution partnership', how: 'Become an authorised distributor for a foreign principal.', pros: 'Brand support; clearer territory rules.', risks: 'Exclusivity and performance clauses.', investigate: ['Territory', 'Marketing support', 'Warranty process'] },
-        { id: 'bulk_supply', title: 'Bulk supply agreement', how: 'Negotiate recurring wholesale volumes without exclusive branding.', pros: 'Flexible assortment.', risks: 'Weaker brand differentiation.', investigate: ['Price breaks', 'Lead times', 'Returns'] }
-      ];
-    }
-    if (objective === 'find_buyers') {
-      return [
-        { id: 'direct', title: 'Direct B2B / key accounts', how: 'Sell directly to qualified buyers with contracted logistics.', pros: 'Closer customer control.', risks: 'Higher sales cost.', investigate: ['Buyer specs', 'Sample gates'] },
-        { id: 'distributor', title: 'Local distributor / importer', how: `Appoint a ${dest} distributor to reach multiple buyers.`, pros: 'Faster coverage.', risks: 'Margin share.', investigate: ['Channel coverage', 'Importer capability'] },
-        { id: 'agent', title: 'Commercial agent', how: 'Commission-based introductions without stock obligation.', pros: 'Lower commitment.', risks: 'Weaker after-sales leverage.', investigate: ['Network quality'] }
-      ];
-    }
-    // Manufacturer / default: find distributor abroad
-    return [
-      { id: 'distributor', title: 'Local distributor / importer', how: `Appoint a ${dest} partner to import, stock, sell and support your parts.`, pros: 'Faster market access; local relationships.', risks: 'Margin share; brand and service control.', investigate: ['Importer capability', 'Warehouse', 'After-sales'] },
-      { id: 'agent', title: 'Commercial agent', how: 'Commission-based representation without stock obligation.', pros: 'Lower commitment.', risks: 'Weaker after-sales leverage.', investigate: ['Network quality', 'Who imports'] },
-      { id: 'direct', title: 'Direct B2B sales', how: 'Sell to workshops, fleets or key accounts with a contracted logistics partner.', pros: 'Closer customer control.', risks: 'Higher sales cost; compliance still required.', investigate: ['Key accounts', 'Service SLA'] }
-    ];
-  }
-
-  function productTradeHints(family, originCountry, targetCountry) {
-    const gi = originCountry === 'Germany' && targetCountry === 'Indonesia';
-    const common = {
-      classification: 'Proposed HS/BTKI or CN codes stay unverified until a customs specialist confirms them.',
-      cepa: 'Do not claim IEU–CEPA preferential tariffs as operational until entry into force is verified for the product.'
-    };
-    if (family === 'braking') {
-      return {
-        ...common,
-        familyLabel: 'Replacement / friction braking components',
-        productNotes: gi
-          ? 'Investigate Indonesian import controls, possible SNI/Lartas applicability, and who acts as importer of record for brake pads. Preferential CEPA rates are not assumed.'
-          : 'Investigate whether UN Regulation No. 90 (or other EU rules) applies to the exact replacement braking category. Do not auto-require CE marking without confirming applicability.',
-        researchQuestions: [
-          'Which exact vehicle applications and pad references are in scope?',
-          gi ? 'Does this pad family need PI / LS / SNI under current Indonesian rules?' : 'Does UN R90 (or another EU rule) apply to this replacement braking component?',
-          'Who will be importer of record and hold the relevant customs identifiers?'
-        ],
-        shipmentStage: ['Commercial invoice', 'Packing list', 'Transport document', 'Applicable import permits', 'Origin evidence if claimed']
-      };
-    }
-    if (family === 'metal_stamp') {
-      return {
-        ...common,
-        familyLabel: 'Stamped / metal mounting components',
-        productNotes: gi
-          ? 'Metal brackets usually focus on HS classification, material certificates and importer clearance — do not invent brake-specific approvals.'
-          : 'Buyer qualification often needs drawings, material specs, capacity and quality evidence (ISO/IATF where the customer requires). Do not auto-demand UN R90.',
-        researchQuestions: [
-          'What tolerances, material grade and coating are required?',
-          'Does the buyer require PPAP / sample approval before serial supply?',
-          'Who is the EU importer of record and do they hold an EORI?'
-        ],
-        shipmentStage: ['Commercial invoice', 'Packing list', 'Transport document', 'Material / inspection docs as agreed', 'Origin evidence if claimed']
-      };
-    }
-    if (family === 'filtration') {
-      return {
-        ...common,
-        familyLabel: 'Filtration systems (oil / air / fuel)',
-        productNotes: gi
-          ? 'Confirm BTKI classification and any Indonesian import measures for the filter type. Do not assume CEPA preference.'
-          : 'Confirm HS/CN classification and any buyer quality specs for filtration aftermarket parts into Germany/EU.',
-        researchQuestions: [
-          'Which exact filter applications (engine, cabin, fuel) are in scope?',
-          'What micron rating / OEM cross-references are required?',
-          'Who acts as importer of record for these filters?'
-        ],
-        shipmentStage: ['Commercial invoice', 'Packing list', 'Transport document', 'Product specs / cross-reference list', 'Origin evidence if claimed']
-      };
-    }
-    if (family === 'suspension' || family === 'engine' || family === 'transmission' || family === 'electrical' || family === 'cooling') {
-      const labels = {
-        suspension: 'Suspension & steering parts',
-        engine: 'Engine components',
-        transmission: 'Transmission & drivetrain parts',
-        electrical: 'Electrical / mechatronic parts',
-        cooling: 'Cooling-system parts'
-      };
-      return {
-        ...common,
-        familyLabel: labels[family] || 'Replacement parts',
-        productNotes: 'Confirm HS/BTKI or CN classification for this exact part family and validate licences/standards before quoting. Preferential CEPA rates are not assumed.',
-        researchQuestions: [
-          'What is the verified HS / BTKI or CN code for this exact product?',
-          'Which buyer standards or import controls apply to this part family?',
-          'Who handles customs clearance and after-sales?'
-        ],
-        shipmentStage: ['Commercial invoice', 'Packing list', 'Transport document', 'Applicable permits', 'Origin evidence if claimed']
-      };
-    }
-    return {
-      ...common,
-      familyLabel: 'Automotive replacement parts (general)',
-      productNotes: 'Confirm product-family rules before treating any licence, standard or approval as mandatory.',
-      researchQuestions: [
-        'What is the verified HS / BTKI or CN code for this exact product?',
-        'Which NTMs or buyer standards apply to this product family?',
-        'Who handles customs clearance and after-sales?'
-      ],
-      shipmentStage: ['Commercial invoice', 'Packing list', 'Transport document', 'Applicable permits', 'Origin evidence if claimed']
-    };
-  }
-
-  function travelDocGuidance(travelerCountry, destinationCountry) {
-    if (travelerCountry === 'Germany' && destinationCountry === 'Indonesia') {
-      return {
-        title: 'Entry guidance — German traveler → Indonesia',
-        items: [
-          { label: 'Passport validity', note: 'Confirm current Indonesian immigration rules for your nationality and trip purpose.' },
-          { label: 'Visa / VOA eligibility', note: 'Business meetings and factory visits may require a specific permission — verify on official immigration pages before travel. TripBridge does not infer nationality from company country.' },
-          { label: 'Invitation / host details', note: 'Carry partner invitation, meeting agenda and host contact for border questions.' },
-          { label: 'Return / onward ticket', note: 'Airlines and immigration may ask for proof of onward travel.' }
-        ],
-        sources: [
-          { name: 'Indonesian immigration (Kemenimipas)', url: 'https://www.imigrasi.go.id/' }
-        ],
-        disclaimer: 'TripBridge does not issue visas or verify eligibility. Requirements depend on nationality, residence status, destination and activity — verify official sources.'
-      };
-    }
-    if (travelerCountry === 'Indonesia' && destinationCountry === 'Germany') {
-      return {
-        title: 'Entry guidance — Indonesian traveler → Germany (Schengen short stay)',
-        items: [
-          { label: 'VIDEX visa application', note: 'Complete and sign the current German Embassy / VFS business visa application form when required for your nationality and stay.' },
-          { label: 'Passport', note: 'Must meet Schengen validity and blank-page requirements applicable to your nationality.' },
-          { label: 'Biometric photo', note: 'Use the embassy photograph specification.' },
-          { label: 'Company cover letter', note: 'Explain trip purpose, itinerary and cost responsibility.' },
-          { label: 'German business invitation', note: 'Invitation should identify visitor, companies, purpose and cost responsibility.' },
-          { label: 'Travel health insurance', note: 'Schengen-compliant coverage as required by the current embassy checklist.' },
-          { label: 'Flight & hotel reservations', note: 'Provide itinerary evidence — reservations are not completed bookings in this POC.' }
-        ],
-        sources: [
-          { name: 'German Embassy Jakarta — business visa guidance', url: 'https://jakarta.diplo.de/' }
-        ],
-        disclaimer: 'TripBridge does not issue visas or infer nationality from company country. Follow the embassy checklist current on the application date.'
-      };
-    }
-    return {
-      title: 'Travel-document guidance',
-      items: [{ label: 'Official sources', note: 'Confirm passport, visa and purpose-of-travel rules with the destination country’s official authorities for your nationality.' }],
-      sources: [],
-      disclaimer: 'Not legal or immigration advice. Do not assume visa rules from company country alone.'
-    };
-  }
-
-  /** Confirmed in-person only — legacy meetings without format do not unlock trip planning. */
-  function isTripEligibleMeeting(m) {
-    if (!m) return false;
-    return m.status === 'Confirmed' && m.format === 'in_person';
-  }
-
-  const TRIP_PREP_STATUSES = ['not_started', 'prepared', 'needs_verification', 'not_applicable'];
-
-  const TRAVEL_PREP_ITEMS = [
-    { id: 'passport', group: 'entry', label: 'Passport validity' },
-    { id: 'visa', group: 'entry', label: 'Visa / business-entry requirements' },
-    { id: 'insurance', group: 'entry', label: 'Travel insurance' },
-    { id: 'invitation', group: 'entry', label: 'Relevant invitation letter (if available)' },
-    { id: 'entry_docs', group: 'entry', label: 'Additional entry documents (if applicable)' },
-    { id: 'flight', group: 'transport', label: 'Flight planning' },
-    { id: 'airport_transfer', group: 'transport', label: 'Airport transfers' },
-    { id: 'local_transport', group: 'transport', label: 'Local transport' },
-    { id: 'between_meetings', group: 'transport', label: 'Transport between business meetings' },
-    { id: 'hotel', group: 'accommodation', label: 'Hotel planning' },
-    { id: 'checkin', group: 'accommodation', label: 'Check-in / check-out dates' },
-    { id: 'hotel_area', group: 'accommodation', label: 'Preferred accommodation area' },
-    { id: 'hotel_ref', group: 'accommodation', label: 'Booking reference or notes' },
-    { id: 'meeting_pack', group: 'business', label: 'Meeting Pack' },
-    { id: 'presentation', group: 'business', label: 'Company presentation' },
-    { id: 'catalogue', group: 'business', label: 'Product catalogue' },
-    { id: 'specs', group: 'business', label: 'Product specifications' },
-    { id: 'samples', group: 'business', label: 'Relevant product samples' },
-    { id: 'readiness_qs', group: 'business', label: 'Questions from Partner Readiness' },
-    { id: 'commercial_points', group: 'business', label: 'Commercial discussion points' }
-  ];
-
-  function visitChecklistCatalog(partnerType) {
-    const common = [
-      { id: 'confirm_address', label: 'Confirm visit address and entrance' },
-      { id: 'confirm_host', label: 'Confirm host / contact person' },
-      { id: 'confirm_time', label: 'Confirm appointment time' },
-      { id: 'ppe', label: 'Check site safety or PPE instructions' },
-      { id: 'samples_demo', label: 'Prepare product samples and demonstrations' },
-      { id: 'tech_questions', label: 'Review technical questions' },
-      { id: 'commercial_questions', label: 'Prepare commercial questions' },
-      { id: 'nda', label: 'Confirm NDA requirements if applicable' },
-      { id: 'visit_notes', label: 'Record visit notes' },
-      { id: 'follow_up', label: 'Record follow-up actions' }
-    ];
-    const type = String(partnerType || '').toLowerCase();
-    if (/manufactur|supplier|technology/.test(type)) {
-      return common.concat([
-        { id: 'production_capacity', label: 'Discuss production capacity' },
-        { id: 'quality_process', label: 'Review quality processes' },
-        { id: 'lead_times', label: 'Clarify lead times' },
-        { id: 'export_capability', label: 'Confirm export capabilities' }
-      ]);
-    }
-    if (/distribut|import|buyer|wholesaler|agent/.test(type)) {
-      return common.concat([
-        { id: 'warehouse_tour', label: 'Review warehouse / inventory capability' },
-        { id: 'distribution_network', label: 'Discuss distribution network' },
-        { id: 'customer_coverage', label: 'Confirm customer / geographic coverage' },
-        { id: 'aftersales_setup', label: 'Review after-sales support setup' }
-      ]);
-    }
-    return common;
-  }
-
-  function emptyTripPlan() {
-    const prep = {};
-    TRAVEL_PREP_ITEMS.forEach(i => { prep[i.id] = 'not_started'; });
-    return {
-      generated: false,
-      arrivalDate: '',
-      departureDate: '',
-      accommodationNotes: '',
-      tripNotes: '',
-      purpose: '',
-      destinationCity: '',
-      destinationCountry: '',
-      startKey: 'hotel',
-      activities: [],
-      travelPrep: prep,
-      travelNotes: {
-        flights: '',
-        transfers: '',
-        local: '',
-        between: '',
-        hotel: '',
-        hotelArea: '',
-        bookingRef: '',
-        checkIn: '',
-        checkOut: ''
-      },
-      visitChecklists: {},
-      meetingIds: [],
-      updatedAt: null
-    };
-  }
-
-  function normalizeTripPlan(plan) {
-    const base = emptyTripPlan();
-    if (!plan || typeof plan !== 'object') return base;
-    const prep = { ...base.travelPrep, ...(plan.travelPrep || {}) };
-    Object.keys(prep).forEach(k => {
-      if (!TRIP_PREP_STATUSES.includes(prep[k])) prep[k] = 'not_started';
-    });
-    return {
-      ...base,
-      ...plan,
-      travelPrep: prep,
-      travelNotes: { ...base.travelNotes, ...(plan.travelNotes || {}) },
-      activities: Array.isArray(plan.activities) ? plan.activities : [],
-      visitChecklists: plan.visitChecklists && typeof plan.visitChecklists === 'object' ? plan.visitChecklists : {},
-      meetingIds: Array.isArray(plan.meetingIds) ? plan.meetingIds : []
-    };
-  }
-
-  function tripEligibleMeetings(meetings, caseId) {
-    return (meetings || []).filter(m =>
-      (!m.caseId || !caseId || m.caseId === caseId) && isTripEligibleMeeting(m)
-    );
-  }
-
-  function createCase(seed = {}) {
-    const role = seed.role || 'german';
-    const isInvest = ['invest', 'joint_venture', 'attract_investment'].includes(seed.objective);
-    const products = (seed.products || []).map(normalizeProductEntry).filter(Boolean);
-    const caseProducts = (seed.caseProducts || products).map(normalizeProductEntry).filter(Boolean);
-    const productDescription = seed.productDescription || productsToDescription(caseProducts) || productsToDescription(products) || '';
-    const primaryFamily = (caseProducts[0] && caseProducts[0].family) || seed.componentType || detectProductFamily(productDescription);
-    const businessTypes = Array.isArray(seed.businessTypes) && seed.businessTypes.length
-      ? seed.businessTypes.slice()
-      : (seed.companyRole === 'importer' || seed.objective === 'find_manufacturer' ? ['distributor']
-        : seed.objective === 'find_supplier' ? ['wholesaler']
-          : ['manufacturer']);
-    const companyRole = seed.companyRole || (businessTypes.includes('distributor') ? 'importer'
-      : businessTypes.includes('wholesaler') ? 'wholesaler' : 'exporter');
-    return {
-      id: seed.id || uid(),
-      companyName: seed.companyName || '',
-      companyRole,
-      businessTypes,
-      contactEmail: seed.contactEmail || '',
-      contactName: seed.contactName || '',
-      preferredLanguage: seed.preferredLanguage || 'en',
-      objective: seed.objective || 'find_distributor',
-      path: isInvest ? 'investment' : 'trade',
-      sector: seed.sector || 'Automotive',
-      industry: seed.industry || 'Automotive Replacement Parts',
-      productCategory: seed.productCategory || (caseProducts[0] && (caseProducts[0].categoryId || '')) || '',
-      componentType: primaryFamily,
-      products,
-      caseProducts,
-      productDescription,
-      marketExperience: seed.marketExperience || seed.stage || 'exploring',
-      originCountry: seed.originCountry || (role === 'german' ? 'Germany' : 'Indonesia'),
-      targetCountry: seed.targetCountry || (role === 'german' ? 'Indonesia' : 'Germany'),
-      targetCity: seed.targetCity || 'all',
-      stage: seed.stage || 'exploring',
-      caseStatus: seed.caseStatus || 'market_research',
-      entryStrategy: seed.entryStrategy || null,
-      partnerCriteria: seed.partnerCriteria || [],
-      marketResearch: {
-        findings: [],
-        sources: [],
-        risks: [],
-        opportunities: [],
-        assumptions: [],
-        questions: [],
-        notes: '',
-        productFocus: '',
-        destinationCountry: '',
-        reviewed: {},
-        status: 'in_progress'
-      },
-      tradePreparation: {
-        hsCode: null,
-        classificationStatus: 'unverified',
-        productUse: '',
-        checklist: isInvest ? defaultInvestTasks() : defaultTradeTasks(),
-        prepItems: {},
-        unresolvedQuestions: [],
-        shippingPlanned: false,
-        status: 'not_started'
-      },
-      selectedPartners: [],
-      shortlistedPartners: [],
-      partnerReadiness: {},
-      conversations: {},
-      documentRequests: {},
-      videoCalls: [],
-      meetingPack: emptyMeetingPack(),
-      meetings: [],
-      tripPlan: emptyTripPlan(),
-      factoryVisits: {},
-      followUpTasks: [],
-      followUpMilestone: '',
-      partnerFollowUp: {},
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString()
-    };
-  }
-
-  function ensureCaseShape(c) {
-    if (!c) return c;
-    if (!c.partnerReadiness) c.partnerReadiness = {};
-    if (!c.conversations) c.conversations = {};
-    if (!c.documentRequests) c.documentRequests = {};
-    if (!c.videoCalls) c.videoCalls = [];
-    if (!c.meetingPack) c.meetingPack = emptyMeetingPack();
-    if (!c.tripPlan) c.tripPlan = emptyTripPlan();
-    else c.tripPlan = normalizeTripPlan(c.tripPlan);
-    if (!c.factoryVisits) c.factoryVisits = {};
-    if (!c.followUpTasks) c.followUpTasks = [];
-    if (c.contactEmail == null) c.contactEmail = '';
-    if (c.contactName == null) c.contactName = '';
-    if (c.preferredLanguage == null) c.preferredLanguage = 'en';
-    if (c.marketExperience == null) c.marketExperience = c.stage || 'exploring';
-    if (!c.industry) c.industry = 'Automotive Replacement Parts';
-    if (!Array.isArray(c.businessTypes) || !c.businessTypes.length) {
-      c.businessTypes = c.companyRole === 'importer' || c.objective === 'find_manufacturer' ? ['distributor']
-        : c.objective === 'find_supplier' ? ['wholesaler']
-          : ['manufacturer'];
-    }
-    if (!Array.isArray(c.products)) c.products = [];
-    if (!Array.isArray(c.caseProducts)) c.caseProducts = [];
-    c.products = c.products.map(normalizeProductEntry).filter(Boolean);
-    c.caseProducts = c.caseProducts.map(normalizeProductEntry).filter(Boolean);
-    if (!c.products.length && c.productDescription) {
-      c.products = [normalizeProductEntry(c.productDescription)];
-    }
-    if (!c.caseProducts.length && c.products.length) c.caseProducts = c.products.slice();
-    if (!c.productDescription) c.productDescription = productsToDescription(c.caseProducts) || productsToDescription(c.products) || '';
-    const primaryProd = c.caseProducts[0] || c.products[0];
-    if (!c.componentType || c.componentType === 'general_auto') {
-      c.componentType = (primaryProd && primaryProd.family) || detectProductFamily(c.productDescription) || c.componentType || '';
-    }
-    // Heal stale productCategory "other"/empty when catalog product is known
-    if (primaryProd && primaryProd.categoryId && (!c.productCategory || c.productCategory === 'other')) {
-      c.productCategory = primaryProd.categoryId;
-    } else if (!c.productCategory && primaryProd) {
-      c.productCategory = primaryProd.categoryId || '';
-    }
-    if (!c.targetCity) c.targetCity = 'all';
-    if (!c.caseStatus) c.caseStatus = c.entryStrategy ? 'trade_prep' : 'market_research';
-    if (!Array.isArray(c.selectedPartners)) c.selectedPartners = [];
-    if (!Array.isArray(c.shortlistedPartners)) {
-      c.shortlistedPartners = c.selectedPartners.length ? c.selectedPartners.slice() : [];
-    } else {
-      // Keep selected partner(s) visible in shortlist without inventing new ones
-      c.selectedPartners.forEach(id => {
-        if (!c.shortlistedPartners.includes(id)) c.shortlistedPartners.push(id);
-      });
-    }
-    if (!c.marketResearch) {
-      c.marketResearch = { findings: [], sources: [], risks: [], opportunities: [], assumptions: [], questions: [], notes: '', productFocus: '', destinationCountry: '', reviewed: {}, status: 'in_progress' };
-    } else {
-      if (!Array.isArray(c.marketResearch.findings)) c.marketResearch.findings = [];
-      if (!Array.isArray(c.marketResearch.sources)) c.marketResearch.sources = [];
-      if (!Array.isArray(c.marketResearch.risks)) c.marketResearch.risks = [];
-      if (!Array.isArray(c.marketResearch.opportunities)) c.marketResearch.opportunities = [];
-      if (!Array.isArray(c.marketResearch.questions)) c.marketResearch.questions = [];
-      if (c.marketResearch.notes == null) c.marketResearch.notes = '';
-      if (c.marketResearch.productFocus == null) c.marketResearch.productFocus = '';
-      if (c.marketResearch.destinationCountry == null) c.marketResearch.destinationCountry = '';
-      if (!c.marketResearch.reviewed) c.marketResearch.reviewed = {};
-      if (!c.marketResearch.status) c.marketResearch.status = 'in_progress';
-    }
-    if (!c.tradePreparation) {
-      c.tradePreparation = {
-        hsCode: null,
-        classificationStatus: 'unverified',
-        productUse: '',
-        checklist: isInvestmentPath(c) ? defaultInvestTasks() : defaultTradeTasks(),
-        prepItems: {},
-        unresolvedQuestions: [],
-        shippingPlanned: false,
-        status: 'not_started'
-      };
-    } else {
-      if (c.tradePreparation.hsCode === undefined) c.tradePreparation.hsCode = null;
-      if (!c.tradePreparation.classificationStatus) c.tradePreparation.classificationStatus = 'unresolved';
-      else {
-        const TDNorm = tradeDataApi();
-        if (TDNorm && typeof TDNorm.normalizeClassificationStatus === 'function') {
-          c.tradePreparation.classificationStatus = TDNorm.normalizeClassificationStatus(c.tradePreparation.classificationStatus);
-        }
-      }
-      if (c.tradePreparation.productUse == null) c.tradePreparation.productUse = '';
-      if (!Array.isArray(c.tradePreparation.checklist) || !c.tradePreparation.checklist.length) {
-        c.tradePreparation.checklist = isInvestmentPath(c) ? defaultInvestTasks() : defaultTradeTasks();
-      }
-      if (!c.tradePreparation.prepItems || typeof c.tradePreparation.prepItems !== 'object') c.tradePreparation.prepItems = {};
-      if (!Array.isArray(c.tradePreparation.unresolvedQuestions)) c.tradePreparation.unresolvedQuestions = [];
-      if (c.tradePreparation.shippingPlanned == null) c.tradePreparation.shippingPlanned = false;
-      if (!c.tradePreparation.status) c.tradePreparation.status = 'not_started';
-    }
-    c.followUpTasks = (c.followUpTasks || []).map(t => makeFollowUpTask(t));
-    if (c.followUpMilestone == null) c.followUpMilestone = '';
-    if (!c.partnerFollowUp || typeof c.partnerFollowUp !== 'object') c.partnerFollowUp = {};
-    Object.keys(c.partnerFollowUp).forEach(pid => {
-      const normalized = emptyPartnerFollowUp(c.partnerFollowUp[pid]);
-      // Keep same object identity when possible
-      const cur = c.partnerFollowUp[pid] || {};
-      cur.outcomes = normalized.outcomes;
-      cur.negotiation = normalized.negotiation;
-      cur.partnershipStatus = normalized.partnershipStatus;
-      cur.statusChangedAt = normalized.statusChangedAt;
-      cur.statusNote = normalized.statusNote;
-      cur.statusHistory = normalized.statusHistory;
-      c.partnerFollowUp[pid] = cur;
-    });
-    if (!c.sector || /Packaging|Machinery|Food|Renewable/i.test(c.sector)) {
-      if (!c.sector) c.sector = 'Automotive';
-    }
-    return c;
-  }
-
-  const marketPacks = {
-    'Automotive|Germany|Indonesia': {
-      overview: 'Indonesia’s automotive industry continues to expand vehicle and component production for domestic and ASEAN markets. For a German automotive parts manufacturer seeking a qualified distributor, research should focus on OEM/Tier-1 supplier networks, aftermarket channels, importer and logistics capability, and partners who can support technical service — not only sales.',
-      overviewSource: { name: 'GTAI — Indonesia automotive / industrial overview (research baseline)', url: 'https://www.gtai.de/', date: 'Sector research baseline', status: 'sourced' },
-      demandBullets: [
-        { text: 'Sector signal: Indonesia remains a major ASEAN vehicle production and aftermarket hub — validate component demand by product family (braking, sealing, electronics, powertrain).', source: 'GTAI / industry research', status: 'sourced' },
-        { text: 'Buyer segments to validate: OEM Tier-1/2 plants, authorised aftermarket distributors, fleet/maintenance networks in Greater Jakarta and West Java.', source: 'Research task', status: 'hypothesis' },
-        { text: 'Import values by HS for specific parts: Data not available in this POC — verify via Access2Markets / ITC / BPS for the exact product HS.', source: 'Access2Markets / ITC', status: 'unavailable' }
-      ],
-      competition: [
-        { title: 'International brands already present', text: 'Expect competition from Japanese, Korean, Chinese and European suppliers. Validate installed base with distributors and trade fairs (e.g. GIIAS-related networks).', status: 'hypothesis', source: 'To validate' },
-        { title: 'Technical service is a buying factor', text: 'Distributors that can train workshops, stock critical spares and handle warranty claims are stronger partners than sales-only traders.', status: 'hypothesis', source: 'Common automotive channel practice — validate in meetings' },
-        { title: 'Distribution models', text: 'Typical paths: exclusive/non-exclusive distributor, importer + regional dealers, or direct key-account with local logistics partner.', status: 'hypothesis', source: 'AHK market-entry patterns' }
-      ],
-      barriers: [
-        { title: 'Import compliance & standards', text: 'Confirm Indonesian import procedures, possible licences and product standards via INSW/INTR before quoting. Do not assume automotive parts are licence-free.', source: 'INSW / DJBC', status: 'sourced-task' },
-        { title: 'Partner licensing & logistics', text: 'Evaluate NIB/KBLI activities, API-U (if importing), warehouse capacity and after-sales coverage before travel.', source: 'Diligence checklist', status: 'hypothesis' },
-        { title: 'CEPA preferences not yet operational', text: 'As of 2026, do not assume IEU–CEPA preferential tariffs are claimable. Track signature/ratification/EIF separately.', source: 'European Commission trade pages', status: 'sourced' }
-      ],
-      strategies: [
-        { id: 'distributor', title: 'Local distributor', how: 'Appoint a Jakarta/West Java partner to import, sell and support parts.', pros: 'Faster market access; local relationships.', risks: 'Margin share; brand/service control.', investigate: ['API-U / import capability', 'Warehouse & logistics', 'After-sales technicians', 'OEM/aftermarket coverage'] },
-        { id: 'agent', title: 'Commercial agent', how: 'Commission-based representation without stock/import obligation.', pros: 'Lower commitment.', risks: 'Weaker after-sales; less exclusivity leverage.', investigate: ['Agent network', 'Who acts as importer of record'] },
-        { id: 'direct', title: 'Direct B2B / key accounts', how: 'Sell to plants with a contracted local logistics/service partner.', pros: 'Closer customer control.', risks: 'Higher sales cost; compliance still needed.', investigate: ['Key OEM accounts', 'Service SLA partner'] },
-        { id: 'presence', title: 'Local presence / JV', how: 'Later-stage option once volume justifies.', pros: 'Depth in market.', risks: 'Investment, licensing, governance.', investigate: ['BKPM / foreign investment rules'] }
-      ],
-      assessment: [
-        { dim: 'Evidence of demand', score: 'mixed', why: 'Sector momentum is documented at industry level; product-family demand must still be validated.' },
-        { dim: 'Competitive intensity', score: 'challenging', why: 'Multiple international suppliers likely present — validate before pricing and exclusivity talks.' },
-        { dim: 'Regulatory complexity', score: 'challenging', why: 'Import licences, standards and (future) CEPA rules require expert verification.' },
-        { dim: 'Partner availability', score: 'mixed', why: 'Demo distributor profiles exist; real capability must be diligence-checked (NIB, API-U, warehouse, after-sales).' },
-        { dim: 'Market-entry feasibility', score: 'favorable', why: 'Distributor-led entry is a common first step for automotive component SMEs.' },
-        { dim: 'Data confidence', score: 'insufficient', why: 'No live HS time-series in this POC — treat charts as DEMO unless sourced.' }
-      ],
-      questions: [
-        'Which HS / BTKI codes apply to our automotive components?',
-        'Can the distributor act as importer of record (API-U) and clear our parts?',
-        'What warehouse, logistics and after-sales coverage exists in Greater Jakarta / West Java?',
-        'What is the current (non-preferential) duty treatment for our HS code?',
-        'Which OEM or aftermarket accounts would be first targets in the first 12 months?'
-      ]
-    },
-    'Automotive|Indonesia|Germany': {
-      overview: 'German and wider EU aftermarket / OEM purchasing channels remain demanding on documentation quality, delivery reliability and supplier qualification. For an Indonesian replacement-parts company seeking German distributors or buyers, research should focus on buyer qualification gates, EORI/importer roles, and product-family compliance — not generic ASEAN production statistics.',
-      overviewSource: { name: 'GTAI / AHK Germany–Indonesia trade context (research baseline)', url: 'https://www.gtai.de/', date: 'Sector research baseline', status: 'sourced' },
-      demandBullets: [
-        { text: 'Sector signal: Germany remains a major EU automotive production and aftermarket hub — validate demand by product family (filters, braking, metal parts, electrics).', source: 'GTAI / industry research', status: 'sourced' },
-        { text: 'Buyer segments to validate: Tier-1 purchasing, authorised aftermarket distributors, and specialist importers in Baden-Württemberg / Bavaria / North Rhine-Westphalia.', source: 'Research task', status: 'hypothesis' },
-        { text: 'Import values by HS for specific parts: Data not available in this POC — verify via Access2Markets / Destatis for the exact product HS.', source: 'Access2Markets', status: 'unavailable' }
-      ],
-      competition: [
-        { title: 'EU and global suppliers already qualified', text: 'Expect competition from established EU, Turkish and Asian suppliers on approved-vendor lists.', status: 'hypothesis', source: 'To validate' },
-        { title: 'Documentation is a buying factor', text: 'Drawings, material certificates, capacity evidence and quality-system claims matter as much as unit price.', status: 'hypothesis', source: 'Common buyer practice — validate in meetings' }
-      ],
-      barriers: [
-        { title: 'Supplier qualification', text: 'German buyers often require sample / PPAP-style gates before serial orders.', source: 'Buyer diligence', status: 'sourced-task' },
-        { title: 'Importer of record & EORI', text: 'Clarify who clears EU customs and holds EORI before quoting landed cost.', source: 'EU customs practice', status: 'hypothesis' },
-        { title: 'CEPA preferences not yet operational', text: 'As of 2026, do not assume IEU–CEPA preferential tariffs are claimable.', source: 'European Commission trade pages', status: 'sourced' }
-      ],
-      strategies: [
-        { id: 'distributor', title: 'German / EU distributor', how: 'Appoint a distributor or importer covering aftermarket or OEM channels.', pros: 'Faster reach; local relationships.', risks: 'Margin share; brand control.', investigate: ['Warehouse', 'Channel coverage', 'Importer role'] },
-        { id: 'direct', title: 'Direct buyer / Tier-1 supply', how: 'Qualify as a supplier to a German purchasing office.', pros: 'Closer customer control.', risks: 'Long qualification; higher documentation load.', investigate: ['Sample gate', 'Quality expectations', 'EORI'] },
-        { id: 'agent', title: 'Commercial agent', how: 'Commission-based introductions without stock obligation.', pros: 'Lower commitment.', risks: 'Weaker after-sales leverage.', investigate: ['Network', 'Who imports'] },
-        { id: 'presence', title: 'EU logistics partner', how: 'Pair export with a contracted EU logistics/service partner.', pros: 'Service coverage.', risks: 'Coordination cost.', investigate: ['SLA', 'Spare-parts stock'] }
-      ],
-      assessment: [
-        { dim: 'Evidence of demand', score: 'mixed', why: 'EU automotive demand is well documented at industry level; product-family demand still needs validation.' },
-        { dim: 'Competitive intensity', score: 'challenging', why: 'Approved-supplier lists are contested.' },
-        { dim: 'Regulatory complexity', score: 'challenging', why: 'Product rules and importer responsibilities must be verified per HS code.' },
-        { dim: 'Partner availability', score: 'mixed', why: 'Demo buyer/distributor profiles exist; real capability needs diligence.' },
-        { dim: 'Market-entry feasibility', score: 'favorable', why: 'Distributor or direct buyer qualification are common first steps for Indonesian exporters.' },
-        { dim: 'Data confidence', score: 'insufficient', why: 'No live HS time-series in this POC.' }
-      ],
-      questions: [
-        'Which HS / CN codes apply to our replacement parts for EU import?',
-        'Who is the EU importer of record and do they hold an EORI?',
-        'What sample / quality documentation is required before a first order?',
-        'What is the current (non-preferential) duty treatment for our HS code?',
-        'Which German regions or channels should we prioritise in the first 12 months?'
-      ]
-    }
-  };
-
-  function packKey(c) {
-    const sector = (c.sector === 'Automotive' || /auto/i.test(c.sector || '')) ? 'Automotive' : (c.sector || 'Automotive');
-    return [sector, c.originCountry || 'Germany', c.targetCountry || 'Indonesia'].join('|');
-  }
-
-  function unavailableMarketPack(c) {
-    const product = (c.caseProducts && c.caseProducts[0]?.label) || c.productDescription || 'selected replacement parts';
-    const city = c.targetCity && c.targetCity !== 'all' ? c.targetCity : c.targetCountry;
-    return {
-      unavailable: true,
-      overview: `Research data unavailable for ${product} in ${c.originCountry} → ${city}. TripBridge does not invent market statistics. Use Access2Markets, GTAI and national trade portals to validate demand before travel.`,
-      overviewSource: { name: 'No curated pack for this corridor/product yet', url: 'https://trade.ec.europa.eu/access-to-markets/en/home', date: 'POC', status: 'unavailable' },
-      demandBullets: [
-        { text: `Product-specific demand evidence for “${product}” is not available in this POC.`, source: 'TripBridge research library', status: 'unavailable' },
-        { text: 'Do not reuse Indonesia findings for Germany (or the reverse). Validate the destination market separately.', source: 'Research integrity rule', status: 'sourced' }
-      ],
-      competition: [],
-      barriers: [
-        { title: 'Research data unavailable', text: 'Complete official source checks before quoting or travelling.', source: 'POC', status: 'unavailable' }
-      ],
-      strategies: marketPacks['Automotive|Germany|Indonesia'].strategies,
-      assessment: [
-        { dim: 'Data confidence', score: 'insufficient', why: 'No curated product×corridor research pack is available in this POC.' }
-      ],
-      questions: [
-        `Where can we verify aftermarket demand for ${product} in ${c.targetCountry}?`,
-        'Which HS / BTKI or CN code applies to this exact part?',
-        'Who can act as importer of record / distribution partner?'
-      ]
-    };
-  }
-
-  function isGenericProductLabel(s) {
-    return !s || /^(automotive(\s+replacement)?\s+parts|automotive components|selected (replacement )?parts|product tbd|—|-)$/i.test(String(s).trim());
-  }
-
-  function categoryLabelForProduct(product) {
-    if (!product) return '';
-    const fam = product.family || detectProductFamily(product.customLabel || product.label || '');
-    // Prefer family / catalog over a stale "other" categoryId on healed legacy products
-    if (product.categoryId && product.categoryId !== 'other') {
-      const cat = PRODUCT_CATEGORIES.find(x => x.id === product.categoryId);
-      if (cat) return cat.label;
-    }
-    const meta = findProductMeta(product.id) || findProductMetaByLabel(product.customLabel || product.label || '');
-    if (meta && meta.categoryLabel) return meta.categoryLabel;
-    if (fam && fam !== 'general_auto') {
-      const byFam = PRODUCT_CATEGORIES.find(cat => cat.id === fam || cat.products.some(p => p.family === fam));
-      if (byFam) return byFam.label;
-    }
-    if (product.categoryId === 'other') {
-      const other = PRODUCT_CATEGORIES.find(x => x.id === 'other');
-      return other ? other.label : '';
-    }
-    return '';
-  }
-
-  function primaryCaseProduct(c) {
-    ensureCaseShape(c);
-    const fromCase = (c.caseProducts && c.caseProducts[0]) || (c.products && c.products[0]) || null;
-    if (fromCase && !isGenericProductLabel(fromCase.customLabel || fromCase.label)) {
-      const normalized = normalizeProductEntry(fromCase);
-      if (normalized && (!normalized.categoryId || !normalized.family)) {
-        const meta = findProductMeta(normalized.id);
-        if (meta) {
-          normalized.categoryId = normalized.categoryId || meta.categoryId;
-          normalized.family = normalized.family || meta.family;
-        } else if (!normalized.family) {
-          normalized.family = detectProductFamily(normalized.label || '');
-        }
-      }
-      return normalized;
-    }
-    if (c.productDescription && !isGenericProductLabel(c.productDescription)) {
-      const detectedFam = detectProductFamily(c.productDescription);
-      const meta = PRODUCT_CATEGORIES
-        .flatMap(cat => cat.products.map(p => ({ ...p, categoryId: cat.id, categoryLabel: cat.label })))
-        .find(p => String(c.productDescription).toLowerCase().includes(String(p.label).toLowerCase()));
-      if (meta) {
-        return normalizeProductEntry({
-          id: meta.id,
-          label: meta.label,
-          categoryId: meta.categoryId,
-          family: meta.family
-        });
-      }
-      return normalizeProductEntry({
-        id: 'legacy',
-        label: c.productDescription,
-        custom: true,
-        customLabel: c.productDescription,
-        family: detectedFam
-      });
-    }
-    return null;
-  }
-
-  function getMarketIntelligence(c) {
-    ensureCaseShape(c);
-    const ctx = resolveCaseTradeContext(c);
-    const product = ctx.product || primaryCaseProduct(c);
-    const hasProduct = !!(product && !isGenericProductLabel(product.customLabel || product.label));
-    const family = (product && product.family) || (!isGenericProductLabel(c.componentType) ? c.componentType : '') || '';
-    const productLabel = hasProduct
-      ? (product.customLabel || product.label)
-      : '';
-    const productCategory = hasProduct
-      ? (categoryLabelForProduct(product) || c.productCategory || '')
-      : '';
-    if (hasProduct) {
-      c.productCategory = product.categoryId || c.productCategory || '';
-      if (!c.componentType) c.componentType = family;
-      if (isGenericProductLabel(c.productDescription)) {
-        c.productDescription = productLabel;
-      }
-    }
-    // Persist healed corridor onto the case without wiping unrelated fields
-    if (ctx.homeCountry && !normalizeCorridorCountry(c.originCountry)) c.originCountry = ctx.homeCountry;
-    if (ctx.targetPartnerCountry && !normalizeCorridorCountry(c.targetCountry)) c.targetCountry = ctx.targetPartnerCountry;
-
-    const viewMode = ctx.viewMode
-      || (typeof global !== 'undefined' && global.TBMarketData
-        ? global.TBMarketData
-        : (typeof window !== 'undefined' ? window.TBMarketData : null))?.viewModeForObjective?.(c.objective)
-      || (isSourcingObjective(c.objective) ? 'supplier_landscape' : 'destination_market');
-    const researchCountry = ctx.marketResearchCountry || null;
-    const MD = typeof global !== 'undefined' && global.TBMarketData
-      ? global.TBMarketData
-      : (typeof window !== 'undefined' ? window.TBMarketData : null);
-
-    if (!hasProduct || !researchCountry || !ctx.homeCountry || !ctx.objective) {
-      return {
-        unavailable: true,
-        matched: false,
-        needsProductSelection: !hasProduct,
-        needsCorridor: !researchCountry || !ctx.homeCountry || !ctx.objective,
-        corridorMessage: ctx.message,
-        dataStatus: 'unavailable',
-        overview: !hasProduct
-          ? 'Select a specific product for this Partnership Case to load product-specific market research.'
-          : (ctx.message || 'Complete home country, target country and objective to load market research.'),
-        productFocus: productLabel,
-        productCategory,
-        productFamily: family,
-        country: researchCountry || '',
-        originCountry: ctx.homeCountry || '',
-        homeMarket: ctx.homeCountry || '',
-        exportOrigin: ctx.exportOrigin,
-        importDestination: ctx.importDestination,
-        tradeContext: ctx,
-        viewMode,
-        caseObjective: c.objective,
-        companyName: c.companyName || '',
-        targetCity: c.targetCity || 'all',
-        sources: [],
-        competitors: [],
-        distributionChannels: [],
-        opportunities: [],
-        risks: [],
-        marketSize: { value: null, status: 'unavailable' },
-        growthRate: { value: null, status: 'unavailable' },
-        marketDemand: { text: '', status: 'unavailable' }
-      };
-    }
-
-    if (!MD || typeof MD.resolve !== 'function') {
-      return {
-        unavailable: true,
-        needsProductSelection: false,
-        needsCorridor: false,
-        dataStatus: 'unavailable',
-        overview: 'Market data library not loaded.',
-        productFocus: productLabel,
-        productCategory,
-        productFamily: family,
-        country: researchCountry,
-        tradeContext: ctx,
-        viewMode
-      };
-    }
-
-    const research = MD.resolve({
-      destinationCountry: researchCountry,
-      originCountry: ctx.homeCountry,
-      productId: product.id,
-      family,
-      productLabel,
-      product: productLabel,
-      objective: c.objective
-    });
-    // Keep the case's specific product label (e.g. Brake pads), not only the group primary label
-    research.productFocus = productLabel;
-    research.productCategory = productCategory || research.productCategory || '';
-    research.productFamily = family;
-    research.productId = product.id;
-    research.needsProductSelection = false;
-    research.needsCorridor = false;
-    research.caseObjective = c.objective;
-    research.companyName = c.companyName || '';
-    research.targetCity = c.targetCity || 'all';
-    research.homeMarket = ctx.homeCountry;
-    research.viewMode = viewMode;
-    research.originCountry = ctx.homeCountry;
-    research.exportOrigin = ctx.exportOrigin;
-    research.importDestination = ctx.importDestination;
-    research.tradeContext = ctx;
-    return research;
-  }
-
-  function tradeDataApi() {
-    return (typeof global !== 'undefined' && global.TBTradeData)
-      ? global.TBTradeData
-      : (typeof window !== 'undefined' ? window.TBTradeData : null);
-  }
-
-  function roleContextForCase(c) {
-    const roles = [];
-    if ((c.businessTypes || []).includes('manufacturer') || c.companyRole === 'exporter') roles.push('exporter', 'manufacturer');
-    if ((c.businessTypes || []).includes('distributor') || c.companyRole === 'importer') roles.push('importer', 'distributor');
-    if ((c.businessTypes || []).includes('wholesaler') || c.companyRole === 'wholesaler') roles.push('wholesaler', 'importer');
-    if (!roles.length) roles.push('exporter');
-    return roles;
-  }
-
-  /**
-   * Import destination for goods movement (delegates to resolveCaseTradeContext).
-   * Returns null when the case cannot determine direction — callers must not invent Indonesia/Germany.
-   */
-  function importDestinationForCase(c) {
-    return resolveCaseTradeContext(c).importDestination;
-  }
-
-  function exportOriginForCase(c) {
-    return resolveCaseTradeContext(c).exportOrigin;
-  }
-
-  function getTradePreparation(c) {
-    ensureCaseShape(c);
-    const ctx = resolveCaseTradeContext(c);
-    const product = ctx.product || primaryCaseProduct(c);
-    const hasProduct = !!product && !isGenericProductLabel(product.customLabel || product.label);
-    const productLabel = hasProduct ? (product.customLabel || product.label) : (c.productDescription || '');
-    const productCategory = hasProduct
-      ? (categoryLabelForProduct(product) || '')
-      : (isGenericProductLabel(c.productDescription) ? '' : '');
-    const family = (product && product.family) || (!isGenericProductLabel(c.componentType) ? c.componentType : '') || detectProductFamily(productLabel);
-    const productId = (product && product.id) || '';
-    const importDestination = ctx.importDestination;
-    const exportOrigin = ctx.exportOrigin;
-    const sourcing = !!ctx.sourcing;
-    const corridorReady = !!(exportOrigin && importDestination);
-    const hasPartner = Array.isArray(c.selectedPartners) && c.selectedPartners.length > 0;
-    const shippingPlanned = !!c.tradePreparation.shippingPlanned;
-    const TD = tradeDataApi();
-    const prepItems = c.tradePreparation.prepItems || {};
-    const hints = corridorReady
-      ? productTradeHints(family || 'general_auto', exportOrigin, importDestination)
-      : [];
-
-    const mergeStatus = (item) => {
-      const saved = prepItems[item.id] || {};
-      return {
-        ...item,
-        prepStatus: saved.status || (item.applicability === 'not_applicable' ? 'not_applicable' : 'not_started'),
-        notes: saved.notes || '',
-        savedAt: saved.savedAt || null
-      };
-    };
-
-    const requirements = (corridorReady && TD && typeof TD.resolveRequirements === 'function')
-      ? TD.resolveRequirements({
-        importDestination,
-        productId,
-        family,
-        roleContext: roleContextForCase(c),
-        objective: c.objective
-      }).map(mergeStatus)
-      : [];
-
-    const documents = (corridorReady && TD && typeof TD.resolveDocuments === 'function')
-      ? TD.resolveDocuments({
-        importDestination,
-        originCountry: exportOrigin,
-        productId,
-        family,
-        roleContext: roleContextForCase(c),
-        hasPartner,
-        shippingPlanned
-      }).map(mergeStatus)
-      : [];
-
-    const documentsByStage = {
-      A: documents.filter(d => d.stage === 'A'),
-      B: documents.filter(d => d.stage === 'B'),
-      C: documents.filter(d => d.stage === 'C')
-    };
-
-    const cepa = TD && typeof TD.resolveCepa === 'function'
-      ? TD.resolveCepa()
-      : {
-        status: 'pending_entry_into_force',
-        statusLabel: 'Entry into force not assumed',
-        lastVerified: null,
-        currentImportTariff: { value: null, status: 'pending_research' },
-        potentialCepaTariff: { value: null, status: 'unavailable' },
-        rulesOfOrigin: { status: 'needs_verification', text: '' },
-        businessBenefit: { status: 'illustrative', text: '' },
-        sources: []
-      };
-
-    const clsLinks = (corridorReady && TD && typeof TD.classificationLinks === 'function')
-      ? TD.classificationLinks(importDestination)
-      : [];
-
-    const hsCode = c.tradePreparation.hsCode || null;
-    const rawClsStatus = c.tradePreparation.classificationStatus || 'unresolved';
-    const classificationStatus = TD && typeof TD.normalizeClassificationStatus === 'function'
-      ? TD.normalizeClassificationStatus(rawClsStatus)
-      : rawClsStatus;
-    const hsCandidates = TD && typeof TD.resolveHsCandidates === 'function' && productId
-      ? TD.resolveHsCandidates(productId)
-      : [];
-    let classificationMessage = 'Select a specific product to load research HS candidates.';
-    if (!corridorReady) {
-      classificationMessage = ctx.message || 'Complete home country, target country and objective before loading import requirements.';
-    } else if (hasProduct && !hsCode) {
-      classificationMessage = hsCandidates.length
-        ? 'Research HS candidates are shown below — choose/propose a full BTKI or CN/TARIC code. Candidates are not verified classifications.'
-        : 'HS classification requires verification — no curated research candidates for this product.';
-    } else if (hasProduct && hsCode) {
-      classificationMessage = classificationStatus === 'verified_with_evidence'
-        ? 'Marked verified with evidence — keep supporting specialist confirmation on file.'
-        : 'Proposed code recorded — still needs specialist verification with evidence before treating as final.';
-    }
-
-    return {
-      companyName: c.companyName || '',
-      objective: c.objective,
-      businessTypes: (c.businessTypes || []).slice(),
-      productId,
-      productLabel: hasProduct ? productLabel : '',
-      productCategory,
-      productFamily: family || '',
-      needsProductSelection: !hasProduct,
-      needsCorridor: !corridorReady,
-      corridorMessage: ctx.message || null,
-      tradeContext: ctx,
-      originCountry: ctx.homeCountry || c.originCountry,
-      targetCountry: ctx.targetPartnerCountry || c.targetCountry,
-      targetCity: c.targetCity || 'all',
-      exportOrigin,
-      importDestination,
-      viewMode: sourcing ? 'sourcing_import_home' : 'export_to_target',
-      sourcing,
-      hasPartner,
-      shippingPlanned,
-      classification: {
-        productName: hasProduct ? productLabel : (productLabel || ''),
-        productCategory,
-        originCountry: exportOrigin || '—',
-        importDestination: importDestination || '—',
-        hsCode,
-        status: classificationStatus,
-        message: classificationMessage,
-        links: clsLinks,
-        productUse: c.tradePreparation.productUse || '',
-        familyHints: hints,
-        hsCandidates,
-        sixDigitNote: 'Six-digit research HS groups are corridor indicators. Destination clearance uses a full BTKI (Indonesia) or CN/TARIC (EU) code confirmed by a specialist.'
-      },
-      requirements,
-      documents,
-      documentsByStage,
-      cepa,
-      openQuestions: (c.tradePreparation.unresolvedQuestions || []).slice(),
-      legacyChecklist: c.tradePreparation.checklist || []
-    };
-  }
-
-  function setPrepItemStatus(c, itemId, status, notes) {
-    ensureCaseShape(c);
-    if (!c.tradePreparation.prepItems) c.tradePreparation.prepItems = {};
-    const prev = c.tradePreparation.prepItems[itemId] || {};
-    const nextStatus = status == null ? (prev.status || 'not_started') : status;
-    c.tradePreparation.prepItems[itemId] = {
-      status: nextStatus,
-      notes: notes != null ? notes : (prev.notes || ''),
-      savedAt: new Date().toISOString()
-    };
-    c.tradePreparation.status = 'in_progress';
-    // Keep legacy checklist in sync for nextAction gating
-    const map = {
-      a_hs_research: 'cls',
-      a_reg_screen: 'ntm',
-      c_origin: 'origin'
-    };
-    const legacyId = map[itemId];
-    if (legacyId && status != null) {
-      const row = (c.tradePreparation.checklist || []).find(x => x.id === legacyId);
-      if (row) {
-        if (nextStatus === 'ready' || nextStatus === 'completed') row.status = 'completed';
-        else if (nextStatus === 'needs_expert') row.status = 'needs_expert';
-        else if (nextStatus === 'not_applicable') row.status = 'not_applicable';
-        else if (nextStatus === 'in_progress') row.status = 'in_progress';
-      }
-    }
-    if (itemId === 'a_hs_research' && (nextStatus === 'ready' || nextStatus === 'completed')) {
-      if (['unverified', 'unresolved', 'research_candidate'].includes(c.tradePreparation.classificationStatus)) {
-        c.tradePreparation.classificationStatus = 'user_proposed';
-      }
-    }
-    return c.tradePreparation.prepItems[itemId];
-  }
-
-  function getMarketPack(c) {
-    ensureCaseShape(c);
-    const intel = getMarketIntelligence(c);
-    const family = intel.productFamily || c.componentType || detectProductFamily(c.productDescription);
-    const productLabel = intel.productFocus || (intel.needsProductSelection ? '' : c.productDescription) || '';
-    if (intel.needsProductSelection || !productLabel || isGenericProductLabel(productLabel)) {
-      const fallback = unavailableMarketPack(c);
-      return {
-        ...fallback,
-        productFocus: '',
-        productFamily: family || '',
-        needsProductSelection: true,
-        intelligence: intel
-      };
-    }
-    if (intel.unavailable || intel.dataStatus === 'unavailable') {
-      const fallback = unavailableMarketPack(c);
-      return {
-        ...fallback,
-        productFocus: productLabel,
-        productFamily: family,
-        intelligence: intel
-      };
-    }
-    const key = packKey(c);
-    const base = marketPacks[key] || unavailableMarketPack(c);
-    const demandBullets = [
-      { text: intel.marketDemand?.text || `Demand evidence for ${productLabel} in ${intel.country} is pending research.`, source: 'TripBridge market-data', status: intel.marketDemand?.status === 'pending_research' ? 'unavailable' : (intel.marketDemand?.status || 'hypothesis') },
-      { text: `Market size: ${intel.marketSize?.value == null ? 'Data pending research' : intel.marketSize.value}`, source: 'TripBridge market-data', status: intel.marketSize?.status === 'pending_research' ? 'unavailable' : (intel.marketSize?.status || 'unavailable') },
-      { text: 'Do not reuse Indonesia findings for Germany (or the reverse). Validate the destination market separately.', source: 'Research integrity rule', status: 'sourced' }
-    ];
-    const competition = (intel.competitors || []).map(comp => ({
-      title: comp.name || 'Competitor research pending',
-      text: comp.note || [comp.products, comp.positioning].filter(Boolean).join(' · ') || 'Validate competing brands before exclusivity talks.',
-      status: comp.status === 'illustrative' ? 'hypothesis' : (comp.status === 'verified' ? 'sourced' : 'hypothesis'),
-      source: comp.source?.name || 'To validate'
-    }));
-    const barriers = (intel.risks || []).map(r => ({
-      title: r.status === 'pending_research' ? 'Missing market information' : 'Market risk',
-      text: r.text,
-      source: r.source?.name || 'TripBridge market-data',
-      status: r.status === 'verified' ? 'sourced' : (r.status === 'pending_research' ? 'unavailable' : 'hypothesis')
-    }));
-    const strategies = intel.viewMode === 'supplier_landscape'
-      ? (intel.supplierStrategies || base.strategies)
-      : (intel.strategies || base.strategies);
-    return {
-      ...base,
-      overview: intel.overview || `${base.overview} Active case product focus: ${productLabel} (${family}).`,
-      overviewSource: (intel.sources && intel.sources[0]) || base.overviewSource,
-      demandBullets,
-      competition: competition.length ? competition : base.competition,
-      barriers: barriers.length ? barriers : base.barriers,
-      strategies,
-      questions: intel.questions || base.questions,
-      productFocus: productLabel,
-      productFamily: family,
-      intelligence: intel,
-      unavailable: false
-    };
-  }
-
-  function isInvestmentPath(c) {
-    return c && c.path === 'investment';
-  }
-
-  function tradeTaskMeta(id) {
-    const map = {
-      cls: { title: 'Product classification (HS / BTKI)', sev: 'mandatory', clause: 'National tariff schedules · Access2Markets / INSW', why: 'Separate EU CN (export reporting) from Indonesian BTKI (import). Classification remains unverified until a specialist confirms it.', ask: 'Which BTKI code will you use to clear these automotive parts?' },
-      eif: { title: 'IEU–CEPA legal status (not EIF assumed)', sev: 'critical', clause: 'EC Indonesia agreements · Ch. 25 Final Provisions', why: 'Negotiations concluded ≠ signature ≠ ratification ≠ entry into force ≠ product staging. Do not claim preferential rates as available today.', ask: 'Are you planning quotes on MFN duties until CEPA is operational?' },
-      tariff: { title: 'Current tariff treatment (MFN / applied)', sev: 'mandatory', clause: 'Access2Markets · INSW INTR', why: 'Look up applied duties for the verified HS/BTKI code. CEPA staging only matters after EIF and product eligibility.', ask: 'What duty and taxes do you currently budget for similar automotive imports?' },
-      origin: { title: 'Rules of origin & evidence (when CEPA applies)', sev: 'critical', clause: 'Draft Ch. 3 · Statement on Origin / importer’s knowledge', why: 'Only relevant for preferential claims after EIF. Check PSR, statement on origin, and non-alteration.', ask: 'If preferences become available, who issues origin evidence?' },
-      ntm: { title: 'Import licences, standards & NTMs', sev: 'blocking', clause: 'INSW Lartas · Ch. 2 Art. 2.12 · Ch. 7 TBT', why: 'Preference never waives licences/standards. Confirm whether PI/LS/SNI (or other) apply to these parts.', ask: 'Can you act as importer of record and handle required approvals?' },
-      taxes: { title: 'Domestic import taxes (not CEPA duties)', sev: 'mandatory', clause: 'National tax rules · Art. 2.4', why: 'CEPA may affect customs duty later; PPN / PPh 22 (ID) or import VAT (DE) still apply.', ask: 'How do you usually structure landed-cost quotes?' },
-      transit: { title: 'Transit / non-alteration on sea hubs', sev: 'critical', clause: 'Draft Ch. 3 non-alteration · Art. 2.10', why: 'DE–ID shipments often transship. Keep evidence if preferential claims are ever made.', ask: 'Which routing and B/L practices do you use from EU ports?' },
-      docs: { title: 'Commercial & customs documentation set', sev: 'mandatory', clause: 'Ch. 4 Customs facilitation', why: 'Invoice, packing list, transport docs, technical specs — prepare before first shipment quotes.', ask: 'What document pack do you need from the manufacturer?' },
-      remedies: { title: 'Trade remedies screen', sev: 'recommended', clause: 'Ch. 5 Trade Remedies', why: 'Check anti-dumping/safeguards for the HS code so CEPA/MFN duty is not the only cost.', ask: 'Have you seen remedy duties on similar components?' },
-      contract: { title: 'Contract: import liability & origin clawback', sev: 'recommended', clause: 'Commercial practice · draft Art. 2.15', why: 'Allocate who pays if origin claims fail post-clearance or licences delay clearance.', ask: 'Who bears customs delay and duty risk in the distribution agreement?' },
-      retention: { title: 'Record retention (verify exact periods)', sev: 'recommended', clause: 'Draft Ch. 3 record-keeping · national law', why: 'Confirm importer vs exporter minima under final text and national customs law.', ask: 'How long do you retain import files for audits?' }
-    };
-    return map[id] || { title: id, sev: 'recommended', clause: '', why: '', ask: '' };
-  }
-
-  function investTaskMeta(id) {
-    const map = {
-      inv_obj: { title: 'Clarify investment objective', sev: 'mandatory', clause: 'Internal', why: 'Minority stake, JV, acquisition or greenfield imply different diligence.', ask: 'What ownership and control outcomes are acceptable?' },
-      inv_kbli: { title: 'Identify KBLI / business line', sev: 'mandatory', clause: 'BKPM / OSS', why: 'Indonesian business classification drives licensing paths.', ask: 'Which KBLI codes cover the target activities?' },
-      inv_fdi: { title: 'Foreign investment conditions', sev: 'critical', clause: 'BKPM / InvestIndonesia', why: 'Check sectoral foreign ownership limits and licences.', ask: 'Are there foreign ownership caps in this sector?' },
-      inv_struct: { title: 'Corporate structure options', sev: 'mandatory', clause: 'AHK / local counsel', why: 'PT PMA vs contractual JV vs acquisition — map pros/cons.', ask: 'What entity form do similar foreign investors use?' },
-      inv_dd: { title: 'Company due diligence plan', sev: 'critical', clause: 'Internal', why: 'Legal, financial, operational, ESG checks before term sheet.', ask: 'Which documents can you share under NDA?' },
-      inv_docs: { title: 'Document request list', sev: 'mandatory', clause: 'Internal', why: 'Financials, licences, cap table, material contracts.', ask: 'What is the data-room timeline?' },
-      inv_risk: { title: 'Investment risk register', sev: 'recommended', clause: 'Internal', why: 'Regulatory, FX, partner, market risks with mitigations.', ask: 'What risks worry your board most?' },
-      inv_meet: { title: 'Investor meeting agenda', sev: 'mandatory', clause: 'Internal', why: 'Prepare questions and required attendees.', ask: 'Who are the decision-makers in the first meeting?' }
-    };
-    return map[id] || { title: id, sev: 'recommended', clause: '', why: '', ask: '' };
-  }
-
-  function nextAction(c) {
-    if (!c) return { page: 'dashboard', label: 'Open workspace' };
-    ensureCaseShape(c);
-    if (isInvestmentPath(c)) {
-      if (!c.entryStrategy) return { page: 'market', label: 'Choose investment approach' };
-      const open = (c.tradePreparation.checklist || []).filter(x => x.applicable && !['completed', 'not_applicable'].includes(x.status));
-      if (open.length) return { page: 'readiness', label: 'Continue investment preparation' };
-      if (!c.selectedPartners.length) return { page: 'partners', label: 'Find investment targets' };
-      return { page: 'meetings', label: 'Prepare investor meeting' };
-    }
-    if (!c.entryStrategy) return { page: 'market', label: 'Select market-entry strategy' };
-    if (!c.tradePreparation.classificationStatus
-      || ['unverified', 'unresolved', 'research_candidate'].includes(c.tradePreparation.classificationStatus)) {
-      return { page: 'trade', label: 'Start product classification' };
-    }
-    if (!c.selectedPartners.length) {
-      const openTrade = (c.tradePreparation.checklist || []).filter(x => x.applicable && !['completed', 'not_applicable'].includes(x.status) && ['mandatory', 'critical', 'blocking'].includes((tradeTaskMeta(x.id).sev)));
-      if (openTrade.length > 4) return { page: 'trade', label: 'Continue trade preparation' };
-      return { page: 'partners', label: 'Find distributors' };
-    }
-    const partnerId = c.selectedPartners[0];
-    const pr = c.partnerReadiness[partnerId];
-    const unknownMandatory = !pr || (pr.items || []).some(i => i.category === 'mandatory' && normalizeReadyStatus(i.status) === 'unknown');
-    if (unknownMandatory) return { page: 'readiness', label: 'Evaluate partner readiness' };
-    const meetings = c.meetings || [];
-    if (!meetings.length && !(c.videoCalls || []).length) return { page: 'meetings', label: 'Start communication' };
-    if (!(c.tripPlan && c.tripPlan.generated)) return { page: 'meetings', label: 'Prepare meeting & confirm visit' };
-    if (!(c.followUpTasks || []).length) return { page: 'followup', label: 'Record follow-up' };
-    return { page: 'itinerary', label: 'Review trip agenda' };
-  }
-
-  /** Ordered Partnership Journey steps (demo navigation + progress). */
-  const JOURNEY_STEPS = [
-    { id: 'setup', page: 'setup', index: 1 },
-    { id: 'market', page: 'market', index: 2 },
-    { id: 'trade', page: 'trade', index: 3 },
-    { id: 'partners', page: 'partners', index: 4 },
-    { id: 'readiness', page: 'readiness', index: 5 },
-    { id: 'meetings', page: 'meetings', index: 6 },
-    { id: 'itinerary', page: 'itinerary', index: 7, optional: true },
-    { id: 'followup', page: 'followup', index: 8 }
-  ];
-
-  function caseMeetingsList(c, meetings) {
-    const all = Array.isArray(meetings) ? meetings : [];
-    if (!c || !c.id) return all.slice();
-    return all.filter(m => !m.caseId || m.caseId === c.id);
-  }
-
-  function hasCaseProduct(c) {
-    if (!c) return false;
-    const primary = primaryCaseProduct(c);
-    return !!(primary && !isGenericProductLabel(primary.customLabel || primary.label || ''));
-  }
-
-  function isSetupComplete(c, opts = {}) {
-    if (opts.onboardingComplete === false && !c) return false;
-    if (!c) return false;
-    ensureCaseShape(c);
-    const hasCompany = !!(c.companyName && String(c.companyName).trim());
-    const hasObjective = !!(c.objective && String(c.objective).trim());
-    const hasCorridor = !!(c.originCountry && c.targetCountry);
-    return hasCompany && hasObjective && hasCorridor && hasCaseProduct(c);
-  }
-
-  /**
-   * University demo identity: Berlin BrakeTech GmbH on the DE→ID distributor corridor.
-   * Does not match fictional directory profiles or unrelated user cases.
-   */
-  function isBerlinBrakeTechDemoCase(c) {
-    if (!c) return false;
-    const name = String(c.companyName || '').trim().replace(/\s*\(FICTIONAL\)\s*$/i, '');
-    if (!/^Berlin BrakeTech GmbH$/i.test(name)) return false;
-    const origin = String(c.originCountry || 'Germany').trim();
-    const target = String(c.targetCountry || 'Indonesia').trim();
-    const objective = String(c.objective || 'find_distributor').trim();
-    if (!/^Germany$/i.test(origin)) return false;
-    if (!/^Indonesia$/i.test(target)) return false;
-    if (objective && objective !== 'find_distributor') return false;
-    return true;
-  }
-
-  /**
-   * One-time product heal for the persisted Berlin BrakeTech demo case when products
-   * were never saved. Does not invent products for arbitrary incomplete cases —
-   * callers must invoke this explicitly (e.g. localStorage migrate), never from
-   * createCase / ensureCaseShape / journey scoring.
-   */
-  function healBerlinBrakeTechDemoProducts(c) {
-    if (!isBerlinBrakeTechDemoCase(c)) return { healed: false, reason: 'not_demo', case: c };
-    ensureCaseShape(c);
-    if (hasCaseProduct(c)) return { healed: false, reason: 'already_has_product', case: c };
-
-    const pad = normalizeProductEntry({ id: 'brake_pads' });
-    if (!pad) return { healed: false, reason: 'catalog_missing', case: c };
-
-    const priorId = c.id;
-    c.products = [pad];
-    c.caseProducts = [pad];
-    c.productDescription = productsToDescription([pad]) || pad.label;
-    c.productCategory = pad.categoryId || 'braking';
-    c.componentType = pad.family || 'braking';
-    if (!c.originCountry) c.originCountry = 'Germany';
-    if (!c.targetCountry) c.targetCountry = 'Indonesia';
-    if (!c.targetCity || c.targetCity === 'all') c.targetCity = 'Jakarta';
-    if (!c.objective) c.objective = 'find_distributor';
-    if (!Array.isArray(c.businessTypes) || !c.businessTypes.length) {
-      c.businessTypes = ['manufacturer'];
-    }
-    if (!c.companyRole) c.companyRole = 'exporter';
-    c.id = priorId;
-    c.updatedAt = new Date().toISOString();
-    return { healed: true, reason: 'applied_brake_pads', case: c };
-  }
-
-  function isMarketComplete(c) {
-    if (!c) return false;
-    ensureCaseShape(c);
-    return !!(c.entryStrategy);
-  }
-
-  function isTradeComplete(c) {
-    if (!c) return false;
-    ensureCaseShape(c);
-    const tp = c.tradePreparation || {};
-    if (tp.classificationStatus && !['unverified', 'unresolved', 'research_candidate'].includes(tp.classificationStatus)) return true;
-    const checklist = tp.checklist || [];
-    if (checklist.some(x => ['completed', 'not_applicable', 'needs_expert'].includes(x.status))) return true;
-    if (tp.productUse && String(tp.productUse).trim()) return true;
-    if (tp.hsCode && String(tp.hsCode).trim()) return true;
-    return false;
-  }
-
-  function isPartnersComplete(c) {
-    if (!c) return false;
-    ensureCaseShape(c);
-    return (c.shortlistedPartners || []).length > 0 || (c.selectedPartners || []).length > 0;
-  }
-
-  function isReadinessComplete(c) {
-    if (!c || !isPartnersComplete(c)) return false;
-    ensureCaseShape(c);
-    const partnerId = c.selectedPartners[0] || c.shortlistedPartners[0];
-    if (partnerId == null) return false;
-    const pr = c.partnerReadiness[partnerId] || c.partnerReadiness[String(partnerId)];
-    if (!pr || !Array.isArray(pr.items)) return false;
-    // Assessment progress ≠ legal verification — any answered applicable item counts
-    return pr.items.some(i => itemAssessed(i));
-  }
-
-  function isCommsComplete(c, meetings) {
-    if (!c) return false;
-    ensureCaseShape(c);
-    const caseMeetings = caseMeetingsList(c, meetings);
-    if (caseMeetings.length) return true;
-    if ((c.videoCalls || []).length) return true;
-    if ((c.meetings || []).length) return true;
-    const docs = c.documentRequests || {};
-    if (Object.keys(docs).some(k => Array.isArray(docs[k]) && docs[k].length)) return true;
-    const conv = c.conversations || {};
-    if (Object.keys(conv).some(k => Array.isArray(conv[k]) && conv[k].length)) return true;
-    return false;
-  }
-
-  function isTripComplete(c, meetings) {
-    if (!c) return false;
-    ensureCaseShape(c);
-    if (c.tripPlan && c.tripPlan.generated) return true;
-    const caseMeetings = caseMeetingsList(c, meetings);
-    return caseMeetings.some(m =>
-      isTripEligibleMeeting(m) ||
-      (m.format === 'in_person' && (m.status === 'Completed' || m.status === 'Confirmed'))
-    );
-  }
-
-  function isTripOptionalSkipped(c, meetings) {
-    if (!c || isTripComplete(c, meetings)) return false;
-    const caseMeetings = caseMeetingsList(c, meetings);
-    const hasInPerson = caseMeetings.some(m => m.format === 'in_person');
-    if (hasInPerson) return false;
-    const hasOnline = caseMeetings.some(m =>
-      m.format === 'online' && ['Confirmed', 'Completed', 'Proposed', 'Requested'].includes(m.status)
-    );
-    // Online-only path: trip is optional once communication exists and no in-person meeting was scheduled
-    if (hasOnline && isCommsComplete(c, meetings)) return true;
-    // Follow-up already started without any in-person meetings
-    if (!hasInPerson && isFollowUpComplete(c, meetings) && isCommsComplete(c, meetings)) return true;
-    return false;
-  }
-
-  function isFollowUpComplete(c, meetings) {
-    if (!c) return false;
-    ensureCaseShape(c);
-    if ((c.followUpTasks || []).length) return true;
-    if (c.followUpMilestone) return true;
-    const ids = new Set([
-      ...(c.selectedPartners || []),
-      ...(c.shortlistedPartners || [])
-    ].map(String));
-    for (const id of ids) {
-      const pf = c.partnerFollowUp && (c.partnerFollowUp[id] || c.partnerFollowUp[Number(id)]);
-      if (!pf) continue;
-      if ((pf.outcomes || []).length) return true;
-      if (pf.partnershipStatus && pf.partnershipStatus !== 'initial_discussion') return true;
-      if (pf.statusHistory && pf.statusHistory.length > 1) return true;
-      const fields = (pf.negotiation && pf.negotiation.fields) || {};
-      if (Object.keys(fields).some(k => fields[k] && fields[k].value)) return true;
-    }
-    return false;
-  }
-
-  /**
-   * Data-driven journey progress for the active Partnership Case.
-   * status: completed | current | pending | optional
-   * Visiting a page alone never marks a step completed.
-   */
-  function journeyProgressForCase(c, meetings = [], opts = {}) {
-    const onboardingComplete = opts.onboardingComplete !== false;
-    const currentPage = opts.currentPage || '';
-    const setupDone = isSetupComplete(c, { onboardingComplete: opts.onboardingComplete });
-    // Completion is data-driven and independent — visiting later modules does not force earlier ones complete
-    const marketDone = setupDone && isMarketComplete(c);
-    const tradeDone = setupDone && isTradeComplete(c);
-    const partnersDone = setupDone && isPartnersComplete(c);
-    const readinessDone = partnersDone && isReadinessComplete(c);
-    const commsDone = partnersDone && isCommsComplete(c, meetings);
-    const tripDone = isTripComplete(c, meetings);
-    const tripOptional = isTripOptionalSkipped(c, meetings);
-    const followDone = isFollowUpComplete(c, meetings);
-
-    const doneMap = {
-      setup: setupDone,
-      market: marketDone,
-      trade: tradeDone,
-      partners: partnersDone,
-      readiness: readinessDone,
-      meetings: commsDone,
-      itinerary: tripDone,
-      followup: followDone
-    };
-
-    // First incomplete, non-optional-skipped step is the progress "current"
-    let progressCurrentId = 'setup';
-    for (const step of JOURNEY_STEPS) {
-      if (step.id === 'itinerary' && tripOptional) continue;
-      if (!doneMap[step.id]) {
-        progressCurrentId = step.id;
-        break;
-      }
-      progressCurrentId = step.id; // all done → last step remains current
-    }
-    if (JOURNEY_STEPS.every(s => doneMap[s.id] || (s.id === 'itinerary' && tripOptional))) {
-      progressCurrentId = 'followup';
-    }
-
-    const pageToStep = {
-      dashboard: progressCurrentId,
-      company: 'partners',
-      setup: 'setup',
-      market: 'market',
-      trade: 'trade',
-      partners: 'partners',
-      readiness: 'readiness',
-      meetings: 'meetings',
-      itinerary: 'itinerary',
-      followup: 'followup'
-    };
-    const viewingId = pageToStep[currentPage] || null;
-
-    const steps = JOURNEY_STEPS.map(meta => {
-      let status = 'pending';
-      if (meta.id === 'itinerary' && tripOptional && !tripDone) status = 'optional';
-      else if (doneMap[meta.id]) status = 'completed';
-      else if (meta.id === progressCurrentId) status = 'current';
-      else status = 'pending';
-
-      return {
-        id: meta.id,
-        page: meta.page,
-        index: meta.index,
-        optional: !!meta.optional,
-        status,
-        isProgressCurrent: meta.id === progressCurrentId,
-        isViewing: viewingId === meta.id,
-        done: !!doneMap[meta.id]
-      };
-    });
-
-    const current = steps.find(s => s.isProgressCurrent) || steps[0];
-    const nextPending = steps.find(s => s.status === 'pending' || s.status === 'current');
-    const completedCount = steps.filter(s => s.status === 'completed' || s.status === 'optional').length;
-
-    // Hint for missing required action on the progress-current step
-    const needHints = {
-      setup: 'jg_need_setup',
-      market: 'jg_need_market',
-      trade: 'jg_need_trade',
-      partners: 'jg_need_partners',
-      readiness: 'jg_need_readiness',
-      meetings: 'jg_need_meetings',
-      itinerary: 'jg_need_trip',
-      followup: 'jg_need_followup'
-    };
-
-    return {
-      steps,
-      currentStepId: current.id,
-      currentIndex: current.index,
-      viewingStepId: viewingId,
-      nextStepId: nextPending && nextPending.status !== 'completed' ? nextPending.id : null,
-      completedCount,
-      totalCount: JOURNEY_STEPS.length,
-      hasCase: !!c,
-      setupComplete: setupDone,
-      tripOptional,
-      needHintKey: current.status === 'completed' ? null : needHints[current.id],
-      nextPage: current.page === 'setup' ? 'dashboard' : current.page
-    };
-  }
-
-  function companyBusinessTypes(company) {
-    if (Array.isArray(company.businessTypes) && company.businessTypes.length) return company.businessTypes.slice();
-    const map = {
-      'Distribution partner': ['distributor'],
-      'Manufacturing partner': ['manufacturer'],
-      'Technology supplier': ['manufacturer'],
-      'Buyer': ['distributor'],
-      'Commercial agent': ['distributor'],
-      'Service partner': ['distributor']
-    };
-    return map[company.type] || [];
-  }
-
-  function companyProductCategories(company) {
-    if (Array.isArray(company.productCategories) && company.productCategories.length) return company.productCategories.slice();
-    const caps = company.capabilities || [];
-    const cats = [];
-    if (caps.includes('braking') || /brake|friction/i.test((company.desc || '') + (company.valueProp || ''))) cats.push('braking');
-    if (caps.includes('filtration') || /filter/i.test((company.desc || '') + (company.valueProp || ''))) cats.push('filtration');
-    if (caps.includes('suspension') || /shock|suspension|steering/i.test((company.desc || '') + (company.valueProp || ''))) cats.push('suspension');
-    if (caps.includes('metal_stamp') || /stamp|bracket|metal mount/i.test((company.desc || '') + (company.valueProp || ''))) cats.push('metal_stamp');
-    if (caps.includes('engine') || /piston|belt|pump/i.test(company.desc || '')) cats.push('engine');
-    if (caps.includes('cooling') || /radiator|cooling/i.test(company.desc || '')) cats.push('cooling');
-    if (caps.includes('electrical') || /sensor|alternator|starter/i.test(company.desc || '')) cats.push('electrical');
-    if (caps.includes('transmission') || /clutch|gearbox/i.test(company.desc || '')) cats.push('transmission');
-    return cats;
-  }
-
-  function companyProducts(company) {
-    // Explicit products[] (including empty) wins — empty means "no confirmed exact products"
-    // so research profiles like Dharma Polimetal are not inferred into shock_absorbers from prose.
-    if (Array.isArray(company.products)) return company.products.slice();
-    const text = ((company.desc || '') + ' ' + (company.valueProp || '')).toLowerCase();
-    const ids = [];
-    if (/brake pad/.test(text)) ids.push('brake_pads');
-    if (/brake disc/.test(text)) ids.push('brake_discs');
-    if (/caliper/.test(text)) ids.push('calipers');
-    if (/oil filter/.test(text)) ids.push('oil_filters');
-    if (/air filter/.test(text)) ids.push('air_filters');
-    if (/fuel filter/.test(text)) ids.push('fuel_filters');
-    if (/shock/.test(text)) ids.push('shock_absorbers');
-    if (/filter/.test(text) && !ids.some(x => /filter/.test(x))) ids.push('oil_filters');
-    if (/brake|friction/.test(text) && !ids.some(x => /brake|caliper/.test(x))) ids.push('brake_pads');
-    return ids;
-  }
-
-  function companyCapabilityStatus(company) {
-    if (company.capabilityStatus && typeof company.capabilityStatus === 'object') return { ...company.capabilityStatus };
-    const caps = company.capabilities || [];
-    const status = {};
-    ['import', 'importing', 'warehouse', 'warehousing', 'manufacturing', 'distribution', 'logistics', 'after-sales', 'export'].forEach(key => {
-      const normalized = key === 'importing' ? 'import' : key === 'warehousing' ? 'warehouse' : key;
-      if (caps.includes(key) || caps.includes(normalized)) status[normalized] = 'unverified';
-    });
-    return status;
-  }
-
-  function productMatchLevel(company, c) {
-    const primary = primaryCaseProduct(c);
-    const productId = primary && primary.id ? primary.id : '';
-    const family = (primary && primary.family) || c.componentType || detectProductFamily(c.productDescription || '');
-    const coProducts = companyProducts(company);
-    const coCats = companyProductCategories(company);
-    if (productId && coProducts.includes(productId)) return 'exact';
-    if (family && family !== 'general_auto' && coCats.includes(family)) return 'category';
-    // Fallback text overlap for legacy profiles
-    const caseLabel = ((primary && (primary.customLabel || primary.label)) || c.productDescription || '').toLowerCase();
-    const coText = ((company.desc || '') + ' ' + (company.valueProp || '') + ' ' + (company.cepaFocus || '')).toLowerCase();
-    if (caseLabel && caseLabel.length > 3 && coText.includes(caseLabel.split(' ')[0]) && /brake|filter|shock|sensor|radiator|clutch|piston/.test(caseLabel)) {
-      return coProducts.length ? 'exact' : 'category';
-    }
-    if (family && family !== 'general_auto' && coText.includes(family.replace('_', ' '))) return 'category';
-    return 'none';
-  }
-
-  function partnerFit(company, c) {
-    if (!c || !company) {
-      return {
-        label: 'More information required',
-        rank: 0,
-        eligible: false,
-        productMatch: 'none',
-        reasons: [],
-        summary: 'Insufficient case or company data.'
-      };
-    }
-    ensureCaseShape(c);
-    const ctx = resolveCaseTradeContext(c);
-    const targetCountry = ctx.targetPartnerCountry;
-    if (!targetCountry) {
-      return {
-        label: 'More information required',
-        rank: 0,
-        eligible: false,
-        productMatch: 'none',
-        reasons: [{ id: 'corridor', ok: false, text: ctx.message || 'Target partner country is not set.' }],
-        summary: ctx.message || 'Target partner country is not set.',
-        countryOk: false,
-        roleOk: false
-      };
-    }
-    const preferredCity = c.targetCity && c.targetCity !== 'all' ? c.targetCity : null;
-    const wanted = ctx.partnerTypes || partnerTypesForObjective(c.objective) || [];
-    const countryOk = company.country === targetCountry;
-    const roleOk = !wanted.length || wanted.includes(company.type);
-    const prodLevel = productMatchLevel(company, c);
-    const cityOk = preferredCity ? company.city === preferredCity : null;
-    const caps = companyCapabilityStatus(company);
-    const primary = primaryCaseProduct(c);
-    const productLabel = primary ? (primary.customLabel || primary.label) : (c.productDescription || 'selected product');
-    const categoryLabel = primary ? (categoryLabelForProduct(primary) || primary.family || '') : '';
-
-    const reasons = [];
-    reasons.push({
-      id: 'country',
-      ok: countryOk,
-      text: countryOk
-        ? `Country: ${company.country} — matches`
-        : `Country: ${company.country} — does not match target (${targetCountry})`
-    });
-    reasons.push({
-      id: 'role',
-      ok: roleOk,
-      text: roleOk
-        ? `Business type: ${company.type} — matches`
-        : `Business type: ${company.type} — differs from objective`
-    });
-    const isDemoProfile = !!(company.fictional || company.directory === 'demo');
-    if (prodLevel === 'exact') {
-      reasons.push({
-        id: 'product',
-        ok: true,
-        level: 'exact',
-        text: isDemoProfile
-          ? `Product: ${productLabel} — exact match in fictional/demo profile`
-          : `Product: ${productLabel} — exact product match in research-listed profile`
-      });
-    } else if (prodLevel === 'category') {
-      reasons.push({
-        id: 'product',
-        ok: true,
-        level: 'category',
-        text: `Product category: ${categoryLabel || 'related family'} — category match (exact product not listed)`
-      });
-    } else {
-      reasons.push({
-        id: 'product',
-        ok: false,
-        level: 'none',
-        text: isDemoProfile
-          ? `Product: ${productLabel} — not confirmed in demo profile`
-          : `Product: ${productLabel} — product coverage not confirmed in research profile`
-      });
-    }
-    if (preferredCity) {
-      reasons.push({
-        id: 'city',
-        ok: !!cityOk,
-        text: cityOk
-          ? `Preferred city: ${preferredCity} — matches`
-          : `Preferred city: ${preferredCity} — other city in target country`
-      });
-    } else {
-      reasons.push({ id: 'city', ok: true, text: `City: ${company.city}, ${company.country}` });
-    }
-
-    const importStatus = caps.import || caps.importing || null;
-    const warehouseStatus = caps.warehouse || caps.warehousing || null;
-    const mfrStatus = caps.manufacturing || null;
-    if (importStatus || /distributor|import/i.test(company.type + (c.objective || ''))) {
-      reasons.push({
-        id: 'import',
-        ok: false,
-        text: `Import authorization: ${importStatus === 'verified' ? 'Verified' : 'Not verified'}`
-      });
-    }
-    if (warehouseStatus) {
-      reasons.push({
-        id: 'warehouse',
-        ok: false,
-        text: `Warehousing: ${warehouseStatus === 'verified' ? 'Verified' : 'Not verified'}`
-      });
-    }
-    if (mfrStatus) {
-      reasons.push({
-        id: 'manufacturing',
-        ok: false,
-        text: `Manufacturing: ${mfrStatus === 'verified' ? 'Verified' : 'Not verified'}`
-      });
-    }
-
-    // Eligibility: country + role required; product preferred but category can still qualify
-    const eligible = countryOk && roleOk && prodLevel !== 'none';
-    let rank = 0;
-    if (countryOk) rank += 20;
-    if (roleOk) rank += 20;
-    if (prodLevel === 'exact') rank += 30;
-    else if (prodLevel === 'category') rank += 18;
-    if (cityOk) rank += 10;
-    if (importStatus === 'unverified' || warehouseStatus === 'unverified' || mfrStatus === 'unverified') rank += 2;
-    if ((company.sector === 'Automotive' || company.sector === c.sector)) rank += 2;
-
-    let label = isDemoProfile ? 'Product not confirmed' : 'Product coverage not confirmed';
-    if (prodLevel === 'exact') label = 'Exact product match';
-    else if (prodLevel === 'category') label = 'Category match';
-
-    const profileKind = isDemoProfile ? 'fictional/demo profile' : 'research-listed profile';
-    const summaryParts = [];
-    if (prodLevel === 'exact' && roleOk) {
-      summaryParts.push(`Product and business-role match based on ${profileKind} data.`);
-    } else if (prodLevel === 'category' && roleOk) {
-      summaryParts.push(`Category and business-role match based on ${profileKind} data — confirm exact product coverage.`);
-    } else if (countryOk && roleOk) {
-      summaryParts.push(`Business-role match based on ${profileKind} data; product coverage is not confirmed.`);
-    } else {
-      summaryParts.push(`Limited match to the active Partnership Case based on ${profileKind} data.`);
-    }
-    if (importStatus || /find_distributor|distributor/i.test((c.objective || '') + company.type)) {
-      summaryParts.push('Import authorization requires verification.');
-    } else if (isDemoProfile) {
-      summaryParts.push('Demo claims are not independently verified.');
-    } else {
-      summaryParts.push('Research-listed activity is not independently verified.');
-    }
-
-    return {
-      label,
-      rank,
-      eligible,
-      productMatch: prodLevel,
-      countryOk,
-      roleOk,
-      cityOk,
-      reasons,
-      summary: summaryParts.join(' '),
-      products: companyProducts(company),
-      productCategories: companyProductCategories(company),
-      businessTypes: companyBusinessTypes(company),
-      capabilityStatus: caps
-    };
-  }
-
-  function shortlistPartner(c, companyId) {
-    ensureCaseShape(c);
-    const id = partnerIdForShortlist(companyId);
-    if (!(c.shortlistedPartners || []).some(x => shortlistIdMatches(x, companyId))) {
-      c.shortlistedPartners.push(id);
-    }
-    return c.shortlistedPartners;
-  }
-
-  function removeShortlistedPartner(c, companyId) {
-    ensureCaseShape(c);
-    c.shortlistedPartners = (c.shortlistedPartners || []).filter(x => !shortlistIdMatches(x, companyId));
-    return c.shortlistedPartners;
-  }
-
-  function isShortlisted(c, companyId) {
-    ensureCaseShape(c);
-    return (c.shortlistedPartners || []).some(x => shortlistIdMatches(x, companyId));
-  }
-
-  /**
-   * Confirmed gaps + verification needs only (not unanswered).
-   * Partner Discovery counts should match Assessment Findings semantics.
-   */
-  function readinessGaps(c, companyId, partnerCountry, opts = {}) {
-    ensureCaseShape(c);
-    const country = partnerCountry || (c.originCountry === 'Indonesia' ? 'Germany' : 'Indonesia');
-    if (c.partnerReadiness[companyId]) {
-      c.partnerReadiness[companyId] = migratePartnerReadiness(c.partnerReadiness[companyId], country, opts);
-    }
-    const pr = c.partnerReadiness[companyId] || defaultPartnerReadiness(country, opts);
-    return (pr.items || []).filter(i => {
-      if (i.category === 'post_appointment') return false;
-      if (!itemApplicable(i)) return false;
-      const resp = assessmentResponseFromItem(i);
-      return resp === 'missing' || resp === 'needs_verification';
-    });
-  }
-
-  function openDiligenceQuestions(c, companyId, partnerCountry, opts = {}) {
-    const country = partnerCountry || (c.originCountry === 'Indonesia' ? 'Germany' : 'Indonesia');
-    const catalog = partnerReadinessCatalog(country, opts);
-    const gaps = readinessGaps(c, companyId, country, opts);
-    const qs = [];
-    gaps.forEach(g => {
-      const meta = catalog.find(x => x.id === g.id);
-      const resp = assessmentResponseFromItem(g);
-      if (resp === 'missing') {
-        qs.push(meta?.evidenceAsk || meta?.question || `Request evidence for: ${meta?.title || g.id}`);
-      } else if (resp === 'needs_verification') {
-        qs.push(`Needs verification (not legally certified): ${meta?.title || g.id}${meta?.question ? ' — ' + meta.question : ''}`);
-      }
-    });
-    (c.tradePreparation?.unresolvedQuestions || []).forEach(q => {
-      if (q && !qs.includes(q)) qs.push(q);
-    });
-    (c.meetingPack?.openTradeQuestions || []).forEach(q => {
-      if (q && !qs.includes(q)) qs.push(q);
-    });
-    return qs;
-  }
-
-  const FOLLOWUP_ACTION_STATUSES = ['open', 'in_progress', 'completed', 'cancelled'];
-  const PARTNER_INTEREST = ['interested', 'needs_info', 'not_interested', 'unknown'];
-  const PARTNERSHIP_PIPELINE = [
-    'initial_discussion',
-    'partner_interested',
-    'negotiation',
-    'agreement_prep',
-    'agreement_signed',
-    'partnership_active',
-    'on_hold',
-    'rejected'
-  ];
-  const NEGOTIATION_TERM_STATUSES = ['not_discussed', 'proposed', 'under_negotiation', 'agreed', 'rejected'];
-  const NEGOTIATION_FIELDS = [
-    'products', 'quantities', 'moq', 'quotationRef', 'price', 'currency',
-    'paymentTerms', 'deliveryTerms', 'leadTime', 'warranty', 'exclusivity', 'notes'
-  ];
-
-  function normalizeFollowActionStatus(st) {
-    if (st === 'done' || st === 'completed') return 'completed';
-    if (st === 'in_progress' || st === 'progress') return 'in_progress';
-    if (st === 'cancelled' || st === 'canceled') return 'cancelled';
-    return 'open';
-  }
-
-  function makeFollowUpTask(seed = {}) {
-    return {
-      id: seed.id || ('fu-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5)),
-      text: String(seed.text || seed.title || '').slice(0, 400),
-      title: String(seed.title || seed.text || '').slice(0, 400),
-      description: String(seed.description || '').slice(0, 1000),
-      status: normalizeFollowActionStatus(seed.status),
-      owner: String(seed.owner || '').slice(0, 120),
-      deadline: seed.deadline || '',
-      priority: ['high', 'medium', 'low'].includes(seed.priority) ? seed.priority : 'medium',
-      meetingId: seed.meetingId == null ? null : seed.meetingId,
-      partnerId: seed.partnerId == null ? null : Number(seed.partnerId),
-      actionPlanId: seed.actionPlanId || null,
-      itemId: seed.itemId || null,
-      docRequestId: seed.docRequestId || null,
-      outcomeId: seed.outcomeId || null,
-      notes: String(seed.notes || '').slice(0, 1000),
-      source: seed.source || 'manual',
-      createdAt: seed.createdAt || new Date().toISOString(),
-      updatedAt: seed.updatedAt || null
-    };
-  }
-
-  function emptyNegotiationTerm(value = '', status = 'not_discussed') {
-    return {
-      value: value == null ? '' : String(value),
-      status: NEGOTIATION_TERM_STATUSES.includes(status) ? status : 'not_discussed',
-      history: []
-    };
-  }
-
-  function emptyNegotiation(seed = {}) {
-    const fields = {};
-    NEGOTIATION_FIELDS.forEach(k => {
-      fields[k] = emptyNegotiationTerm(seed[k]?.value ?? seed[k] ?? '', seed[k]?.status);
-    });
-    if (seed.fields && typeof seed.fields === 'object') {
-      Object.keys(seed.fields).forEach(k => {
-        if (!NEGOTIATION_FIELDS.includes(k)) return;
-        const f = seed.fields[k] || {};
-        fields[k] = {
-          value: f.value == null ? '' : String(f.value),
-          status: NEGOTIATION_TERM_STATUSES.includes(f.status) ? f.status : 'not_discussed',
-          history: Array.isArray(f.history) ? f.history.slice(-20) : []
-        };
-      });
-    }
-    return { fields, updatedAt: seed.updatedAt || null };
-  }
-
-  function emptyMeetingOutcome(seed = {}) {
-    return {
-      id: seed.id || ('mo-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5)),
-      meetingId: seed.meetingId == null ? null : seed.meetingId,
-      partnerId: seed.partnerId == null ? null : Number(seed.partnerId),
-      date: seed.date || '',
-      format: seed.format === 'online' || seed.format === 'in_person' ? seed.format : (seed.format || ''),
-      summary: String(seed.summary || '').slice(0, 2000),
-      topics: String(seed.topics || '').slice(0, 2000),
-      decisions: String(seed.decisions || '').slice(0, 2000),
-      interest: PARTNER_INTEREST.includes(seed.interest) ? seed.interest : 'unknown',
-      nextSteps: String(seed.nextSteps || '').slice(0, 1000),
-      createdAt: seed.createdAt || new Date().toISOString(),
-      updatedAt: seed.updatedAt || null
-    };
-  }
-
-  function emptyPartnerFollowUp(seed = {}) {
-    return {
-      outcomes: Array.isArray(seed.outcomes) ? seed.outcomes.map(emptyMeetingOutcome) : [],
-      negotiation: emptyNegotiation(seed.negotiation || {}),
-      partnershipStatus: PARTNERSHIP_PIPELINE.includes(seed.partnershipStatus) ? seed.partnershipStatus : 'initial_discussion',
-      statusChangedAt: seed.statusChangedAt || null,
-      statusNote: String(seed.statusNote || '').slice(0, 500),
-      statusHistory: Array.isArray(seed.statusHistory) ? seed.statusHistory.slice(-30) : []
-    };
-  }
-
-  function partnerFollowUpFor(c, partnerId) {
-    ensureCaseShape(c);
-    const id = Number(partnerId);
-    if (!c.partnerFollowUp[id]) {
-      c.partnerFollowUp[id] = emptyPartnerFollowUp();
-      return c.partnerFollowUp[id];
-    }
-    // Normalize in place so callers keep a stable object reference
-    const cur = c.partnerFollowUp[id];
-    if (!Array.isArray(cur.outcomes)) cur.outcomes = [];
-    else cur.outcomes = cur.outcomes.map(emptyMeetingOutcome);
-    cur.negotiation = emptyNegotiation(cur.negotiation || {});
-    if (!PARTNERSHIP_PIPELINE.includes(cur.partnershipStatus)) cur.partnershipStatus = 'initial_discussion';
-    if (cur.statusNote == null) cur.statusNote = '';
-    if (!Array.isArray(cur.statusHistory)) cur.statusHistory = [];
-    return cur;
-  }
-
-  function setNegotiationField(c, partnerId, field, value, status) {
-    if (!NEGOTIATION_FIELDS.includes(field)) return null;
-    const pf = partnerFollowUpFor(c, partnerId);
-    const term = pf.negotiation.fields[field] || emptyNegotiationTerm();
-    const nextVal = value == null ? term.value : String(value).slice(0, 500);
-    const nextStatus = NEGOTIATION_TERM_STATUSES.includes(status) ? status : term.status;
-    if (term.value !== nextVal || term.status !== nextStatus) {
-      term.history = term.history || [];
-      term.history.push({
-        value: term.value,
-        status: term.status,
-        at: new Date().toISOString()
-      });
-      if (term.history.length > 20) term.history = term.history.slice(-20);
-    }
-    term.value = nextVal;
-    term.status = nextStatus;
-    pf.negotiation.fields[field] = term;
-    pf.negotiation.updatedAt = new Date().toISOString();
-    // Never auto-promote partnership to signed from agreed terms
-    return term;
-  }
-
-  function setPartnershipStatus(c, partnerId, status, note) {
-    if (!PARTNERSHIP_PIPELINE.includes(status)) return null;
-    const pf = partnerFollowUpFor(c, partnerId);
-    if (pf.partnershipStatus !== status) {
-      pf.statusHistory = pf.statusHistory || [];
-      pf.statusHistory.push({
-        status: pf.partnershipStatus,
-        at: pf.statusChangedAt || new Date().toISOString(),
-        note: pf.statusNote || ''
-      });
-      if (pf.statusHistory.length > 30) pf.statusHistory = pf.statusHistory.slice(-30);
-      pf.partnershipStatus = status;
-      pf.statusChangedAt = new Date().toISOString();
-    }
-    if (note != null) pf.statusNote = String(note).slice(0, 500);
-    return pf;
-  }
-
-  /**
-   * Bring forward open readiness/doc-request actions into followUpTasks without duplicates.
-   * Completing a follow-up task does NOT close readiness gaps.
-   */
-  function syncFollowUpActionsFromSources(c, partnerId, partnerCountry, opts = {}) {
-    ensureCaseShape(c);
-    const id = Number(partnerId);
-    syncActionPlan(c, id, partnerCountry, opts);
-    const pr = c.partnerReadiness[id];
-    const actions = (pr?.actionPlan || []).filter(a => a.status !== 'completed' && !a.archived && a.source !== 'legacy_unanswered');
-    let added = 0;
-    actions.forEach(a => {
-      const exists = (c.followUpTasks || []).some(t =>
-        (t.actionPlanId && t.actionPlanId === a.id) ||
-        (t.itemId && t.itemId === a.itemId && t.source === 'action_plan' && normalizeFollowActionStatus(t.status) !== 'cancelled')
-      );
-      if (exists) return;
-      c.followUpTasks.push(makeFollowUpTask({
-        title: a.title,
-        text: a.title,
-        description: a.description || '',
-        owner: a.owner || '',
-        deadline: a.deadline || '',
-        priority: a.priority === 1 ? 'high' : a.priority === 3 ? 'low' : 'medium',
-        partnerId: id,
-        actionPlanId: a.id,
-        itemId: a.itemId || null,
-        source: 'action_plan',
-        status: a.status === 'in_progress' ? 'in_progress' : 'open'
-      }));
-      added++;
-    });
-    const docs = documentRequestsForPartner(c, id).filter(d => d.status === 'draft' || d.status === 'requested');
-    docs.forEach(d => {
-      const exists = (c.followUpTasks || []).some(t =>
-        t.docRequestId === d.id || (t.itemId === d.itemId && t.source === 'document_request' && normalizeFollowActionStatus(t.status) !== 'cancelled')
-      );
-      if (exists) return;
-      c.followUpTasks.push(makeFollowUpTask({
-        title: d.title || 'Document request',
-        text: d.title || 'Document request',
-        description: d.draftMessage || '',
-        owner: 'Potential partner',
-        partnerId: id,
-        itemId: d.itemId || null,
-        docRequestId: d.id,
-        source: 'document_request',
-        status: d.status === 'requested' ? 'in_progress' : 'open',
-        priority: 'high'
-      }));
-      added++;
-    });
-    return { added, tasks: c.followUpTasks };
-  }
-
-  function statusLabel(st) {
-    const map = {
-      unknown: 'Not started',
-      requested: 'Requested',
-      supplied: 'Supplied',
-      under_review: 'Under review',
-      reviewed: 'Reviewed (not verified)',
-      not_applicable: 'Not applicable',
-      provided_unverified: 'Supplied'
-    };
-    return map[st] || st;
-  }
-
-  function buildGapAnalysis(c, companyId, partnerCountry, opts = {}) {
-    ensureCaseShape(c);
-    const country = partnerCountry || (c.originCountry === 'Indonesia' ? 'Germany' : 'Indonesia');
-    const catalog = partnerReadinessCatalog(country, opts);
-    const pr = c.partnerReadiness[companyId]
-      ? migratePartnerReadiness(c.partnerReadiness[companyId], country, opts)
-      : defaultPartnerReadiness(country, opts);
-    const family = detectProductFamily(c.productDescription);
-    const hints = productTradeHints(family, c.originCountry, c.targetCountry);
-    const progress = assessmentProgress(pr);
-    const rows = (pr.items || []).map(item => {
-      const meta = catalog.find(x => x.id === item.id) || { title: item.id, question: '', hint: '', evidenceAsk: '', section: item.section };
-      const status = normalizeReadyStatus(item.status);
-      const response = assessmentResponseFromItem(item);
-      const row = {
-        id: item.id,
-        title: meta.title,
-        category: item.category,
-        section: meta.section || item.section || 'commercial',
-        status,
-        statusLabel: statusLabel(status),
-        response,
-        answer: normalizeAnswer(item.answer),
-        evidenceNote: item.evidenceNote || '',
-        notes: item.notes || '',
-        askPartner: item.askPartner || '',
-        question: meta.question || '',
-        hint: meta.hint || '',
-        evidenceAsk: meta.evidenceAsk || '',
-        nextAction: null
-      };
-      row.stage = assessmentStageForItem(item.id);
-      row.reportLabel = reportStatusLabel(row);
-      if (response === 'missing') {
-        row.nextAction = meta.evidenceAsk || `Request evidence for: ${meta.title}`;
-      } else if (response === 'needs_verification' || status === 'requested') {
-        row.nextAction = meta.evidenceAsk || `Request supporting evidence for: ${meta.title}`;
-      } else if (response === 'confirmed') {
-        row.nextAction = `Keep on file (self-reported — not independently verified): ${meta.title}`;
-      }
-      return row;
-    });
-    // Gaps = explicitly assessed as missing. Unanswered ≠ gap.
-    const missing = rows.filter(r =>
-      r.category !== 'post_appointment' && r.response === 'missing'
-    );
-    const inReview = rows.filter(r =>
-      r.category !== 'post_appointment' && r.response === 'needs_verification'
-    );
-    const confirmedReview = rows.filter(r => r.response === 'confirmed' && r.category !== 'post_appointment');
-    const unanswered = rows.filter(r => !r.response && r.category !== 'post_appointment');
-    const ok = rows.filter(r => ['reviewed', 'not_applicable'].includes(r.status) || r.response === 'not_applicable');
-    const later = rows.filter(r => r.category === 'post_appointment' && r.response !== 'not_applicable' && r.status !== 'reviewed');
-    const risks = [];
-    if (missing.some(m => m.id === 'api_u' || m.id === 'eori' || m.id === 'import_customs')) {
-      risks.push('Importer-of-record / customs identity evidence is incomplete — clarify before travel.');
-    }
-    if (missing.some(m => m.id === 'nib_kbli' || m.id === 'handelsregister' || m.id === 'company_identity')) {
-      risks.push('Basic company-registration evidence is still missing.');
-    }
-    if (missing.some(m => m.section === 'product' || m.id === 'product_match' || m.id === 'product_specs')) {
-      risks.push('Product compatibility still needs confirmation.');
-    }
-    if (missing.some(m => m.section === 'logistics' || m.id === 'warehouse' || m.id === 'mfg_experience')) {
-      risks.push('Logistics or production capability evidence is incomplete.');
-    }
-    if (missing.some(m => m.section === 'aftersales' || m.id === 'aftersales')) {
-      risks.push('After-sales / support arrangements are still unclear.');
-    }
-    if (confirmedReview.length || inReview.length) {
-      risks.push('Some answers are self-reported or need verification — TripBridge does not independently verify companies.');
-    }
-    if (family === 'braking' && (c.targetCountry === 'Indonesia' || country === 'Indonesia')) {
-      risks.push('Brake-pad partnerships may involve product-specific standards — confirm applicability before quoting.');
-    }
-    if (!risks.length && missing.length) {
-      risks.push('Identified gaps should be clarified before committing travel budget.');
-    }
-    if (!missing.length && !inReview.some(m => m.response === 'needs_verification') && !unanswered.length) {
-      risks.push('Assessment questions are complete for demo purposes — this is not legal verification.');
-    }
-
-    const questions = openDiligenceQuestions(c, companyId, country, opts);
-    const suggestedActions = [];
-    const pushAction = (sug) => {
-      if (sug.itemId && suggestedActions.some(a => a.itemId === sug.itemId && a.kind === sug.kind)) return;
-      const resp = responsibilityForSuggestion(sug.kind, sug.itemId, c.companyName);
-      suggestedActions.push({
-        ...sug,
-        actionOwner: sug.actionOwner || resp.actionOwner,
-        evidenceProvider: sug.evidenceProvider || resp.evidenceProvider,
-        owner: sug.owner || resp.ownerLabel
-      });
-    };
-    missing.forEach(m => pushAction({
-      priority: m.category === 'mandatory' ? 1 : 2,
-      title: m.id === 'api_u' || /import|API-U|EORI/i.test(m.title)
-        ? (m.evidenceAsk || m.nextAction || `Request importer registration evidence`)
-        : (m.nextAction || `Request evidence: ${m.title}`),
-      description: m.hint || m.question || 'Identified gap — request evidence. Completing this task does not confirm legal compliance.',
-      text: m.nextAction,
-      itemId: m.id,
-      kind: 'request',
-      suggestedNext: 'Prepare document request in Communication'
-    }));
-    // Do NOT auto-generate tasks from unanswered questions.
-    inReview.filter(m => m.response === 'needs_verification').forEach(m => pushAction({
-      priority: m.category === 'mandatory' ? 1 : 2,
-      title: m.evidenceAsk || m.nextAction || `Request evidence: ${m.title}`,
-      description: 'Needs verification — request supporting evidence. Not independent legal verification.',
-      text: m.evidenceAsk || m.nextAction || `Request evidence: ${m.title}`,
-      itemId: m.id,
-      kind: 'request',
-      suggestedNext: 'Prepare document request in Communication'
-    }));
-    if (missing.length || inReview.some(m => m.response === 'needs_verification')) {
-      pushAction({
-        priority: 3,
-        title: 'Schedule an introductory qualification call',
-        description: 'Discuss identified gaps and verification needs before travel.',
-        text: 'Schedule an introductory qualification call',
-        itemId: null,
-        kind: 'meeting',
-        suggestedNext: 'Prepare Qualification Meeting Pack'
-      });
-    }
-    suggestedActions.sort((a, b) => a.priority - b.priority);
-
-    const summary = {
-      partnerReadyLabel: missing.filter(m => m.category === 'mandatory').length
-        ? 'Mandatory gaps identified — clarify before travel'
-        : inReview.some(m => m.response === 'needs_verification')
-          ? 'Verification needed — assessment in progress'
-          : unanswered.length === progress.applicable
-            ? 'Complete the partner assessment to identify gaps and verification needs'
-            : unanswered.length
-              ? 'Assessment in progress — unanswered questions are not gaps'
-              : 'Assessment complete for demo purposes (not legally verified)',
-      counts: {
-        total: rows.length,
-        applicable: progress.applicable,
-        assessed: progress.assessed,
-        missing: missing.length,
-        gapsIdentified: progress.gapsIdentified,
-        inReview: inReview.filter(m => m.response === 'needs_verification').length,
-        needsVerification: progress.needsVerification,
-        settled: ok.length,
-        unanswered: unanswered.length,
-        notAssessed: progress.notAssessed,
-        notApplicable: progress.notApplicable,
-        later: later.length,
-        progressPercent: progress.percent
-      }
-    };
-
-    return {
-      summary,
-      rows,
-      missing,
-      inReview,
-      unanswered,
-      later,
-      progress,
-      risks,
-      questions,
-      actions: suggestedActions,
-      productHints: hints,
-      disclaimer: 'Assessment progress measures completion only. Confirmed answers are self-reported / not independently verified. Unanswered questions are not gaps.'
-    };
-  }
-
-  /**
-   * Sync persisted action plan from identified gaps / verification needs only.
-   * Preserves user edits; archives legacy "Assess:" tasks from unanswered questions;
-   * does not delete historical tasks when assessment changes.
-   */
-  function syncActionPlan(c, companyId, partnerCountry, opts = {}) {
-    ensureCaseShape(c);
-    const country = partnerCountry || (c.originCountry === 'Indonesia' ? 'Germany' : 'Indonesia');
-    if (!c.partnerReadiness[companyId]) {
-      c.partnerReadiness[companyId] = defaultPartnerReadiness(country, opts);
-    } else {
-      migratePartnerReadiness(c.partnerReadiness[companyId], country, opts);
-    }
-    const pr = c.partnerReadiness[companyId];
-    const gap = buildGapAnalysis(c, companyId, country, opts);
-    const prior = (pr.actionPlan || []).map(normalizeAction);
-    const existing = Object.fromEntries(prior.map(a => [`${a.itemId || 'none'}::${a.kind || a.source}`, a]));
-    const activeKeys = new Set();
-    const next = gap.actions.map(sug => {
-      const key = `${sug.itemId || 'none'}::${sug.kind}`;
-      activeKeys.add(key);
-      const prev = existing[key];
-      const item = sug.itemId ? pr.items.find(i => i.id === sug.itemId) : null;
-      const resp = item ? assessmentResponseFromItem(item) : '';
-      const autoDone = item && (resp === 'not_applicable' || normalizeReadyStatus(item.status) === 'reviewed' || resp === 'confirmed');
-      const autoProgress = item && normalizeReadyStatus(item.status) === 'requested';
-      let status = prev?.status || 'todo';
-      if (autoDone && status !== 'completed') status = 'completed';
-      else if (autoProgress && status === 'todo' && sug.kind === 'request') status = 'in_progress';
-      // Do not reopen user-completed tasks when the suggestion still exists
-      if (prev?.status === 'completed') status = 'completed';
-      const due = prev?.deadline || (() => { const d = new Date(); d.setDate(d.getDate() + (sug.priority === 1 ? 5 : 10)); return d.toISOString().slice(0, 10); })();
-      const respMeta = responsibilityForSuggestion(sug.kind, sug.itemId, c.companyName);
-      return normalizeAction({
-        id: prev?.id,
-        title: prev?.title || sug.title || sug.text,
-        description: prev?.description || sug.description || '',
-        itemId: sug.itemId,
-        owner: prev?.owner || sug.owner || respMeta.ownerLabel,
-        actionOwner: prev?.actionOwner || sug.actionOwner || respMeta.actionOwner,
-        evidenceProvider: prev?.evidenceProvider || sug.evidenceProvider || respMeta.evidenceProvider,
-        priority: sug.priority,
-        deadline: due,
-        status,
-        suggestedNext: sug.suggestedNext || '',
-        source: prev?.source === 'manual' ? 'manual' : 'gap_analysis',
-        kind: sug.kind,
-        archived: false
-      });
-    });
-
-    prior.forEach(a => {
-      if (a.source === 'manual') {
-        if (!next.some(n => n.id === a.id)) next.push(normalizeAction({ ...a, archived: !!a.archived }));
-        return;
-      }
-      const key = `${a.itemId || 'none'}::${a.kind || a.source}`;
-      if (activeKeys.has(key)) return;
-      // Legacy auto tasks from unanswered questions (kind review / "Assess:") — archive, do not delete
-      const isLegacyUnanswered = a.kind === 'review' || /^Assess:/i.test(a.title || '');
-      const item = a.itemId ? pr.items.find(i => i.id === a.itemId) : null;
-      const resp = item ? assessmentResponseFromItem(item) : '';
-      const resolved = item && (resp === 'confirmed' || resp === 'not_applicable' || resp === 'missing' || resp === 'needs_verification');
-      next.push(normalizeAction({
-        ...a,
-        source: isLegacyUnanswered ? 'legacy_unanswered' : (a.source || 'gap_analysis'),
-        status: a.status === 'completed' ? 'completed' : (resolved || isLegacyUnanswered ? 'completed' : a.status),
-        archived: true,
-        description: a.description || (isLegacyUnanswered
-          ? 'Archived: previously generated from an unanswered question (no longer treated as a gap).'
-          : 'No longer an active recommendation — assessment changed. History preserved.')
-      }));
-    });
-
-    pr.actionPlan = next;
-    return pr.actionPlan;
-  }
-
-  function buildQualificationMeetingPack(c, partner, opts = {}) {
-    ensureCaseShape(c);
-    const country = partner?.country || (c.originCountry === 'Indonesia' ? 'Germany' : 'Indonesia');
-    const gap = buildGapAnalysis(c, partner?.id, country, { partnerType: partner?.type, ...opts });
-    const missingDocs = gap.rows
-      .filter(r =>
-        r.response === 'missing' ||
-        r.response === 'needs_verification' ||
-        r.status === 'requested' ||
-        r.reportLabel === 'Later-stage requirement'
-      )
-      .map(r => `${r.title}: ${r.reportLabel}`);
-    // Discussion prompts: confirmed findings first; then a few not-yet-assessed screening questions (not gaps).
-    const techQs = gap.questions.slice(0, 8);
-    if (techQs.length < 4) {
-      gap.unanswered.filter(r => r.stage === 'screening').slice(0, 4 - techQs.length).forEach(r => {
-        const q = r.question || `Not yet assessed: ${r.title}`;
-        if (!techQs.includes(q)) techQs.push(q);
-      });
-    }
-    if (!techQs.length) {
-      gap.unanswered.slice(0, 4).forEach(r => {
-        const q = r.question || `Not yet assessed: ${r.title}`;
-        if (!techQs.includes(q)) techQs.push(q);
-      });
-    }
-    const agenda = [
-      '1) Introductions and partnership objective',
-      '2) Product scope and technical requirements',
-      '3) Outstanding readiness / documentation topics',
-      '4) Commercial expectations and next diligence steps',
-      '5) Agree follow-up actions and meeting outcome'
-    ].join('\n');
-    return {
-      objective: `Qualification meeting — assess readiness with ${partner?.name || 'partner'} before travel`,
-      partnerSnapshot: partner
-        ? `${partner.name} · ${partner.city}, ${partner.country} · ${partner.type} · FICTIONAL demo profile`
-        : '',
-      productSpecs: c.productDescription || '',
-      marketFindings: (c.marketResearch?.findings || []).slice(0, 8),
-      missingDocs,
-      openTradeQuestions: techQs,
-      techCommercialQuestions: [
-        'Who will be responsible for importing the automotive components?',
-        'What warehouse or logistics capacity can be committed?',
-        'How are warranty claims and technical support handled?',
-        'Which product certifications need to be confirmed?'
-      ],
-      agenda,
-      status: 'Draft',
-      expectedDecisions: 'Confirm open document requests, agree who imports, and decide whether an in-person visit is justified.',
-      updatedAt: new Date().toISOString()
-    };
-  }
-
-  global.TBCase = {
-    createCase,
-    ensureCaseShape,
-    getMarketPack,
-    getTradePreparation,
-    setPrepItemStatus,
-    importDestinationForCase,
-    exportOriginForCase,
-    resolveCaseTradeContext,
-    isSourcingObjective,
-    getMarketIntelligence,
-    primaryCaseProduct,
-    isGenericProductLabel,
-    categoryLabelForProduct,
-    isInvestmentPath,
-    tradeTaskMeta,
-    investTaskMeta,
-    nextAction,
-    JOURNEY_STEPS,
-    journeyProgressForCase,
-    isSetupComplete,
-    isBerlinBrakeTechDemoCase,
-    healBerlinBrakeTechDemoProducts,
-    isTripOptionalSkipped,
-    partnerFit,
-    productMatchLevel,
-    companyProducts,
-    companyProductCategories,
-    companyBusinessTypes,
-    companyCapabilityStatus,
-    shortlistPartner,
-    removeShortlistedPartner,
-    isShortlisted,
-    partnerTypesForObjective,
-    defaultPartnerTypeForObjective,
-    entryStrategiesForObjective,
-    defaultTradeTasks,
-    defaultInvestTasks,
-    partnerReadinessCatalog,
-    defaultPartnerReadiness,
-    migratePartnerReadiness,
-    normalizeReadyStatus,
-    normalizeAnswer,
-    answerToStatus,
-    assessmentResponseFromItem,
-    applyAssessmentResponse,
-    assessmentProgress,
-    assessmentStageForItem,
-    SCREENING_ITEM_IDS,
-    READY_SECTIONS,
-    ASSESSMENT_RESPONSES,
-    RESPONSIBILITY_ROLES,
-    normalizeResponsibility,
-    responsibilityForSuggestion,
-    emptyMeetingPack,
-    normalizeDocRequest,
-    syncDocumentRequestsFromGaps,
-    documentRequestsForPartner,
-    DOC_REQUEST_STATUSES,
-    readinessGaps,
-    openDiligenceQuestions,
-    makeFollowUpTask,
-    normalizeFollowActionStatus,
-    FOLLOWUP_ACTION_STATUSES,
-    PARTNER_INTEREST,
-    PARTNERSHIP_PIPELINE,
-    NEGOTIATION_TERM_STATUSES,
-    NEGOTIATION_FIELDS,
-    emptyNegotiation,
-    emptyMeetingOutcome,
-    emptyPartnerFollowUp,
-    partnerFollowUpFor,
-    setNegotiationField,
-    setPartnershipStatus,
-    syncFollowUpActionsFromSources,
-    buildGapAnalysis,
-    syncActionPlan,
-    buildQualificationMeetingPack,
-    reportStatusLabel,
-    detectProductFamily,
-    productTradeHints,
-    travelDocGuidance,
-    isTripEligibleMeeting,
-    tripEligibleMeetings,
-    emptyTripPlan,
-    normalizeTripPlan,
-    TRAVEL_PREP_ITEMS,
-    TRIP_PREP_STATUSES,
-    visitChecklistCatalog,
-    statusLabel,
-    PRODUCT_CATEGORIES,
-    PRIORITY_PRODUCT_IDS,
-    isProductInResearchScope,
-    isCaseInResearchScope,
-    listOnboardingCategories,
-    BUSINESS_TYPES,
-    objectivesForBusinessTypes,
-    findProductMeta,
-    normalizeProductEntry,
-    productsToDescription,
-    READY_STATUSES,
-    READY_ANSWERS,
-    ACTION_STATUSES
-  };
+ const uid = () => 'case-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+
+ const defaultTradeTasks = () => ([
+ { id: 'cls', status: 'not_started', notes: '', applicable: true },
+ { id: 'eif', status: 'not_started', notes: '', applicable: true },
+ { id: 'tariff', status: 'not_started', notes: '', applicable: true },
+ { id: 'origin', status: 'not_started', notes: '', applicable: true },
+ { id: 'ntm', status: 'not_started', notes: '', applicable: true },
+ { id: 'taxes', status: 'not_started', notes: '', applicable: true },
+ { id: 'transit', status: 'not_started', notes: '', applicable: true },
+ { id: 'docs', status: 'not_started', notes: '', applicable: true },
+ { id: 'remedies', status: 'not_started', notes: '', applicable: true },
+ { id: 'contract', status: 'not_started', notes: '', applicable: true },
+ { id: 'retention', status: 'not_started', notes: '', applicable: true }
+ ]);
+
+ const defaultInvestTasks = () => ([
+ { id: 'inv_obj', status: 'not_started', notes: '', applicable: true },
+ { id: 'inv_kbli', status: 'not_started', notes: '', applicable: true },
+ { id: 'inv_fdi', status: 'not_started', notes: '', applicable: true },
+ { id: 'inv_struct', status: 'not_started', notes: '', applicable: true },
+ { id: 'inv_dd', status: 'not_started', notes: '', applicable: true },
+ { id: 'inv_docs', status: 'not_started', notes: '', applicable: true },
+ { id: 'inv_risk', status: 'not_started', notes: '', applicable: true },
+ { id: 'inv_meet', status: 'not_started', notes: '', applicable: true }
+ ]);
+
+ /** Partner qualification items — user marks ≠ legal verification */
+ const READY_STATUSES = ['unknown', 'requested', 'supplied', 'under_review', 'reviewed', 'not_applicable'];
+ const READY_ANSWERS = ['yes', 'no', 'not_sure', 'not_applicable'];
+ const ASSESSMENT_RESPONSES = ['confirmed', 'missing', 'needs_verification', 'not_applicable'];
+ const ACTION_STATUSES = ['todo', 'in_progress', 'completed'];
+ const READY_SECTIONS = [
+ { id: 'product', title: 'Product Compatibility' },
+ { id: 'legal', title: 'Company & Legal Registration' },
+ { id: 'logistics', title: 'Logistics & Distribution' },
+ { id: 'commercial', title: 'Commercial Readiness' },
+ { id: 'aftersales', title: 'After-Sales & Support' }
+ ];
+
+ /** Initial Partner Screening question ids (Stage 1). All other catalog ids are Detailed Due Diligence. */
+ const SCREENING_ITEM_IDS = new Set([
+ 'product_match', 'technical_fit', 'market_segment', 'product_specs', 'buyer_specs',
+ 'company_identity',
+ 'coverage', 'dist_network',
+ 'dist_experience', 'mfg_experience', 'export_experience'
+ ]);
+
+ function assessmentStageForItem(itemId) {
+ return SCREENING_ITEM_IDS.has(itemId) ? 'screening' : 'diligence';
+ }
+
+ const RESPONSIBILITY_ROLES = ['our_company', 'potential_partner', 'joint', 'third_party', 'unassigned'];
+
+ function normalizeResponsibility(v) {
+ return RESPONSIBILITY_ROLES.includes(v) ? v : 'unassigned';
+ }
+
+ /** Default action owner / evidence provider for a suggested readiness action. */
+ function responsibilityForSuggestion(kind, itemId, caseCompanyName) {
+ if (kind === 'meeting' || kind === 'review') {
+ return {
+ actionOwner: 'our_company',
+ evidenceProvider: 'unassigned',
+ ownerLabel: caseCompanyName || 'Our company'
+ };
+ }
+ // Evidence requests: we follow up; partner (or authority) supplies
+ const thirdParty = /handelsregister|eori|nib|api_u|stp|iso|certificate|customs/i.test(String(itemId || ''));
+ return {
+ actionOwner: 'our_company',
+ evidenceProvider: thirdParty ? 'potential_partner' : 'potential_partner',
+ ownerLabel: caseCompanyName || 'Our company'
+ };
+ }
+
+ const normalizeReadyStatus = (s) => {
+ if (s === 'provided_unverified') return 'supplied';
+ return READY_STATUSES.includes(s) ? s : 'unknown';
+ };
+
+ const normalizeAnswer = (a) => (READY_ANSWERS.includes(a) ? a : '');
+
+ /** Map questionnaire answer → workflow status (does not overwrite requested/supplied/under_review/reviewed). */
+ function answerToStatus(answer, currentStatus) {
+ const cur = normalizeReadyStatus(currentStatus);
+ if (['requested', 'supplied', 'under_review', 'reviewed'].includes(cur) && answer !== 'not_applicable' && answer !== 'no') {
+ return cur;
+ }
+ if (answer === 'yes') return cur === 'unknown' || cur === 'not_applicable' ? 'supplied' : cur;
+ if (answer === 'no') return 'unknown';
+ if (answer === 'not_sure') return cur === 'reviewed' ? 'under_review' : (cur === 'supplied' ? 'under_review' : (cur === 'unknown' ? 'under_review' : cur));
+ if (answer === 'not_applicable') return 'not_applicable';
+ return cur;
+ }
+
+ /** UI assessment response derived from stored answer/status (legacy-compatible). */
+ function assessmentResponseFromItem(item) {
+ if (!item) return '';
+ const ans = normalizeAnswer(item.answer);
+ const st = normalizeReadyStatus(item.status);
+ if (ans === 'not_applicable' || st === 'not_applicable') return 'not_applicable';
+ if (ans === 'yes' || st === 'supplied' || st === 'reviewed') return 'confirmed';
+ if (ans === 'no') return 'missing';
+ if (ans === 'not_sure' || st === 'under_review' || st === 'requested') return 'needs_verification';
+ return '';
+ }
+
+ function applyAssessmentResponse(item, response) {
+ const r = ASSESSMENT_RESPONSES.includes(response) ? response : '';
+ if (!r) return item;
+ if (r === 'confirmed') {
+ item.answer = 'yes';
+ item.status = item.status === 'reviewed' ? 'reviewed' : 'supplied';
+ if (!item.evidenceNote) item.evidenceNote = 'Self-reported / Not independently verified';
+ if (!item.suppliedAt) item.suppliedAt = new Date().toISOString();
+ } else if (r === 'missing') {
+ item.answer = 'no';
+ item.status = 'unknown';
+ } else if (r === 'needs_verification') {
+ item.answer = 'not_sure';
+ item.status = item.status === 'requested' ? 'requested' : 'under_review';
+ } else if (r === 'not_applicable') {
+ item.answer = 'not_applicable';
+ item.status = 'not_applicable';
+ }
+ return item;
+ }
+
+ function itemAssessed(item) {
+ return !!assessmentResponseFromItem(item);
+ }
+
+ function itemApplicable(item) {
+ return assessmentResponseFromItem(item) !== 'not_applicable'
+ && normalizeReadyStatus(item.status) !== 'not_applicable'
+ && normalizeAnswer(item.answer) !== 'not_applicable';
+ }
+
+ /**
+ * Shared assessment counters for all readiness views.
+ * Progress = assessed applicable / applicable (completion only — not reliability).
+ * Unanswered ≠ gap. N/A is assessed but excluded from applicable capability conclusions.
+ */
+ function assessmentProgress(pr) {
+ const items = (pr && pr.items) || [];
+ // Primary counters exclude later-stage (post_appointment) so overview/findings share one model.
+ const primary = items.filter(i => i.category !== 'post_appointment');
+ const applicable = primary.filter(itemApplicable);
+ const assessed = applicable.filter(itemAssessed);
+ const notAssessed = applicable.filter(i => !itemAssessed(i));
+ const gapsIdentified = applicable.filter(i => assessmentResponseFromItem(i) === 'missing');
+ const needsVerification = applicable.filter(i => assessmentResponseFromItem(i) === 'needs_verification');
+ const notApplicable = primary.filter(i => assessmentResponseFromItem(i) === 'not_applicable');
+ const later = items.filter(i => i.category === 'post_appointment');
+ const unresolved = applicable.filter(i =>
+ !itemAssessed(i) || ['missing', 'needs_verification'].includes(assessmentResponseFromItem(i))
+ );
+ const pct = applicable.length ? Math.round(assessed.length / applicable.length * 100) : 0;
+ return {
+ total: items.length,
+ applicable: applicable.length,
+ assessed: assessed.length,
+ unanswered: notAssessed.length,
+ notAssessed: notAssessed.length,
+ gapsIdentified: gapsIdentified.length,
+ needsVerification: needsVerification.length,
+ notApplicable: notApplicable.length,
+ later: later.length,
+ unresolved: unresolved.length,
+ percent: pct
+ };
+ }
+
+ const partnerReadinessCatalogIdDistributor = () => ([
+ { id: 'company_identity', section: 'legal', category: 'mandatory', title: 'Company identity', hint: 'Confirm legal name and location against the partner profile — not independent KYC.', question: 'Has the partner’s legal company identity been confirmed for correspondence?', evidenceAsk: 'Please confirm the exact legal company name and registered address for diligence.' },
+ { id: 'nib_kbli', section: 'legal', category: 'mandatory', title: 'Company registration (NIB / KBLI)', hint: 'Business registration and licensed KBLI activities for distribution. Marks are not legal verification.', question: 'Can the distributor provide its NIB, and does registered KBLI cover automotive parts distribution?', evidenceAsk: 'Please share NIB evidence and confirm the KBLI activities covering automotive parts distribution.' },
+ { id: 'api_u', section: 'legal', category: 'mandatory', title: 'Importer identification (API-U)', hint: 'Relevant if the partner will import for resale. Confirm who is importer of record — not automatically mandatory for every case.', question: 'Does the partner have appropriate API-U importer status if it will import for resale?', evidenceAsk: 'Please confirm importer-of-record responsibility and share API-U / importer-status evidence if you will import our parts for resale.' },
+ { id: 'stp', section: 'legal', category: 'post_appointment', title: 'Distribution registration (STP)', hint: 'Often relevant after formal appointment — later-stage requirement.', question: 'Is STP registration relevant at the current appointment stage?', evidenceAsk: 'Is STP registration expected once a distribution appointment is signed?' },
+ { id: 'product_match', section: 'product', category: 'mandatory', title: 'Specific product coverage', hint: 'Distinguish exact product listing from category-only claims in listed data.', question: 'Does the partner explicitly handle the selected product (not only the broader category)?', evidenceAsk: 'Which exact products in this family do you currently distribute?' },
+ { id: 'product_certs', section: 'product', category: 'conditional', title: 'Standards & certifications', hint: 'Product-family dependent — mark N/A if not yet applicable.', question: 'Are relevant product standards or certifications addressed for this component family?', evidenceAsk: 'Which product-specific permits or certifications apply to this automotive component family?' },
+ { id: 'technical_fit', section: 'product', category: 'commercial', title: 'Technical specification handling', hint: 'Ability to handle manufacturer specs — self-reported until verified.', question: 'Can the partner handle the manufacturer’s technical specifications for this product?', evidenceAsk: 'Can you confirm capability to handle our technical specifications, drawings and packaging requirements?' },
+ { id: 'market_segment', section: 'product', category: 'commercial', title: 'Automotive market focus', hint: 'Aftermarket / OEM / workshop channel relevance.', question: 'Does the partner serve the relevant automotive replacement-parts market segment?', evidenceAsk: 'Which automotive customer segments do you serve with comparable parts?' },
+ { id: 'dist_network', section: 'logistics', category: 'commercial', title: 'Distribution network', hint: 'Sales / dealer network claims remain unverified statements.', question: 'Does the partner operate a distribution network suitable for these components?', evidenceAsk: 'Please describe your distribution network (regions, channels, key accounts).' },
+ { id: 'coverage', section: 'logistics', category: 'commercial', title: 'Geographic coverage', hint: 'City/region coverage relative to the Partnership Case preference.', question: 'Does the partner’s geographic coverage match the intended market area?', evidenceAsk: 'Which cities or regions would you cover for our product line?' },
+ { id: 'warehouse', section: 'logistics', category: 'commercial', title: 'Warehouse & inventory capability', hint: 'Storage and inbound/outbound capacity for components.', question: 'Does the partner have warehouse and inventory capability suitable for these components?', evidenceAsk: 'Please describe warehouse location, capacity and inventory capability for our components.' },
+ { id: 'import_customs', section: 'logistics', category: 'conditional', title: 'Import & customs handling', hint: 'Who handles customs when goods enter Indonesia — not legal advice.', question: 'Are import and customs-handling arrangements clear for this partnership?', evidenceAsk: 'Who will handle customs clearance and what forwarder/importer arrangements do you use?' },
+ { id: 'dist_experience', section: 'commercial', category: 'commercial', title: 'Automotive distribution experience', hint: 'Relevant product-line distribution history (self-reported until verified).', question: 'Does the partner already distribute comparable automotive components?', evidenceAsk: 'Can you outline your experience distributing comparable automotive components (brands, channels, years)?' },
+ { id: 'order_quantities', section: 'commercial', category: 'commercial', title: 'Expected order quantities', hint: 'Do not invent volumes — capture discussion status only.', question: 'Have expected order quantities or MOQ expectations been discussed?', evidenceAsk: 'What order quantities or MOQ would you expect for an initial trial and ongoing supply?' },
+ { id: 'pricing_terms', section: 'commercial', category: 'commercial', title: 'Pricing & commercial expectations', hint: 'No assumed agreed prices.', question: 'Have pricing and commercial expectations been clarified (without assuming agreement)?', evidenceAsk: 'What commercial expectations should we prepare for (price lists, margins, exclusivity)?' },
+ { id: 'payment_delivery', section: 'commercial', category: 'commercial', title: 'Payment & delivery terms', hint: 'Discussion status only — not negotiated contracts.', question: 'Have preferred payment and delivery terms been identified for discussion?', evidenceAsk: 'Which payment and Incoterms / delivery terms do you typically use with foreign principals?' },
+ { id: 'post_appointment_docs', section: 'commercial', category: 'post_appointment', title: 'Post-appointment documentation', hint: 'Documents typically obtained only after formal appointment.', question: 'Which post-appointment documents will both parties need after signing?', evidenceAsk: 'Which commercial documents do you expect after a formal appointment?' },
+ { id: 'aftersales', section: 'aftersales', category: 'commercial', title: 'Warranty & technical support', hint: 'Technicians, spare-parts stock, warranty handling.', question: 'Can the partner provide warranty handling and technical support?', evidenceAsk: 'Please share your warranty policy and technical/after-sales support procedures.' },
+ { id: 'returns', section: 'aftersales', category: 'commercial', title: 'Returns handling', hint: 'Returns/RMA process claims are self-reported.', question: 'Does the partner have a returns process suitable for these components?', evidenceAsk: 'How do you handle returns, defects and credit notes for imported parts?' },
+ { id: 'training', section: 'aftersales', category: 'commercial', title: 'Product training & customer service', hint: 'Workshop training and customer-service capacity.', question: 'Can the partner provide product training and customer service for this line?', evidenceAsk: 'What training and customer-service support can you provide for our products?' }
+ ]);
+
+ const partnerReadinessCatalogIdSupplier = () => ([
+ { id: 'company_identity', section: 'legal', category: 'mandatory', title: 'Company identity', hint: 'Confirm legal name and manufacturing location — not independent KYC.', question: 'Has the supplier’s legal company identity been confirmed?', evidenceAsk: 'Please confirm the exact legal company name and factory address for diligence.' },
+ { id: 'nib_kbli', section: 'legal', category: 'mandatory', title: 'Business registration (NIB / KBLI)', hint: 'Registration and activities covering manufacturing / supply.', question: 'Can the supplier confirm NIB/KBLI activities covering automotive component manufacturing?', evidenceAsk: 'Please share NIB evidence and confirm KBLI activities covering manufacturing of our component type.' },
+ { id: 'export_licence', section: 'legal', category: 'conditional', title: 'Export-related registrations', hint: 'Mark N/A if not relevant at this enquiry stage — do not invent mandatory licences.', question: 'Are any export-related registrations relevant for this supplier relationship?', evidenceAsk: 'Which export-related registrations or documents apply to shipments of this product?' },
+ { id: 'product_match', section: 'product', category: 'mandatory', title: 'Specific product capability', hint: 'Exact product vs category-level manufacturing claims.', question: 'Does the supplier manufacture or supply the exact selected product?', evidenceAsk: 'Which exact products in this family can you currently supply?' },
+ { id: 'product_specs', section: 'product', category: 'mandatory', title: 'Product specifications', hint: 'Drawings, materials, tolerances — not independently verified here.', question: 'Can the supplier provide product specifications for this component?', evidenceAsk: 'Please share product specifications relevant to our enquiry.' },
+ { id: 'iso_iatf', section: 'product', category: 'conditional', title: 'ISO 9001 / IATF 16949', hint: 'Customer-dependent — mark N/A if not required for this enquiry stage.', question: 'Does the supplier hold ISO 9001 or IATF 16949 where relevant to the customer?', evidenceAsk: 'Please share ISO 9001 / IATF 16949 certificate references if held (reference only).' },
+ { id: 'inspection_reports', section: 'product', category: 'commercial', title: 'Testing & inspection reports', hint: 'Sample/inspection evidence for qualification.', question: 'Can the supplier provide product testing or inspection reports?', evidenceAsk: 'Please share available testing/inspection report references for this product family.' },
+ { id: 'mfg_experience', section: 'logistics', category: 'commercial', title: 'Production capacity', hint: 'Stated capacity remains self-reported until verified.', question: 'Does the supplier have production capacity matching expected volumes?', evidenceAsk: 'Please outline current production capacity and typical lead times for this component.' },
+ { id: 'lead_times', section: 'logistics', category: 'commercial', title: 'Lead times & delivery', hint: 'Sample and serial lead-time claims are discussion points only.', question: 'Have sample and production lead times been clarified?', evidenceAsk: 'What sample and serial-production lead times should we plan for?' },
+ { id: 'export_experience', section: 'logistics', category: 'commercial', title: 'Export experience', hint: 'Prior export to EU/Germany if claimed.', question: 'Does the supplier have export experience to the EU or Germany?', evidenceAsk: 'Please summarise prior export experience to the EU/Germany if any.' },
+ { id: 'traceability', section: 'logistics', category: 'commercial', title: 'Quality management & traceability', hint: 'Lot/batch traceability practices.', question: 'Does the supplier maintain production traceability for these components?', evidenceAsk: 'Please describe production traceability (lot/batch) for these components.' },
+ { id: 'order_quantities', section: 'commercial', category: 'commercial', title: 'MOQ & order quantities', hint: 'Do not invent volumes.', question: 'Have MOQ and expected order quantities been discussed?', evidenceAsk: 'What MOQ and packaging quantities apply to this product?' },
+ { id: 'pricing_terms', section: 'commercial', category: 'commercial', title: 'Pricing & commercial expectations', hint: 'No assumed agreed prices.', question: 'Have pricing expectations been clarified for discussion (without assuming agreement)?', evidenceAsk: 'What pricing basis and commercial expectations should we prepare for?' },
+ { id: 'payment_delivery', section: 'commercial', category: 'commercial', title: 'Payment & delivery terms', hint: 'Discussion status only.', question: 'Have preferred payment and delivery terms been identified?', evidenceAsk: 'Which payment and delivery terms do you typically use for export orders?' },
+ { id: 'post_appointment_docs', section: 'commercial', category: 'post_appointment', title: 'Supply-agreement stage documents', hint: 'Formal supply terms typically after technical qualification.', question: 'What commercial documents are expected before a first serial order?', evidenceAsk: 'What commercial documents do you expect before a first order?' },
+ { id: 'aftersales', section: 'aftersales', category: 'commercial', title: 'Warranty policy', hint: 'Warranty claims remain self-reported.', question: 'Has the supplier’s warranty policy been clarified?', evidenceAsk: 'Please share your warranty policy for exported components.' },
+ { id: 'defect_handling', section: 'aftersales', category: 'commercial', title: 'Defect & replacement handling', hint: 'How claims and replacements are handled.', question: 'How does the supplier handle defects and replacement parts?', evidenceAsk: 'Please describe your defect-claim and replacement-parts process.' },
+ { id: 'tech_docs', section: 'aftersales', category: 'commercial', title: 'Technical documentation & support', hint: 'Datasheets, installation notes, support contacts.', question: 'Can the supplier provide technical documentation and product support?', evidenceAsk: 'Which technical documents and support contacts accompany shipments?' }
+ ]);
+
+ const partnerReadinessCatalogDeDistributor = () => ([
+ { id: 'company_identity', section: 'legal', category: 'mandatory', title: 'Company identity', hint: 'Confirm legal name and location — not independent KYC.', question: 'Has the partner’s legal company identity been confirmed?', evidenceAsk: 'Please confirm the exact legal company name and registered address.' },
+ { id: 'handelsregister', section: 'legal', category: 'mandatory', title: 'Commercial register (Handelsregister)', hint: 'Register extract / number for identity checks — not financial reliability proof.', question: 'Can the partner share current Handelsregister information?', evidenceAsk: 'Please share a current Handelsregisterauszug or register number for diligence.' },
+ { id: 'vat_id', section: 'legal', category: 'mandatory', title: 'VAT identification (USt-IdNr.)', hint: 'Useful for commercial identity — not a suitability certificate.', question: 'Can the partner confirm its VAT identification for correspondence?', evidenceAsk: 'What VAT ID (USt-IdNr.) should we use for commercial correspondence?' },
+ { id: 'eori', section: 'legal', category: 'conditional', title: 'EORI (if handling EU customs)', hint: 'Relevant if this company acts as EU importer of record — not automatically mandatory.', question: 'Is EORI relevant because this partner handles EU customs clearance?', evidenceAsk: 'Who is the EU importer of record, and do they hold an EORI?' },
+ { id: 'product_match', section: 'product', category: 'mandatory', title: 'Specific product coverage', hint: 'Exact product vs category-only distribution claims.', question: 'Does the partner explicitly handle the selected product?', evidenceAsk: 'Which exact products in this family do you currently distribute or buy?' },
+ { id: 'buyer_specs', section: 'product', category: 'mandatory', title: 'Technical & commercial expectations', hint: 'Quality, sample and documentation expectations.', question: 'What technical requirements apply to this product partnership?', evidenceAsk: 'What supplier qualification, sample approval and documentation steps do you require?' },
+ { id: 'quality_expectation', section: 'product', category: 'commercial', title: 'Quality-system expectations', hint: 'ISO 9001 / IATF or other buyer-specific requirements.', question: 'Which quality certificates or process evidence are expected?', evidenceAsk: 'Which quality certificates or process evidence are mandatory for your approved-supplier list?' },
+ { id: 'market_segment', section: 'product', category: 'commercial', title: 'Automotive market focus', hint: 'Aftermarket / OEM channel relevance.', question: 'Does the partner serve the relevant automotive market segment?', evidenceAsk: 'Which automotive customer segments do you serve?' },
+ { id: 'procurement_auth', section: 'logistics', category: 'commercial', title: 'Distribution / procurement capability', hint: 'Purchasing authority or distribution reach as applicable.', question: 'Does the partner have distribution or procurement capabilities matching this partnership?', evidenceAsk: 'Who is authorised to approve sampling, purchasing or distribution commitments?' },
+ { id: 'coverage', section: 'logistics', category: 'commercial', title: 'Geographic coverage', hint: 'German / EU coverage claims are self-reported.', question: 'Does the partner’s geographic coverage match the intended market area?', evidenceAsk: 'Which regions would you cover for this product line?' },
+ { id: 'warehouse', section: 'logistics', category: 'commercial', title: 'Warehouse & logistics', hint: 'Storage and inbound capacity.', question: 'Does the partner have warehouse or logistics arrangements suitable for these components?', evidenceAsk: 'Please describe warehouse / logistics arrangements for imported components.' },
+ { id: 'import_customs', section: 'logistics', category: 'conditional', title: 'Import & customs handling', hint: 'Who clears EU customs — discussion only.', question: 'Are EU import and customs-handling arrangements clear?', evidenceAsk: 'Who handles EU customs clearance for your imports?' },
+ { id: 'order_quantities', section: 'commercial', category: 'commercial', title: 'Expected order quantities', hint: 'Do not invent volumes.', question: 'Have expected order quantities been discussed?', evidenceAsk: 'What trial and ongoing order quantities would you expect?' },
+ { id: 'pricing_terms', section: 'commercial', category: 'commercial', title: 'Pricing & commercial expectations', hint: 'No assumed agreed prices.', question: 'Have pricing expectations been clarified for discussion?', evidenceAsk: 'What commercial expectations should we prepare for?' },
+ { id: 'payment_delivery', section: 'commercial', category: 'commercial', title: 'Payment & delivery terms', hint: 'Discussion status only.', question: 'Have preferred payment and delivery terms been identified?', evidenceAsk: 'Which payment and delivery terms do you typically use?' },
+ { id: 'post_appointment_docs', section: 'commercial', category: 'post_appointment', title: 'Supply-agreement stage documents', hint: 'Formal terms after qualification.', question: 'What commercial documents do you expect before a first order?', evidenceAsk: 'What commercial documents do you expect before a first order?' },
+ { id: 'aftersales', section: 'aftersales', category: 'commercial', title: 'Warranty & technical support', hint: 'Self-reported capability.', question: 'Can the partner provide warranty handling and technical support?', evidenceAsk: 'Please share warranty and after-sales procedures for this product line.' },
+ { id: 'returns', section: 'aftersales', category: 'commercial', title: 'Returns handling', hint: 'RMA process claims are self-reported.', question: 'Does the partner have a suitable returns process?', evidenceAsk: 'How do you handle returns and defects for imported parts?' },
+ { id: 'training', section: 'aftersales', category: 'commercial', title: 'Product training & customer service', hint: 'Training capacity claims are self-reported.', question: 'Can the partner provide product training and customer service?', evidenceAsk: 'What training and customer-service support can you provide?' }
+ ]);
+
+ const partnerReadinessCatalogDeSupplier = () => ([
+ { id: 'company_identity', section: 'legal', category: 'mandatory', title: 'Company identity', hint: 'Confirm legal name and manufacturing location.', question: 'Has the manufacturer’s legal company identity been confirmed?', evidenceAsk: 'Please confirm the exact legal company name and factory address.' },
+ { id: 'handelsregister', section: 'legal', category: 'mandatory', title: 'Commercial register (Handelsregister)', hint: 'Register extract / number — not financial reliability proof.', question: 'Can the manufacturer share current Handelsregister information?', evidenceAsk: 'Please share a current Handelsregisterauszug or register number.' },
+ { id: 'vat_id', section: 'legal', category: 'mandatory', title: 'VAT identification (USt-IdNr.)', hint: 'Commercial identity for correspondence.', question: 'Can the manufacturer confirm its VAT identification?', evidenceAsk: 'What VAT ID (USt-IdNr.) should we use for correspondence?' },
+ { id: 'eori', section: 'legal', category: 'conditional', title: 'EORI (if exporting / customs)', hint: 'Relevant if the manufacturer handles EU export customs — not always mandatory.', question: 'Is EORI relevant for this manufacturer’s export process?', evidenceAsk: 'Do you hold an EORI for export customs formalities?' },
+ { id: 'product_match', section: 'product', category: 'mandatory', title: 'Specific product capability', hint: 'Exact product vs category-level claims.', question: 'Does the manufacturer produce the exact selected product?', evidenceAsk: 'Which exact products in this family can you supply?' },
+ { id: 'product_specs', section: 'product', category: 'mandatory', title: 'Product specifications', hint: 'Drawings, materials, tolerances.', question: 'Can the manufacturer provide product specifications for this component?', evidenceAsk: 'Please share product specifications relevant to our enquiry.' },
+ { id: 'iso_iatf', section: 'product', category: 'conditional', title: 'ISO 9001 / IATF 16949', hint: 'Mark N/A if not required at this stage.', question: 'Does the manufacturer hold ISO 9001 or IATF 16949 where relevant?', evidenceAsk: 'Please share ISO 9001 / IATF 16949 certificate references if held.' },
+ { id: 'quality_expectation', section: 'product', category: 'commercial', title: 'Quality evidence', hint: 'PPAP/sample/inspection expectations.', question: 'What quality evidence can the manufacturer provide for qualification?', evidenceAsk: 'Which quality documents accompany samples and serial supply?' },
+ { id: 'mfg_experience', section: 'logistics', category: 'commercial', title: 'Production capacity', hint: 'Self-reported capacity.', question: 'Does the manufacturer have production capacity matching expected volumes?', evidenceAsk: 'Please outline production capacity and typical lead times.' },
+ { id: 'lead_times', section: 'logistics', category: 'commercial', title: 'Lead times & delivery', hint: 'Sample and serial lead times.', question: 'Have sample and production lead times been clarified?', evidenceAsk: 'What sample and serial lead times should we plan for?' },
+ { id: 'export_experience', section: 'logistics', category: 'commercial', title: 'Export experience', hint: 'Prior export to Indonesia / ASEAN if claimed.', question: 'Does the manufacturer have export experience to Indonesia or ASEAN?', evidenceAsk: 'Please summarise prior export experience to Indonesia/ASEAN if any.' },
+ { id: 'traceability', section: 'logistics', category: 'commercial', title: 'Quality management & delivery', hint: 'Traceability and delivery capability.', question: 'Does the manufacturer maintain traceability and reliable delivery processes?', evidenceAsk: 'Please describe lot/batch traceability and delivery arrangements.' },
+ { id: 'order_quantities', section: 'commercial', category: 'commercial', title: 'MOQ & order quantities', hint: 'Do not invent volumes.', question: 'Have MOQ and expected order quantities been discussed?', evidenceAsk: 'What MOQ applies to this product?' },
+ { id: 'pricing_terms', section: 'commercial', category: 'commercial', title: 'Pricing & commercial expectations', hint: 'No assumed agreed prices.', question: 'Have pricing expectations been clarified for discussion?', evidenceAsk: 'What pricing basis should we prepare for?' },
+ { id: 'payment_delivery', section: 'commercial', category: 'commercial', title: 'Payment & delivery terms', hint: 'Discussion status only.', question: 'Have preferred payment and delivery terms been identified?', evidenceAsk: 'Which payment and delivery terms do you typically use for export?' },
+ { id: 'post_appointment_docs', section: 'commercial', category: 'post_appointment', title: 'Supply-agreement stage documents', hint: 'Formal terms after qualification.', question: 'What commercial documents are expected before a first order?', evidenceAsk: 'What commercial documents do you expect before a first order?' },
+ { id: 'aftersales', section: 'aftersales', category: 'commercial', title: 'Warranty policy', hint: 'Self-reported.', question: 'Has the manufacturer’s warranty policy been clarified?', evidenceAsk: 'Please share your warranty policy for exported components.' },
+ { id: 'defect_handling', section: 'aftersales', category: 'commercial', title: 'Defect & replacement handling', hint: 'Claims process.', question: 'How does the manufacturer handle defects and replacement parts?', evidenceAsk: 'Please describe your defect-claim and replacement-parts process.' },
+ { id: 'tech_docs', section: 'aftersales', category: 'commercial', title: 'Technical documentation & support', hint: 'Datasheets and support.', question: 'Can the manufacturer provide technical documentation and product support?', evidenceAsk: 'Which technical documents and support contacts accompany shipments?' }
+ ]);
+
+ function isSupplierPartnerType(type) {
+ return /manufactur|supplier|tier|technology/.test(String(type || '').toLowerCase());
+ }
+
+ function resolvePartnerProfile(partnerCountry, opts = {}) {
+ const type = String(opts.partnerType || opts.type || '').toLowerCase();
+ const supplier = isSupplierPartnerType(type);
+ if (partnerCountry === 'Germany') {
+ if (supplier) {
+ return { side: 'german_supplier', catalog: partnerReadinessCatalogDeSupplier(), profile: 'german_supplier' };
+ }
+ return {
+ side: 'german_partner',
+ catalog: partnerReadinessCatalogDeDistributor(),
+ profile: /buyer/.test(type) ? 'buyer' : 'german_distributor'
+ };
+ }
+ if (supplier) {
+ return { side: 'indonesian_supplier', catalog: partnerReadinessCatalogIdSupplier(), profile: 'supplier' };
+ }
+ return { side: 'indonesian_distributor', catalog: partnerReadinessCatalogIdDistributor(), profile: 'distributor' };
+ }
+
+ const partnerReadinessCatalog = (partnerCountry, opts = {}) =>
+ resolvePartnerProfile(partnerCountry, opts).catalog;
+
+ function emptyReadyItem(meta) {
+ return {
+ id: meta.id,
+ category: meta.category,
+ section: meta.section || 'commercial',
+ status: 'unknown',
+ answer: '',
+ evidenceNote: '',
+ notes: '',
+ askPartner: '',
+ requestedAt: null,
+ suppliedAt: null,
+ reviewedAt: null,
+ reviewedBy: ''
+ };
+ }
+
+ function defaultPartnerReadiness(partnerCountry, opts = {}) {
+ const profile = resolvePartnerProfile(partnerCountry, opts);
+ return {
+ side: profile.side,
+ profile: profile.profile,
+ scanStep: 0,
+ scanComplete: false,
+ items: profile.catalog.map(emptyReadyItem),
+ actionPlan: [],
+ qualificationNotes: '',
+ missingWarnings: []
+ };
+ }
+
+ function migratePartnerReadiness(pr, partnerCountry, opts = {}) {
+ if (!pr) return defaultPartnerReadiness(partnerCountry, opts);
+ const profile = resolvePartnerProfile(partnerCountry, opts);
+ const byId = Object.fromEntries((pr.items || []).map(i => [i.id, i]));
+ pr.side = profile.side;
+ pr.profile = profile.profile;
+ if (pr.scanStep == null) pr.scanStep = 0;
+ if (pr.scanComplete == null) pr.scanComplete = false;
+ if (!Array.isArray(pr.actionPlan)) pr.actionPlan = [];
+ pr.items = profile.catalog.map(meta => {
+ const prev = byId[meta.id];
+ if (!prev) return emptyReadyItem(meta);
+ return {
+ id: meta.id,
+ category: meta.category,
+ section: meta.section || prev.section || 'commercial',
+ status: normalizeReadyStatus(prev.status),
+ answer: normalizeAnswer(prev.answer),
+ evidenceNote: prev.evidenceNote || '',
+ notes: prev.notes || '',
+ askPartner: prev.askPartner || '',
+ requestedAt: prev.requestedAt || null,
+ suppliedAt: prev.suppliedAt || null,
+ reviewedAt: prev.reviewedAt || null,
+ reviewedBy: prev.reviewedBy || ''
+ };
+ });
+ pr.actionPlan = (pr.actionPlan || []).map(normalizeAction);
+ return pr;
+ }
+
+ function normalizeAction(a = {}) {
+ let st = a.status;
+ if (st === 'done' || st === 'completed') st = 'completed';
+ else if (st === 'open' || st === 'todo') st = 'todo';
+ else if (st === 'in_progress') st = 'in_progress';
+ else st = 'todo';
+ return {
+ id: a.id || ('act-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5)),
+ title: a.title || a.text || '',
+ description: a.description || '',
+ itemId: a.itemId == null ? null : a.itemId,
+ owner: a.owner || '',
+ actionOwner: normalizeResponsibility(a.actionOwner || ''),
+ evidenceProvider: normalizeResponsibility(a.evidenceProvider || ''),
+ priority: Number(a.priority) || 2,
+ deadline: a.deadline || '',
+ status: st,
+ suggestedNext: a.suggestedNext || '',
+ source: a.source || 'gap_analysis',
+ kind: a.kind || (a.source === 'manual' ? 'manual' : 'request'),
+ archived: !!a.archived
+ };
+ }
+
+ function reportStatusLabel(row) {
+ const response = row.response != null ? row.response : assessmentResponseFromItem(row);
+ if (response === 'not_applicable' || row.status === 'not_applicable') return 'Not applicable';
+ if (row.category === 'post_appointment' && !response) return 'Later-stage requirement';
+ if (response === 'confirmed' || row.status === 'supplied' || row.status === 'reviewed') {
+ return 'Confirmed — self-reported (not independently verified)';
+ }
+ if (response === 'needs_verification' || row.status === 'under_review' || row.status === 'requested') {
+ return 'Needs verification';
+ }
+ if (response === 'missing' || row.answer === 'no') return 'Gap identified';
+ if (!response) return 'Not assessed';
+ return row.status || 'Not assessed';
+ }
+
+ function emptyMeetingPack() {
+ return {
+ objective: '',
+ partnerSnapshot: '',
+ productSpecs: '',
+ marketFindings: [],
+ missingDocs: [],
+ openTradeQuestions: [],
+ techCommercialQuestions: [],
+ agenda: '',
+ expectedDecisions: '',
+ proposedAt: '',
+ meetingLink: '',
+ status: 'Draft',
+ updatedAt: null
+ };
+ }
+
+ const DOC_REQUEST_STATUSES = ['draft', 'requested', 'received', 'closed'];
+
+ function normalizeDocRequest(dr = {}) {
+ return {
+ id: dr.id || ('dr-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5)),
+ partnerId: dr.partnerId == null ? null : Number(dr.partnerId),
+ itemId: dr.itemId == null ? null : dr.itemId,
+ actionId: dr.actionId == null ? null : dr.actionId,
+ title: dr.title || '',
+ draftMessage: dr.draftMessage || '',
+ status: DOC_REQUEST_STATUSES.includes(dr.status) ? dr.status : 'draft',
+ evidenceNote: dr.evidenceNote || '',
+ messageId: dr.messageId || null,
+ createdAt: dr.createdAt || new Date().toISOString(),
+ updatedAt: dr.updatedAt || null
+ };
+ }
+
+ /** Sync draft document requests from readiness action-plan request items — no duplicates. */
+ function syncDocumentRequestsFromGaps(c, companyId, partnerCountry, opts = {}) {
+ ensureCaseShape(c);
+ const id = Number(companyId);
+ if (!c.documentRequests[id]) c.documentRequests[id] = [];
+ const list = c.documentRequests[id].map(normalizeDocRequest);
+ c.documentRequests[id] = list;
+ const country = partnerCountry || (c.originCountry === 'Indonesia' ? 'Germany' : 'Indonesia');
+ syncActionPlan(c, id, country, opts);
+ const pr = c.partnerReadiness[id];
+ const catalog = partnerReadinessCatalog(country, opts);
+ const actions = (pr?.actionPlan || []).filter(a => a.kind === 'request' && a.itemId && a.status !== 'completed');
+ actions.forEach(a => {
+ if (list.some(dr => dr.itemId === a.itemId && dr.status !== 'closed')) return;
+ const meta = catalog.find(x => x.id === a.itemId);
+ list.push(normalizeDocRequest({
+ partnerId: id,
+ itemId: a.itemId,
+ actionId: a.id,
+ title: meta?.title || a.title,
+ draftMessage: meta?.evidenceAsk || a.title || a.description,
+ status: 'draft'
+ }));
+ });
+ c.documentRequests[id] = list;
+ return list;
+ }
+
+ function documentRequestsForPartner(c, companyId) {
+ ensureCaseShape(c);
+ const id = Number(companyId);
+ if (!Array.isArray(c.documentRequests[id])) c.documentRequests[id] = [];
+ c.documentRequests[id] = c.documentRequests[id].map(normalizeDocRequest);
+ return c.documentRequests[id];
+ }
+
+ /** Automotive replacement-parts catalog used by onboarding + case products */
+ const PRODUCT_CATEGORIES = [
+ {
+ id: 'braking',
+ label: 'Braking Systems',
+ image: 'https://images.unsplash.com/photo-1486262715619-67b85e0b08d3?auto=format&fit=crop&w=480&q=60',
+ products: [
+ { id: 'brake_pads', label: 'Brake pads', family: 'braking', inScope: true },
+ { id: 'brake_discs', label: 'Brake discs', family: 'braking', inScope: true },
+ { id: 'calipers', label: 'Calipers', family: 'braking', futureScope: true }
+ ]
+ },
+ {
+ id: 'filtration',
+ label: 'Filtration Systems',
+ image: 'https://images.unsplash.com/photo-1492144534655-ae79c964c9d7?auto=format&fit=crop&w=480&q=60',
+ products: [
+ { id: 'oil_filters', label: 'Oil filters', family: 'filtration', inScope: true },
+ { id: 'air_filters', label: 'Air filters', family: 'filtration', inScope: true },
+ { id: 'fuel_filters', label: 'Fuel filters', family: 'filtration', futureScope: true }
+ ]
+ },
+ {
+ id: 'suspension',
+ label: 'Suspension Systems',
+ image: 'https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=480&q=60',
+ products: [
+ { id: 'shock_absorbers', label: 'Shock absorbers', family: 'suspension', inScope: true },
+ { id: 'control_arms', label: 'Control arms', family: 'suspension', futureScope: true },
+ { id: 'steering_components', label: 'Steering components', family: 'suspension', futureScope: true }
+ ]
+ },
+ {
+ id: 'engine',
+ label: 'Engine Components',
+ image: 'https://images.unsplash.com/photo-1558618666-fcd25c85cd64?auto=format&fit=crop&w=480&q=60',
+ products: [
+ { id: 'pistons', label: 'Pistons', family: 'engine', futureScope: true },
+ { id: 'belts', label: 'Belts', family: 'engine', futureScope: true },
+ { id: 'water_pumps', label: 'Water pumps', family: 'engine', futureScope: true }
+ ]
+ },
+ {
+ id: 'transmission',
+ label: 'Transmission & Drivetrain',
+ image: 'https://images.unsplash.com/photo-1493238792000-8113da705763?auto=format&fit=crop&w=480&q=60',
+ products: [
+ { id: 'clutches', label: 'Clutches', family: 'transmission', futureScope: true },
+ { id: 'gearboxes', label: 'Gearboxes', family: 'transmission', futureScope: true },
+ { id: 'drive_shafts', label: 'Drive shafts', family: 'transmission', futureScope: true }
+ ]
+ },
+ {
+ id: 'electrical',
+ label: 'Electrical Components',
+ image: 'https://images.unsplash.com/photo-1511919884225-aad5a2a3f0c5?auto=format&fit=crop&w=480&q=60',
+ products: [
+ { id: 'sensors', label: 'Sensors', family: 'electrical', futureScope: true },
+ { id: 'alternators', label: 'Alternators', family: 'electrical', futureScope: true },
+ { id: 'starters', label: 'Starters', family: 'electrical', futureScope: true }
+ ]
+ },
+ {
+ id: 'cooling',
+ label: 'Cooling Systems',
+ image: 'https://images.unsplash.com/photo-1449965408869-eaa3f722e40d?auto=format&fit=crop&w=480&q=60',
+ products: [
+ { id: 'radiators', label: 'Radiators', family: 'cooling', futureScope: true },
+ { id: 'cooling_fans', label: 'Cooling fans', family: 'cooling', futureScope: true },
+ { id: 'thermostats', label: 'Thermostats', family: 'cooling', futureScope: true }
+ ]
+ },
+ {
+ id: 'other',
+ label: 'Other Replacement Parts',
+ image: 'https://images.unsplash.com/photo-1487754180451-c456f719a1fc?auto=format&fit=crop&w=480&q=60',
+ products: [
+ { id: 'custom', label: 'Custom product', family: 'general_auto', custom: true, futureScope: true }
+ ]
+ }
+ ];
+
+ const PRIORITY_PRODUCT_IDS = [
+ 'oil_filters', 'air_filters', 'brake_pads', 'brake_discs', 'shock_absorbers'
+ ];
+
+ function isProductInResearchScope(productIdOrEntry) {
+ const id = productIdOrEntry && typeof productIdOrEntry === 'object'
+ ? productIdOrEntry.id
+ : productIdOrEntry;
+ if (!id || id === 'legacy' || id === 'custom') return false;
+ const meta = findProductMeta(id);
+ return !!(meta && meta.inScope);
+ }
+
+ function isCaseInResearchScope(c) {
+ const primary = primaryCaseProduct(c);
+ return primary ? isProductInResearchScope(primary) : false;
+ }
+
+ function listOnboardingCategories() {
+ return PRODUCT_CATEGORIES
+ .map(cat => ({
+ ...cat,
+ products: cat.products.filter(p => p.inScope)
+ }))
+ .filter(cat => cat.products.length > 0);
+ }
+
+ function partnerIdForShortlist(companyId) {
+ if (companyId == null || companyId === '') return companyId;
+ const s = String(companyId).trim();
+ const n = Number(companyId);
+ if (!Number.isFinite(n) || String(n) !== s) return companyId;
+ return companyId;
+ }
+
+ function shortlistIdMatches(stored, companyId) {
+ if (stored === companyId) return true;
+ const n = Number(companyId);
+ if (Number.isFinite(n) && stored === n) return true;
+ return String(stored) === String(companyId);
+ }
+
+ const BUSINESS_TYPES = [
+ { id: 'manufacturer', label: 'Manufacturer', objectives: [{ id: 'find_distributor', label: 'Find a distributor' }] },
+ { id: 'distributor', label: 'Distributor / Importer', objectives: [{ id: 'find_manufacturer', label: 'Find a manufacturer' }] },
+ { id: 'wholesaler', label: 'Wholesaler', objectives: [{ id: 'find_supplier', label: 'Find a supplier' }] }
+ ];
+
+ /** Target cities used in onboarding → partner/market country. */
+ const TARGET_CITY_COUNTRY = {
+ Berlin: 'Germany',
+ Hamburg: 'Germany',
+ Munich: 'Germany',
+ Stuttgart: 'Germany',
+ Jakarta: 'Indonesia',
+ Bekasi: 'Indonesia',
+ Bandung: 'Indonesia',
+ Surabaya: 'Indonesia'
+ };
+
+ function isSourcingObjective(objective) {
+ return ['find_manufacturer', 'find_supplier', 'find_tech_partner'].includes(objective);
+ }
+
+ function normalizeCorridorCountry(value) {
+ const s = String(value || '').trim();
+ if (/^germany$/i.test(s)) return 'Germany';
+ if (/^indonesia$/i.test(s)) return 'Indonesia';
+ return null;
+ }
+
+ /**
+ * Single case-derived trade context for Market, Partners and Trade Preparation.
+ * Does not invent a corridor when home country, target country or objective are missing.
+ */
+ function resolveCaseTradeContext(c) {
+ if (!c) {
+ return {
+ complete: false,
+ missing: ['partnership case'],
+ homeCountry: null,
+ targetPartnerCountry: null,
+ targetCity: 'all',
+ exportOrigin: null,
+ importDestination: null,
+ marketResearchCountry: null,
+ partnerRole: null,
+ partnerTypes: null,
+ objective: null,
+ sourcing: null,
+ viewMode: null,
+ product: null,
+ goodsFlowLabel: null,
+ message: 'Create or open a Partnership Case to determine trade direction.'
+ };
+ }
+ ensureCaseShape(c);
+
+ let homeCountry = normalizeCorridorCountry(c.originCountry);
+ if (!homeCountry && c.role === 'german') homeCountry = 'Germany';
+ if (!homeCountry && c.role === 'indonesian') homeCountry = 'Indonesia';
+
+ const targetCity = c.targetCity && c.targetCity !== 'all' ? c.targetCity : null;
+ let targetPartnerCountry = normalizeCorridorCountry(c.targetCountry);
+ // Legacy heal: derive target country from known city only when target country was never saved.
+ if (!targetPartnerCountry && targetCity && TARGET_CITY_COUNTRY[targetCity]) {
+ targetPartnerCountry = TARGET_CITY_COUNTRY[targetCity];
+ }
+
+ const objective = c.objective || null;
+ const product = primaryCaseProduct(c);
+ const missing = [];
+ if (!homeCountry) missing.push('home country');
+ if (!targetPartnerCountry) missing.push('target partner country');
+ if (!objective) missing.push('business objective');
+ if (!product || isGenericProductLabel(product.customLabel || product.label)) missing.push('product');
+
+ const complete = missing.length === 0;
+ const sourcing = objective ? isSourcingObjective(objective) : null;
+ let exportOrigin = null;
+ let importDestination = null;
+ let marketResearchCountry = null;
+ if (homeCountry && targetPartnerCountry && objective) {
+ if (sourcing) {
+ // Find manufacturer/supplier: goods originate in target country, import into home market
+ exportOrigin = targetPartnerCountry;
+ importDestination = homeCountry;
+ marketResearchCountry = targetPartnerCountry;
+ } else {
+ // Find distributor/buyers: export from home into target market
+ exportOrigin = homeCountry;
+ importDestination = targetPartnerCountry;
+ marketResearchCountry = targetPartnerCountry;
+ }
+ }
+
+ const partnerTypes = objective ? partnerTypesForObjective(objective) : null;
+ const partnerRole = objective ? defaultPartnerTypeForObjective(objective) : null;
+ const viewMode = sourcing == null
+ ? null
+ : (sourcing ? 'supplier_landscape' : 'destination_market');
+
+ return {
+ complete: complete && !!(exportOrigin && importDestination),
+ missing,
+ homeCountry,
+ targetPartnerCountry,
+ targetCity: targetCity || 'all',
+ exportOrigin,
+ importDestination,
+ marketResearchCountry,
+ partnerRole,
+ partnerTypes,
+ objective,
+ sourcing,
+ viewMode,
+ product: product && !isGenericProductLabel(product.customLabel || product.label) ? product : null,
+ goodsFlowLabel: (exportOrigin && importDestination) ? `${exportOrigin} → ${importDestination}` : null,
+ message: missing.length
+ ? `Trade direction needs: ${missing.join(', ')}. Open Edit setup to complete the Partnership Case.`
+ : null
+ };
+ }
+
+ function objectivesForBusinessTypes(types) {
+ const seen = new Set();
+ const out = [];
+ (types || []).forEach(tid => {
+ const bt = BUSINESS_TYPES.find(b => b.id === tid);
+ (bt?.objectives || []).forEach(o => {
+ if (!seen.has(o.id)) { seen.add(o.id); out.push(o); }
+ });
+ });
+ return out;
+ }
+
+ function findProductMeta(productId) {
+ for (const cat of PRODUCT_CATEGORIES) {
+ const p = cat.products.find(x => x.id === productId);
+ if (p) return { ...p, categoryId: cat.id, categoryLabel: cat.label, image: cat.image };
+ }
+ return null;
+ }
+
+ /** Match catalog product by exact/near label when id is missing or legacy. */
+ function findProductMetaByLabel(label) {
+ const raw = String(label || '').trim().toLowerCase();
+ if (!raw || isGenericProductLabel(raw)) return null;
+ const all = PRODUCT_CATEGORIES.flatMap(cat =>
+ cat.products.map(p => ({ ...p, categoryId: cat.id, categoryLabel: cat.label, image: cat.image }))
+ );
+ const exact = all.find(p => String(p.label).toLowerCase() === raw);
+ if (exact) return exact;
+ // Prefer longest label contained in the free-text (avoids "filter" matching too broadly)
+ const contained = all
+ .filter(p => raw.includes(String(p.label).toLowerCase()))
+ .sort((a, b) => String(b.label).length - String(a.label).length);
+ return contained[0] || null;
+ }
+
+ function categoryIdForFamily(family) {
+ if (!family || family === 'general_auto') return '';
+ const cat = PRODUCT_CATEGORIES.find(c => c.id === family || c.products.some(p => p.family === family));
+ return cat ? cat.id : '';
+ }
+
+ function normalizeProductEntry(p) {
+ if (!p) return null;
+ if (typeof p === 'string') {
+ const meta = findProductMeta(p) || findProductMetaByLabel(p);
+ if (meta) {
+ return {
+ id: meta.id,
+ label: meta.label,
+ categoryId: meta.categoryId,
+ family: meta.family || detectProductFamily(meta.label),
+ custom: !!meta.custom,
+ customLabel: meta.custom ? p : ''
+ };
+ }
+ const family = detectProductFamily(p);
+ const categoryId = categoryIdForFamily(family) || 'other';
+ return { id: 'legacy', label: p, categoryId, family: family || 'general_auto', custom: true, customLabel: p };
+ }
+ const byId = p.id && p.id !== 'legacy' && p.id !== 'custom' ? findProductMeta(p.id) : null;
+ const labelHint = p.customLabel || p.label || '';
+ const byLabel = (!byId && labelHint) ? findProductMetaByLabel(labelHint) : null;
+ const meta = byId || byLabel || {};
+ const family = p.family || meta.family || detectProductFamily(labelHint || meta.label || '');
+ let categoryId = p.categoryId || meta.categoryId || '';
+ // Heal mis-tagged legacy / "other" entries when family or catalog match is known
+ if ((!categoryId || categoryId === 'other') && meta.categoryId) categoryId = meta.categoryId;
+ if ((!categoryId || categoryId === 'other') && family && family !== 'general_auto') {
+ categoryId = categoryIdForFamily(family) || categoryId || 'other';
+ }
+ if (!categoryId) categoryId = 'other';
+ const resolvedId = (p.id && p.id !== 'legacy') ? (meta.id || p.id) : (meta.id || p.id || 'custom');
+ const custom = !!(p.custom || meta.custom) && !byId && !byLabel;
+ return {
+ id: resolvedId,
+ label: meta.label || p.label || p.customLabel || 'Custom product',
+ categoryId,
+ family: family || 'general_auto',
+ custom,
+ customLabel: custom ? (p.customLabel || p.label || '') : (byLabel && p.customLabel ? p.customLabel : '')
+ };
+ }
+
+ function productsToDescription(products) {
+ return (products || []).map(p => (p.custom && p.customLabel) ? p.customLabel : p.label).filter(Boolean).join(', ');
+ }
+
+ function detectProductFamily(text) {
+ const s = String(text || '').toLowerCase();
+ if (/brake|braking|pad|disc brake|caliper|friction/.test(s)) return 'braking';
+ if (/filter|filtration|oil filter|air filter|fuel filter/.test(s)) return 'filtration';
+ if (/shock|absorber|control arm|steering|suspension/.test(s)) return 'suspension';
+ if (/piston|belt|water pump|engine/.test(s)) return 'engine';
+ if (/clutch|gearbox|drive shaft|transmission|drivetrain/.test(s)) return 'transmission';
+ if (/sensor|alternator|starter|electrical|mechatronic|actuator/.test(s)) return 'electrical';
+ if (/radiator|cooling fan|thermostat|cooling/.test(s)) return 'cooling';
+ if (/seal|nvh|gasket|damping/.test(s)) return 'sealing_nvh';
+ if (/bracket|stamp|metal|mounting|pressed/.test(s)) return 'metal_stamp';
+ return 'general_auto';
+ }
+
+ function partnerTypesForObjective(objective) {
+ if (objective === 'find_distributor') return ['Distribution partner', 'Commercial agent', 'Service partner'];
+ if (objective === 'find_manufacturer') return ['Manufacturing partner', 'Technology supplier'];
+ if (objective === 'find_supplier') return ['Manufacturing partner', 'Technology supplier', 'Distribution partner'];
+ if (objective === 'find_buyers') return ['Buyer', 'Technology supplier'];
+ return null; // no hard filter
+ }
+
+ /** Default partner-type filter value for a case objective (dropdown option value). */
+ function defaultPartnerTypeForObjective(objective) {
+ const wanted = partnerTypesForObjective(objective) || [];
+ if (objective === 'find_distributor') return 'Distribution partner';
+ if (objective === 'find_manufacturer') return 'Manufacturing partner';
+ if (objective === 'find_supplier') return 'Manufacturing partner';
+ if (objective === 'find_buyers') return 'Buyer';
+ return wanted[0] || 'all';
+ }
+
+ function entryStrategiesForObjective(objective, targetCountry) {
+ const dest = targetCountry || 'Indonesia';
+ if (objective === 'find_manufacturer' || objective === 'find_supplier' || objective === 'find_tech_partner') {
+ return [
+ { id: 'direct_sourcing', title: 'Direct sourcing from manufacturer', how: `Import ${dest === 'Germany' ? 'German' : 'Indonesian'} parts directly from the manufacturer.`, pros: 'Margin control; direct technical dialogue.', risks: 'You carry importer duties and stock risk.', investigate: ['MOQ', 'Quality docs', 'Importer role'] },
+ { id: 'authorised_distribution', title: 'Authorized distribution partnership', how: 'Become an authorised distributor for a foreign principal.', pros: 'Brand support; clearer territory rules.', risks: 'Exclusivity and performance clauses.', investigate: ['Territory', 'Marketing support', 'Warranty process'] },
+ { id: 'bulk_supply', title: 'Bulk supply agreement', how: 'Negotiate recurring wholesale volumes without exclusive branding.', pros: 'Flexible assortment.', risks: 'Weaker brand differentiation.', investigate: ['Price breaks', 'Lead times', 'Returns'] }
+ ];
+ }
+ if (objective === 'find_buyers') {
+ return [
+ { id: 'direct', title: 'Direct B2B / key accounts', how: 'Sell directly to qualified buyers with contracted logistics.', pros: 'Closer customer control.', risks: 'Higher sales cost.', investigate: ['Buyer specs', 'Sample gates'] },
+ { id: 'distributor', title: 'Local distributor / importer', how: `Appoint a ${dest} distributor to reach multiple buyers.`, pros: 'Faster coverage.', risks: 'Margin share.', investigate: ['Channel coverage', 'Importer capability'] },
+ { id: 'agent', title: 'Commercial agent', how: 'Commission-based introductions without stock obligation.', pros: 'Lower commitment.', risks: 'Weaker after-sales leverage.', investigate: ['Network quality'] }
+ ];
+ }
+ // Manufacturer / default: find distributor abroad
+ return [
+ { id: 'distributor', title: 'Local distributor / importer', how: `Appoint a ${dest} partner to import, stock, sell and support your parts.`, pros: 'Faster market access; local relationships.', risks: 'Margin share; brand and service control.', investigate: ['Importer capability', 'Warehouse', 'After-sales'] },
+ { id: 'agent', title: 'Commercial agent', how: 'Commission-based representation without stock obligation.', pros: 'Lower commitment.', risks: 'Weaker after-sales leverage.', investigate: ['Network quality', 'Who imports'] },
+ { id: 'direct', title: 'Direct B2B sales', how: 'Sell to workshops, fleets or key accounts with a contracted logistics partner.', pros: 'Closer customer control.', risks: 'Higher sales cost; compliance still required.', investigate: ['Key accounts', 'Service SLA'] }
+ ];
+ }
+
+ function productTradeHints(family, originCountry, targetCountry) {
+ const gi = originCountry === 'Germany' && targetCountry === 'Indonesia';
+ const common = {
+ classification: 'Proposed HS/BTKI or CN codes stay unverified until a customs specialist confirms them.',
+ cepa: 'Do not claim IEU–CEPA preferential tariffs as operational until entry into force is verified for the product.'
+ };
+ if (family === 'braking') {
+ return {
+ ...common,
+ familyLabel: 'Replacement / friction braking components',
+ productNotes: gi
+ ? 'Investigate Indonesian import controls, possible SNI/Lartas applicability, and who acts as importer of record for brake pads. Preferential CEPA rates are not assumed.'
+ : 'Investigate whether UN Regulation No. 90 (or other EU rules) applies to the exact replacement braking category. Do not auto-require CE marking without confirming applicability.',
+ researchQuestions: [
+ 'Which exact vehicle applications and pad references are in scope?',
+ gi ? 'Does this pad family need PI / LS / SNI under current Indonesian rules?' : 'Does UN R90 (or another EU rule) apply to this replacement braking component?',
+ 'Who will be importer of record and hold the relevant customs identifiers?'
+ ],
+ shipmentStage: ['Commercial invoice', 'Packing list', 'Transport document', 'Applicable import permits', 'Origin evidence if claimed']
+ };
+ }
+ if (family === 'metal_stamp') {
+ return {
+ ...common,
+ familyLabel: 'Stamped / metal mounting components',
+ productNotes: gi
+ ? 'Metal brackets usually focus on HS classification, material certificates and importer clearance — do not invent brake-specific approvals.'
+ : 'Buyer qualification often needs drawings, material specs, capacity and quality evidence (ISO/IATF where the customer requires). Do not auto-demand UN R90.',
+ researchQuestions: [
+ 'What tolerances, material grade and coating are required?',
+ 'Does the buyer require PPAP / sample approval before serial supply?',
+ 'Who is the EU importer of record and do they hold an EORI?'
+ ],
+ shipmentStage: ['Commercial invoice', 'Packing list', 'Transport document', 'Material / inspection docs as agreed', 'Origin evidence if claimed']
+ };
+ }
+ if (family === 'filtration') {
+ return {
+ ...common,
+ familyLabel: 'Filtration systems (oil / air / fuel)',
+ productNotes: gi
+ ? 'Confirm BTKI classification and any Indonesian import measures for the filter type. Do not assume CEPA preference.'
+ : 'Confirm HS/CN classification and any buyer quality specs for filtration aftermarket parts into Germany/EU.',
+ researchQuestions: [
+ 'Which exact filter applications (engine, cabin, fuel) are in scope?',
+ 'What micron rating / OEM cross-references are required?',
+ 'Who acts as importer of record for these filters?'
+ ],
+ shipmentStage: ['Commercial invoice', 'Packing list', 'Transport document', 'Product specs / cross-reference list', 'Origin evidence if claimed']
+ };
+ }
+ if (family === 'suspension' || family === 'engine' || family === 'transmission' || family === 'electrical' || family === 'cooling') {
+ const labels = {
+ suspension: 'Suspension & steering parts',
+ engine: 'Engine components',
+ transmission: 'Transmission & drivetrain parts',
+ electrical: 'Electrical / mechatronic parts',
+ cooling: 'Cooling-system parts'
+ };
+ return {
+ ...common,
+ familyLabel: labels[family] || 'Replacement parts',
+ productNotes: 'Confirm HS/BTKI or CN classification for this exact part family and validate licences/standards before quoting. Preferential CEPA rates are not assumed.',
+ researchQuestions: [
+ 'What is the verified HS / BTKI or CN code for this exact product?',
+ 'Which buyer standards or import controls apply to this part family?',
+ 'Who handles customs clearance and after-sales?'
+ ],
+ shipmentStage: ['Commercial invoice', 'Packing list', 'Transport document', 'Applicable permits', 'Origin evidence if claimed']
+ };
+ }
+ return {
+ ...common,
+ familyLabel: 'Automotive replacement parts (general)',
+ productNotes: 'Confirm product-family rules before treating any licence, standard or approval as mandatory.',
+ researchQuestions: [
+ 'What is the verified HS / BTKI or CN code for this exact product?',
+ 'Which NTMs or buyer standards apply to this product family?',
+ 'Who handles customs clearance and after-sales?'
+ ],
+ shipmentStage: ['Commercial invoice', 'Packing list', 'Transport document', 'Applicable permits', 'Origin evidence if claimed']
+ };
+ }
+
+ function travelDocGuidance(travelerCountry, destinationCountry) {
+ if (travelerCountry === 'Germany' && destinationCountry === 'Indonesia') {
+ return {
+ title: 'Entry guidance — German traveler → Indonesia',
+ items: [
+ { label: 'Passport validity', note: 'Confirm current Indonesian immigration rules for your nationality and trip purpose.' },
+ { label: 'Visa / VOA eligibility', note: 'Business meetings and factory visits may require a specific permission — verify on official immigration pages before travel. TripBridge does not infer nationality from company country.' },
+ { label: 'Invitation / host details', note: 'Carry partner invitation, meeting agenda and host contact for border questions.' },
+ { label: 'Return / onward ticket', note: 'Airlines and immigration may ask for proof of onward travel.' }
+ ],
+ sources: [
+ { name: 'Indonesian immigration (Kemenimipas)', url: 'https://www.imigrasi.go.id/' }
+ ],
+ disclaimer: 'TripBridge does not issue visas or verify eligibility. Requirements depend on nationality, residence status, destination and activity — verify official sources.'
+ };
+ }
+ if (travelerCountry === 'Indonesia' && destinationCountry === 'Germany') {
+ return {
+ title: 'Entry guidance — Indonesian traveler → Germany (Schengen short stay)',
+ items: [
+ { label: 'VIDEX visa application', note: 'Complete and sign the current German Embassy / VFS business visa application form when required for your nationality and stay.' },
+ { label: 'Passport', note: 'Must meet Schengen validity and blank-page requirements applicable to your nationality.' },
+ { label: 'Biometric photo', note: 'Use the embassy photograph specification.' },
+ { label: 'Company cover letter', note: 'Explain trip purpose, itinerary and cost responsibility.' },
+ { label: 'German business invitation', note: 'Invitation should identify visitor, companies, purpose and cost responsibility.' },
+ { label: 'Travel health insurance', note: 'Schengen-compliant coverage as required by the current embassy checklist.' },
+ { label: 'Flight & hotel reservations', note: 'Provide itinerary evidence — reservations are planning notes, not completed bookings.' }
+ ],
+ sources: [
+ { name: 'German Embassy Jakarta — business visa guidance', url: 'https://jakarta.diplo.de/' }
+ ],
+ disclaimer: 'TripBridge does not issue visas or infer nationality from company country. Follow the embassy checklist current on the application date.'
+ };
+ }
+ return {
+ title: 'Travel-document guidance',
+ items: [{ label: 'Official sources', note: 'Confirm passport, visa and purpose-of-travel rules with the destination country’s official authorities for your nationality.' }],
+ sources: [],
+ disclaimer: 'Not legal or immigration advice. Do not assume visa rules from company country alone.'
+ };
+ }
+
+ /** Confirmed in-person only — legacy meetings without format do not unlock trip planning. */
+ function isTripEligibleMeeting(m) {
+ if (!m) return false;
+ return m.status === 'Confirmed' && m.format === 'in_person';
+ }
+
+ const TRIP_PREP_STATUSES = ['not_started', 'prepared', 'needs_verification', 'not_applicable'];
+
+ const TRAVEL_PREP_ITEMS = [
+ { id: 'passport', group: 'entry', label: 'Passport validity' },
+ { id: 'visa', group: 'entry', label: 'Visa / business-entry requirements' },
+ { id: 'insurance', group: 'entry', label: 'Travel insurance' },
+ { id: 'invitation', group: 'entry', label: 'Relevant invitation letter (if available)' },
+ { id: 'entry_docs', group: 'entry', label: 'Additional entry documents (if applicable)' },
+ { id: 'flight', group: 'transport', label: 'Flight planning' },
+ { id: 'airport_transfer', group: 'transport', label: 'Airport transfers' },
+ { id: 'local_transport', group: 'transport', label: 'Local transport' },
+ { id: 'between_meetings', group: 'transport', label: 'Transport between business meetings' },
+ { id: 'hotel', group: 'accommodation', label: 'Hotel planning' },
+ { id: 'checkin', group: 'accommodation', label: 'Check-in / check-out dates' },
+ { id: 'hotel_area', group: 'accommodation', label: 'Preferred accommodation area' },
+ { id: 'hotel_ref', group: 'accommodation', label: 'Booking reference or notes' },
+ { id: 'meeting_pack', group: 'business', label: 'Meeting Pack' },
+ { id: 'presentation', group: 'business', label: 'Company presentation' },
+ { id: 'catalogue', group: 'business', label: 'Product catalogue' },
+ { id: 'specs', group: 'business', label: 'Product specifications' },
+ { id: 'samples', group: 'business', label: 'Relevant product samples' },
+ { id: 'readiness_qs', group: 'business', label: 'Questions from Partner Readiness' },
+ { id: 'commercial_points', group: 'business', label: 'Commercial discussion points' }
+ ];
+
+ function visitChecklistCatalog(partnerType) {
+ const common = [
+ { id: 'confirm_address', label: 'Confirm visit address and entrance' },
+ { id: 'confirm_host', label: 'Confirm host / contact person' },
+ { id: 'confirm_time', label: 'Confirm appointment time' },
+ { id: 'ppe', label: 'Check site safety or PPE instructions' },
+ { id: 'samples_demo', label: 'Prepare product samples and demonstrations' },
+ { id: 'tech_questions', label: 'Review technical questions' },
+ { id: 'commercial_questions', label: 'Prepare commercial questions' },
+ { id: 'nda', label: 'Confirm NDA requirements if applicable' },
+ { id: 'visit_notes', label: 'Record visit notes' },
+ { id: 'follow_up', label: 'Record follow-up actions' }
+ ];
+ const type = String(partnerType || '').toLowerCase();
+ if (/manufactur|supplier|technology/.test(type)) {
+ return common.concat([
+ { id: 'production_capacity', label: 'Discuss production capacity' },
+ { id: 'quality_process', label: 'Review quality processes' },
+ { id: 'lead_times', label: 'Clarify lead times' },
+ { id: 'export_capability', label: 'Confirm export capabilities' }
+ ]);
+ }
+ if (/distribut|import|buyer|wholesaler|agent/.test(type)) {
+ return common.concat([
+ { id: 'warehouse_tour', label: 'Review warehouse / inventory capability' },
+ { id: 'distribution_network', label: 'Discuss distribution network' },
+ { id: 'customer_coverage', label: 'Confirm customer / geographic coverage' },
+ { id: 'aftersales_setup', label: 'Review after-sales support setup' }
+ ]);
+ }
+ return common;
+ }
+
+ function emptyTripPlan() {
+ const prep = {};
+ TRAVEL_PREP_ITEMS.forEach(i => { prep[i.id] = 'not_started'; });
+ return {
+ generated: false,
+ arrivalDate: '',
+ departureDate: '',
+ accommodationNotes: '',
+ tripNotes: '',
+ purpose: '',
+ destinationCity: '',
+ destinationCountry: '',
+ startKey: 'hotel',
+ activities: [],
+ travelPrep: prep,
+ travelNotes: {
+ flights: '',
+ transfers: '',
+ local: '',
+ between: '',
+ hotel: '',
+ hotelArea: '',
+ bookingRef: '',
+ checkIn: '',
+ checkOut: ''
+ },
+ visitChecklists: {},
+ meetingIds: [],
+ updatedAt: null
+ };
+ }
+
+ function normalizeTripPlan(plan) {
+ const base = emptyTripPlan();
+ if (!plan || typeof plan !== 'object') return base;
+ const prep = { ...base.travelPrep, ...(plan.travelPrep || {}) };
+ Object.keys(prep).forEach(k => {
+ if (!TRIP_PREP_STATUSES.includes(prep[k])) prep[k] = 'not_started';
+ });
+ return {
+ ...base,
+ ...plan,
+ travelPrep: prep,
+ travelNotes: { ...base.travelNotes, ...(plan.travelNotes || {}) },
+ activities: Array.isArray(plan.activities) ? plan.activities : [],
+ visitChecklists: plan.visitChecklists && typeof plan.visitChecklists === 'object' ? plan.visitChecklists : {},
+ meetingIds: Array.isArray(plan.meetingIds) ? plan.meetingIds : []
+ };
+ }
+
+ function tripEligibleMeetings(meetings, caseId) {
+ return (meetings || []).filter(m =>
+ (!m.caseId || !caseId || m.caseId === caseId) && isTripEligibleMeeting(m)
+ );
+ }
+
+ function createCase(seed = {}) {
+ const role = seed.role || 'german';
+ const isInvest = ['invest', 'joint_venture', 'attract_investment'].includes(seed.objective);
+ const products = (seed.products || []).map(normalizeProductEntry).filter(Boolean);
+ const caseProducts = (seed.caseProducts || products).map(normalizeProductEntry).filter(Boolean);
+ const productDescription = seed.productDescription || productsToDescription(caseProducts) || productsToDescription(products) || '';
+ const primaryFamily = (caseProducts[0] && caseProducts[0].family) || seed.componentType || detectProductFamily(productDescription);
+ const businessTypes = Array.isArray(seed.businessTypes) && seed.businessTypes.length
+ ? seed.businessTypes.slice()
+ : (seed.companyRole === 'importer' || seed.objective === 'find_manufacturer' ? ['distributor']
+ : seed.objective === 'find_supplier' ? ['wholesaler']
+ : ['manufacturer']);
+ const companyRole = seed.companyRole || (businessTypes.includes('distributor') ? 'importer'
+ : businessTypes.includes('wholesaler') ? 'wholesaler' : 'exporter');
+ return {
+ id: seed.id || uid(),
+ companyName: seed.companyName || '',
+ companyRole,
+ businessTypes,
+ contactEmail: seed.contactEmail || '',
+ contactName: seed.contactName || '',
+ preferredLanguage: seed.preferredLanguage || 'en',
+ objective: seed.objective || 'find_distributor',
+ path: isInvest ? 'investment' : 'trade',
+ sector: seed.sector || 'Automotive',
+ industry: seed.industry || 'Automotive Replacement Parts',
+ productCategory: seed.productCategory || (caseProducts[0] && (caseProducts[0].categoryId || '')) || '',
+ componentType: primaryFamily,
+ products,
+ caseProducts,
+ productDescription,
+ marketExperience: seed.marketExperience || seed.stage || 'exploring',
+ originCountry: seed.originCountry || (role === 'german' ? 'Germany' : 'Indonesia'),
+ targetCountry: seed.targetCountry || (role === 'german' ? 'Indonesia' : 'Germany'),
+ targetCity: seed.targetCity || 'all',
+ stage: seed.stage || 'exploring',
+ caseStatus: seed.caseStatus || 'market_research',
+ entryStrategy: seed.entryStrategy || null,
+ partnerCriteria: seed.partnerCriteria || [],
+ marketResearch: {
+ findings: [],
+ sources: [],
+ risks: [],
+ opportunities: [],
+ assumptions: [],
+ questions: [],
+ notes: '',
+ productFocus: '',
+ destinationCountry: '',
+ reviewed: {},
+ status: 'in_progress'
+ },
+ tradePreparation: {
+ hsCode: null,
+ classificationStatus: 'unverified',
+ productUse: '',
+ checklist: isInvest ? defaultInvestTasks() : defaultTradeTasks(),
+ prepItems: {},
+ unresolvedQuestions: [],
+ shippingPlanned: false,
+ status: 'not_started'
+ },
+ selectedPartners: [],
+ shortlistedPartners: [],
+ partnerReadiness: {},
+ conversations: {},
+ documentRequests: {},
+ videoCalls: [],
+ meetingPack: emptyMeetingPack(),
+ meetings: [],
+ tripPlan: emptyTripPlan(),
+ factoryVisits: {},
+ followUpTasks: [],
+ followUpMilestone: '',
+ partnerFollowUp: {},
+ createdAt: new Date().toISOString(),
+ updatedAt: new Date().toISOString()
+ };
+ }
+
+ function ensureCaseShape(c) {
+ if (!c) return c;
+ if (!c.partnerReadiness) c.partnerReadiness = {};
+ if (!c.conversations) c.conversations = {};
+ if (!c.documentRequests) c.documentRequests = {};
+ if (!c.videoCalls) c.videoCalls = [];
+ if (!c.meetingPack) c.meetingPack = emptyMeetingPack();
+ if (!c.tripPlan) c.tripPlan = emptyTripPlan();
+ else c.tripPlan = normalizeTripPlan(c.tripPlan);
+ if (!c.factoryVisits) c.factoryVisits = {};
+ if (!c.followUpTasks) c.followUpTasks = [];
+ if (c.contactEmail == null) c.contactEmail = '';
+ if (c.contactName == null) c.contactName = '';
+ if (c.preferredLanguage == null) c.preferredLanguage = 'en';
+ if (c.marketExperience == null) c.marketExperience = c.stage || 'exploring';
+ if (!c.industry) c.industry = 'Automotive Replacement Parts';
+ if (!Array.isArray(c.businessTypes) || !c.businessTypes.length) {
+ c.businessTypes = c.companyRole === 'importer' || c.objective === 'find_manufacturer' ? ['distributor']
+ : c.objective === 'find_supplier' ? ['wholesaler']
+ : ['manufacturer'];
+ }
+ if (!Array.isArray(c.products)) c.products = [];
+ if (!Array.isArray(c.caseProducts)) c.caseProducts = [];
+ c.products = c.products.map(normalizeProductEntry).filter(Boolean);
+ c.caseProducts = c.caseProducts.map(normalizeProductEntry).filter(Boolean);
+ if (!c.products.length && c.productDescription) {
+ c.products = [normalizeProductEntry(c.productDescription)];
+ }
+ if (!c.caseProducts.length && c.products.length) c.caseProducts = c.products.slice();
+ if (!c.productDescription) c.productDescription = productsToDescription(c.caseProducts) || productsToDescription(c.products) || '';
+ const primaryProd = c.caseProducts[0] || c.products[0];
+ if (!c.componentType || c.componentType === 'general_auto') {
+ c.componentType = (primaryProd && primaryProd.family) || detectProductFamily(c.productDescription) || c.componentType || '';
+ }
+ // Heal stale productCategory "other"/empty when catalog product is known
+ if (primaryProd && primaryProd.categoryId && (!c.productCategory || c.productCategory === 'other')) {
+ c.productCategory = primaryProd.categoryId;
+ } else if (!c.productCategory && primaryProd) {
+ c.productCategory = primaryProd.categoryId || '';
+ }
+ if (!c.targetCity) c.targetCity = 'all';
+ if (!c.caseStatus) c.caseStatus = c.entryStrategy ? 'trade_prep' : 'market_research';
+ if (!Array.isArray(c.selectedPartners)) c.selectedPartners = [];
+ if (!Array.isArray(c.shortlistedPartners)) {
+ c.shortlistedPartners = c.selectedPartners.length ? c.selectedPartners.slice() : [];
+ } else {
+ // Keep selected partner(s) visible in shortlist without inventing new ones
+ c.selectedPartners.forEach(id => {
+ if (!c.shortlistedPartners.includes(id)) c.shortlistedPartners.push(id);
+ });
+ }
+ if (!c.marketResearch) {
+ c.marketResearch = { findings: [], sources: [], risks: [], opportunities: [], assumptions: [], questions: [], notes: '', productFocus: '', destinationCountry: '', reviewed: {}, status: 'in_progress' };
+ } else {
+ if (!Array.isArray(c.marketResearch.findings)) c.marketResearch.findings = [];
+ if (!Array.isArray(c.marketResearch.sources)) c.marketResearch.sources = [];
+ if (!Array.isArray(c.marketResearch.risks)) c.marketResearch.risks = [];
+ if (!Array.isArray(c.marketResearch.opportunities)) c.marketResearch.opportunities = [];
+ if (!Array.isArray(c.marketResearch.questions)) c.marketResearch.questions = [];
+ if (c.marketResearch.notes == null) c.marketResearch.notes = '';
+ if (c.marketResearch.productFocus == null) c.marketResearch.productFocus = '';
+ if (c.marketResearch.destinationCountry == null) c.marketResearch.destinationCountry = '';
+ if (!c.marketResearch.reviewed) c.marketResearch.reviewed = {};
+ if (!c.marketResearch.status) c.marketResearch.status = 'in_progress';
+ }
+ if (!c.tradePreparation) {
+ c.tradePreparation = {
+ hsCode: null,
+ classificationStatus: 'unverified',
+ productUse: '',
+ checklist: isInvestmentPath(c) ? defaultInvestTasks() : defaultTradeTasks(),
+ prepItems: {},
+ unresolvedQuestions: [],
+ shippingPlanned: false,
+ status: 'not_started'
+ };
+ } else {
+ if (c.tradePreparation.hsCode === undefined) c.tradePreparation.hsCode = null;
+ if (!c.tradePreparation.classificationStatus) c.tradePreparation.classificationStatus = 'unresolved';
+ else {
+ const TDNorm = tradeDataApi();
+ if (TDNorm && typeof TDNorm.normalizeClassificationStatus === 'function') {
+ c.tradePreparation.classificationStatus = TDNorm.normalizeClassificationStatus(c.tradePreparation.classificationStatus);
+ }
+ }
+ if (c.tradePreparation.productUse == null) c.tradePreparation.productUse = '';
+ if (!Array.isArray(c.tradePreparation.checklist) || !c.tradePreparation.checklist.length) {
+ c.tradePreparation.checklist = isInvestmentPath(c) ? defaultInvestTasks() : defaultTradeTasks();
+ }
+ if (!c.tradePreparation.prepItems || typeof c.tradePreparation.prepItems !== 'object') c.tradePreparation.prepItems = {};
+ if (!Array.isArray(c.tradePreparation.unresolvedQuestions)) c.tradePreparation.unresolvedQuestions = [];
+ if (c.tradePreparation.shippingPlanned == null) c.tradePreparation.shippingPlanned = false;
+ if (!c.tradePreparation.status) c.tradePreparation.status = 'not_started';
+ }
+ c.followUpTasks = (c.followUpTasks || []).map(t => makeFollowUpTask(t));
+ if (c.followUpMilestone == null) c.followUpMilestone = '';
+ if (!c.partnerFollowUp || typeof c.partnerFollowUp !== 'object') c.partnerFollowUp = {};
+ Object.keys(c.partnerFollowUp).forEach(pid => {
+ const normalized = emptyPartnerFollowUp(c.partnerFollowUp[pid]);
+ // Keep same object identity when possible
+ const cur = c.partnerFollowUp[pid] || {};
+ cur.outcomes = normalized.outcomes;
+ cur.negotiation = normalized.negotiation;
+ cur.partnershipStatus = normalized.partnershipStatus;
+ cur.statusChangedAt = normalized.statusChangedAt;
+ cur.statusNote = normalized.statusNote;
+ cur.statusHistory = normalized.statusHistory;
+ c.partnerFollowUp[pid] = cur;
+ });
+ if (!c.sector || /Packaging|Machinery|Food|Renewable/i.test(c.sector)) {
+ if (!c.sector) c.sector = 'Automotive';
+ }
+ return c;
+ }
+
+ const marketPacks = {
+ 'Automotive|Germany|Indonesia': {
+ overview: 'Indonesia’s automotive industry continues to expand vehicle and component production for domestic and ASEAN markets. For a German automotive parts manufacturer seeking a qualified distributor, research should focus on OEM/Tier-1 supplier networks, aftermarket channels, importer and logistics capability, and partners who can support technical service — not only sales.',
+ overviewSource: { name: 'GTAI — Indonesia automotive / industrial overview (research baseline)', url: 'https://www.gtai.de/', date: 'Sector research baseline', status: 'sourced' },
+ demandBullets: [
+ { text: 'Sector signal: Indonesia remains a major ASEAN vehicle production and aftermarket hub — validate component demand by product family (braking, sealing, electronics, powertrain).', source: 'GTAI / industry research', status: 'sourced' },
+ { text: 'Buyer segments to validate: OEM Tier-1/2 plants, authorised aftermarket distributors, fleet/maintenance networks in Greater Jakarta and West Java.', source: 'Research task', status: 'hypothesis' },
+ { text: 'Import values by HS for specific parts: Data not available in current sources — verify via Access2Markets / ITC / BPS for the exact product HS.', source: 'Access2Markets / ITC', status: 'unavailable' }
+ ],
+ competition: [
+ { title: 'International brands already present', text: 'Expect competition from Japanese, Korean, Chinese and European suppliers. Validate installed base with distributors and trade fairs (e.g. GIIAS-related networks).', status: 'hypothesis', source: 'To validate' },
+ { title: 'Technical service is a buying factor', text: 'Distributors that can train workshops, stock critical spares and handle warranty claims are stronger partners than sales-only traders.', status: 'hypothesis', source: 'Common automotive channel practice — validate in meetings' },
+ { title: 'Distribution models', text: 'Typical paths: exclusive/non-exclusive distributor, importer + regional dealers, or direct key-account with local logistics partner.', status: 'hypothesis', source: 'AHK market-entry patterns' }
+ ],
+ barriers: [
+ { title: 'Import compliance & standards', text: 'Confirm Indonesian import procedures, possible licences and product standards via INSW/INTR before quoting. Do not assume automotive parts are licence-free.', source: 'INSW / DJBC', status: 'sourced-task' },
+ { title: 'Partner licensing & logistics', text: 'Evaluate NIB/KBLI activities, API-U (if importing), warehouse capacity and after-sales coverage before travel.', source: 'Diligence checklist', status: 'hypothesis' },
+ { title: 'CEPA preferences not yet operational', text: 'As of 2026, do not assume IEU–CEPA preferential tariffs are claimable. Track signature/ratification/EIF separately.', source: 'European Commission trade pages', status: 'sourced' }
+ ],
+ strategies: [
+ { id: 'distributor', title: 'Local distributor', how: 'Appoint a Jakarta/West Java partner to import, sell and support parts.', pros: 'Faster market access; local relationships.', risks: 'Margin share; brand/service control.', investigate: ['API-U / import capability', 'Warehouse & logistics', 'After-sales technicians', 'OEM/aftermarket coverage'] },
+ { id: 'agent', title: 'Commercial agent', how: 'Commission-based representation without stock/import obligation.', pros: 'Lower commitment.', risks: 'Weaker after-sales; less exclusivity leverage.', investigate: ['Agent network', 'Who acts as importer of record'] },
+ { id: 'direct', title: 'Direct B2B / key accounts', how: 'Sell to plants with a contracted local logistics/service partner.', pros: 'Closer customer control.', risks: 'Higher sales cost; compliance still needed.', investigate: ['Key OEM accounts', 'Service SLA partner'] },
+ { id: 'presence', title: 'Local presence / JV', how: 'Later-stage option once volume justifies.', pros: 'Depth in market.', risks: 'Investment, licensing, governance.', investigate: ['BKPM / foreign investment rules'] }
+ ],
+ assessment: [
+ { dim: 'Evidence of demand', score: 'mixed', why: 'Sector momentum is documented at industry level; product-family demand must still be validated.' },
+ { dim: 'Competitive intensity', score: 'challenging', why: 'Multiple international suppliers likely present — validate before pricing and exclusivity talks.' },
+ { dim: 'Regulatory complexity', score: 'challenging', why: 'Import licences, standards and (future) CEPA rules require expert verification.' },
+ { dim: 'Partner availability', score: 'mixed', why: 'Distributor profiles exist; real capability must be diligence-checked (NIB, API-U, warehouse, after-sales).' },
+ { dim: 'Market-entry feasibility', score: 'favorable', why: 'Distributor-led entry is a common first step for automotive component SMEs.' },
+ { dim: 'Data confidence', score: 'insufficient', why: 'No live HS time-series available — treat charts as indicative unless sourced.' }
+ ],
+ questions: [
+ 'Which HS / BTKI codes apply to our automotive components?',
+ 'Can the distributor act as importer of record (API-U) and clear our parts?',
+ 'What warehouse, logistics and after-sales coverage exists in Greater Jakarta / West Java?',
+ 'What is the current (non-preferential) duty treatment for our HS code?',
+ 'Which OEM or aftermarket accounts would be first targets in the first 12 months?'
+ ]
+ },
+ 'Automotive|Indonesia|Germany': {
+ overview: 'German and wider EU aftermarket / OEM purchasing channels remain demanding on documentation quality, delivery reliability and supplier qualification. For an Indonesian replacement-parts company seeking German distributors or buyers, research should focus on buyer qualification gates, EORI/importer roles, and product-family compliance — not generic ASEAN production statistics.',
+ overviewSource: { name: 'GTAI / AHK Germany–Indonesia trade context (research baseline)', url: 'https://www.gtai.de/', date: 'Sector research baseline', status: 'sourced' },
+ demandBullets: [
+ { text: 'Sector signal: Germany remains a major EU automotive production and aftermarket hub — validate demand by product family (filters, braking, metal parts, electrics).', source: 'GTAI / industry research', status: 'sourced' },
+ { text: 'Buyer segments to validate: Tier-1 purchasing, authorised aftermarket distributors, and specialist importers in Baden-Württemberg / Bavaria / North Rhine-Westphalia.', source: 'Research task', status: 'hypothesis' },
+ { text: 'Import values by HS for specific parts: Data not available in current sources — verify via Access2Markets / Destatis for the exact product HS.', source: 'Access2Markets', status: 'unavailable' }
+ ],
+ competition: [
+ { title: 'EU and global suppliers already qualified', text: 'Expect competition from established EU, Turkish and Asian suppliers on approved-vendor lists.', status: 'hypothesis', source: 'To validate' },
+ { title: 'Documentation is a buying factor', text: 'Drawings, material certificates, capacity evidence and quality-system claims matter as much as unit price.', status: 'hypothesis', source: 'Common buyer practice — validate in meetings' }
+ ],
+ barriers: [
+ { title: 'Supplier qualification', text: 'German buyers often require sample / PPAP-style gates before serial orders.', source: 'Buyer diligence', status: 'sourced-task' },
+ { title: 'Importer of record & EORI', text: 'Clarify who clears EU customs and holds EORI before quoting landed cost.', source: 'EU customs practice', status: 'hypothesis' },
+ { title: 'CEPA preferences not yet operational', text: 'As of 2026, do not assume IEU–CEPA preferential tariffs are claimable.', source: 'European Commission trade pages', status: 'sourced' }
+ ],
+ strategies: [
+ { id: 'distributor', title: 'German / EU distributor', how: 'Appoint a distributor or importer covering aftermarket or OEM channels.', pros: 'Faster reach; local relationships.', risks: 'Margin share; brand control.', investigate: ['Warehouse', 'Channel coverage', 'Importer role'] },
+ { id: 'direct', title: 'Direct buyer / Tier-1 supply', how: 'Qualify as a supplier to a German purchasing office.', pros: 'Closer customer control.', risks: 'Long qualification; higher documentation load.', investigate: ['Sample gate', 'Quality expectations', 'EORI'] },
+ { id: 'agent', title: 'Commercial agent', how: 'Commission-based introductions without stock obligation.', pros: 'Lower commitment.', risks: 'Weaker after-sales leverage.', investigate: ['Network', 'Who imports'] },
+ { id: 'presence', title: 'EU logistics partner', how: 'Pair export with a contracted EU logistics/service partner.', pros: 'Service coverage.', risks: 'Coordination cost.', investigate: ['SLA', 'Spare-parts stock'] }
+ ],
+ assessment: [
+ { dim: 'Evidence of demand', score: 'mixed', why: 'EU automotive demand is well documented at industry level; product-family demand still needs validation.' },
+ { dim: 'Competitive intensity', score: 'challenging', why: 'Approved-supplier lists are contested.' },
+ { dim: 'Regulatory complexity', score: 'challenging', why: 'Product rules and importer responsibilities must be verified per HS code.' },
+ { dim: 'Partner availability', score: 'mixed', why: 'Buyer/distributor profiles exist; real capability needs diligence.' },
+ { dim: 'Market-entry feasibility', score: 'favorable', why: 'Distributor or direct buyer qualification are common first steps for Indonesian exporters.' },
+ { dim: 'Data confidence', score: 'insufficient', why: 'No live HS time-series available.' }
+ ],
+ questions: [
+ 'Which HS / CN codes apply to our replacement parts for EU import?',
+ 'Who is the EU importer of record and do they hold an EORI?',
+ 'What sample / quality documentation is required before a first order?',
+ 'What is the current (non-preferential) duty treatment for our HS code?',
+ 'Which German regions or channels should we prioritise in the first 12 months?'
+ ]
+ }
+ };
+
+ function packKey(c) {
+ const sector = (c.sector === 'Automotive' || /auto/i.test(c.sector || '')) ? 'Automotive' : (c.sector || 'Automotive');
+ return [sector, c.originCountry || 'Germany', c.targetCountry || 'Indonesia'].join('|');
+ }
+
+ function unavailableMarketPack(c) {
+ const product = (c.caseProducts && c.caseProducts[0]?.label) || c.productDescription || 'selected replacement parts';
+ const city = c.targetCity && c.targetCity !== 'all' ? c.targetCity : c.targetCountry;
+ return {
+ unavailable: true,
+ overview: `Research data unavailable for ${product} in ${c.originCountry} → ${city}. TripBridge does not invent market statistics. Use Access2Markets, GTAI and national trade portals to validate demand before travel.`,
+ overviewSource: { name: 'No curated pack for this corridor/product yet', url: 'https://trade.ec.europa.eu/access-to-markets/en/home', date: 'Reviewed', status: 'unavailable' },
+ demandBullets: [
+ { text: `Product-specific demand evidence for “${product}” is not available in this workspace.`, source: 'TripBridge research library', status: 'unavailable' },
+ { text: 'Do not reuse Indonesia findings for Germany (or the reverse). Validate the destination market separately.', source: 'Research integrity rule', status: 'sourced' }
+ ],
+ competition: [],
+ barriers: [
+ { title: 'Research data unavailable', text: 'Complete official source checks before quoting or travelling.', source: 'TripBridge', status: 'unavailable' }
+ ],
+ strategies: marketPacks['Automotive|Germany|Indonesia'].strategies,
+ assessment: [
+ { dim: 'Data confidence', score: 'insufficient', why: 'no curated product×corridor research pack is available yet.' }
+ ],
+ questions: [
+ `Where can we verify aftermarket demand for ${product} in ${c.targetCountry}?`,
+ 'Which HS / BTKI or CN code applies to this exact part?',
+ 'Who can act as importer of record / distribution partner?'
+ ]
+ };
+ }
+
+ function isGenericProductLabel(s) {
+ return !s || /^(automotive(\s+replacement)?\s+parts|automotive components|selected (replacement )?parts|product tbd|—|-)$/i.test(String(s).trim());
+ }
+
+ function categoryLabelForProduct(product) {
+ if (!product) return '';
+ const fam = product.family || detectProductFamily(product.customLabel || product.label || '');
+ // Prefer family / catalog over a stale "other" categoryId on healed legacy products
+ if (product.categoryId && product.categoryId !== 'other') {
+ const cat = PRODUCT_CATEGORIES.find(x => x.id === product.categoryId);
+ if (cat) return cat.label;
+ }
+ const meta = findProductMeta(product.id) || findProductMetaByLabel(product.customLabel || product.label || '');
+ if (meta && meta.categoryLabel) return meta.categoryLabel;
+ if (fam && fam !== 'general_auto') {
+ const byFam = PRODUCT_CATEGORIES.find(cat => cat.id === fam || cat.products.some(p => p.family === fam));
+ if (byFam) return byFam.label;
+ }
+ if (product.categoryId === 'other') {
+ const other = PRODUCT_CATEGORIES.find(x => x.id === 'other');
+ return other ? other.label : '';
+ }
+ return '';
+ }
+
+ function primaryCaseProduct(c) {
+ ensureCaseShape(c);
+ const fromCase = (c.caseProducts && c.caseProducts[0]) || (c.products && c.products[0]) || null;
+ if (fromCase && !isGenericProductLabel(fromCase.customLabel || fromCase.label)) {
+ const normalized = normalizeProductEntry(fromCase);
+ if (normalized && (!normalized.categoryId || !normalized.family)) {
+ const meta = findProductMeta(normalized.id);
+ if (meta) {
+ normalized.categoryId = normalized.categoryId || meta.categoryId;
+ normalized.family = normalized.family || meta.family;
+ } else if (!normalized.family) {
+ normalized.family = detectProductFamily(normalized.label || '');
+ }
+ }
+ return normalized;
+ }
+ if (c.productDescription && !isGenericProductLabel(c.productDescription)) {
+ const detectedFam = detectProductFamily(c.productDescription);
+ const meta = PRODUCT_CATEGORIES
+ .flatMap(cat => cat.products.map(p => ({ ...p, categoryId: cat.id, categoryLabel: cat.label })))
+ .find(p => String(c.productDescription).toLowerCase().includes(String(p.label).toLowerCase()));
+ if (meta) {
+ return normalizeProductEntry({
+ id: meta.id,
+ label: meta.label,
+ categoryId: meta.categoryId,
+ family: meta.family
+ });
+ }
+ return normalizeProductEntry({
+ id: 'legacy',
+ label: c.productDescription,
+ custom: true,
+ customLabel: c.productDescription,
+ family: detectedFam
+ });
+ }
+ return null;
+ }
+
+ function getMarketIntelligence(c) {
+ ensureCaseShape(c);
+ const ctx = resolveCaseTradeContext(c);
+ const product = ctx.product || primaryCaseProduct(c);
+ const hasProduct = !!(product && !isGenericProductLabel(product.customLabel || product.label));
+ const family = (product && product.family) || (!isGenericProductLabel(c.componentType) ? c.componentType : '') || '';
+ const productLabel = hasProduct
+ ? (product.customLabel || product.label)
+ : '';
+ const productCategory = hasProduct
+ ? (categoryLabelForProduct(product) || c.productCategory || '')
+ : '';
+ if (hasProduct) {
+ c.productCategory = product.categoryId || c.productCategory || '';
+ if (!c.componentType) c.componentType = family;
+ if (isGenericProductLabel(c.productDescription)) {
+ c.productDescription = productLabel;
+ }
+ }
+ // Persist healed corridor onto the case without wiping unrelated fields
+ if (ctx.homeCountry && !normalizeCorridorCountry(c.originCountry)) c.originCountry = ctx.homeCountry;
+ if (ctx.targetPartnerCountry && !normalizeCorridorCountry(c.targetCountry)) c.targetCountry = ctx.targetPartnerCountry;
+
+ const viewMode = ctx.viewMode
+ || (typeof global !== 'undefined' && global.TBMarketData
+ ? global.TBMarketData
+ : (typeof window !== 'undefined' ? window.TBMarketData : null))?.viewModeForObjective?.(c.objective)
+ || (isSourcingObjective(c.objective) ? 'supplier_landscape' : 'destination_market');
+ const researchCountry = ctx.marketResearchCountry || null;
+ const MD = typeof global !== 'undefined' && global.TBMarketData
+ ? global.TBMarketData
+ : (typeof window !== 'undefined' ? window.TBMarketData : null);
+
+ if (!hasProduct || !researchCountry || !ctx.homeCountry || !ctx.objective) {
+ return {
+ unavailable: true,
+ matched: false,
+ needsProductSelection: !hasProduct,
+ needsCorridor: !researchCountry || !ctx.homeCountry || !ctx.objective,
+ corridorMessage: ctx.message,
+ dataStatus: 'unavailable',
+ overview: !hasProduct
+ ? 'Select a specific product for this Partnership Case to load product-specific market research.'
+ : (ctx.message || 'Complete home country, target country and objective to load market research.'),
+ productFocus: productLabel,
+ productCategory,
+ productFamily: family,
+ country: researchCountry || '',
+ originCountry: ctx.homeCountry || '',
+ homeMarket: ctx.homeCountry || '',
+ exportOrigin: ctx.exportOrigin,
+ importDestination: ctx.importDestination,
+ tradeContext: ctx,
+ viewMode,
+ caseObjective: c.objective,
+ companyName: c.companyName || '',
+ targetCity: c.targetCity || 'all',
+ sources: [],
+ competitors: [],
+ distributionChannels: [],
+ opportunities: [],
+ risks: [],
+ marketSize: { value: null, status: 'unavailable' },
+ growthRate: { value: null, status: 'unavailable' },
+ marketDemand: { text: '', status: 'unavailable' }
+ };
+ }
+
+ if (!MD || typeof MD.resolve !== 'function') {
+ return {
+ unavailable: true,
+ needsProductSelection: false,
+ needsCorridor: false,
+ dataStatus: 'unavailable',
+ overview: 'Market data library not loaded.',
+ productFocus: productLabel,
+ productCategory,
+ productFamily: family,
+ country: researchCountry,
+ tradeContext: ctx,
+ viewMode
+ };
+ }
+
+ const research = MD.resolve({
+ destinationCountry: researchCountry,
+ originCountry: ctx.homeCountry,
+ productId: product.id,
+ family,
+ productLabel,
+ product: productLabel,
+ objective: c.objective
+ });
+ // Keep the case's specific product label (e.g. Brake pads), not only the group primary label
+ research.productFocus = productLabel;
+ research.productCategory = productCategory || research.productCategory || '';
+ research.productFamily = family;
+ research.productId = product.id;
+ research.needsProductSelection = false;
+ research.needsCorridor = false;
+ research.caseObjective = c.objective;
+ research.companyName = c.companyName || '';
+ research.targetCity = c.targetCity || 'all';
+ research.homeMarket = ctx.homeCountry;
+ research.viewMode = viewMode;
+ research.originCountry = ctx.homeCountry;
+ research.exportOrigin = ctx.exportOrigin;
+ research.importDestination = ctx.importDestination;
+ research.tradeContext = ctx;
+ return research;
+ }
+
+ function tradeDataApi() {
+ return (typeof global !== 'undefined' && global.TBTradeData)
+ ? global.TBTradeData
+ : (typeof window !== 'undefined' ? window.TBTradeData : null);
+ }
+
+ function roleContextForCase(c) {
+ const roles = [];
+ if ((c.businessTypes || []).includes('manufacturer') || c.companyRole === 'exporter') roles.push('exporter', 'manufacturer');
+ if ((c.businessTypes || []).includes('distributor') || c.companyRole === 'importer') roles.push('importer', 'distributor');
+ if ((c.businessTypes || []).includes('wholesaler') || c.companyRole === 'wholesaler') roles.push('wholesaler', 'importer');
+ if (!roles.length) roles.push('exporter');
+ return roles;
+ }
+
+ /**
+ * Import destination for goods movement (delegates to resolveCaseTradeContext).
+ * Returns null when the case cannot determine direction — callers must not invent Indonesia/Germany.
+ */
+ function importDestinationForCase(c) {
+ return resolveCaseTradeContext(c).importDestination;
+ }
+
+ function exportOriginForCase(c) {
+ return resolveCaseTradeContext(c).exportOrigin;
+ }
+
+ function getTradePreparation(c) {
+ ensureCaseShape(c);
+ const ctx = resolveCaseTradeContext(c);
+ const product = ctx.product || primaryCaseProduct(c);
+ const hasProduct = !!product && !isGenericProductLabel(product.customLabel || product.label);
+ const productLabel = hasProduct ? (product.customLabel || product.label) : (c.productDescription || '');
+ const productCategory = hasProduct
+ ? (categoryLabelForProduct(product) || '')
+ : (isGenericProductLabel(c.productDescription) ? '' : '');
+ const family = (product && product.family) || (!isGenericProductLabel(c.componentType) ? c.componentType : '') || detectProductFamily(productLabel);
+ const productId = (product && product.id) || '';
+ const importDestination = ctx.importDestination;
+ const exportOrigin = ctx.exportOrigin;
+ const sourcing = !!ctx.sourcing;
+ const corridorReady = !!(exportOrigin && importDestination);
+ const hasPartner = Array.isArray(c.selectedPartners) && c.selectedPartners.length > 0;
+ const shippingPlanned = !!c.tradePreparation.shippingPlanned;
+ const TD = tradeDataApi();
+ const prepItems = c.tradePreparation.prepItems || {};
+ const hints = corridorReady
+ ? productTradeHints(family || 'general_auto', exportOrigin, importDestination)
+ : [];
+
+ const mergeStatus = (item) => {
+ const saved = prepItems[item.id] || {};
+ return {
+ ...item,
+ prepStatus: saved.status || (item.applicability === 'not_applicable' ? 'not_applicable' : 'not_started'),
+ notes: saved.notes || '',
+ savedAt: saved.savedAt || null
+ };
+ };
+
+ const requirements = (corridorReady && TD && typeof TD.resolveRequirements === 'function')
+ ? TD.resolveRequirements({
+ importDestination,
+ productId,
+ family,
+ roleContext: roleContextForCase(c),
+ objective: c.objective
+ }).map(mergeStatus)
+ : [];
+
+ const documents = (corridorReady && TD && typeof TD.resolveDocuments === 'function')
+ ? TD.resolveDocuments({
+ importDestination,
+ originCountry: exportOrigin,
+ productId,
+ family,
+ roleContext: roleContextForCase(c),
+ hasPartner,
+ shippingPlanned
+ }).map(mergeStatus)
+ : [];
+
+ const documentsByStage = {
+ A: documents.filter(d => d.stage === 'A'),
+ B: documents.filter(d => d.stage === 'B'),
+ C: documents.filter(d => d.stage === 'C')
+ };
+
+ const cepa = TD && typeof TD.resolveCepa === 'function'
+ ? TD.resolveCepa()
+ : {
+ status: 'pending_entry_into_force',
+ statusLabel: 'Entry into force not assumed',
+ lastVerified: null,
+ currentImportTariff: { value: null, status: 'pending_research' },
+ potentialCepaTariff: { value: null, status: 'unavailable' },
+ rulesOfOrigin: { status: 'needs_verification', text: '' },
+ businessBenefit: { status: 'illustrative', text: '' },
+ sources: []
+ };
+
+ const clsLinks = (corridorReady && TD && typeof TD.classificationLinks === 'function')
+ ? TD.classificationLinks(importDestination)
+ : [];
+
+ const hsCode = c.tradePreparation.hsCode || null;
+ const rawClsStatus = c.tradePreparation.classificationStatus || 'unresolved';
+ const classificationStatus = TD && typeof TD.normalizeClassificationStatus === 'function'
+ ? TD.normalizeClassificationStatus(rawClsStatus)
+ : rawClsStatus;
+ const hsCandidates = TD && typeof TD.resolveHsCandidates === 'function' && productId
+ ? TD.resolveHsCandidates(productId)
+ : [];
+ let classificationMessage = 'Select a specific product to load research HS candidates.';
+ if (!corridorReady) {
+ classificationMessage = ctx.message || 'Complete home country, target country and objective before loading import requirements.';
+ } else if (hasProduct && !hsCode) {
+ classificationMessage = hsCandidates.length
+ ? 'Research HS candidates are shown below — choose/propose a full BTKI or CN/TARIC code. Candidates are not verified classifications.'
+ : 'HS classification requires verification — no curated research candidates for this product.';
+ } else if (hasProduct && hsCode) {
+ classificationMessage = classificationStatus === 'verified_with_evidence'
+ ? 'Marked verified with evidence — keep supporting specialist confirmation on file.'
+ : 'Proposed code recorded — still needs specialist verification with evidence before treating as final.';
+ }
+
+ return {
+ companyName: c.companyName || '',
+ objective: c.objective,
+ businessTypes: (c.businessTypes || []).slice(),
+ productId,
+ productLabel: hasProduct ? productLabel : '',
+ productCategory,
+ productFamily: family || '',
+ needsProductSelection: !hasProduct,
+ needsCorridor: !corridorReady,
+ corridorMessage: ctx.message || null,
+ tradeContext: ctx,
+ originCountry: ctx.homeCountry || c.originCountry,
+ targetCountry: ctx.targetPartnerCountry || c.targetCountry,
+ targetCity: c.targetCity || 'all',
+ exportOrigin,
+ importDestination,
+ viewMode: sourcing ? 'sourcing_import_home' : 'export_to_target',
+ sourcing,
+ hasPartner,
+ shippingPlanned,
+ classification: {
+ productName: hasProduct ? productLabel : (productLabel || ''),
+ productCategory,
+ originCountry: exportOrigin || '—',
+ importDestination: importDestination || '—',
+ hsCode,
+ status: classificationStatus,
+ message: classificationMessage,
+ links: clsLinks,
+ productUse: c.tradePreparation.productUse || '',
+ familyHints: hints,
+ hsCandidates,
+ sixDigitNote: 'Six-digit research HS groups are corridor indicators. Destination clearance uses a full BTKI (Indonesia) or CN/TARIC (EU) code confirmed by a specialist.'
+ },
+ requirements,
+ documents,
+ documentsByStage,
+ cepa,
+ openQuestions: (c.tradePreparation.unresolvedQuestions || []).slice(),
+ legacyChecklist: c.tradePreparation.checklist || []
+ };
+ }
+
+ function setPrepItemStatus(c, itemId, status, notes) {
+ ensureCaseShape(c);
+ if (!c.tradePreparation.prepItems) c.tradePreparation.prepItems = {};
+ const prev = c.tradePreparation.prepItems[itemId] || {};
+ const nextStatus = status == null ? (prev.status || 'not_started') : status;
+ c.tradePreparation.prepItems[itemId] = {
+ status: nextStatus,
+ notes: notes != null ? notes : (prev.notes || ''),
+ savedAt: new Date().toISOString()
+ };
+ c.tradePreparation.status = 'in_progress';
+ // Keep legacy checklist in sync for nextAction gating
+ const map = {
+ a_hs_research: 'cls',
+ a_reg_screen: 'ntm',
+ c_origin: 'origin'
+ };
+ const legacyId = map[itemId];
+ if (legacyId && status != null) {
+ const row = (c.tradePreparation.checklist || []).find(x => x.id === legacyId);
+ if (row) {
+ if (nextStatus === 'ready' || nextStatus === 'completed') row.status = 'completed';
+ else if (nextStatus === 'needs_expert') row.status = 'needs_expert';
+ else if (nextStatus === 'not_applicable') row.status = 'not_applicable';
+ else if (nextStatus === 'in_progress') row.status = 'in_progress';
+ }
+ }
+ if (itemId === 'a_hs_research' && (nextStatus === 'ready' || nextStatus === 'completed')) {
+ if (['unverified', 'unresolved', 'research_candidate'].includes(c.tradePreparation.classificationStatus)) {
+ c.tradePreparation.classificationStatus = 'user_proposed';
+ }
+ }
+ return c.tradePreparation.prepItems[itemId];
+ }
+
+ function getMarketPack(c) {
+ ensureCaseShape(c);
+ const intel = getMarketIntelligence(c);
+ const family = intel.productFamily || c.componentType || detectProductFamily(c.productDescription);
+ const productLabel = intel.productFocus || (intel.needsProductSelection ? '' : c.productDescription) || '';
+ if (intel.needsProductSelection || !productLabel || isGenericProductLabel(productLabel)) {
+ const fallback = unavailableMarketPack(c);
+ return {
+ ...fallback,
+ productFocus: '',
+ productFamily: family || '',
+ needsProductSelection: true,
+ intelligence: intel
+ };
+ }
+ if (intel.unavailable || intel.dataStatus === 'unavailable') {
+ const fallback = unavailableMarketPack(c);
+ return {
+ ...fallback,
+ productFocus: productLabel,
+ productFamily: family,
+ intelligence: intel
+ };
+ }
+ const key = packKey(c);
+ const base = marketPacks[key] || unavailableMarketPack(c);
+ const demandBullets = [
+ { text: intel.marketDemand?.text || `Demand evidence for ${productLabel} in ${intel.country} is pending research.`, source: 'TripBridge market-data', status: intel.marketDemand?.status === 'pending_research' ? 'unavailable' : (intel.marketDemand?.status || 'hypothesis') },
+ { text: `Market size: ${intel.marketSize?.value == null ? 'Data pending research' : intel.marketSize.value}`, source: 'TripBridge market-data', status: intel.marketSize?.status === 'pending_research' ? 'unavailable' : (intel.marketSize?.status || 'unavailable') },
+ { text: 'Do not reuse Indonesia findings for Germany (or the reverse). Validate the destination market separately.', source: 'Research integrity rule', status: 'sourced' }
+ ];
+ const competition = (intel.competitors || []).map(comp => ({
+ title: comp.name || 'Competitor research pending',
+ text: comp.note || [comp.products, comp.positioning].filter(Boolean).join(' · ') || 'Validate competing brands before exclusivity talks.',
+ status: comp.status === 'illustrative' ? 'hypothesis' : (comp.status === 'verified' ? 'sourced' : 'hypothesis'),
+ source: comp.source?.name || 'To validate'
+ }));
+ const barriers = (intel.risks || []).map(r => ({
+ title: r.status === 'pending_research' ? 'Missing market information' : 'Market risk',
+ text: r.text,
+ source: r.source?.name || 'TripBridge market-data',
+ status: r.status === 'verified' ? 'sourced' : (r.status === 'pending_research' ? 'unavailable' : 'hypothesis')
+ }));
+ const strategies = intel.viewMode === 'supplier_landscape'
+ ? (intel.supplierStrategies || base.strategies)
+ : (intel.strategies || base.strategies);
+ return {
+ ...base,
+ overview: intel.overview || `${base.overview} Active case product focus: ${productLabel} (${family}).`,
+ overviewSource: (intel.sources && intel.sources[0]) || base.overviewSource,
+ demandBullets,
+ competition: competition.length ? competition : base.competition,
+ barriers: barriers.length ? barriers : base.barriers,
+ strategies,
+ questions: intel.questions || base.questions,
+ productFocus: productLabel,
+ productFamily: family,
+ intelligence: intel,
+ unavailable: false
+ };
+ }
+
+ function isInvestmentPath(c) {
+ return c && c.path === 'investment';
+ }
+
+ function tradeTaskMeta(id) {
+ const map = {
+ cls: { title: 'Product classification (HS / BTKI)', sev: 'mandatory', clause: 'National tariff schedules · Access2Markets / INSW', why: 'Separate EU CN (export reporting) from Indonesian BTKI (import). Classification remains unverified until a specialist confirms it.', ask: 'Which BTKI code will you use to clear these automotive parts?' },
+ eif: { title: 'IEU–CEPA legal status (not EIF assumed)', sev: 'critical', clause: 'EC Indonesia agreements · Ch. 25 Final Provisions', why: 'Negotiations concluded ≠ signature ≠ ratification ≠ entry into force ≠ product staging. Do not claim preferential rates as available today.', ask: 'Are you planning quotes on MFN duties until CEPA is operational?' },
+ tariff: { title: 'Current tariff treatment (MFN / applied)', sev: 'mandatory', clause: 'Access2Markets · INSW INTR', why: 'Look up applied duties for the verified HS/BTKI code. CEPA staging only matters after EIF and product eligibility.', ask: 'What duty and taxes do you currently budget for similar automotive imports?' },
+ origin: { title: 'Rules of origin & evidence (when CEPA applies)', sev: 'critical', clause: 'Draft Ch. 3 · Statement on Origin / importer’s knowledge', why: 'Only relevant for preferential claims after EIF. Check PSR, statement on origin, and non-alteration.', ask: 'If preferences become available, who issues origin evidence?' },
+ ntm: { title: 'Import licences, standards & NTMs', sev: 'blocking', clause: 'INSW Lartas · Ch. 2 Art. 2.12 · Ch. 7 TBT', why: 'Preference never waives licences/standards. Confirm whether PI/LS/SNI (or other) apply to these parts.', ask: 'Can you act as importer of record and handle required approvals?' },
+ taxes: { title: 'Domestic import taxes (not CEPA duties)', sev: 'mandatory', clause: 'National tax rules · Art. 2.4', why: 'CEPA may affect customs duty later; PPN / PPh 22 (ID) or import VAT (DE) still apply.', ask: 'How do you usually structure landed-cost quotes?' },
+ transit: { title: 'Transit / non-alteration on sea hubs', sev: 'critical', clause: 'Draft Ch. 3 non-alteration · Art. 2.10', why: 'DE–ID shipments often transship. Keep evidence if preferential claims are ever made.', ask: 'Which routing and B/L practices do you use from EU ports?' },
+ docs: { title: 'Commercial & customs documentation set', sev: 'mandatory', clause: 'Ch. 4 Customs facilitation', why: 'Invoice, packing list, transport docs, technical specs — prepare before first shipment quotes.', ask: 'What document pack do you need from the manufacturer?' },
+ remedies: { title: 'Trade remedies screen', sev: 'recommended', clause: 'Ch. 5 Trade Remedies', why: 'Check anti-dumping/safeguards for the HS code so CEPA/MFN duty is not the only cost.', ask: 'Have you seen remedy duties on similar components?' },
+ contract: { title: 'Contract: import liability & origin clawback', sev: 'recommended', clause: 'Commercial practice · draft Art. 2.15', why: 'Allocate who pays if origin claims fail post-clearance or licences delay clearance.', ask: 'Who bears customs delay and duty risk in the distribution agreement?' },
+ retention: { title: 'Record retention (verify exact periods)', sev: 'recommended', clause: 'Draft Ch. 3 record-keeping · national law', why: 'Confirm importer vs exporter minima under final text and national customs law.', ask: 'How long do you retain import files for audits?' }
+ };
+ return map[id] || { title: id, sev: 'recommended', clause: '', why: '', ask: '' };
+ }
+
+ function investTaskMeta(id) {
+ const map = {
+ inv_obj: { title: 'Clarify investment objective', sev: 'mandatory', clause: 'Internal', why: 'Minority stake, JV, acquisition or greenfield imply different diligence.', ask: 'What ownership and control outcomes are acceptable?' },
+ inv_kbli: { title: 'Identify KBLI / business line', sev: 'mandatory', clause: 'BKPM / OSS', why: 'Indonesian business classification drives licensing paths.', ask: 'Which KBLI codes cover the target activities?' },
+ inv_fdi: { title: 'Foreign investment conditions', sev: 'critical', clause: 'BKPM / InvestIndonesia', why: 'Check sectoral foreign ownership limits and licences.', ask: 'Are there foreign ownership caps in this sector?' },
+ inv_struct: { title: 'Corporate structure options', sev: 'mandatory', clause: 'AHK / local counsel', why: 'PT PMA vs contractual JV vs acquisition — map pros/cons.', ask: 'What entity form do similar foreign investors use?' },
+ inv_dd: { title: 'Company due diligence plan', sev: 'critical', clause: 'Internal', why: 'Legal, financial, operational, ESG checks before term sheet.', ask: 'Which documents can you share under NDA?' },
+ inv_docs: { title: 'Document request list', sev: 'mandatory', clause: 'Internal', why: 'Financials, licences, cap table, material contracts.', ask: 'What is the data-room timeline?' },
+ inv_risk: { title: 'Investment risk register', sev: 'recommended', clause: 'Internal', why: 'Regulatory, FX, partner, market risks with mitigations.', ask: 'What risks worry your board most?' },
+ inv_meet: { title: 'Investor meeting agenda', sev: 'mandatory', clause: 'Internal', why: 'Prepare questions and required attendees.', ask: 'Who are the decision-makers in the first meeting?' }
+ };
+ return map[id] || { title: id, sev: 'recommended', clause: '', why: '', ask: '' };
+ }
+
+ function nextAction(c) {
+ if (!c) return { page: 'dashboard', label: 'Open workspace' };
+ ensureCaseShape(c);
+ if (isInvestmentPath(c)) {
+ if (!c.entryStrategy) return { page: 'market', label: 'Choose investment approach' };
+ const open = (c.tradePreparation.checklist || []).filter(x => x.applicable && !['completed', 'not_applicable'].includes(x.status));
+ if (open.length) return { page: 'readiness', label: 'Continue investment preparation' };
+ if (!c.selectedPartners.length) return { page: 'partners', label: 'Find investment targets' };
+ return { page: 'meetings', label: 'Prepare investor meeting' };
+ }
+ if (!c.entryStrategy) return { page: 'market', label: 'Select market-entry strategy' };
+ if (!c.tradePreparation.classificationStatus
+ || ['unverified', 'unresolved', 'research_candidate'].includes(c.tradePreparation.classificationStatus)) {
+ return { page: 'trade', label: 'Start product classification' };
+ }
+ if (!c.selectedPartners.length) {
+ const openTrade = (c.tradePreparation.checklist || []).filter(x => x.applicable && !['completed', 'not_applicable'].includes(x.status) && ['mandatory', 'critical', 'blocking'].includes((tradeTaskMeta(x.id).sev)));
+ if (openTrade.length > 4) return { page: 'trade', label: 'Continue trade preparation' };
+ return { page: 'partners', label: 'Find distributors' };
+ }
+ const partnerId = c.selectedPartners[0];
+ const pr = c.partnerReadiness[partnerId];
+ const unknownMandatory = !pr || (pr.items || []).some(i => i.category === 'mandatory' && normalizeReadyStatus(i.status) === 'unknown');
+ if (unknownMandatory) return { page: 'readiness', label: 'Evaluate partner readiness' };
+ const meetings = c.meetings || [];
+ if (!meetings.length && !(c.videoCalls || []).length) return { page: 'meetings', label: 'Start communication' };
+ if (!(c.tripPlan && c.tripPlan.generated)) return { page: 'meetings', label: 'Prepare meeting & confirm visit' };
+ if (!(c.followUpTasks || []).length) return { page: 'followup', label: 'Record follow-up' };
+ return { page: 'itinerary', label: 'Review trip agenda' };
+ }
+
+ /** Ordered Partnership Journey steps (navigation + progress). */
+ const JOURNEY_STEPS = [
+ { id: 'setup', page: 'setup', index: 1 },
+ { id: 'market', page: 'market', index: 2 },
+ { id: 'trade', page: 'trade', index: 3 },
+ { id: 'partners', page: 'partners', index: 4 },
+ { id: 'readiness', page: 'readiness', index: 5 },
+ { id: 'meetings', page: 'meetings', index: 6 },
+ { id: 'itinerary', page: 'itinerary', index: 7, optional: true },
+ { id: 'followup', page: 'followup', index: 8 }
+ ];
+
+ function caseMeetingsList(c, meetings) {
+ const all = Array.isArray(meetings) ? meetings : [];
+ if (!c || !c.id) return all.slice();
+ return all.filter(m => !m.caseId || m.caseId === c.id);
+ }
+
+ function hasCaseProduct(c) {
+ if (!c) return false;
+ const primary = primaryCaseProduct(c);
+ return !!(primary && !isGenericProductLabel(primary.customLabel || primary.label || ''));
+ }
+
+ function isSetupComplete(c, opts = {}) {
+ if (opts.onboardingComplete === false && !c) return false;
+ if (!c) return false;
+ ensureCaseShape(c);
+ const hasCompany = !!(c.companyName && String(c.companyName).trim());
+ const hasObjective = !!(c.objective && String(c.objective).trim());
+ const hasCorridor = !!(c.originCountry && c.targetCountry);
+ return hasCompany && hasObjective && hasCorridor && hasCaseProduct(c);
+ }
+
+ /**
+ * Default case identity: Berlin BrakeTech GmbH on the DE→ID distributor corridor.
+ * Does not match Directory profiles or unrelated user cases.
+ */
+ function isBerlinBrakeTechDemoCase(c) {
+ if (!c) return false;
+ const name = String(c.companyName || '').trim().replace(/\s*\(\)\s*$/i, '');
+ if (!/^Berlin BrakeTech GmbH$/i.test(name)) return false;
+ const origin = String(c.originCountry || 'Germany').trim();
+ const target = String(c.targetCountry || 'Indonesia').trim();
+ const objective = String(c.objective || 'find_distributor').trim();
+ if (!/^Germany$/i.test(origin)) return false;
+ if (!/^Indonesia$/i.test(target)) return false;
+ if (objective && objective !== 'find_distributor') return false;
+ return true;
+ }
+
+ /**
+ * One-time product heal for the persisted Berlin BrakeTech case when products
+ * were never saved. Does not invent products for arbitrary incomplete cases —
+ * callers must invoke this explicitly (e.g. localStorage migrate), never from
+ * createCase / ensureCaseShape / journey scoring.
+ */
+ function healBerlinBrakeTechDemoProducts(c) {
+ if (!isBerlinBrakeTechDemoCase(c)) return { healed: false, reason: 'not_demo', case: c };
+ ensureCaseShape(c);
+ if (hasCaseProduct(c)) return { healed: false, reason: 'already_has_product', case: c };
+
+ const pad = normalizeProductEntry({ id: 'brake_pads' });
+ if (!pad) return { healed: false, reason: 'catalog_missing', case: c };
+
+ const priorId = c.id;
+ c.products = [pad];
+ c.caseProducts = [pad];
+ c.productDescription = productsToDescription([pad]) || pad.label;
+ c.productCategory = pad.categoryId || 'braking';
+ c.componentType = pad.family || 'braking';
+ if (!c.originCountry) c.originCountry = 'Germany';
+ if (!c.targetCountry) c.targetCountry = 'Indonesia';
+ if (!c.targetCity || c.targetCity === 'all') c.targetCity = 'Jakarta';
+ if (!c.objective) c.objective = 'find_distributor';
+ if (!Array.isArray(c.businessTypes) || !c.businessTypes.length) {
+ c.businessTypes = ['manufacturer'];
+ }
+ if (!c.companyRole) c.companyRole = 'exporter';
+ c.id = priorId;
+ c.updatedAt = new Date().toISOString();
+ return { healed: true, reason: 'applied_brake_pads', case: c };
+ }
+
+ function isMarketComplete(c) {
+ if (!c) return false;
+ ensureCaseShape(c);
+ return !!(c.entryStrategy);
+ }
+
+ function isTradeComplete(c) {
+ if (!c) return false;
+ ensureCaseShape(c);
+ const tp = c.tradePreparation || {};
+ if (tp.classificationStatus && !['unverified', 'unresolved', 'research_candidate'].includes(tp.classificationStatus)) return true;
+ const checklist = tp.checklist || [];
+ if (checklist.some(x => ['completed', 'not_applicable', 'needs_expert'].includes(x.status))) return true;
+ if (tp.productUse && String(tp.productUse).trim()) return true;
+ if (tp.hsCode && String(tp.hsCode).trim()) return true;
+ return false;
+ }
+
+ function isPartnersComplete(c) {
+ if (!c) return false;
+ ensureCaseShape(c);
+ return (c.shortlistedPartners || []).length > 0 || (c.selectedPartners || []).length > 0;
+ }
+
+ function isReadinessComplete(c) {
+ if (!c || !isPartnersComplete(c)) return false;
+ ensureCaseShape(c);
+ const partnerId = c.selectedPartners[0] || c.shortlistedPartners[0];
+ if (partnerId == null) return false;
+ const pr = c.partnerReadiness[partnerId] || c.partnerReadiness[String(partnerId)];
+ if (!pr || !Array.isArray(pr.items)) return false;
+ // Assessment progress ≠ legal verification — any answered applicable item counts
+ return pr.items.some(i => itemAssessed(i));
+ }
+
+ function isCommsComplete(c, meetings) {
+ if (!c) return false;
+ ensureCaseShape(c);
+ const caseMeetings = caseMeetingsList(c, meetings);
+ if (caseMeetings.length) return true;
+ if ((c.videoCalls || []).length) return true;
+ if ((c.meetings || []).length) return true;
+ const docs = c.documentRequests || {};
+ if (Object.keys(docs).some(k => Array.isArray(docs[k]) && docs[k].length)) return true;
+ const conv = c.conversations || {};
+ if (Object.keys(conv).some(k => Array.isArray(conv[k]) && conv[k].length)) return true;
+ return false;
+ }
+
+ function isTripComplete(c, meetings) {
+ if (!c) return false;
+ ensureCaseShape(c);
+ if (c.tripPlan && c.tripPlan.generated) return true;
+ const caseMeetings = caseMeetingsList(c, meetings);
+ return caseMeetings.some(m =>
+ isTripEligibleMeeting(m) ||
+ (m.format === 'in_person' && (m.status === 'Completed' || m.status === 'Confirmed'))
+ );
+ }
+
+ function isTripOptionalSkipped(c, meetings) {
+ if (!c || isTripComplete(c, meetings)) return false;
+ const caseMeetings = caseMeetingsList(c, meetings);
+ const hasInPerson = caseMeetings.some(m => m.format === 'in_person');
+ if (hasInPerson) return false;
+ const hasOnline = caseMeetings.some(m =>
+ m.format === 'online' && ['Confirmed', 'Completed', 'Proposed', 'Requested'].includes(m.status)
+ );
+ // Online-only path: trip is optional once communication exists and no in-person meeting was scheduled
+ if (hasOnline && isCommsComplete(c, meetings)) return true;
+ // Follow-up already started without any in-person meetings
+ if (!hasInPerson && isFollowUpComplete(c, meetings) && isCommsComplete(c, meetings)) return true;
+ return false;
+ }
+
+ function isFollowUpComplete(c, meetings) {
+ if (!c) return false;
+ ensureCaseShape(c);
+ if ((c.followUpTasks || []).length) return true;
+ if (c.followUpMilestone) return true;
+ const ids = new Set([
+ ...(c.selectedPartners || []),
+ ...(c.shortlistedPartners || [])
+ ].map(String));
+ for (const id of ids) {
+ const pf = c.partnerFollowUp && (c.partnerFollowUp[id] || c.partnerFollowUp[Number(id)]);
+ if (!pf) continue;
+ if ((pf.outcomes || []).length) return true;
+ if (pf.partnershipStatus && pf.partnershipStatus !== 'initial_discussion') return true;
+ if (pf.statusHistory && pf.statusHistory.length > 1) return true;
+ const fields = (pf.negotiation && pf.negotiation.fields) || {};
+ if (Object.keys(fields).some(k => fields[k] && fields[k].value)) return true;
+ }
+ return false;
+ }
+
+ /**
+ * Data-driven journey progress for the active Partnership Case.
+ * status: completed | current | pending | optional
+ * Visiting a page alone never marks a step completed.
+ */
+ function journeyProgressForCase(c, meetings = [], opts = {}) {
+ const onboardingComplete = opts.onboardingComplete !== false;
+ const currentPage = opts.currentPage || '';
+ const setupDone = isSetupComplete(c, { onboardingComplete: opts.onboardingComplete });
+ // Completion is data-driven and independent — visiting later modules does not force earlier ones complete
+ const marketDone = setupDone && isMarketComplete(c);
+ const tradeDone = setupDone && isTradeComplete(c);
+ const partnersDone = setupDone && isPartnersComplete(c);
+ const readinessDone = partnersDone && isReadinessComplete(c);
+ const commsDone = partnersDone && isCommsComplete(c, meetings);
+ const tripDone = isTripComplete(c, meetings);
+ const tripOptional = isTripOptionalSkipped(c, meetings);
+ const followDone = isFollowUpComplete(c, meetings);
+
+ const doneMap = {
+ setup: setupDone,
+ market: marketDone,
+ trade: tradeDone,
+ partners: partnersDone,
+ readiness: readinessDone,
+ meetings: commsDone,
+ itinerary: tripDone,
+ followup: followDone
+ };
+
+ // First incomplete, non-optional-skipped step is the progress "current"
+ let progressCurrentId = 'setup';
+ for (const step of JOURNEY_STEPS) {
+ if (step.id === 'itinerary' && tripOptional) continue;
+ if (!doneMap[step.id]) {
+ progressCurrentId = step.id;
+ break;
+ }
+ progressCurrentId = step.id; // all done → last step remains current
+ }
+ if (JOURNEY_STEPS.every(s => doneMap[s.id] || (s.id === 'itinerary' && tripOptional))) {
+ progressCurrentId = 'followup';
+ }
+
+ const pageToStep = {
+ dashboard: progressCurrentId,
+ company: 'partners',
+ setup: 'setup',
+ market: 'market',
+ trade: 'trade',
+ partners: 'partners',
+ readiness: 'readiness',
+ meetings: 'meetings',
+ itinerary: 'itinerary',
+ followup: 'followup'
+ };
+ const viewingId = pageToStep[currentPage] || null;
+
+ const steps = JOURNEY_STEPS.map(meta => {
+ let status = 'pending';
+ if (meta.id === 'itinerary' && tripOptional && !tripDone) status = 'optional';
+ else if (doneMap[meta.id]) status = 'completed';
+ else if (meta.id === progressCurrentId) status = 'current';
+ else status = 'pending';
+
+ return {
+ id: meta.id,
+ page: meta.page,
+ index: meta.index,
+ optional: !!meta.optional,
+ status,
+ isProgressCurrent: meta.id === progressCurrentId,
+ isViewing: viewingId === meta.id,
+ done: !!doneMap[meta.id]
+ };
+ });
+
+ const current = steps.find(s => s.isProgressCurrent) || steps[0];
+ const nextPending = steps.find(s => s.status === 'pending' || s.status === 'current');
+ const completedCount = steps.filter(s => s.status === 'completed' || s.status === 'optional').length;
+
+ // Hint for missing required action on the progress-current step
+ const needHints = {
+ setup: 'jg_need_setup',
+ market: 'jg_need_market',
+ trade: 'jg_need_trade',
+ partners: 'jg_need_partners',
+ readiness: 'jg_need_readiness',
+ meetings: 'jg_need_meetings',
+ itinerary: 'jg_need_trip',
+ followup: 'jg_need_followup'
+ };
+
+ return {
+ steps,
+ currentStepId: current.id,
+ currentIndex: current.index,
+ viewingStepId: viewingId,
+ nextStepId: nextPending && nextPending.status !== 'completed' ? nextPending.id : null,
+ completedCount,
+ totalCount: JOURNEY_STEPS.length,
+ hasCase: !!c,
+ setupComplete: setupDone,
+ tripOptional,
+ needHintKey: current.status === 'completed' ? null : needHints[current.id],
+ nextPage: current.page === 'setup' ? 'dashboard' : current.page
+ };
+ }
+
+ function companyBusinessTypes(company) {
+ if (Array.isArray(company.businessTypes) && company.businessTypes.length) return company.businessTypes.slice();
+ const map = {
+ 'Distribution partner': ['distributor'],
+ 'Manufacturing partner': ['manufacturer'],
+ 'Technology supplier': ['manufacturer'],
+ 'Buyer': ['distributor'],
+ 'Commercial agent': ['distributor'],
+ 'Service partner': ['distributor']
+ };
+ return map[company.type] || [];
+ }
+
+ function companyProductCategories(company) {
+ if (Array.isArray(company.productCategories) && company.productCategories.length) return company.productCategories.slice();
+ const caps = company.capabilities || [];
+ const cats = [];
+ if (caps.includes('braking') || /brake|friction/i.test((company.desc || '') + (company.valueProp || ''))) cats.push('braking');
+ if (caps.includes('filtration') || /filter/i.test((company.desc || '') + (company.valueProp || ''))) cats.push('filtration');
+ if (caps.includes('suspension') || /shock|suspension|steering/i.test((company.desc || '') + (company.valueProp || ''))) cats.push('suspension');
+ if (caps.includes('metal_stamp') || /stamp|bracket|metal mount/i.test((company.desc || '') + (company.valueProp || ''))) cats.push('metal_stamp');
+ if (caps.includes('engine') || /piston|belt|pump/i.test(company.desc || '')) cats.push('engine');
+ if (caps.includes('cooling') || /radiator|cooling/i.test(company.desc || '')) cats.push('cooling');
+ if (caps.includes('electrical') || /sensor|alternator|starter/i.test(company.desc || '')) cats.push('electrical');
+ if (caps.includes('transmission') || /clutch|gearbox/i.test(company.desc || '')) cats.push('transmission');
+ return cats;
+ }
+
+ function companyProducts(company) {
+ // Explicit products[] (including empty) wins — empty means "no confirmed exact products"
+ // so research profiles like Dharma Polimetal are not inferred into shock_absorbers from prose.
+ if (Array.isArray(company.products)) return company.products.slice();
+ const text = ((company.desc || '') + ' ' + (company.valueProp || '')).toLowerCase();
+ const ids = [];
+ if (/brake pad/.test(text)) ids.push('brake_pads');
+ if (/brake disc/.test(text)) ids.push('brake_discs');
+ if (/caliper/.test(text)) ids.push('calipers');
+ if (/oil filter/.test(text)) ids.push('oil_filters');
+ if (/air filter/.test(text)) ids.push('air_filters');
+ if (/fuel filter/.test(text)) ids.push('fuel_filters');
+ if (/shock/.test(text)) ids.push('shock_absorbers');
+ if (/filter/.test(text) && !ids.some(x => /filter/.test(x))) ids.push('oil_filters');
+ if (/brake|friction/.test(text) && !ids.some(x => /brake|caliper/.test(x))) ids.push('brake_pads');
+ return ids;
+ }
+
+ function companyCapabilityStatus(company) {
+ if (company.capabilityStatus && typeof company.capabilityStatus === 'object') return { ...company.capabilityStatus };
+ const caps = company.capabilities || [];
+ const status = {};
+ ['import', 'importing', 'warehouse', 'warehousing', 'manufacturing', 'distribution', 'logistics', 'after-sales', 'export'].forEach(key => {
+ const normalized = key === 'importing' ? 'import' : key === 'warehousing' ? 'warehouse' : key;
+ if (caps.includes(key) || caps.includes(normalized)) status[normalized] = 'unverified';
+ });
+ return status;
+ }
+
+ function productMatchLevel(company, c) {
+ const primary = primaryCaseProduct(c);
+ const productId = primary && primary.id ? primary.id : '';
+ const family = (primary && primary.family) || c.componentType || detectProductFamily(c.productDescription || '');
+ const coProducts = companyProducts(company);
+ const coCats = companyProductCategories(company);
+ if (productId && coProducts.includes(productId)) return 'exact';
+ if (family && family !== 'general_auto' && coCats.includes(family)) return 'category';
+ // Fallback text overlap for legacy profiles
+ const caseLabel = ((primary && (primary.customLabel || primary.label)) || c.productDescription || '').toLowerCase();
+ const coText = ((company.desc || '') + ' ' + (company.valueProp || '') + ' ' + (company.cepaFocus || '')).toLowerCase();
+ if (caseLabel && caseLabel.length > 3 && coText.includes(caseLabel.split(' ')[0]) && /brake|filter|shock|sensor|radiator|clutch|piston/.test(caseLabel)) {
+ return coProducts.length ? 'exact' : 'category';
+ }
+ if (family && family !== 'general_auto' && coText.includes(family.replace('_', ' '))) return 'category';
+ return 'none';
+ }
+
+ function partnerFit(company, c) {
+ if (!c || !company) {
+ return {
+ label: 'More information required',
+ rank: 0,
+ eligible: false,
+ productMatch: 'none',
+ reasons: [],
+ summary: 'Insufficient case or company data.'
+ };
+ }
+ ensureCaseShape(c);
+ const ctx = resolveCaseTradeContext(c);
+ const targetCountry = ctx.targetPartnerCountry;
+ if (!targetCountry) {
+ return {
+ label: 'More information required',
+ rank: 0,
+ eligible: false,
+ productMatch: 'none',
+ reasons: [{ id: 'corridor', ok: false, text: ctx.message || 'Target partner country is not set.' }],
+ summary: ctx.message || 'Target partner country is not set.',
+ countryOk: false,
+ roleOk: false
+ };
+ }
+ const preferredCity = c.targetCity && c.targetCity !== 'all' ? c.targetCity : null;
+ const wanted = ctx.partnerTypes || partnerTypesForObjective(c.objective) || [];
+ const countryOk = company.country === targetCountry;
+ const roleOk = !wanted.length || wanted.includes(company.type);
+ const prodLevel = productMatchLevel(company, c);
+ const cityOk = preferredCity ? company.city === preferredCity : null;
+ const caps = companyCapabilityStatus(company);
+ const primary = primaryCaseProduct(c);
+ const productLabel = primary ? (primary.customLabel || primary.label) : (c.productDescription || 'selected product');
+ const categoryLabel = primary ? (categoryLabelForProduct(primary) || primary.family || '') : '';
+
+ const reasons = [];
+ reasons.push({
+ id: 'country',
+ ok: countryOk,
+ text: countryOk
+ ? `Country: ${company.country} — matches`
+ : `Country: ${company.country} — does not match target (${targetCountry})`
+ });
+ reasons.push({
+ id: 'role',
+ ok: roleOk,
+ text: roleOk
+ ? `Business type: ${company.type} — matches`
+ : `Business type: ${company.type} — differs from objective`
+ });
+ const isDemoProfile = !!(company.fictional || company.directory === 'demo');
+ if (prodLevel === 'exact') {
+ reasons.push({
+ id: 'product',
+ ok: true,
+ level: 'exact',
+ text: isDemoProfile
+ ? `Product: ${productLabel} — exact match in profile`
+ : `Product: ${productLabel} — exact product match in research-listed profile`
+ });
+ } else if (prodLevel === 'category') {
+ reasons.push({
+ id: 'product',
+ ok: true,
+ level: 'category',
+ text: `Product category: ${categoryLabel || 'related family'} — category match (exact product not listed)`
+ });
+ } else {
+ reasons.push({
+ id: 'product',
+ ok: false,
+ level: 'none',
+ text: isDemoProfile
+ ? `Product: ${productLabel} — not confirmed in profile`
+ : `Product: ${productLabel} — product coverage not confirmed in research profile`
+ });
+ }
+ if (preferredCity) {
+ reasons.push({
+ id: 'city',
+ ok: !!cityOk,
+ text: cityOk
+ ? `Preferred city: ${preferredCity} — matches`
+ : `Preferred city: ${preferredCity} — other city in target country`
+ });
+ } else {
+ reasons.push({ id: 'city', ok: true, text: `City: ${company.city}, ${company.country}` });
+ }
+
+ const importStatus = caps.import || caps.importing || null;
+ const warehouseStatus = caps.warehouse || caps.warehousing || null;
+ const mfrStatus = caps.manufacturing || null;
+ if (importStatus || /distributor|import/i.test(company.type + (c.objective || ''))) {
+ reasons.push({
+ id: 'import',
+ ok: false,
+ text: `Import authorization: ${importStatus === 'verified' ? 'Verified' : 'Not verified'}`
+ });
+ }
+ if (warehouseStatus) {
+ reasons.push({
+ id: 'warehouse',
+ ok: false,
+ text: `Warehousing: ${warehouseStatus === 'verified' ? 'Verified' : 'Not verified'}`
+ });
+ }
+ if (mfrStatus) {
+ reasons.push({
+ id: 'manufacturing',
+ ok: false,
+ text: `Manufacturing: ${mfrStatus === 'verified' ? 'Verified' : 'Not verified'}`
+ });
+ }
+
+ // Eligibility: country + role required; product preferred but category can still qualify
+ const eligible = countryOk && roleOk && prodLevel !== 'none';
+ let rank = 0;
+ if (countryOk) rank += 20;
+ if (roleOk) rank += 20;
+ if (prodLevel === 'exact') rank += 30;
+ else if (prodLevel === 'category') rank += 18;
+ if (cityOk) rank += 10;
+ if (importStatus === 'unverified' || warehouseStatus === 'unverified' || mfrStatus === 'unverified') rank += 2;
+ if ((company.sector === 'Automotive' || company.sector === c.sector)) rank += 2;
+
+ let label = isDemoProfile ? 'Product not confirmed' : 'Product coverage not confirmed';
+ if (prodLevel === 'exact') label = 'Exact product match';
+ else if (prodLevel === 'category') label = 'Category match';
+
+ const profileKind = isDemoProfile ? 'listed profile' : 'research-listed profile';
+ const summaryParts = [];
+ if (prodLevel === 'exact' && roleOk) {
+ summaryParts.push(`Product and business-role match based on ${profileKind} data.`);
+ } else if (prodLevel === 'category' && roleOk) {
+ summaryParts.push(`Category and business-role match based on ${profileKind} data — confirm exact product coverage.`);
+ } else if (countryOk && roleOk) {
+ summaryParts.push(`Business-role match based on ${profileKind} data; product coverage is not confirmed.`);
+ } else {
+ summaryParts.push(`Limited match to the active Partnership Case based on ${profileKind} data.`);
+ }
+ if (importStatus || /find_distributor|distributor/i.test((c.objective || '') + company.type)) {
+ summaryParts.push('Import authorization requires verification.');
+ } else if (isDemoProfile) {
+ summaryParts.push('claims are not independently verified.');
+ } else {
+ summaryParts.push('Research-listed activity is not independently verified.');
+ }
+
+ return {
+ label,
+ rank,
+ eligible,
+ productMatch: prodLevel,
+ countryOk,
+ roleOk,
+ cityOk,
+ reasons,
+ summary: summaryParts.join(' '),
+ products: companyProducts(company),
+ productCategories: companyProductCategories(company),
+ businessTypes: companyBusinessTypes(company),
+ capabilityStatus: caps
+ };
+ }
+
+ function shortlistPartner(c, companyId) {
+ ensureCaseShape(c);
+ const id = partnerIdForShortlist(companyId);
+ if (!(c.shortlistedPartners || []).some(x => shortlistIdMatches(x, companyId))) {
+ c.shortlistedPartners.push(id);
+ }
+ return c.shortlistedPartners;
+ }
+
+ function removeShortlistedPartner(c, companyId) {
+ ensureCaseShape(c);
+ c.shortlistedPartners = (c.shortlistedPartners || []).filter(x => !shortlistIdMatches(x, companyId));
+ return c.shortlistedPartners;
+ }
+
+ function isShortlisted(c, companyId) {
+ ensureCaseShape(c);
+ return (c.shortlistedPartners || []).some(x => shortlistIdMatches(x, companyId));
+ }
+
+ /**
+ * Confirmed gaps + verification needs only (not unanswered).
+ * Partner Discovery counts should match Assessment Findings semantics.
+ */
+ function readinessGaps(c, companyId, partnerCountry, opts = {}) {
+ ensureCaseShape(c);
+ const country = partnerCountry || (c.originCountry === 'Indonesia' ? 'Germany' : 'Indonesia');
+ if (c.partnerReadiness[companyId]) {
+ c.partnerReadiness[companyId] = migratePartnerReadiness(c.partnerReadiness[companyId], country, opts);
+ }
+ const pr = c.partnerReadiness[companyId] || defaultPartnerReadiness(country, opts);
+ return (pr.items || []).filter(i => {
+ if (i.category === 'post_appointment') return false;
+ if (!itemApplicable(i)) return false;
+ const resp = assessmentResponseFromItem(i);
+ return resp === 'missing' || resp === 'needs_verification';
+ });
+ }
+
+ function openDiligenceQuestions(c, companyId, partnerCountry, opts = {}) {
+ const country = partnerCountry || (c.originCountry === 'Indonesia' ? 'Germany' : 'Indonesia');
+ const catalog = partnerReadinessCatalog(country, opts);
+ const gaps = readinessGaps(c, companyId, country, opts);
+ const qs = [];
+ gaps.forEach(g => {
+ const meta = catalog.find(x => x.id === g.id);
+ const resp = assessmentResponseFromItem(g);
+ if (resp === 'missing') {
+ qs.push(meta?.evidenceAsk || meta?.question || `Request evidence for: ${meta?.title || g.id}`);
+ } else if (resp === 'needs_verification') {
+ qs.push(`Needs verification (not legally certified): ${meta?.title || g.id}${meta?.question ? ' — ' + meta.question : ''}`);
+ }
+ });
+ (c.tradePreparation?.unresolvedQuestions || []).forEach(q => {
+ if (q && !qs.includes(q)) qs.push(q);
+ });
+ (c.meetingPack?.openTradeQuestions || []).forEach(q => {
+ if (q && !qs.includes(q)) qs.push(q);
+ });
+ return qs;
+ }
+
+ const FOLLOWUP_ACTION_STATUSES = ['open', 'in_progress', 'completed', 'cancelled'];
+ const PARTNER_INTEREST = ['interested', 'needs_info', 'not_interested', 'unknown'];
+ const PARTNERSHIP_PIPELINE = [
+ 'initial_discussion',
+ 'partner_interested',
+ 'negotiation',
+ 'agreement_prep',
+ 'agreement_signed',
+ 'partnership_active',
+ 'on_hold',
+ 'rejected'
+ ];
+ const NEGOTIATION_TERM_STATUSES = ['not_discussed', 'proposed', 'under_negotiation', 'agreed', 'rejected'];
+ const NEGOTIATION_FIELDS = [
+ 'products', 'quantities', 'moq', 'quotationRef', 'price', 'currency',
+ 'paymentTerms', 'deliveryTerms', 'leadTime', 'warranty', 'exclusivity', 'notes'
+ ];
+
+ function normalizeFollowActionStatus(st) {
+ if (st === 'done' || st === 'completed') return 'completed';
+ if (st === 'in_progress' || st === 'progress') return 'in_progress';
+ if (st === 'cancelled' || st === 'canceled') return 'cancelled';
+ return 'open';
+ }
+
+ function makeFollowUpTask(seed = {}) {
+ return {
+ id: seed.id || ('fu-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5)),
+ text: String(seed.text || seed.title || '').slice(0, 400),
+ title: String(seed.title || seed.text || '').slice(0, 400),
+ description: String(seed.description || '').slice(0, 1000),
+ status: normalizeFollowActionStatus(seed.status),
+ owner: String(seed.owner || '').slice(0, 120),
+ deadline: seed.deadline || '',
+ priority: ['high', 'medium', 'low'].includes(seed.priority) ? seed.priority : 'medium',
+ meetingId: seed.meetingId == null ? null : seed.meetingId,
+ partnerId: seed.partnerId == null ? null : Number(seed.partnerId),
+ actionPlanId: seed.actionPlanId || null,
+ itemId: seed.itemId || null,
+ docRequestId: seed.docRequestId || null,
+ outcomeId: seed.outcomeId || null,
+ notes: String(seed.notes || '').slice(0, 1000),
+ source: seed.source || 'manual',
+ createdAt: seed.createdAt || new Date().toISOString(),
+ updatedAt: seed.updatedAt || null
+ };
+ }
+
+ function emptyNegotiationTerm(value = '', status = 'not_discussed') {
+ return {
+ value: value == null ? '' : String(value),
+ status: NEGOTIATION_TERM_STATUSES.includes(status) ? status : 'not_discussed',
+ history: []
+ };
+ }
+
+ function emptyNegotiation(seed = {}) {
+ const fields = {};
+ NEGOTIATION_FIELDS.forEach(k => {
+ fields[k] = emptyNegotiationTerm(seed[k]?.value ?? seed[k] ?? '', seed[k]?.status);
+ });
+ if (seed.fields && typeof seed.fields === 'object') {
+ Object.keys(seed.fields).forEach(k => {
+ if (!NEGOTIATION_FIELDS.includes(k)) return;
+ const f = seed.fields[k] || {};
+ fields[k] = {
+ value: f.value == null ? '' : String(f.value),
+ status: NEGOTIATION_TERM_STATUSES.includes(f.status) ? f.status : 'not_discussed',
+ history: Array.isArray(f.history) ? f.history.slice(-20) : []
+ };
+ });
+ }
+ return { fields, updatedAt: seed.updatedAt || null };
+ }
+
+ function emptyMeetingOutcome(seed = {}) {
+ return {
+ id: seed.id || ('mo-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5)),
+ meetingId: seed.meetingId == null ? null : seed.meetingId,
+ partnerId: seed.partnerId == null ? null : Number(seed.partnerId),
+ date: seed.date || '',
+ format: seed.format === 'online' || seed.format === 'in_person' ? seed.format : (seed.format || ''),
+ summary: String(seed.summary || '').slice(0, 2000),
+ topics: String(seed.topics || '').slice(0, 2000),
+ decisions: String(seed.decisions || '').slice(0, 2000),
+ interest: PARTNER_INTEREST.includes(seed.interest) ? seed.interest : 'unknown',
+ nextSteps: String(seed.nextSteps || '').slice(0, 1000),
+ createdAt: seed.createdAt || new Date().toISOString(),
+ updatedAt: seed.updatedAt || null
+ };
+ }
+
+ function emptyPartnerFollowUp(seed = {}) {
+ return {
+ outcomes: Array.isArray(seed.outcomes) ? seed.outcomes.map(emptyMeetingOutcome) : [],
+ negotiation: emptyNegotiation(seed.negotiation || {}),
+ partnershipStatus: PARTNERSHIP_PIPELINE.includes(seed.partnershipStatus) ? seed.partnershipStatus : 'initial_discussion',
+ statusChangedAt: seed.statusChangedAt || null,
+ statusNote: String(seed.statusNote || '').slice(0, 500),
+ statusHistory: Array.isArray(seed.statusHistory) ? seed.statusHistory.slice(-30) : []
+ };
+ }
+
+ function partnerFollowUpFor(c, partnerId) {
+ ensureCaseShape(c);
+ const id = Number(partnerId);
+ if (!c.partnerFollowUp[id]) {
+ c.partnerFollowUp[id] = emptyPartnerFollowUp();
+ return c.partnerFollowUp[id];
+ }
+ // Normalize in place so callers keep a stable object reference
+ const cur = c.partnerFollowUp[id];
+ if (!Array.isArray(cur.outcomes)) cur.outcomes = [];
+ else cur.outcomes = cur.outcomes.map(emptyMeetingOutcome);
+ cur.negotiation = emptyNegotiation(cur.negotiation || {});
+ if (!PARTNERSHIP_PIPELINE.includes(cur.partnershipStatus)) cur.partnershipStatus = 'initial_discussion';
+ if (cur.statusNote == null) cur.statusNote = '';
+ if (!Array.isArray(cur.statusHistory)) cur.statusHistory = [];
+ return cur;
+ }
+
+ function setNegotiationField(c, partnerId, field, value, status) {
+ if (!NEGOTIATION_FIELDS.includes(field)) return null;
+ const pf = partnerFollowUpFor(c, partnerId);
+ const term = pf.negotiation.fields[field] || emptyNegotiationTerm();
+ const nextVal = value == null ? term.value : String(value).slice(0, 500);
+ const nextStatus = NEGOTIATION_TERM_STATUSES.includes(status) ? status : term.status;
+ if (term.value !== nextVal || term.status !== nextStatus) {
+ term.history = term.history || [];
+ term.history.push({
+ value: term.value,
+ status: term.status,
+ at: new Date().toISOString()
+ });
+ if (term.history.length > 20) term.history = term.history.slice(-20);
+ }
+ term.value = nextVal;
+ term.status = nextStatus;
+ pf.negotiation.fields[field] = term;
+ pf.negotiation.updatedAt = new Date().toISOString();
+ // Never auto-promote partnership to signed from agreed terms
+ return term;
+ }
+
+ function setPartnershipStatus(c, partnerId, status, note) {
+ if (!PARTNERSHIP_PIPELINE.includes(status)) return null;
+ const pf = partnerFollowUpFor(c, partnerId);
+ if (pf.partnershipStatus !== status) {
+ pf.statusHistory = pf.statusHistory || [];
+ pf.statusHistory.push({
+ status: pf.partnershipStatus,
+ at: pf.statusChangedAt || new Date().toISOString(),
+ note: pf.statusNote || ''
+ });
+ if (pf.statusHistory.length > 30) pf.statusHistory = pf.statusHistory.slice(-30);
+ pf.partnershipStatus = status;
+ pf.statusChangedAt = new Date().toISOString();
+ }
+ if (note != null) pf.statusNote = String(note).slice(0, 500);
+ return pf;
+ }
+
+ /**
+ * Bring forward open readiness/doc-request actions into followUpTasks without duplicates.
+ * Completing a follow-up task does NOT close readiness gaps.
+ */
+ function syncFollowUpActionsFromSources(c, partnerId, partnerCountry, opts = {}) {
+ ensureCaseShape(c);
+ const id = Number(partnerId);
+ syncActionPlan(c, id, partnerCountry, opts);
+ const pr = c.partnerReadiness[id];
+ const actions = (pr?.actionPlan || []).filter(a => a.status !== 'completed' && !a.archived && a.source !== 'legacy_unanswered');
+ let added = 0;
+ actions.forEach(a => {
+ const exists = (c.followUpTasks || []).some(t =>
+ (t.actionPlanId && t.actionPlanId === a.id) ||
+ (t.itemId && t.itemId === a.itemId && t.source === 'action_plan' && normalizeFollowActionStatus(t.status) !== 'cancelled')
+ );
+ if (exists) return;
+ c.followUpTasks.push(makeFollowUpTask({
+ title: a.title,
+ text: a.title,
+ description: a.description || '',
+ owner: a.owner || '',
+ deadline: a.deadline || '',
+ priority: a.priority === 1 ? 'high' : a.priority === 3 ? 'low' : 'medium',
+ partnerId: id,
+ actionPlanId: a.id,
+ itemId: a.itemId || null,
+ source: 'action_plan',
+ status: a.status === 'in_progress' ? 'in_progress' : 'open'
+ }));
+ added++;
+ });
+ const docs = documentRequestsForPartner(c, id).filter(d => d.status === 'draft' || d.status === 'requested');
+ docs.forEach(d => {
+ const exists = (c.followUpTasks || []).some(t =>
+ t.docRequestId === d.id || (t.itemId === d.itemId && t.source === 'document_request' && normalizeFollowActionStatus(t.status) !== 'cancelled')
+ );
+ if (exists) return;
+ c.followUpTasks.push(makeFollowUpTask({
+ title: d.title || 'Document request',
+ text: d.title || 'Document request',
+ description: d.draftMessage || '',
+ owner: 'Potential partner',
+ partnerId: id,
+ itemId: d.itemId || null,
+ docRequestId: d.id,
+ source: 'document_request',
+ status: d.status === 'requested' ? 'in_progress' : 'open',
+ priority: 'high'
+ }));
+ added++;
+ });
+ return { added, tasks: c.followUpTasks };
+ }
+
+ function statusLabel(st) {
+ const map = {
+ unknown: 'Not started',
+ requested: 'Requested',
+ supplied: 'Supplied',
+ under_review: 'Under review',
+ reviewed: 'Reviewed (not verified)',
+ not_applicable: 'Not applicable',
+ provided_unverified: 'Supplied'
+ };
+ return map[st] || st;
+ }
+
+ function buildGapAnalysis(c, companyId, partnerCountry, opts = {}) {
+ ensureCaseShape(c);
+ const country = partnerCountry || (c.originCountry === 'Indonesia' ? 'Germany' : 'Indonesia');
+ const catalog = partnerReadinessCatalog(country, opts);
+ const pr = c.partnerReadiness[companyId]
+ ? migratePartnerReadiness(c.partnerReadiness[companyId], country, opts)
+ : defaultPartnerReadiness(country, opts);
+ const family = detectProductFamily(c.productDescription);
+ const hints = productTradeHints(family, c.originCountry, c.targetCountry);
+ const progress = assessmentProgress(pr);
+ const rows = (pr.items || []).map(item => {
+ const meta = catalog.find(x => x.id === item.id) || { title: item.id, question: '', hint: '', evidenceAsk: '', section: item.section };
+ const status = normalizeReadyStatus(item.status);
+ const response = assessmentResponseFromItem(item);
+ const row = {
+ id: item.id,
+ title: meta.title,
+ category: item.category,
+ section: meta.section || item.section || 'commercial',
+ status,
+ statusLabel: statusLabel(status),
+ response,
+ answer: normalizeAnswer(item.answer),
+ evidenceNote: item.evidenceNote || '',
+ notes: item.notes || '',
+ askPartner: item.askPartner || '',
+ question: meta.question || '',
+ hint: meta.hint || '',
+ evidenceAsk: meta.evidenceAsk || '',
+ nextAction: null
+ };
+ row.stage = assessmentStageForItem(item.id);
+ row.reportLabel = reportStatusLabel(row);
+ if (response === 'missing') {
+ row.nextAction = meta.evidenceAsk || `Request evidence for: ${meta.title}`;
+ } else if (response === 'needs_verification' || status === 'requested') {
+ row.nextAction = meta.evidenceAsk || `Request supporting evidence for: ${meta.title}`;
+ } else if (response === 'confirmed') {
+ row.nextAction = `Keep on file (self-reported — not independently verified): ${meta.title}`;
+ }
+ return row;
+ });
+ // Gaps = explicitly assessed as missing. Unanswered ≠ gap.
+ const missing = rows.filter(r =>
+ r.category !== 'post_appointment' && r.response === 'missing'
+ );
+ const inReview = rows.filter(r =>
+ r.category !== 'post_appointment' && r.response === 'needs_verification'
+ );
+ const confirmedReview = rows.filter(r => r.response === 'confirmed' && r.category !== 'post_appointment');
+ const unanswered = rows.filter(r => !r.response && r.category !== 'post_appointment');
+ const ok = rows.filter(r => ['reviewed', 'not_applicable'].includes(r.status) || r.response === 'not_applicable');
+ const later = rows.filter(r => r.category === 'post_appointment' && r.response !== 'not_applicable' && r.status !== 'reviewed');
+ const risks = [];
+ if (missing.some(m => m.id === 'api_u' || m.id === 'eori' || m.id === 'import_customs')) {
+ risks.push('Importer-of-record / customs identity evidence is incomplete — clarify before travel.');
+ }
+ if (missing.some(m => m.id === 'nib_kbli' || m.id === 'handelsregister' || m.id === 'company_identity')) {
+ risks.push('Basic company-registration evidence is still missing.');
+ }
+ if (missing.some(m => m.section === 'product' || m.id === 'product_match' || m.id === 'product_specs')) {
+ risks.push('Product compatibility still needs confirmation.');
+ }
+ if (missing.some(m => m.section === 'logistics' || m.id === 'warehouse' || m.id === 'mfg_experience')) {
+ risks.push('Logistics or production capability evidence is incomplete.');
+ }
+ if (missing.some(m => m.section === 'aftersales' || m.id === 'aftersales')) {
+ risks.push('After-sales / support arrangements are still unclear.');
+ }
+ if (confirmedReview.length || inReview.length) {
+ risks.push('Some answers are self-reported or need verification — TripBridge does not independently verify companies.');
+ }
+ if (family === 'braking' && (c.targetCountry === 'Indonesia' || country === 'Indonesia')) {
+ risks.push('Brake-pad partnerships may involve product-specific standards — confirm applicability before quoting.');
+ }
+ if (!risks.length && missing.length) {
+ risks.push('Identified gaps should be clarified before committing travel budget.');
+ }
+ if (!missing.length && !inReview.some(m => m.response === 'needs_verification') && !unanswered.length) {
+ risks.push('Assessment questions are complete — This is not legal verification.');
+ }
+
+ const questions = openDiligenceQuestions(c, companyId, country, opts);
+ const suggestedActions = [];
+ const pushAction = (sug) => {
+ if (sug.itemId && suggestedActions.some(a => a.itemId === sug.itemId && a.kind === sug.kind)) return;
+ const resp = responsibilityForSuggestion(sug.kind, sug.itemId, c.companyName);
+ suggestedActions.push({
+ ...sug,
+ actionOwner: sug.actionOwner || resp.actionOwner,
+ evidenceProvider: sug.evidenceProvider || resp.evidenceProvider,
+ owner: sug.owner || resp.ownerLabel
+ });
+ };
+ missing.forEach(m => pushAction({
+ priority: m.category === 'mandatory' ? 1 : 2,
+ title: m.id === 'api_u' || /import|API-U|EORI/i.test(m.title)
+ ? (m.evidenceAsk || m.nextAction || `Request importer registration evidence`)
+ : (m.nextAction || `Request evidence: ${m.title}`),
+ description: m.hint || m.question || 'Identified gap — request evidence. Completing this task does not confirm legal compliance.',
+ text: m.nextAction,
+ itemId: m.id,
+ kind: 'request',
+ suggestedNext: 'Prepare document request in Communication'
+ }));
+ // Do NOT auto-generate tasks from unanswered questions.
+ inReview.filter(m => m.response === 'needs_verification').forEach(m => pushAction({
+ priority: m.category === 'mandatory' ? 1 : 2,
+ title: m.evidenceAsk || m.nextAction || `Request evidence: ${m.title}`,
+ description: 'Needs verification — request supporting evidence. Not independent legal verification.',
+ text: m.evidenceAsk || m.nextAction || `Request evidence: ${m.title}`,
+ itemId: m.id,
+ kind: 'request',
+ suggestedNext: 'Prepare document request in Communication'
+ }));
+ if (missing.length || inReview.some(m => m.response === 'needs_verification')) {
+ pushAction({
+ priority: 3,
+ title: 'Schedule an introductory qualification call',
+ description: 'Discuss identified gaps and verification needs before travel.',
+ text: 'Schedule an introductory qualification call',
+ itemId: null,
+ kind: 'meeting',
+ suggestedNext: 'Prepare Qualification Meeting Pack'
+ });
+ }
+ suggestedActions.sort((a, b) => a.priority - b.priority);
+
+ const summary = {
+ partnerReadyLabel: missing.filter(m => m.category === 'mandatory').length
+ ? 'Mandatory gaps identified — clarify before travel'
+ : inReview.some(m => m.response === 'needs_verification')
+ ? 'Verification needed — assessment in progress'
+ : unanswered.length === progress.applicable
+ ? 'Complete the partner assessment to identify gaps and verification needs'
+ : unanswered.length
+ ? 'Assessment in progress — unanswered questions are not gaps'
+ : 'Assessment complete (not legally verified)',
+ counts: {
+ total: rows.length,
+ applicable: progress.applicable,
+ assessed: progress.assessed,
+ missing: missing.length,
+ gapsIdentified: progress.gapsIdentified,
+ inReview: inReview.filter(m => m.response === 'needs_verification').length,
+ needsVerification: progress.needsVerification,
+ settled: ok.length,
+ unanswered: unanswered.length,
+ notAssessed: progress.notAssessed,
+ notApplicable: progress.notApplicable,
+ later: later.length,
+ progressPercent: progress.percent
+ }
+ };
+
+ return {
+ summary,
+ rows,
+ missing,
+ inReview,
+ unanswered,
+ later,
+ progress,
+ risks,
+ questions,
+ actions: suggestedActions,
+ productHints: hints,
+ disclaimer: 'Assessment progress measures completion only. Confirmed answers are self-reported / not independently verified. Unanswered questions are not gaps.'
+ };
+ }
+
+ /**
+ * Sync persisted action plan from identified gaps / verification needs only.
+ * Preserves user edits; archives legacy "Assess:" tasks from unanswered questions;
+ * does not delete historical tasks when assessment changes.
+ */
+ function syncActionPlan(c, companyId, partnerCountry, opts = {}) {
+ ensureCaseShape(c);
+ const country = partnerCountry || (c.originCountry === 'Indonesia' ? 'Germany' : 'Indonesia');
+ if (!c.partnerReadiness[companyId]) {
+ c.partnerReadiness[companyId] = defaultPartnerReadiness(country, opts);
+ } else {
+ migratePartnerReadiness(c.partnerReadiness[companyId], country, opts);
+ }
+ const pr = c.partnerReadiness[companyId];
+ const gap = buildGapAnalysis(c, companyId, country, opts);
+ const prior = (pr.actionPlan || []).map(normalizeAction);
+ const existing = Object.fromEntries(prior.map(a => [`${a.itemId || 'none'}::${a.kind || a.source}`, a]));
+ const activeKeys = new Set();
+ const next = gap.actions.map(sug => {
+ const key = `${sug.itemId || 'none'}::${sug.kind}`;
+ activeKeys.add(key);
+ const prev = existing[key];
+ const item = sug.itemId ? pr.items.find(i => i.id === sug.itemId) : null;
+ const resp = item ? assessmentResponseFromItem(item) : '';
+ const autoDone = item && (resp === 'not_applicable' || normalizeReadyStatus(item.status) === 'reviewed' || resp === 'confirmed');
+ const autoProgress = item && normalizeReadyStatus(item.status) === 'requested';
+ let status = prev?.status || 'todo';
+ if (autoDone && status !== 'completed') status = 'completed';
+ else if (autoProgress && status === 'todo' && sug.kind === 'request') status = 'in_progress';
+ // Do not reopen user-completed tasks when the suggestion still exists
+ if (prev?.status === 'completed') status = 'completed';
+ const due = prev?.deadline || (() => { const d = new Date(); d.setDate(d.getDate() + (sug.priority === 1 ? 5 : 10)); return d.toISOString().slice(0, 10); })();
+ const respMeta = responsibilityForSuggestion(sug.kind, sug.itemId, c.companyName);
+ return normalizeAction({
+ id: prev?.id,
+ title: prev?.title || sug.title || sug.text,
+ description: prev?.description || sug.description || '',
+ itemId: sug.itemId,
+ owner: prev?.owner || sug.owner || respMeta.ownerLabel,
+ actionOwner: prev?.actionOwner || sug.actionOwner || respMeta.actionOwner,
+ evidenceProvider: prev?.evidenceProvider || sug.evidenceProvider || respMeta.evidenceProvider,
+ priority: sug.priority,
+ deadline: due,
+ status,
+ suggestedNext: sug.suggestedNext || '',
+ source: prev?.source === 'manual' ? 'manual' : 'gap_analysis',
+ kind: sug.kind,
+ archived: false
+ });
+ });
+
+ prior.forEach(a => {
+ if (a.source === 'manual') {
+ if (!next.some(n => n.id === a.id)) next.push(normalizeAction({ ...a, archived: !!a.archived }));
+ return;
+ }
+ const key = `${a.itemId || 'none'}::${a.kind || a.source}`;
+ if (activeKeys.has(key)) return;
+ // Legacy auto tasks from unanswered questions (kind review / "Assess:") — archive, do not delete
+ const isLegacyUnanswered = a.kind === 'review' || /^Assess:/i.test(a.title || '');
+ const item = a.itemId ? pr.items.find(i => i.id === a.itemId) : null;
+ const resp = item ? assessmentResponseFromItem(item) : '';
+ const resolved = item && (resp === 'confirmed' || resp === 'not_applicable' || resp === 'missing' || resp === 'needs_verification');
+ next.push(normalizeAction({
+ ...a,
+ source: isLegacyUnanswered ? 'legacy_unanswered' : (a.source || 'gap_analysis'),
+ status: a.status === 'completed' ? 'completed' : (resolved || isLegacyUnanswered ? 'completed' : a.status),
+ archived: true,
+ description: a.description || (isLegacyUnanswered
+ ? 'Archived: previously generated from an unanswered question (no longer treated as a gap).'
+ : 'No longer an active recommendation — assessment changed. History preserved.')
+ }));
+ });
+
+ pr.actionPlan = next;
+ return pr.actionPlan;
+ }
+
+ function buildQualificationMeetingPack(c, partner, opts = {}) {
+ ensureCaseShape(c);
+ const country = partner?.country || (c.originCountry === 'Indonesia' ? 'Germany' : 'Indonesia');
+ const gap = buildGapAnalysis(c, partner?.id, country, { partnerType: partner?.type, ...opts });
+ const missingDocs = gap.rows
+ .filter(r =>
+ r.response === 'missing' ||
+ r.response === 'needs_verification' ||
+ r.status === 'requested' ||
+ r.reportLabel === 'Later-stage requirement'
+ )
+ .map(r => `${r.title}: ${r.reportLabel}`);
+ // Discussion prompts: confirmed findings first; then a few not-yet-assessed screening questions (not gaps).
+ const techQs = gap.questions.slice(0, 8);
+ if (techQs.length < 4) {
+ gap.unanswered.filter(r => r.stage === 'screening').slice(0, 4 - techQs.length).forEach(r => {
+ const q = r.question || `Not yet assessed: ${r.title}`;
+ if (!techQs.includes(q)) techQs.push(q);
+ });
+ }
+ if (!techQs.length) {
+ gap.unanswered.slice(0, 4).forEach(r => {
+ const q = r.question || `Not yet assessed: ${r.title}`;
+ if (!techQs.includes(q)) techQs.push(q);
+ });
+ }
+ const agenda = [
+ '1) Introductions and partnership objective',
+ '2) Product scope and technical requirements',
+ '3) Outstanding readiness / documentation topics',
+ '4) Commercial expectations and next diligence steps',
+ '5) Agree follow-up actions and meeting outcome'
+ ].join('\n');
+ return {
+ objective: `Qualification meeting — assess readiness with ${partner?.name || 'partner'} before travel`,
+ partnerSnapshot: partner
+ ? `${partner.name} · ${partner.city}, ${partner.country} · ${partner.type} · profile`
+ : '',
+ productSpecs: c.productDescription || '',
+ marketFindings: (c.marketResearch?.findings || []).slice(0, 8),
+ missingDocs,
+ openTradeQuestions: techQs,
+ techCommercialQuestions: [
+ 'Who will be responsible for importing the automotive components?',
+ 'What warehouse or logistics capacity can be committed?',
+ 'How are warranty claims and technical support handled?',
+ 'Which product certifications need to be confirmed?'
+ ],
+ agenda,
+ status: 'Draft',
+ expectedDecisions: 'Confirm open document requests, agree who imports, and decide whether an in-person visit is justified.',
+ updatedAt: new Date().toISOString()
+ };
+ }
+
+ global.TBCase = {
+ createCase,
+ ensureCaseShape,
+ getMarketPack,
+ getTradePreparation,
+ setPrepItemStatus,
+ importDestinationForCase,
+ exportOriginForCase,
+ resolveCaseTradeContext,
+ isSourcingObjective,
+ getMarketIntelligence,
+ primaryCaseProduct,
+ isGenericProductLabel,
+ categoryLabelForProduct,
+ isInvestmentPath,
+ tradeTaskMeta,
+ investTaskMeta,
+ nextAction,
+ JOURNEY_STEPS,
+ journeyProgressForCase,
+ isSetupComplete,
+ isBerlinBrakeTechDemoCase,
+ healBerlinBrakeTechDemoProducts,
+ isTripOptionalSkipped,
+ partnerFit,
+ productMatchLevel,
+ companyProducts,
+ companyProductCategories,
+ companyBusinessTypes,
+ companyCapabilityStatus,
+ shortlistPartner,
+ removeShortlistedPartner,
+ isShortlisted,
+ partnerTypesForObjective,
+ defaultPartnerTypeForObjective,
+ entryStrategiesForObjective,
+ defaultTradeTasks,
+ defaultInvestTasks,
+ partnerReadinessCatalog,
+ defaultPartnerReadiness,
+ migratePartnerReadiness,
+ normalizeReadyStatus,
+ normalizeAnswer,
+ answerToStatus,
+ assessmentResponseFromItem,
+ applyAssessmentResponse,
+ assessmentProgress,
+ assessmentStageForItem,
+ SCREENING_ITEM_IDS,
+ READY_SECTIONS,
+ ASSESSMENT_RESPONSES,
+ RESPONSIBILITY_ROLES,
+ normalizeResponsibility,
+ responsibilityForSuggestion,
+ emptyMeetingPack,
+ normalizeDocRequest,
+ syncDocumentRequestsFromGaps,
+ documentRequestsForPartner,
+ DOC_REQUEST_STATUSES,
+ readinessGaps,
+ openDiligenceQuestions,
+ makeFollowUpTask,
+ normalizeFollowActionStatus,
+ FOLLOWUP_ACTION_STATUSES,
+ PARTNER_INTEREST,
+ PARTNERSHIP_PIPELINE,
+ NEGOTIATION_TERM_STATUSES,
+ NEGOTIATION_FIELDS,
+ emptyNegotiation,
+ emptyMeetingOutcome,
+ emptyPartnerFollowUp,
+ partnerFollowUpFor,
+ setNegotiationField,
+ setPartnershipStatus,
+ syncFollowUpActionsFromSources,
+ buildGapAnalysis,
+ syncActionPlan,
+ buildQualificationMeetingPack,
+ reportStatusLabel,
+ detectProductFamily,
+ productTradeHints,
+ travelDocGuidance,
+ isTripEligibleMeeting,
+ tripEligibleMeetings,
+ emptyTripPlan,
+ normalizeTripPlan,
+ TRAVEL_PREP_ITEMS,
+ TRIP_PREP_STATUSES,
+ visitChecklistCatalog,
+ statusLabel,
+ PRODUCT_CATEGORIES,
+ PRIORITY_PRODUCT_IDS,
+ isProductInResearchScope,
+ isCaseInResearchScope,
+ listOnboardingCategories,
+ BUSINESS_TYPES,
+ objectivesForBusinessTypes,
+ findProductMeta,
+ normalizeProductEntry,
+ productsToDescription,
+ READY_STATUSES,
+ READY_ANSWERS,
+ ACTION_STATUSES
+ };
 })(window);

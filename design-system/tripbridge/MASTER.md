@@ -49,7 +49,7 @@ Pattern still applies: Trust & Authority, accessible focus rings, 44×44 touch t
 
 ### Typography
 
-- **Heading / Body Font:** Plus Jakarta Sans (project override — keep single family for the POC)
+- **Heading / Body Font:** Plus Jakarta Sans (project override — keep single family for the workspace)
 - **Mood:** professional, trustworthy, B2B corridor tool
 - **Google Fonts:** [Plus Jakarta Sans](https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap)
 
@@ -88,30 +88,30 @@ Pattern still applies: Trust & Authority, accessible focus rings, 44×44 touch t
 ```css
 /* Primary Button */
 .btn-primary {
-  background: #0369A1;
-  color: #FFFFFF;
-  padding: 12px 24px;
-  border-radius: 8px;
-  font-weight: 600;
-  transition: all 200ms ease;
-  cursor: pointer;
+ background: #0369A1;
+ color: #FFFFFF;
+ padding: 12px 24px;
+ border-radius: 8px;
+ font-weight: 600;
+ transition: all 200ms ease;
+ cursor: pointer;
 }
 
 .btn-primary:hover {
-  opacity: 0.9;
-  transform: translateY(-1px);
+ opacity: 0.9;
+ transform: translateY(-1px);
 }
 
 /* Secondary Button */
 .btn-secondary {
-  background: transparent;
-  color: #0F172A;
-  border: 2px solid #0F172A;
-  padding: 12px 24px;
-  border-radius: 8px;
-  font-weight: 600;
-  transition: all 200ms ease;
-  cursor: pointer;
+ background: transparent;
+ color: #0F172A;
+ border: 2px solid #0F172A;
+ padding: 12px 24px;
+ border-radius: 8px;
+ font-weight: 600;
+ transition: all 200ms ease;
+ cursor: pointer;
 }
 ```
 
@@ -119,17 +119,17 @@ Pattern still applies: Trust & Authority, accessible focus rings, 44×44 touch t
 
 ```css
 .card {
-  background: #F8FAFC;
-  border-radius: 12px;
-  padding: 24px;
-  box-shadow: var(--shadow-md);
-  transition: all 200ms ease;
-  cursor: pointer;
+ background: #F8FAFC;
+ border-radius: 12px;
+ padding: 24px;
+ box-shadow: var(--shadow-md);
+ transition: all 200ms ease;
+ cursor: pointer;
 }
 
 .card:hover {
-  box-shadow: var(--shadow-lg);
-  transform: translateY(-2px);
+ box-shadow: var(--shadow-lg);
+ transform: translateY(-2px);
 }
 ```
 
@@ -137,17 +137,17 @@ Pattern still applies: Trust & Authority, accessible focus rings, 44×44 touch t
 
 ```css
 .input {
-  padding: 12px 16px;
-  border: 1px solid #E2E8F0;
-  border-radius: 8px;
-  font-size: 16px;
-  transition: border-color 200ms ease;
+ padding: 12px 16px;
+ border: 1px solid #E2E8F0;
+ border-radius: 8px;
+ font-size: 16px;
+ transition: border-color 200ms ease;
 }
 
 .input:focus {
-  border-color: #0F172A;
-  outline: none;
-  box-shadow: 0 0 0 3px #0F172A20;
+ border-color: #0F172A;
+ outline: none;
+ box-shadow: 0 0 0 3px #0F172A20;
 }
 ```
 
@@ -155,17 +155,17 @@ Pattern still applies: Trust & Authority, accessible focus rings, 44×44 touch t
 
 ```css
 .modal-overlay {
-  background: rgba(0, 0, 0, 0.5);
-  backdrop-filter: blur(4px);
+ background: rgba(0, 0, 0, 0.5);
+ backdrop-filter: blur(4px);
 }
 
 .modal {
-  background: white;
-  border-radius: 16px;
-  padding: 32px;
-  box-shadow: var(--shadow-xl);
-  max-width: 500px;
-  width: 90%;
+ background: white;
+ border-radius: 16px;
+ padding: 32px;
+ box-shadow: var(--shadow-xl);
+ max-width: 500px;
+ width: 90%;
 }
 ```
 

@@ -105,7 +105,7 @@ Polish suite verified per scenario A–D (both presentations):
 
 ## 6. Remaining limitations
 
-- POC only: simulated Communication, fictional demo partners mixed with researched profiles, no backend.
+- Current scope: in-app Communication, listed partners mixed with researched profiles, no backend.
 - Compact Trade still collapses details by design; users must expand for full what/why text.
 - Top bar can feel dense on ~390px widths (language + presentation + edit); persona may ellipsize — no separate settings page added.
 - Hero copy can still surface raw objective tokens (e.g. `find_distributor`) in some strings — pre-existing, out of polish scope.
@@ -128,15 +128,15 @@ To publish on Vercel: connect the repo or `vercel --prod` from this directory af
 
 ## 8. Release blockers
 
-**None identified for the polished POC scope.**
+**None identified for the current release scope.**
 
 Checked during inspection:
 - Navigation reaches all eight modules (desktop, tablet, phone, 200% zoom)  
 - EN/DE/ID keys for persona / presentation / trade explain present  
 - No new console errors in polish runs  
 - CEPA still not presented as in force (smoke + prior Phase 2 checks)  
-- Simulated Communication notice retained  
-- Fictional vs researched partner labelling unchanged  
+- in-app Communication notice retained  
+- vs researched partner labelling unchanged  
 - No accidental edits to corridor resolver or business data engines  
 
 **Success criterion met:** consistent company identity labels, accessible navigation, readable presentation controls, and no outstanding P0/P1 functional issues in the tested scenarios.

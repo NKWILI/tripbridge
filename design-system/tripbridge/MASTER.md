@@ -12,17 +12,19 @@
 
 ### Project overrides (implemented in `index.html`)
 
-Keep the existing TripBridge brand — do **not** swap to the generic blue CTA from the generator:
+**Brand DNA A:** Navy + Teal · emotion = prepared confidence  
+**Cross-cultural:** `data-culture="de"` (compact/cooler) vs `data-culture="id"` (guided/warmer) — same brand, different density/warmth.
 
 | Token | Value |
 |-------|-------|
-| Navy | `#0f2438` (`--navy`) |
-| Teal accent | `#0a7f78` (`--teal`) |
-| Mint surface | `#e8f6f2` (`--mint`) |
-| Background | `#eef3f7` (`--bg`) |
+| Navy (structure 30%) | `#122433` (`--navy`) |
+| Teal CTA + progress (accent 10%) | `#0d7a72` (`--accent` / `--teal`) + hover/active/disabled |
+| Neutrals (60%) | `#F4F6F8` / `#ffffff` / `#d9e2ea` |
+| Accent on dark (sidebar text) | `#9EE0D4` (`--accent-on-dark`) — never dark ink on navy |
 | Font | Outfit + JetBrains Mono (`--font` / `--font-mono`) |
+| Logo | Bridge-span mark on teal tile — not `↗` |
 
-Pattern still applies: Trust & Authority, accessible focus rings, 44×44 touch targets, no emoji icons, reduced-motion support.
+Pattern still applies: Trust & Authority, accessible focus rings, 44×44 touch targets, reduced-motion support.
 
 ---
 
@@ -32,20 +34,21 @@ Pattern still applies: Trust & Authority, accessible focus rings, 44×44 touch t
 
 | Role | Hex | CSS Variable |
 |------|-----|--------------|
-| Primary | `#0f2438` | `--navy` / `--color-primary` |
+| Primary / structure | `#122433` | `--navy` |
 | On Primary | `#FFFFFF` | `--color-on-primary` |
-| Secondary | `#18344c` | `--navy-soft` |
-| Accent/CTA | `#0a7f78` | `--teal` |
-| On Accent/CTA | `#FFFFFF` | `--color-on-accent` |
-| Background | `#eef3f7` | `--bg` |
-| Foreground | `#152536` | `--ink` |
-| Card | `#FFFFFF` | `--color-card` |
-| Muted | `#4a6074` | `--muted` |
-| Border | `#d5e0ea` | `--line` |
-| Destructive | `#DC2626` | `--color-destructive` |
-| Ring | `#0a7f78` | `--teal` |
+| Secondary structure | `#1a3548` | `--navy-soft` |
+| Accent/CTA | `#0d7a72` | `--accent` / `--teal` |
+| Accent hover/active/disabled | `#0a6861` / `#08554f` / `#8bb8b3` | `--accent-*` |
+| Accent on dark | `#9EE0D4` | `--accent-on-dark` |
+| Background | `#F4F6F8` | `--bg` |
+| Foreground | `#1a2b3a` | `--ink` |
+| Card | `#ffffff` | `--surface` |
+| Muted | `#5a6f82` | `--muted` |
+| Border | `#d9e2ea` | `--line` |
+| Destructive | `#b42318` | `--danger` |
+| Focus ring | `#1a9a8c` | `--focus` |
 
-**Color Notes:** Professional navy + teal CTA (TripBridge brand)
+**Color Notes:** Navy = trust/structure; Teal = action + readiness. Culture themes adjust warmth + density only. Dark surfaces use light mint text only.
 
 ### Typography
 

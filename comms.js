@@ -97,11 +97,55 @@
     return c.conversations[companyId];
   }
 
+  function companyById(id) {
+    if (id == null) return null;
+    return companies.find(x => x.id === id || x.id === Number(id) || String(x.id) === String(id)) || null;
+  }
+
   function resolvePartner(c) {
     const raw = c?.selectedPartners?.[0];
     if (raw == null) return null;
-    return companies.find(x => x.id === raw || x.id === Number(raw) || String(x.id) === String(raw)) || null;
+    return companyById(raw);
   }
+
+  function shortlistedCompanies(c) {
+    if (!c) return [];
+    const ids = Array.from(new Set([...(c.shortlistedPartners || [])].map(Number).filter(Number.isFinite)));
+    return ids.map(companyById).filter(Boolean);
+  }
+
+  /** Prefer existing selection; auto-pick only when exactly one shortlisted partner and none selected. */
+  function ensureCommsPartnerContext(c) {
+    if (!c) return null;
+    const existing = resolvePartner(c);
+    if (existing) return existing;
+    const list = shortlistedCompanies(c);
+    if (list.length === 1) {
+      const id = list[0].id;
+      c.selectedPartners = [id];
+      if (typeof TB.shortlistPartner === 'function') TB.shortlistPartner(c, id);
+      touchCase(c);
+      persist();
+      return list[0];
+    }
+    return null;
+  }
+
+  window.selectCommsPartner = function (companyId) {
+    const c = ac();
+    if (!c) return;
+    const co = companyById(companyId);
+    if (!co) return;
+    const numId = co.id;
+    // Preserve conversation history; only change active partner context
+    c.selectedPartners = [numId, ...(c.selectedPartners || []).filter(x => Number(x) !== Number(numId))];
+    if (typeof TB.shortlistPartner === 'function') TB.shortlistPartner(c, numId);
+    activeChatPartner = numId;
+    touchCase(c);
+    persist();
+    renderComms();
+    toast(t('cm_partner_selected'));
+  };
 
   function partnershipLabel(c) {
     if (!c) return '';
@@ -133,7 +177,7 @@
 
   window.renderComms = function () {
     const c = ac();
-    const partner = resolvePartner(c);
+    const partner = ensureCommsPartnerContext(c);
     const product = selectedProductLabel(c);
     if (byId('commsPageTitle')) byId('commsPageTitle').textContent = t('meetings_h1');
     if (byId('commsPageLead')) {
@@ -141,7 +185,12 @@
         ? `${safe(c.companyName || t('mi_your_company'))} → ${safe(partner.name.replace(' (FICTIONAL)', ''))}`
         : t('cm_empty_lead');
     }
-    if (byId('commsSimNotice')) byId('commsSimNotice').innerHTML = t('cm_sim_notice');
+    if (byId('commsSimNotice')) {
+      const guided = !!(window.TBPresentation && window.TBPresentation.isGuided && window.TBPresentation.isGuided());
+      byId('commsSimNotice').innerHTML = guided
+        ? `${t('cm_sim_notice')}<div class="pres-guided-banner notice mi-status-banner" style="margin-top:10px" role="note">${t('cm_guided_banner')}</div>`
+        : t('cm_sim_notice');
+    }
     const tabs = document.querySelectorAll('#commsTabs .tab');
     if (tabs[0]) tabs[0].textContent = t('cm_tab_chat');
     if (tabs[1]) tabs[1].textContent = t('cm_tab_docs');
@@ -168,11 +217,30 @@
         const el = byId(id); if (el) el.style.display = id === 'commsChat' ? '' : 'none';
       });
       if (byId('commsChat')) {
-        byId('commsChat').innerHTML = `<div class="empty pr-empty">
-          <strong style="display:block;color:var(--ink);font-size:16px;margin-bottom:6px">${t('cm_empty_title')}</strong>
-          ${t('cm_empty_body')}<br>
-          <button class="btn" style="margin-top:14px" onclick="go('partners')">${t('pr_find_partners')}</button>
-        </div>`;
+        const shortlisted = shortlistedCompanies(c);
+        if (shortlisted.length) {
+          byId('commsChat').innerHTML = `<div class="empty pr-empty">
+            <strong style="display:block;color:var(--ink);font-size:16px;margin-bottom:6px">${t('cm_select_shortlist_title')}</strong>
+            <p style="margin:0 0 12px;color:var(--muted)">${t('cm_select_shortlist_body')}</p>
+            <div class="comms-shortlist-pick" role="list">
+              ${shortlisted.map(p => `
+                <div class="comms-shortlist-row" role="listitem">
+                  <div>
+                    <strong>${safe(p.name.replace(' (FICTIONAL)', ''))}</strong>
+                    <div class="muted">${safe(p.city)}, ${safe(p.country)} · ${safe(p.type)}</div>
+                  </div>
+                  <button type="button" class="btn small" onclick="selectCommsPartner(${p.id})">${t('cm_prepare_communication')}</button>
+                </div>`).join('')}
+            </div>
+            <button class="btn outline" style="margin-top:14px" onclick="go('partners')">${t('pr_find_partners')}</button>
+          </div>`;
+        } else {
+          byId('commsChat').innerHTML = `<div class="empty pr-empty">
+            <strong style="display:block;color:var(--ink);font-size:16px;margin-bottom:6px">${t('cm_empty_title')}</strong>
+            ${t('cm_empty_body_shortlist')}<br>
+            <button class="btn" style="margin-top:14px" onclick="go('partners')">${t('pr_find_partners')}</button>
+          </div>`;
+        }
       }
       return;
     }
@@ -222,7 +290,7 @@
     const c = ac();
     const partner = resolvePartner(c);
     if (!partner) {
-      node.innerHTML = `<div class="empty pr-empty"><strong style="display:block;color:var(--ink);font-size:16px;margin-bottom:6px">${t('cm_empty_title')}</strong>${t('cm_empty_body')}<br><button class="btn" style="margin-top:14px" onclick="go('partners')">${t('pr_find_partners')}</button></div>`;
+      renderComms();
       return;
     }
     // Shortlisted partners on this case can open separate threads without mixing cases
@@ -239,7 +307,7 @@
       <div class="comms-pane">
         <div class="comms-banner">${t('cm_chat_banner')}</div>
         <p class="mi-meta" style="margin:0;padding:8px 12px">${safe(c.companyName)} → ${safe(activeCo?.name?.replace(' (FICTIONAL)', '') || '')} · ${safe(selectedProductLabel(c))}</p>
-        <div class="comms-msgs" id="commsMsgs">${conv.messages.map(m => `<div class="msg ${m.from === 'me' ? 'me' : 'them'}">${safe(m.text)}<span class="meta">${m.from === 'me' ? t('cm_you') : t('cm_sim_partner')}${m.kind === 'doc_request' ? ` · ${t('cm_doc_msg')}` : ''} · ${new Date(m.ts).toLocaleString()}</span></div>`).join('')}</div>
+        <div class="comms-msgs" id="commsMsgs">${conv.messages.map(m => `<div class="msg ${m.from === 'me' ? 'me' : 'them'}">${safe(m.text)}<span class="meta">${m.from === 'me' ? t('cm_you') : t('cm_sim_partner')}${m.kind === 'doc_request' ? ` · ${t('cm_doc_msg')}` : ''} · ${new Date(m.ts).toLocaleString(typeof window.uiLocale === 'function' ? window.uiLocale() : undefined)}</span></div>`).join('')}</div>
         ${pendingDocRequest && Number(pendingDocRequest.companyId) === Number(activeChatPartner) ? `<div class="notice" style="margin:0;border-radius:0">${t('cm_draft_ready')}</div>` : ''}
         <div class="comms-compose">
           <input id="chatInput" maxlength="700" placeholder="${t('cm_chat_ph')}" onkeydown="if(event.key==='Enter')sendChatMessage()">
@@ -610,14 +678,22 @@
 
   /* —— Meeting preparation (pitch + agenda + open Qs + pack) —— */
   function defaultAgendaLines(c) {
-    return [
-      t('cm_ag_1'),
-      t('cm_ag_2'),
-      t('cm_ag_3'),
-      t('cm_ag_4'),
-      t('cm_ag_5'),
-      t('cm_ag_6')
-    ];
+    const guided = !!(window.TBPresentation && window.TBPresentation.isGuided && window.TBPresentation.isGuided());
+    const lines = guided
+      ? [t('cm_ag_guided_1'), t('cm_ag_guided_2'), t('cm_ag_1'), t('cm_ag_2'), t('cm_ag_3'), t('cm_ag_4')]
+      : [t('cm_ag_1'), t('cm_ag_2'), t('cm_ag_3'), t('cm_ag_4'), t('cm_ag_5'), t('cm_ag_6')];
+    return lines;
+  }
+
+  function guidedDraftPrefix(base) {
+    // Only shapes new empty drafts — never rewrites saved conversation history
+    const guided = !!(window.TBPresentation && window.TBPresentation.isGuided && window.TBPresentation.isGuided());
+    if (!guided) return base || '';
+    const intro = t('cm_guided_intro');
+    const body = (base || '').trim();
+    if (!body) return intro;
+    if (body.indexOf(intro) === 0) return body;
+    return `${intro}\n\n${body}`;
   }
 
   window.renderMeetingPrep = function () {
@@ -790,7 +866,12 @@
     const progress = gap.progress || TB.assessmentProgress(pr);
     const roleLabel = profileRoleLabel(pr, partner);
 
-    const header = `<div class="pr-header card">
+    const guided = !!(window.TBPresentation && window.TBPresentation.isGuided && window.TBPresentation.isGuided());
+    const guidedIntro = guided
+      ? `<div class="pres-guided-banner notice mi-status-banner" role="note">${t('pr_guided_intro')}</div>
+         <div class="pres-next-action" role="note"><div class="pres-next-kicker">${t('pres_next_action')}</div><strong>${t('pr_guided_next_title')}</strong><p>${t('pr_guided_next_body')}</p></div>`
+      : '';
+    const header = `${guidedIntro}<div class="pr-header card">
       <div class="split" style="align-items:flex-start;gap:12px">
         <div>
           <h3 style="margin:0">${safe(c.companyName || t('mi_your_company'))} → ${safe(partner.name.replace(' (FICTIONAL)', ''))}</h3>
@@ -802,7 +883,7 @@
           <small class="muted">${t('pr_progress', { a: progress.assessed, b: progress.applicable })}</small>
         </div>
       </div>
-      <p class="mi-meta" style="margin:10px 0 0">${t('pr_progress_note')}</p>
+      <p class="mi-meta" style="margin:10px 0 0">${guided ? t('pr_progress_note_guided') : t('pr_progress_note')}</p>
       ${progress.unanswered
         ? `<p class="mi-meta" style="margin:6px 0 0">${t('pr_unanswered', { n: progress.unanswered })}</p>`
         : ''}
@@ -871,6 +952,9 @@
           <strong>${safe(title)}</strong>
           <p style="margin:4px 0 0;font-size:13px;line-height:1.4">${safe(question)}</p>
           <p class="muted" style="margin:6px 0 0;font-size:12px">${safe(hint)}</p>
+          ${window.TBPresentation && window.TBPresentation.isGuided && window.TBPresentation.isGuided()
+            ? `<p class="pres-contact-note">${t('pr_why_matters')}: ${safe(hint || question)}</p>`
+            : ''}
         </div>
         <span class="cat-pill ${item.category}">${safe((item.category || '').replace('_', ' '))}</span>
       </div>
@@ -1098,7 +1182,7 @@
         partnerId: numId,
         itemId,
         title: meta?.title || itemId,
-        draftMessage: meta?.evidenceAsk || '',
+        draftMessage: guidedDraftPrefix(meta?.evidenceAsk || ''),
         status: 'draft'
       });
       list.push(dr);

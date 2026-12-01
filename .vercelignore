@@ -1,0 +1,6 @@
+node_modules
+.vercel
+.git
+agent-transcripts
+*.log
+package-lock.json

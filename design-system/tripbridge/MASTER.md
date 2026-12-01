@@ -20,7 +20,7 @@ Keep the existing TripBridge brand — do **not** swap to the generic blue CTA f
 | Teal accent | `#0a7f78` (`--teal`) |
 | Mint surface | `#e8f6f2` (`--mint`) |
 | Background | `#eef3f7` (`--bg`) |
-| Font | Plus Jakarta Sans (`--font`) |
+| Font | Outfit + JetBrains Mono (`--font` / `--font-mono`) |
 
 Pattern still applies: Trust & Authority, accessible focus rings, 44×44 touch targets, no emoji icons, reduced-motion support.
 

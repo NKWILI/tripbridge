@@ -1,0 +1,767 @@
+{
+  "generatedAt": "2026-12-01T11:51:14.991Z",
+  "results": [
+    {
+      "id": "A1-compact",
+      "user": "A",
+      "profile": "de_compact",
+      "tasks": [
+        {
+          "name": "Create Partnership Case",
+          "status": "Completed independently",
+          "path": "Setup/User → Setup/Company → Home country: Germany → Setup/Objective → case Germany→Indonesia · find_distributor",
+          "clicks": 11,
+          "wrongNav": 0,
+          "infoFound": true,
+          "agentMs": 2973,
+          "title": "Market Intelligence — Brake pads in Indonesia"
+        },
+        {
+          "name": "Find trade/market figures",
+          "status": "Completed independently",
+          "path": "Market Intelligence",
+          "clicks": 0,
+          "wrongNav": 0,
+          "infoFound": true,
+          "notes": {
+            "guided": false,
+            "next": false,
+            "hasTrade": true,
+            "hasYear": true,
+            "hasScope": true,
+            "sizeNote": true,
+            "title": "Market Intelligence — Brake pads in Indonesia",
+            "targetOk": true,
+            "journeySelfNav": false,
+            "journeyMode": "in-module",
+            "snippet": "1. Market overview\n\nBrake pads · Jakarta, Indonesia\n\nMARKET SIZE\nNot inferred from trade\nBilateral HS trade ≠ total aftermarket size\nMARKET DEMAND\nAftermarket and workshop demand for brake pads and brake discs in Indonesia should be read alongside research-reported Germany↔Indonesia trade and local fleet dynamics — bilateral trade is not total domestic market size.\nResearch reported\nMARKET GROWTH\nSee bilateral series\nUse the year-by-year trade values below\nBILATERAL TRADE\nGermany → Indonesia: US$3.17 million (2025)\nResearch reported\nBILATERAL TRADE (RESEARCH) · GERMANY → INDONESIA\n2023\nUS$3.22m\n2024\nUS$4.28m\n2025\nUS$3.17m\n2023 · US$3.22m\n2024 · US$4.28m\n2025 · US$3.17m\n\nStatistics limitation: Figures are importer-reported CIF values transcribed from TripBridge research pending record-level verification; 6-digit HS may blend OEM and aftermarket flows.\n\nMARKET CONTEXT\nIndonesia’s growing v"
+          }
+        },
+        {
+          "name": "Identify source/year/scope",
+          "status": "Completed independently",
+          "path": "Market Intelligence statistics note",
+          "clicks": 0,
+          "wrongNav": 0,
+          "infoFound": true
+        },
+        {
+          "name": "Find/shortlist partner",
+          "status": "Completed independently",
+          "path": "Partner Discovery",
+          "clicks": 2,
+          "wrongNav": 0,
+          "infoFound": true,
+          "notes": {
+            "count": 3,
+            "first": "AO\nPT Astra Otoparts Tbk\nJakarta, Indonesia · RESEARCH-LISTED\nDistribution partner\nExact product match\nCompany identified\nProduct activity (research)\nRegistration not checked\nCertificates not checked\nImport/export auth not checked\n\nRelevant products: Oil filters, Air filters, Brake pads, Brake discs, Shock absorbers\n\nCapabilities (unverified): distribution, warehouse, import\n\nCountry: Indonesia — matches\nBusiness type: Distribution partner — matc",
+            "research": true,
+            "fictional": false,
+            "filterCountry": "Indonesia",
+            "countryOk": true,
+            "ask": 0,
+            "contact": 0,
+            "guidedBanner": false
+          }
+        },
+        {
+          "name": "Trade requirements / CEPA",
+          "status": "Completed independently",
+          "path": "Trade Preparation & CEPA",
+          "clicks": 1,
+          "wrongNav": 0,
+          "infoFound": true,
+          "notes": {
+            "guided": false,
+            "next": false,
+            "needs": 9,
+            "details": 11,
+            "open": 0,
+            "cepa": true,
+            "responsible": true,
+            "exportOrigin": "Germany",
+            "importDestination": "Indonesia",
+            "snippet": "Berlin BrakeTech GmbH → Indonesia\nBrake pads · Braking Systems · Find distributor\nTarget city: Jakarta\nGoods movement research: Germany → Indonesia\n1. Product Classification\n\nRecord a proposed HS/BTKI or CN code only after research — TripBridge never auto-assigns a code.\n\nPRODUCT\nBrake pads\nCATEGORY\nBraking Systems\nEXPORT ORIGIN\nGermany\nIMPORT DESTINATION\nIndonesia\nHS / BTKI / CN\nNot assigned\nVERIFICATION STATUS\nUnresolved\nGUIDANCE\nResearch HS candidates are shown below — choose/propose a full BTKI or CN/TARIC code. Candidates are not verified classifications.\nRESEARCH HS CANDIDATES (6-DIGIT)\n\nSix-digit research HS groups are corridor indicators. Destination clearance uses a full BTKI (Indonesia) or CN/TARIC (EU) code confirmed by a specialist.\n\n6813.81\nRESEARCH CANDIDATE\nFriction materials / pads for brakes (mounted or not)\n\nOften used for friction pads and linings. Exact construction (mounted pad vs lining material) matters.\n\nUse as proposed starting point\n8708.30\nRESEARCH CANDIDATE\n",
+            "corridorOk": true
+          }
+        }
+      ],
+      "issues": [
+        {
+          "id": "onboard-manufacturer-toggle",
+          "note": "Manufacturer chip can start selected; clicking it deselects and leaves Continue disabled with no clear explanation."
+        }
+      ],
+      "screenshots": [
+        "docs\\ai-usability-screenshots\\A1-compact-01-case.png",
+        "docs\\ai-usability-screenshots\\A1-compact-02-market.png",
+        "docs\\ai-usability-screenshots\\A1-compact-03-partners.png",
+        "docs\\ai-usability-screenshots\\A1-compact-04-trade.png"
+      ],
+      "journey": {
+        "text": "Follow the complete TripBridge process from setup to agreement.\n\nBerlin BrakeTech GmbH\n2 of 8 steps complete\n✓\nCompany Setup\nDefine the company, products and business objective.\nCOMPLETED\n2\nMarket Intelligence\nResearch the selected product and target market.\nRECOMMENDED NEXT\n3\nTrade Preparation & CEPA\nReview requirements, documents and tariffs.\nVIEWING\n✓\nPartner Discovery\nFind and shortlist potential partners.\nCOMPLETED\n5\nPartnership Readiness\nAssess a partner and identify gaps.\nNOT STARTED\n6\nCommunication\nRequest information and arrange meetings.\nNOT STARTED\n7\nBusiness Trip Planning\nOrganize confirmed in-person visits.\nNOT STARTED\n8\nPartnership Follow-up\nTrack negotiations and agreements.\nN",
+        "viewing": true,
+        "recommended": true,
+        "action": false
+      },
+      "agentMs": 8443
+    },
+    {
+      "id": "A2-guided",
+      "user": "A",
+      "profile": "id_guided",
+      "tasks": [
+        {
+          "name": "Create Partnership Case",
+          "status": "Completed independently",
+          "path": "Setup/User → Setup/Company → Home country: Germany → Setup/Objective → case Germany→Indonesia · find_distributor",
+          "clicks": 11,
+          "wrongNav": 0,
+          "infoFound": true,
+          "agentMs": 3170,
+          "title": "Market Intelligence — Brake pads in Indonesia"
+        },
+        {
+          "name": "Find trade/market figures",
+          "status": "Completed independently",
+          "path": "Market Intelligence",
+          "clicks": 0,
+          "wrongNav": 0,
+          "infoFound": true,
+          "notes": {
+            "guided": true,
+            "next": true,
+            "hasTrade": true,
+            "hasYear": true,
+            "hasScope": true,
+            "sizeNote": true,
+            "title": "Market Intelligence — Brake pads in Indonesia",
+            "targetOk": true,
+            "journeySelfNav": false,
+            "journeyMode": "in-module",
+            "snippet": "Interpretation: use the researched figures below as a starting point for Brake pads discussions in Indonesia. Source labels and reporting scope stay visible — TripBridge does not invent market size when research left it open.\nRECOMMENDED NEXT ACTION\nChoose a market-entry or sourcing strategy.\n\nChoose a strategy on Market Intelligence to mark this step complete.\n\n1. Market overview\n\nBrake pads · Jakarta, Indonesia\n\nMARKET SIZE\nNot inferred from trade\nBilateral HS trade ≠ total aftermarket size\nMARKET DEMAND\nAftermarket and workshop demand for brake pads and brake discs in Indonesia should be read alongside research-reported Germany↔Indonesia trade and local fleet dynamics — bilateral trade is not total domestic market size.\nResearch reported\nMARKET GROWTH\nSee bilateral series\nUse the year-by-year trade values below\nBILATERAL TRADE\nGermany → Indonesia: US$3.17 million (2025)\nResearch repor"
+          }
+        },
+        {
+          "name": "Identify source/year/scope",
+          "status": "Completed independently",
+          "path": "Market Intelligence statistics note",
+          "clicks": 0,
+          "wrongNav": 0,
+          "infoFound": true
+        },
+        {
+          "name": "Find/shortlist partner",
+          "status": "Completed independently",
+          "path": "Partner Discovery",
+          "clicks": 2,
+          "wrongNav": 0,
+          "infoFound": true,
+          "notes": {
+            "count": 3,
+            "first": "AO\nPT Astra Otoparts Tbk\nJakarta, Indonesia · RESEARCH-LISTED\nDistribution partner\nExact product match\nCompany identified\nProduct activity (research)\nRegistration not checked\nCertificates not checked\nImport/export auth not checked\n\nRelevant products: Oil filters, Air filters, Brake pads, Brake discs, Shock absorbers\n\nCapabilities (unverified): distribution, warehouse, import\n\nBusiness context: Distribution partner · Jakarta · Foreign principals f",
+            "research": true,
+            "fictional": false,
+            "filterCountry": "Indonesia",
+            "countryOk": true,
+            "ask": 3,
+            "contact": 14,
+            "guidedBanner": true
+          }
+        },
+        {
+          "name": "Trade requirements / CEPA",
+          "status": "Completed independently",
+          "path": "Trade Preparation & CEPA",
+          "clicks": 1,
+          "wrongNav": 0,
+          "infoFound": true,
+          "notes": {
+            "guided": true,
+            "next": true,
+            "needs": 9,
+            "details": 11,
+            "open": 11,
+            "cepa": true,
+            "responsible": true,
+            "exportOrigin": "Germany",
+            "importDestination": "Indonesia",
+            "snippet": "Berlin BrakeTech GmbH → Indonesia\nBrake pads · Braking Systems · Find distributor\nTarget city: Jakarta\nGoods movement research: Germany → Indonesia\nWhat should you check first for Brake pads? Start with classification status, then review importer/exporter responsibilities and verification sources.\nRECOMMENDED NEXT ACTION\nReminder: finish Market Intelligence\n\nYou are on Trade Preparation & CEPA. Finish Market Intelligence before Partner Discovery.\n\n1. Product Classification\n\nConfirm product details first, then review HS research candidates and verification status before dense requirement tables.\n\nPRODUCT\nBrake pads\nCATEGORY\nBraking Systems\nEXPORT ORIGIN\nGermany\nIMPORT DESTINATION\nIndonesia\nHS / BTKI / CN\nNot assigned\nVERIFICATION STATUS\nUnresolved\nGUIDANCE\nResearch HS candidates are shown below — choose/propose a full BTKI or CN/TARIC code. Candidates are not verified classifications.\nRESEARCH HS CANDIDATES (6-DIGIT)\n\nSix-digit research HS groups are corridor indicators. Destination cle",
+            "corridorOk": true
+          }
+        }
+      ],
+      "issues": [
+        {
+          "id": "onboard-manufacturer-toggle",
+          "note": "Manufacturer chip can start selected; clicking it deselects and leaves Continue disabled with no clear explanation."
+        }
+      ],
+      "screenshots": [
+        "docs\\ai-usability-screenshots\\A2-guided-01-case.png",
+        "docs\\ai-usability-screenshots\\A2-guided-02-market.png",
+        "docs\\ai-usability-screenshots\\A2-guided-03-partners.png",
+        "docs\\ai-usability-screenshots\\A2-guided-04-trade.png"
+      ],
+      "journey": {
+        "text": "Use this guided path to prepare each partnership step with clear next actions.\n\nBerlin BrakeTech GmbH\n2 of 8 steps complete\n✓\nCompany Setup\nStart by recording your company, replacement-parts products and the partner type you want to find.\nCOMPLETED\n2\nMarket Intelligence\nReview researched market signals for your product, then choose a strategy you can discuss with partners.\nRecommended next action: Choose a market-entry or sourcing strategy.\nRECOMMENDED NEXT\n3\nTrade Preparation & CEPA\nReview the documents and import requirements for your selected product before contacting partners.\nRecommended next action: Check which documents your partner may need.\nVIEWING\n✓\nPartner Discovery\nCompare resear",
+        "viewing": true,
+        "recommended": true,
+        "action": true
+      },
+      "agentMs": 7859
+    },
+    {
+      "id": "B1-guided",
+      "user": "B",
+      "profile": "id_guided",
+      "tasks": [
+        {
+          "name": "Create Partnership Case",
+          "status": "Completed independently",
+          "path": "Setup/User → Setup/Company → Home country: Indonesia → Setup/Objective → case Indonesia→Germany · find_distributor",
+          "clicks": 11,
+          "wrongNav": 0,
+          "infoFound": true,
+          "agentMs": 3043,
+          "title": "Market Intelligence — Oil filters in Germany"
+        },
+        {
+          "name": "Find trade/market figures",
+          "status": "Completed independently",
+          "path": "Market Intelligence",
+          "clicks": 0,
+          "wrongNav": 0,
+          "infoFound": true,
+          "notes": {
+            "guided": true,
+            "next": true,
+            "hasTrade": true,
+            "hasYear": true,
+            "hasScope": true,
+            "sizeNote": true,
+            "title": "Market Intelligence — Oil filters in Germany",
+            "targetOk": true,
+            "journeySelfNav": false,
+            "journeyMode": "in-module",
+            "snippet": "Interpretation: use the researched figures below as a starting point for Oil filters discussions in Germany. Source labels and reporting scope stay visible — TripBridge does not invent market size when research left it open.\nRECOMMENDED NEXT ACTION\nChoose a market-entry or sourcing strategy.\n\nChoose a strategy on Market Intelligence to mark this step complete.\n\n1. Market overview\n\nOil filters · Hamburg, Germany\n\nMARKET SIZE\nNot inferred from trade\nBilateral HS trade ≠ total aftermarket size\nMARKET DEMAND\nGerman / EU aftermarket demand for oil filters and air filters should be read alongside research-reported bilateral trade; domestic consumption exceeds import corridors alone.\nResearch reported\nMARKET GROWTH\n+25.7%\nResearch reported\nBILATERAL TRADE\nIndonesia → Germany: US$4.61 million (2025)\nResearch reported\nBILATERAL TRADE (RESEARCH) · INDONESIA → GERMANY\n2023\nUS$3.67m\n2025\nUS$4.61m\n20"
+          }
+        },
+        {
+          "name": "Identify source/year/scope",
+          "status": "Completed independently",
+          "path": "Market Intelligence statistics note",
+          "clicks": 0,
+          "wrongNav": 0,
+          "infoFound": true
+        },
+        {
+          "name": "Find/shortlist partner",
+          "status": "Completed independently",
+          "path": "Partner Discovery",
+          "clicks": 2,
+          "wrongNav": 0,
+          "infoFound": true,
+          "notes": {
+            "count": 3,
+            "first": "FB\nFerdinand Bilstein GmbH + Co. KG\nEnnepetal, Germany · RESEARCH-LISTED\nDistribution partner\nExact product match\nCompany identified\nProduct activity (research)\nRegistration not checked\nCertificates not checked\nImport/export auth not checked\n\nRelevant products: Oil filters, Air filters, Brake pads, Brake discs, Shock absorbers\n\nCapabilities (unverified): distribution, warehouse, import\n\nBusiness context: Distribution partner · Ennepetal · Manufac",
+            "research": true,
+            "fictional": false,
+            "filterCountry": "Germany",
+            "countryOk": true,
+            "ask": 3,
+            "contact": 15,
+            "guidedBanner": true
+          }
+        },
+        {
+          "name": "Trade requirements / CEPA",
+          "status": "Completed independently",
+          "path": "Trade Preparation & CEPA",
+          "clicks": 1,
+          "wrongNav": 0,
+          "infoFound": true,
+          "notes": {
+            "guided": true,
+            "next": true,
+            "needs": 7,
+            "details": 12,
+            "open": 12,
+            "cepa": true,
+            "responsible": true,
+            "exportOrigin": "Indonesia",
+            "importDestination": "Germany",
+            "snippet": "Bandung Filters → Germany\nOil filters · Filtration Systems · Find distributor\nTarget city: Hamburg\nGoods movement research: Indonesia → Germany\nWhat should you check first for Oil filters? Start with classification status, then review importer/exporter responsibilities and verification sources.\nRECOMMENDED NEXT ACTION\nReminder: finish Market Intelligence\n\nYou are on Trade Preparation & CEPA. Finish Market Intelligence before Partner Discovery.\n\n1. Product Classification\n\nConfirm product details first, then review HS research candidates and verification status before dense requirement tables.\n\nPRODUCT\nOil filters\nCATEGORY\nFiltration Systems\nEXPORT ORIGIN\nIndonesia\nIMPORT DESTINATION\nGermany\nHS / BTKI / CN\nNot assigned\nVERIFICATION STATUS\nUnresolved\nGUIDANCE\nResearch HS candidates are shown below — choose/propose a full BTKI or CN/TARIC code. Candidates are not verified classifications.\nRESEARCH HS CANDIDATES (6-DIGIT)\n\nSix-digit research HS groups are corridor indicators. Destination cl",
+            "corridorOk": true
+          }
+        }
+      ],
+      "issues": [
+        {
+          "id": "onboard-manufacturer-toggle",
+          "note": "Manufacturer chip can start selected; clicking it deselects and leaves Continue disabled with no clear explanation."
+        }
+      ],
+      "screenshots": [
+        "docs\\ai-usability-screenshots\\B1-guided-01-case.png",
+        "docs\\ai-usability-screenshots\\B1-guided-02-market.png",
+        "docs\\ai-usability-screenshots\\B1-guided-03-partners.png",
+        "docs\\ai-usability-screenshots\\B1-guided-04-trade.png"
+      ],
+      "journey": {
+        "text": "Use this guided path to prepare each partnership step with clear next actions.\n\nBandung Filters\n2 of 8 steps complete\n✓\nCompany Setup\nStart by recording your company, replacement-parts products and the partner type you want to find.\nCOMPLETED\n2\nMarket Intelligence\nReview researched market signals for your product, then choose a strategy you can discuss with partners.\nRecommended next action: Choose a market-entry or sourcing strategy.\nRECOMMENDED NEXT\n3\nTrade Preparation & CEPA\nReview the documents and import requirements for your selected product before contacting partners.\nRecommended next action: Check which documents your partner may need.\nVIEWING\n✓\nPartner Discovery\nCompare research-lis",
+        "viewing": true,
+        "recommended": true,
+        "action": true
+      },
+      "agentMs": 7762
+    },
+    {
+      "id": "B2-compact",
+      "user": "B",
+      "profile": "de_compact",
+      "tasks": [
+        {
+          "name": "Create Partnership Case",
+          "status": "Completed independently",
+          "path": "Setup/User → Setup/Company → Home country: Indonesia → Setup/Objective → case Indonesia→Germany · find_distributor",
+          "clicks": 11,
+          "wrongNav": 0,
+          "infoFound": true,
+          "agentMs": 2805,
+          "title": "Market Intelligence — Oil filters in Germany"
+        },
+        {
+          "name": "Find trade/market figures",
+          "status": "Completed independently",
+          "path": "Market Intelligence",
+          "clicks": 0,
+          "wrongNav": 0,
+          "infoFound": true,
+          "notes": {
+            "guided": false,
+            "next": false,
+            "hasTrade": true,
+            "hasYear": true,
+            "hasScope": true,
+            "sizeNote": true,
+            "title": "Market Intelligence — Oil filters in Germany",
+            "targetOk": true,
+            "journeySelfNav": false,
+            "journeyMode": "in-module",
+            "snippet": "1. Market overview\n\nOil filters · Hamburg, Germany\n\nMARKET SIZE\nNot inferred from trade\nBilateral HS trade ≠ total aftermarket size\nMARKET DEMAND\nGerman / EU aftermarket demand for oil filters and air filters should be read alongside research-reported bilateral trade; domestic consumption exceeds import corridors alone.\nResearch reported\nMARKET GROWTH\n+25.7%\nResearch reported\nBILATERAL TRADE\nIndonesia → Germany: US$4.61 million (2025)\nResearch reported\nBILATERAL TRADE (RESEARCH) · INDONESIA → GERMANY\n2023\nUS$3.67m\n2025\nUS$4.61m\n2023 · US$3.67m\n2025 · US$4.61m\n\nStatistics limitation: Figures are importer-reported CIF values transcribed from TripBridge research pending record-level verification; 6-digit HS may blend OEM and aftermarket flows.\n\nMARKET CONTEXT\nGermany’s mature aftermarket faces price pressure, authorised-distributor gates and high service expectations; bilateral filter and b"
+          }
+        },
+        {
+          "name": "Identify source/year/scope",
+          "status": "Completed independently",
+          "path": "Market Intelligence statistics note",
+          "clicks": 0,
+          "wrongNav": 0,
+          "infoFound": true
+        },
+        {
+          "name": "Find/shortlist partner",
+          "status": "Completed independently",
+          "path": "Partner Discovery",
+          "clicks": 2,
+          "wrongNav": 0,
+          "infoFound": true,
+          "notes": {
+            "count": 3,
+            "first": "FB\nFerdinand Bilstein GmbH + Co. KG\nEnnepetal, Germany · RESEARCH-LISTED\nDistribution partner\nExact product match\nCompany identified\nProduct activity (research)\nRegistration not checked\nCertificates not checked\nImport/export auth not checked\n\nRelevant products: Oil filters, Air filters, Brake pads, Brake discs, Shock absorbers\n\nCapabilities (unverified): distribution, warehouse, import\n\nCountry: Germany — matches\nBusiness type: Distribution partn",
+            "research": true,
+            "fictional": false,
+            "filterCountry": "Germany",
+            "countryOk": true,
+            "ask": 0,
+            "contact": 0,
+            "guidedBanner": false
+          }
+        },
+        {
+          "name": "Trade requirements / CEPA",
+          "status": "Completed independently",
+          "path": "Trade Preparation & CEPA",
+          "clicks": 1,
+          "wrongNav": 0,
+          "infoFound": true,
+          "notes": {
+            "guided": false,
+            "next": false,
+            "needs": 7,
+            "details": 12,
+            "open": 0,
+            "cepa": true,
+            "responsible": true,
+            "exportOrigin": "Indonesia",
+            "importDestination": "Germany",
+            "snippet": "Bandung Filters → Germany\nOil filters · Filtration Systems · Find distributor\nTarget city: Hamburg\nGoods movement research: Indonesia → Germany\n1. Product Classification\n\nRecord a proposed HS/BTKI or CN code only after research — TripBridge never auto-assigns a code.\n\nPRODUCT\nOil filters\nCATEGORY\nFiltration Systems\nEXPORT ORIGIN\nIndonesia\nIMPORT DESTINATION\nGermany\nHS / BTKI / CN\nNot assigned\nVERIFICATION STATUS\nUnresolved\nGUIDANCE\nResearch HS candidates are shown below — choose/propose a full BTKI or CN/TARIC code. Candidates are not verified classifications.\nRESEARCH HS CANDIDATES (6-DIGIT)\n\nSix-digit research HS groups are corridor indicators. Destination clearance uses a full BTKI (Indonesia) or CN/TARIC (EU) code confirmed by a specialist.\n\n8421.23\nRESEARCH CANDIDATE\nOil / fuel filters for internal combustion engines\n\nResearch heading used for bilateral trade of oil/fuel filter elements. May blend OEM and aftermarket; confirm exact construction.\n\nUse as proposed starting point\nPro",
+            "corridorOk": true
+          }
+        }
+      ],
+      "issues": [
+        {
+          "id": "onboard-manufacturer-toggle",
+          "note": "Manufacturer chip can start selected; clicking it deselects and leaves Continue disabled with no clear explanation."
+        }
+      ],
+      "screenshots": [
+        "docs\\ai-usability-screenshots\\B2-compact-01-case.png",
+        "docs\\ai-usability-screenshots\\B2-compact-02-market.png",
+        "docs\\ai-usability-screenshots\\B2-compact-03-partners.png",
+        "docs\\ai-usability-screenshots\\B2-compact-04-trade.png"
+      ],
+      "journey": {
+        "text": "Follow the complete TripBridge process from setup to agreement.\n\nBandung Filters\n2 of 8 steps complete\n✓\nCompany Setup\nDefine the company, products and business objective.\nCOMPLETED\n2\nMarket Intelligence\nResearch the selected product and target market.\nRECOMMENDED NEXT\n3\nTrade Preparation & CEPA\nReview requirements, documents and tariffs.\nVIEWING\n✓\nPartner Discovery\nFind and shortlist potential partners.\nCOMPLETED\n5\nPartnership Readiness\nAssess a partner and identify gaps.\nNOT STARTED\n6\nCommunication\nRequest information and arrange meetings.\nNOT STARTED\n7\nBusiness Trip Planning\nOrganize confirmed in-person visits.\nNOT STARTED\n8\nPartnership Follow-up\nTrack negotiations and agreements.\nNOT STA",
+        "viewing": true,
+        "recommended": true,
+        "action": false
+      },
+      "agentMs": 7057
+    },
+    {
+      "id": "C1-compact",
+      "user": "C",
+      "profile": "de_compact",
+      "tasks": [
+        {
+          "name": "Create Partnership Case",
+          "status": "Completed independently",
+          "path": "Setup/User → Setup/Company → Home country: Indonesia → deselected manufacturer → Setup/Objective → case Indonesia→Germany · find_manufacturer",
+          "clicks": 13,
+          "wrongNav": 0,
+          "infoFound": true,
+          "agentMs": 2972,
+          "title": "Market Intelligence — Brake pads · sourcing from Germany"
+        },
+        {
+          "name": "Find trade/market figures",
+          "status": "Completed independently",
+          "path": "Market Intelligence",
+          "clicks": 0,
+          "wrongNav": 0,
+          "infoFound": true,
+          "notes": {
+            "guided": false,
+            "next": false,
+            "hasTrade": true,
+            "hasYear": true,
+            "hasScope": true,
+            "sizeNote": true,
+            "title": "Market Intelligence — Brake pads · sourcing from Germany",
+            "targetOk": true,
+            "journeySelfNav": false,
+            "journeyMode": "in-module",
+            "snippet": "1. Market overview\n\nBrake pads · Supplier search in Germany · home sales market: Indonesia\n\nMARKET SIZE\nNot inferred from trade\nBilateral HS trade ≠ total aftermarket size\nSUPPLY LANDSCAPE\nGerman / EU aftermarket demand for brake pads and brake discs should be read alongside research-reported bilateral trade; domestic consumption exceeds import corridors alone.\nResearch reported\nMARKET GROWTH\n+113.4%\nResearch reported\nBILATERAL TRADE\nGermany → Indonesia: US$3.17m (2025)\nResearch reported\nBILATERAL TRADE (RESEARCH) · GERMANY → INDONESIA\n2023\nUS$3.22m\n2024\nUS$4.28m\n2025\nUS$3.17m\n2023 · US$3.22m\n2024 · US$4.28m\n2025 · US$3.17m\n\nStatistics limitation: Figures are importer-reported CIF values transcribed from TripBridge research pending record-level verification; 6-digit HS may blend OEM and aftermarket flows.\n\nMARKET CONTEXT\nGermany’s mature aftermarket faces price pressure, authorised-distr"
+          }
+        },
+        {
+          "name": "Identify source/year/scope",
+          "status": "Completed independently",
+          "path": "Market Intelligence statistics note",
+          "clicks": 0,
+          "wrongNav": 0,
+          "infoFound": true
+        },
+        {
+          "name": "Find/shortlist partner",
+          "status": "Completed independently",
+          "path": "Partner Discovery",
+          "clicks": 2,
+          "wrongNav": 0,
+          "infoFound": true,
+          "notes": {
+            "count": 3,
+            "first": "TM\nTMD Friction Holdings GmbH\nLeverkusen, Germany · RESEARCH-LISTED\nManufacturing partner\nExact product match\nCompany identified\nProduct activity (research)\nRegistration not checked\nCertificates not checked\nImport/export auth not checked\n\nRelevant products: Brake pads\n\nCapabilities (unverified): manufacturing, braking\n\nCountry: Germany — matches\nBusiness type: Manufacturing partner — matches\nProduct: Brake pads — exact product match in research-l",
+            "research": true,
+            "fictional": false,
+            "filterCountry": "Germany",
+            "countryOk": true,
+            "ask": 0,
+            "contact": 0,
+            "guidedBanner": false
+          }
+        },
+        {
+          "name": "Trade requirements / CEPA",
+          "status": "Completed independently",
+          "path": "Trade Preparation & CEPA",
+          "clicks": 1,
+          "wrongNav": 0,
+          "infoFound": true,
+          "notes": {
+            "guided": false,
+            "next": false,
+            "needs": 9,
+            "details": 11,
+            "open": 0,
+            "cepa": true,
+            "responsible": true,
+            "exportOrigin": "Germany",
+            "importDestination": "Indonesia",
+            "snippet": "Nusantara Auto Parts → suppliers in Germany\nBrake pads · Braking Systems · Find manufacturer\nTarget city: Stuttgart\nGoods movement research: Germany → Indonesia\n1. Product Classification\n\nRecord a proposed HS/BTKI or CN code only after research — TripBridge never auto-assigns a code.\n\nPRODUCT\nBrake pads\nCATEGORY\nBraking Systems\nEXPORT ORIGIN\nGermany\nIMPORT DESTINATION\nIndonesia\nHS / BTKI / CN\nNot assigned\nVERIFICATION STATUS\nUnresolved\nGUIDANCE\nResearch HS candidates are shown below — choose/propose a full BTKI or CN/TARIC code. Candidates are not verified classifications.\nRESEARCH HS CANDIDATES (6-DIGIT)\n\nSix-digit research HS groups are corridor indicators. Destination clearance uses a full BTKI (Indonesia) or CN/TARIC (EU) code confirmed by a specialist.\n\n6813.81\nRESEARCH CANDIDATE\nFriction materials / pads for brakes (mounted or not)\n\nOften used for friction pads and linings. Exact construction (mounted pad vs lining material) matters.\n\nUse as proposed starting point\n8708.30\nRESEAR",
+            "corridorOk": true
+          }
+        },
+        {
+          "name": "Prepare business meeting",
+          "status": "Completed independently",
+          "path": "Journey Guide → Communication",
+          "clicks": 1,
+          "wrongNav": 0,
+          "infoFound": true,
+          "evidence": {
+            "text": "Nusantara Auto Parts → TMD Friction Holdings GmbH\nBrake pads · Germany · Manufacturer partnership · FICTIONAL\nOpen readiness\nCommunication\n\nNusantara Auto Parts → TMD Friction Holdings GmbH\n\nChat and meetings are simulated for this POC. Messages are not delivered to real companies. No real calendar booking or video call is created.\nConversation\nDocument requests\nMeetings\nMeeting preparation\nTMD Friction Holdings GmbH\nLeverkusen · Simulated\nSimulated conversation — not delivered to a real company.\n\nNusantara Auto Parts → TMD Friction Holdings GmbH · Brake pads\n\nThank you for your interest (SIMULATED reply from TMD Friction Holdings GmbH). We can discuss distribution coverage, warehouse capacity and after-sales support. This message is not from a real company.\nSimulated partner · 12/1/2026, ",
+            "selected": [
+              107
+            ],
+            "shortlisted": [
+              107
+            ]
+          },
+          "leftRailVisible": false
+        }
+      ],
+      "issues": [
+        {
+          "id": "comms-nav-visibility",
+          "note": "Left-rail Communication button visible=false after Trade Preparation at 1440×900. Agent used Journey Guide when rail item not interactable."
+        },
+        {
+          "id": "onboard-manufacturer-toggle",
+          "note": "Manufacturer chip can start selected; clicking it deselects and leaves Continue disabled with no clear explanation."
+        }
+      ],
+      "screenshots": [
+        "docs\\ai-usability-screenshots\\C1-compact-01-case.png",
+        "docs\\ai-usability-screenshots\\C1-compact-02-market.png",
+        "docs\\ai-usability-screenshots\\C1-compact-03-partners.png",
+        "docs\\ai-usability-screenshots\\C1-compact-04-trade.png",
+        "docs\\ai-usability-screenshots\\C1-compact-05-comms.png"
+      ],
+      "journey": {
+        "text": "Follow the complete TripBridge process from setup to agreement.\n\nNusantara Auto Parts\n2 of 8 steps complete\n✓\nCompany Setup\nDefine the company, products and business objective.\nCOMPLETED\n2\nMarket Intelligence\nResearch the selected product and target market.\nRECOMMENDED NEXT\n3\nTrade Preparation & CEPA\nReview requirements, documents and tariffs.\nNOT STARTED\n✓\nPartner Discovery\nFind and shortlist potential partners.\nCOMPLETED\n5\nPartnership Readiness\nAssess a partner and identify gaps.\nNOT STARTED\n6\nCommunication\nRequest information and arrange meetings.\nVIEWING\n7\nBusiness Trip Planning\nOrganize confirmed in-person visits.\nNOT STARTED\n8\nPartnership Follow-up\nTrack negotiations and agreements.\nNO",
+        "viewing": true,
+        "recommended": true,
+        "action": false
+      },
+      "agentMs": 9175
+    },
+    {
+      "id": "C2-guided",
+      "user": "C",
+      "profile": "id_guided",
+      "tasks": [
+        {
+          "name": "Create Partnership Case",
+          "status": "Completed independently",
+          "path": "Setup/User → Setup/Company → Home country: Indonesia → deselected manufacturer → Setup/Objective → case Indonesia→Germany · find_manufacturer",
+          "clicks": 13,
+          "wrongNav": 0,
+          "infoFound": true,
+          "agentMs": 3101,
+          "title": "Market Intelligence — Brake pads · sourcing from Germany"
+        },
+        {
+          "name": "Find trade/market figures",
+          "status": "Completed independently",
+          "path": "Market Intelligence",
+          "clicks": 0,
+          "wrongNav": 0,
+          "infoFound": true,
+          "notes": {
+            "guided": true,
+            "next": true,
+            "hasTrade": true,
+            "hasYear": true,
+            "hasScope": true,
+            "sizeNote": true,
+            "title": "Market Intelligence — Brake pads · sourcing from Germany",
+            "targetOk": true,
+            "journeySelfNav": false,
+            "journeyMode": "in-module",
+            "snippet": "Interpretation: use the researched figures below as a starting point for Brake pads discussions in Germany. Source labels and reporting scope stay visible — TripBridge does not invent market size when research left it open.\nRECOMMENDED NEXT ACTION\nChoose a market-entry or sourcing strategy.\n\nChoose a strategy on Market Intelligence to mark this step complete.\n\n1. Market overview\n\nBrake pads · Supplier search in Germany · home sales market: Indonesia\n\nMARKET SIZE\nNot inferred from trade\nBilateral HS trade ≠ total aftermarket size\nSUPPLY LANDSCAPE\nGerman / EU aftermarket demand for brake pads and brake discs should be read alongside research-reported bilateral trade; domestic consumption exceeds import corridors alone.\nResearch reported\nMARKET GROWTH\n+113.4%\nResearch reported\nBILATERAL TRADE\nGermany → Indonesia: US$3.17m (2025)\nResearch reported\nBILATERAL TRADE (RESEARCH) · GERMANY → INDON"
+          }
+        },
+        {
+          "name": "Identify source/year/scope",
+          "status": "Completed independently",
+          "path": "Market Intelligence statistics note",
+          "clicks": 0,
+          "wrongNav": 0,
+          "infoFound": true
+        },
+        {
+          "name": "Find/shortlist partner",
+          "status": "Completed independently",
+          "path": "Partner Discovery",
+          "clicks": 2,
+          "wrongNav": 0,
+          "infoFound": true,
+          "notes": {
+            "count": 3,
+            "first": "TM\nTMD Friction Holdings GmbH\nLeverkusen, Germany · RESEARCH-LISTED\nManufacturing partner\nExact product match\nCompany identified\nProduct activity (research)\nRegistration not checked\nCertificates not checked\nImport/export auth not checked\n\nRelevant products: Brake pads\n\nCapabilities (unverified): manufacturing, braking\n\nBusiness context: Manufacturing partner · Leverkusen · Distributors and OE/aftermarket partners\n\nDecision-maker / named contact: ",
+            "research": true,
+            "fictional": false,
+            "filterCountry": "Germany",
+            "countryOk": true,
+            "ask": 3,
+            "contact": 14,
+            "guidedBanner": true
+          }
+        },
+        {
+          "name": "Trade requirements / CEPA",
+          "status": "Completed independently",
+          "path": "Trade Preparation & CEPA",
+          "clicks": 1,
+          "wrongNav": 0,
+          "infoFound": true,
+          "notes": {
+            "guided": true,
+            "next": true,
+            "needs": 9,
+            "details": 11,
+            "open": 11,
+            "cepa": true,
+            "responsible": true,
+            "exportOrigin": "Germany",
+            "importDestination": "Indonesia",
+            "snippet": "Nusantara Auto Parts → suppliers in Germany\nBrake pads · Braking Systems · Find manufacturer\nTarget city: Stuttgart\nGoods movement research: Germany → Indonesia\nWhat should you check first for Brake pads? Start with classification status, then review importer/exporter responsibilities and verification sources.\nRECOMMENDED NEXT ACTION\nReminder: finish Market Intelligence\n\nYou are on Trade Preparation & CEPA. Finish Market Intelligence before Partner Discovery.\n\n1. Product Classification\n\nConfirm product details first, then review HS research candidates and verification status before dense requirement tables.\n\nPRODUCT\nBrake pads\nCATEGORY\nBraking Systems\nEXPORT ORIGIN\nGermany\nIMPORT DESTINATION\nIndonesia\nHS / BTKI / CN\nNot assigned\nVERIFICATION STATUS\nUnresolved\nGUIDANCE\nResearch HS candidates are shown below — choose/propose a full BTKI or CN/TARIC code. Candidates are not verified classifications.\nRESEARCH HS CANDIDATES (6-DIGIT)\n\nSix-digit research HS groups are corridor indicators. De",
+            "corridorOk": true
+          }
+        },
+        {
+          "name": "Prepare business meeting",
+          "status": "Completed independently",
+          "path": "Journey Guide → Communication",
+          "clicks": 1,
+          "wrongNav": 0,
+          "infoFound": true,
+          "evidence": {
+            "text": "Nusantara Auto Parts → TMD Friction Holdings GmbH\nBrake pads · Germany · Manufacturer partnership · FICTIONAL\nOpen readiness\nCommunication\n\nNusantara Auto Parts → TMD Friction Holdings GmbH\n\nChat and meetings are simulated for this POC. Messages are not delivered to real companies. No real calendar booking or video call is created.\nDrafts stay editable and simulated. Relationship-oriented wording is optional presentation guidance — not mandatory etiquette.\nConversation\nDocument requests\nMeetings\nMeeting preparation\nTMD Friction Holdings GmbH\nLeverkusen · Simulated\nSimulated conversation — not delivered to a real company.\n\nNusantara Auto Parts → TMD Friction Holdings GmbH · Brake pads\n\nThank you for your interest (SIMULATED reply from TMD Friction Holdings GmbH). We can discuss distribution",
+            "selected": [
+              107
+            ],
+            "shortlisted": [
+              107
+            ]
+          },
+          "leftRailVisible": false
+        }
+      ],
+      "issues": [
+        {
+          "id": "comms-nav-visibility",
+          "note": "Left-rail Communication button visible=false after Trade Preparation at 1440×900. Agent used Journey Guide when rail item not interactable."
+        },
+        {
+          "id": "onboard-manufacturer-toggle",
+          "note": "Manufacturer chip can start selected; clicking it deselects and leaves Continue disabled with no clear explanation."
+        }
+      ],
+      "screenshots": [
+        "docs\\ai-usability-screenshots\\C2-guided-01-case.png",
+        "docs\\ai-usability-screenshots\\C2-guided-02-market.png",
+        "docs\\ai-usability-screenshots\\C2-guided-03-partners.png",
+        "docs\\ai-usability-screenshots\\C2-guided-04-trade.png",
+        "docs\\ai-usability-screenshots\\C2-guided-05-comms.png"
+      ],
+      "journey": {
+        "text": "Use this guided path to prepare each partnership step with clear next actions.\n\nNusantara Auto Parts\n2 of 8 steps complete\n✓\nCompany Setup\nStart by recording your company, replacement-parts products and the partner type you want to find.\nCOMPLETED\n2\nMarket Intelligence\nReview researched market signals for your product, then choose a strategy you can discuss with partners.\nRecommended next action: Choose a market-entry or sourcing strategy.\nRECOMMENDED NEXT\n3\nTrade Preparation & CEPA\nReview the documents and import requirements for your selected product before contacting partners.\nNOT STARTED\n✓\nPartner Discovery\nCompare research-listed companies by product fit, role and evidence, then shortli",
+        "viewing": true,
+        "recommended": true,
+        "action": true
+      },
+      "agentMs": 8897
+    }
+  ],
+  "responsive": [
+    {
+      "profile": "de_compact",
+      "viewport": "desktop",
+      "overflow": false,
+      "mobileBar": true,
+      "selectW": 260,
+      "selectH": 33,
+      "focus": {
+        "tag": "BUTTON",
+        "outline": "solid 3px",
+        "name": "\n      1\n      \n        Company Setup\n        Define the com"
+      },
+      "screenshot": "docs\\ai-usability-screenshots\\responsive-de_compact-desktop.png"
+    },
+    {
+      "profile": "de_compact",
+      "viewport": "tablet",
+      "overflow": false,
+      "mobileBar": true,
+      "selectW": 260,
+      "selectH": 33,
+      "focus": {
+        "tag": "BUTTON",
+        "outline": "solid 3px",
+        "name": "\n      1\n      \n        Company Setup\n        Define the com"
+      },
+      "screenshot": "docs\\ai-usability-screenshots\\responsive-de_compact-tablet.png"
+    },
+    {
+      "profile": "de_compact",
+      "viewport": "mobile",
+      "overflow": false,
+      "mobileBar": true,
+      "selectW": 276,
+      "selectH": 33,
+      "focus": {
+        "tag": "BUTTON",
+        "outline": "solid 3px",
+        "name": "\n      1\n      \n        Company Setup\n        Define the com"
+      },
+      "screenshot": "docs\\ai-usability-screenshots\\responsive-de_compact-mobile.png"
+    },
+    {
+      "profile": "id_guided",
+      "viewport": "desktop",
+      "overflow": false,
+      "mobileBar": true,
+      "selectW": 260,
+      "selectH": 33,
+      "focus": {
+        "tag": "BUTTON",
+        "outline": "solid 3px",
+        "name": "\n      1\n      \n        Company Setup\n        Start by recor"
+      },
+      "screenshot": "docs\\ai-usability-screenshots\\responsive-id_guided-desktop.png"
+    },
+    {
+      "profile": "id_guided",
+      "viewport": "tablet",
+      "overflow": false,
+      "mobileBar": true,
+      "selectW": 260,
+      "selectH": 33,
+      "focus": {
+        "tag": "BUTTON",
+        "outline": "solid 3px",
+        "name": "\n      1\n      \n        Company Setup\n        Start by recor"
+      },
+      "screenshot": "docs\\ai-usability-screenshots\\responsive-id_guided-tablet.png"
+    },
+    {
+      "profile": "id_guided",
+      "viewport": "mobile",
+      "overflow": false,
+      "mobileBar": true,
+      "selectW": 276,
+      "selectH": 33,
+      "focus": {
+        "tag": "BUTTON",
+        "outline": "solid 3px",
+        "name": "\n      1\n      \n        Company Setup\n        Start by recor"
+      },
+      "screenshot": "docs\\ai-usability-screenshots\\responsive-id_guided-mobile.png"
+    }
+  ]
+}

@@ -1,0 +1,785 @@
+{
+  "failed": 0,
+  "passed": 13,
+  "total": 13,
+  "consoleErrors": [],
+  "results": [
+    {
+      "id": "A-de_compact",
+      "errors": [],
+      "checks": {
+        "persona": "Germany · Manufacturer",
+        "corridor": {
+          "complete": true,
+          "missing": [],
+          "homeCountry": "Germany",
+          "targetPartnerCountry": "Indonesia",
+          "targetCity": "Jakarta",
+          "exportOrigin": "Germany",
+          "importDestination": "Indonesia",
+          "marketResearchCountry": "Indonesia",
+          "partnerRole": "Distribution partner",
+          "partnerTypes": [
+            "Distribution partner",
+            "Commercial agent",
+            "Service partner"
+          ],
+          "objective": "find_distributor",
+          "sourcing": false,
+          "viewMode": "destination_market",
+          "product": {
+            "id": "brake_pads",
+            "label": "Brake pads",
+            "categoryId": "braking",
+            "family": "braking",
+            "custom": false,
+            "customLabel": ""
+          },
+          "goodsFlowLabel": "Germany → Indonesia",
+          "message": null
+        },
+        "presentation": {
+          "value": "de_compact",
+          "label": "Compact",
+          "hint": "Evidence and data first."
+        },
+        "tradeExplain": "View explanation",
+        "nav": {
+          "market": {
+            "ok": true,
+            "text": "2 Market Intelligence Research the selected product and targ",
+            "hasMore": true,
+            "continuePinned": true
+          },
+          "trade": {
+            "ok": true,
+            "text": "3 Trade Preparation & CEPA Review requirements, documents an",
+            "hasMore": true,
+            "continuePinned": true
+          },
+          "partners": {
+            "ok": true,
+            "text": "4 Partner Discovery Find and shortlist potential partners. V",
+            "hasMore": true,
+            "continuePinned": true
+          },
+          "readiness": {
+            "ok": true,
+            "text": "5 Partnership Readiness Assess a partner and identify gaps. ",
+            "hasMore": true,
+            "continuePinned": true
+          },
+          "meetings": {
+            "ok": true,
+            "text": "6 Communication Request information and arrange meetings. VI",
+            "hasMore": true,
+            "continuePinned": true
+          },
+          "itinerary": {
+            "ok": true,
+            "text": "7 Business Trip Planning Organize confirmed in-person visits",
+            "hasMore": true,
+            "continuePinned": true
+          },
+          "followup": {
+            "ok": true,
+            "text": "8 Partnership Follow-up Track negotiations and agreements. V",
+            "hasMore": true,
+            "continuePinned": true
+          },
+          "dashboard": {
+            "ok": true,
+            "text": "2 Market Intelligence Research the selected product and targ",
+            "hasMore": true,
+            "continuePinned": true
+          }
+        }
+      }
+    },
+    {
+      "id": "A-id_guided",
+      "errors": [],
+      "checks": {
+        "persona": "Germany · Manufacturer",
+        "corridor": {
+          "complete": true,
+          "missing": [],
+          "homeCountry": "Germany",
+          "targetPartnerCountry": "Indonesia",
+          "targetCity": "Jakarta",
+          "exportOrigin": "Germany",
+          "importDestination": "Indonesia",
+          "marketResearchCountry": "Indonesia",
+          "partnerRole": "Distribution partner",
+          "partnerTypes": [
+            "Distribution partner",
+            "Commercial agent",
+            "Service partner"
+          ],
+          "objective": "find_distributor",
+          "sourcing": false,
+          "viewMode": "destination_market",
+          "product": {
+            "id": "brake_pads",
+            "label": "Brake pads",
+            "categoryId": "braking",
+            "family": "braking",
+            "custom": false,
+            "customLabel": ""
+          },
+          "goodsFlowLabel": "Germany → Indonesia",
+          "message": null
+        },
+        "presentation": {
+          "value": "id_guided",
+          "label": "Guided",
+          "hint": "Explanations and next actions first."
+        },
+        "tradeExplain": "View explanation",
+        "nav": {
+          "market": {
+            "ok": true,
+            "text": "2 Market Intelligence Review researched market signals for y",
+            "hasMore": true,
+            "continuePinned": true
+          },
+          "trade": {
+            "ok": true,
+            "text": "3 Trade Preparation & CEPA Review the documents and import r",
+            "hasMore": true,
+            "continuePinned": true
+          },
+          "partners": {
+            "ok": true,
+            "text": "4 Partner Discovery Compare research-listed companies by pro",
+            "hasMore": true,
+            "continuePinned": true
+          },
+          "readiness": {
+            "ok": true,
+            "text": "5 Partnership Readiness Answer the readiness questions and n",
+            "hasMore": true,
+            "continuePinned": true
+          },
+          "meetings": {
+            "ok": true,
+            "text": "6 Communication Send professional requests for missing docum",
+            "hasMore": true,
+            "continuePinned": true
+          },
+          "itinerary": {
+            "ok": true,
+            "text": "7 Business Trip Planning Plan travel only after an in-person",
+            "hasMore": true,
+            "continuePinned": true
+          },
+          "followup": {
+            "ok": true,
+            "text": "8 Partnership Follow-up Record what was agreed, remaining ac",
+            "hasMore": true,
+            "continuePinned": true
+          },
+          "dashboard": {
+            "ok": true,
+            "text": "2 Market Intelligence Review researched market signals for y",
+            "hasMore": true,
+            "continuePinned": true
+          }
+        }
+      }
+    },
+    {
+      "id": "B-de_compact",
+      "errors": [],
+      "checks": {
+        "persona": "Indonesia · Manufacturer",
+        "corridor": {
+          "complete": true,
+          "missing": [],
+          "homeCountry": "Indonesia",
+          "targetPartnerCountry": "Germany",
+          "targetCity": "Hamburg",
+          "exportOrigin": "Indonesia",
+          "importDestination": "Germany",
+          "marketResearchCountry": "Germany",
+          "partnerRole": "Distribution partner",
+          "partnerTypes": [
+            "Distribution partner",
+            "Commercial agent",
+            "Service partner"
+          ],
+          "objective": "find_distributor",
+          "sourcing": false,
+          "viewMode": "destination_market",
+          "product": {
+            "id": "oil_filters",
+            "label": "Oil filters",
+            "categoryId": "filtration",
+            "family": "filtration",
+            "custom": false,
+            "customLabel": ""
+          },
+          "goodsFlowLabel": "Indonesia → Germany",
+          "message": null
+        },
+        "presentation": {
+          "value": "de_compact",
+          "label": "Compact",
+          "hint": "Evidence and data first."
+        },
+        "tradeExplain": "View explanation",
+        "nav": {
+          "market": {
+            "ok": true,
+            "text": "2 Market Intelligence Research the selected product and targ",
+            "hasMore": true,
+            "continuePinned": true
+          },
+          "trade": {
+            "ok": true,
+            "text": "3 Trade Preparation & CEPA Review requirements, documents an",
+            "hasMore": true,
+            "continuePinned": true
+          },
+          "partners": {
+            "ok": true,
+            "text": "4 Partner Discovery Find and shortlist potential partners. V",
+            "hasMore": true,
+            "continuePinned": true
+          },
+          "readiness": {
+            "ok": true,
+            "text": "5 Partnership Readiness Assess a partner and identify gaps. ",
+            "hasMore": true,
+            "continuePinned": true
+          },
+          "meetings": {
+            "ok": true,
+            "text": "6 Communication Request information and arrange meetings. VI",
+            "hasMore": true,
+            "continuePinned": true
+          },
+          "itinerary": {
+            "ok": true,
+            "text": "7 Business Trip Planning Organize confirmed in-person visits",
+            "hasMore": true,
+            "continuePinned": true
+          },
+          "followup": {
+            "ok": true,
+            "text": "8 Partnership Follow-up Track negotiations and agreements. V",
+            "hasMore": true,
+            "continuePinned": true
+          },
+          "dashboard": {
+            "ok": true,
+            "text": "2 Market Intelligence Research the selected product and targ",
+            "hasMore": true,
+            "continuePinned": true
+          }
+        }
+      }
+    },
+    {
+      "id": "B-id_guided",
+      "errors": [],
+      "checks": {
+        "persona": "Indonesia · Manufacturer",
+        "corridor": {
+          "complete": true,
+          "missing": [],
+          "homeCountry": "Indonesia",
+          "targetPartnerCountry": "Germany",
+          "targetCity": "Hamburg",
+          "exportOrigin": "Indonesia",
+          "importDestination": "Germany",
+          "marketResearchCountry": "Germany",
+          "partnerRole": "Distribution partner",
+          "partnerTypes": [
+            "Distribution partner",
+            "Commercial agent",
+            "Service partner"
+          ],
+          "objective": "find_distributor",
+          "sourcing": false,
+          "viewMode": "destination_market",
+          "product": {
+            "id": "oil_filters",
+            "label": "Oil filters",
+            "categoryId": "filtration",
+            "family": "filtration",
+            "custom": false,
+            "customLabel": ""
+          },
+          "goodsFlowLabel": "Indonesia → Germany",
+          "message": null
+        },
+        "presentation": {
+          "value": "id_guided",
+          "label": "Guided",
+          "hint": "Explanations and next actions first."
+        },
+        "tradeExplain": "View explanation",
+        "nav": {
+          "market": {
+            "ok": true,
+            "text": "2 Market Intelligence Review researched market signals for y",
+            "hasMore": true,
+            "continuePinned": true
+          },
+          "trade": {
+            "ok": true,
+            "text": "3 Trade Preparation & CEPA Review the documents and import r",
+            "hasMore": true,
+            "continuePinned": true
+          },
+          "partners": {
+            "ok": true,
+            "text": "4 Partner Discovery Compare research-listed companies by pro",
+            "hasMore": true,
+            "continuePinned": true
+          },
+          "readiness": {
+            "ok": true,
+            "text": "5 Partnership Readiness Answer the readiness questions and n",
+            "hasMore": true,
+            "continuePinned": true
+          },
+          "meetings": {
+            "ok": true,
+            "text": "6 Communication Send professional requests for missing docum",
+            "hasMore": true,
+            "continuePinned": true
+          },
+          "itinerary": {
+            "ok": true,
+            "text": "7 Business Trip Planning Plan travel only after an in-person",
+            "hasMore": true,
+            "continuePinned": true
+          },
+          "followup": {
+            "ok": true,
+            "text": "8 Partnership Follow-up Record what was agreed, remaining ac",
+            "hasMore": true,
+            "continuePinned": true
+          },
+          "dashboard": {
+            "ok": true,
+            "text": "2 Market Intelligence Review researched market signals for y",
+            "hasMore": true,
+            "continuePinned": true
+          }
+        }
+      }
+    },
+    {
+      "id": "C-de_compact",
+      "errors": [],
+      "checks": {
+        "persona": "Indonesia · Distributor / Importer",
+        "corridor": {
+          "complete": true,
+          "missing": [],
+          "homeCountry": "Indonesia",
+          "targetPartnerCountry": "Germany",
+          "targetCity": "Stuttgart",
+          "exportOrigin": "Germany",
+          "importDestination": "Indonesia",
+          "marketResearchCountry": "Germany",
+          "partnerRole": "Manufacturing partner",
+          "partnerTypes": [
+            "Manufacturing partner",
+            "Technology supplier"
+          ],
+          "objective": "find_manufacturer",
+          "sourcing": true,
+          "viewMode": "supplier_landscape",
+          "product": {
+            "id": "brake_pads",
+            "label": "Brake pads",
+            "categoryId": "braking",
+            "family": "braking",
+            "custom": false,
+            "customLabel": ""
+          },
+          "goodsFlowLabel": "Germany → Indonesia",
+          "message": null
+        },
+        "presentation": {
+          "value": "de_compact",
+          "label": "Compact",
+          "hint": "Evidence and data first."
+        },
+        "tradeExplain": "View explanation",
+        "nav": {
+          "market": {
+            "ok": true,
+            "text": "2 Market Intelligence Research the selected product and targ",
+            "hasMore": true,
+            "continuePinned": true
+          },
+          "trade": {
+            "ok": true,
+            "text": "3 Trade Preparation & CEPA Review requirements, documents an",
+            "hasMore": true,
+            "continuePinned": true
+          },
+          "partners": {
+            "ok": true,
+            "text": "4 Partner Discovery Find and shortlist potential partners. V",
+            "hasMore": true,
+            "continuePinned": true
+          },
+          "readiness": {
+            "ok": true,
+            "text": "5 Partnership Readiness Assess a partner and identify gaps. ",
+            "hasMore": true,
+            "continuePinned": true
+          },
+          "meetings": {
+            "ok": true,
+            "text": "6 Communication Request information and arrange meetings. VI",
+            "hasMore": true,
+            "continuePinned": true
+          },
+          "itinerary": {
+            "ok": true,
+            "text": "7 Business Trip Planning Organize confirmed in-person visits",
+            "hasMore": true,
+            "continuePinned": true
+          },
+          "followup": {
+            "ok": true,
+            "text": "8 Partnership Follow-up Track negotiations and agreements. V",
+            "hasMore": true,
+            "continuePinned": true
+          },
+          "dashboard": {
+            "ok": true,
+            "text": "2 Market Intelligence Research the selected product and targ",
+            "hasMore": true,
+            "continuePinned": true
+          }
+        }
+      }
+    },
+    {
+      "id": "C-id_guided",
+      "errors": [],
+      "checks": {
+        "persona": "Indonesia · Distributor / Importer",
+        "corridor": {
+          "complete": true,
+          "missing": [],
+          "homeCountry": "Indonesia",
+          "targetPartnerCountry": "Germany",
+          "targetCity": "Stuttgart",
+          "exportOrigin": "Germany",
+          "importDestination": "Indonesia",
+          "marketResearchCountry": "Germany",
+          "partnerRole": "Manufacturing partner",
+          "partnerTypes": [
+            "Manufacturing partner",
+            "Technology supplier"
+          ],
+          "objective": "find_manufacturer",
+          "sourcing": true,
+          "viewMode": "supplier_landscape",
+          "product": {
+            "id": "brake_pads",
+            "label": "Brake pads",
+            "categoryId": "braking",
+            "family": "braking",
+            "custom": false,
+            "customLabel": ""
+          },
+          "goodsFlowLabel": "Germany → Indonesia",
+          "message": null
+        },
+        "presentation": {
+          "value": "id_guided",
+          "label": "Guided",
+          "hint": "Explanations and next actions first."
+        },
+        "tradeExplain": "View explanation",
+        "nav": {
+          "market": {
+            "ok": true,
+            "text": "2 Market Intelligence Review researched market signals for y",
+            "hasMore": true,
+            "continuePinned": true
+          },
+          "trade": {
+            "ok": true,
+            "text": "3 Trade Preparation & CEPA Review the documents and import r",
+            "hasMore": true,
+            "continuePinned": true
+          },
+          "partners": {
+            "ok": true,
+            "text": "4 Partner Discovery Compare research-listed companies by pro",
+            "hasMore": true,
+            "continuePinned": true
+          },
+          "readiness": {
+            "ok": true,
+            "text": "5 Partnership Readiness Answer the readiness questions and n",
+            "hasMore": true,
+            "continuePinned": true
+          },
+          "meetings": {
+            "ok": true,
+            "text": "6 Communication Send professional requests for missing docum",
+            "hasMore": true,
+            "continuePinned": true
+          },
+          "itinerary": {
+            "ok": true,
+            "text": "7 Business Trip Planning Plan travel only after an in-person",
+            "hasMore": true,
+            "continuePinned": true
+          },
+          "followup": {
+            "ok": true,
+            "text": "8 Partnership Follow-up Record what was agreed, remaining ac",
+            "hasMore": true,
+            "continuePinned": true
+          },
+          "dashboard": {
+            "ok": true,
+            "text": "2 Market Intelligence Review researched market signals for y",
+            "hasMore": true,
+            "continuePinned": true
+          }
+        }
+      }
+    },
+    {
+      "id": "D-de_compact",
+      "errors": [],
+      "checks": {
+        "persona": "Germany · Wholesaler",
+        "corridor": {
+          "complete": true,
+          "missing": [],
+          "homeCountry": "Germany",
+          "targetPartnerCountry": "Indonesia",
+          "targetCity": "Jakarta",
+          "exportOrigin": "Indonesia",
+          "importDestination": "Germany",
+          "marketResearchCountry": "Indonesia",
+          "partnerRole": "Manufacturing partner",
+          "partnerTypes": [
+            "Manufacturing partner",
+            "Technology supplier",
+            "Distribution partner"
+          ],
+          "objective": "find_supplier",
+          "sourcing": true,
+          "viewMode": "supplier_landscape",
+          "product": {
+            "id": "shock_absorbers",
+            "label": "Shock absorbers",
+            "categoryId": "suspension",
+            "family": "suspension",
+            "custom": false,
+            "customLabel": ""
+          },
+          "goodsFlowLabel": "Indonesia → Germany",
+          "message": null
+        },
+        "presentation": {
+          "value": "de_compact",
+          "label": "Compact",
+          "hint": "Evidence and data first."
+        },
+        "tradeExplain": "View explanation",
+        "nav": {
+          "market": {
+            "ok": true,
+            "text": "2 Market Intelligence Research the selected product and targ",
+            "hasMore": true,
+            "continuePinned": true
+          },
+          "trade": {
+            "ok": true,
+            "text": "3 Trade Preparation & CEPA Review requirements, documents an",
+            "hasMore": true,
+            "continuePinned": true
+          },
+          "partners": {
+            "ok": true,
+            "text": "4 Partner Discovery Find and shortlist potential partners. V",
+            "hasMore": true,
+            "continuePinned": true
+          },
+          "readiness": {
+            "ok": true,
+            "text": "5 Partnership Readiness Assess a partner and identify gaps. ",
+            "hasMore": true,
+            "continuePinned": true
+          },
+          "meetings": {
+            "ok": true,
+            "text": "6 Communication Request information and arrange meetings. VI",
+            "hasMore": true,
+            "continuePinned": true
+          },
+          "itinerary": {
+            "ok": true,
+            "text": "7 Business Trip Planning Organize confirmed in-person visits",
+            "hasMore": true,
+            "continuePinned": true
+          },
+          "followup": {
+            "ok": true,
+            "text": "8 Partnership Follow-up Track negotiations and agreements. V",
+            "hasMore": true,
+            "continuePinned": true
+          },
+          "dashboard": {
+            "ok": true,
+            "text": "2 Market Intelligence Research the selected product and targ",
+            "hasMore": true,
+            "continuePinned": true
+          }
+        }
+      }
+    },
+    {
+      "id": "D-id_guided",
+      "errors": [],
+      "checks": {
+        "persona": "Germany · Wholesaler",
+        "corridor": {
+          "complete": true,
+          "missing": [],
+          "homeCountry": "Germany",
+          "targetPartnerCountry": "Indonesia",
+          "targetCity": "Jakarta",
+          "exportOrigin": "Indonesia",
+          "importDestination": "Germany",
+          "marketResearchCountry": "Indonesia",
+          "partnerRole": "Manufacturing partner",
+          "partnerTypes": [
+            "Manufacturing partner",
+            "Technology supplier",
+            "Distribution partner"
+          ],
+          "objective": "find_supplier",
+          "sourcing": true,
+          "viewMode": "supplier_landscape",
+          "product": {
+            "id": "shock_absorbers",
+            "label": "Shock absorbers",
+            "categoryId": "suspension",
+            "family": "suspension",
+            "custom": false,
+            "customLabel": ""
+          },
+          "goodsFlowLabel": "Indonesia → Germany",
+          "message": null
+        },
+        "presentation": {
+          "value": "id_guided",
+          "label": "Guided",
+          "hint": "Explanations and next actions first."
+        },
+        "tradeExplain": "View explanation",
+        "nav": {
+          "market": {
+            "ok": true,
+            "text": "2 Market Intelligence Review researched market signals for y",
+            "hasMore": true,
+            "continuePinned": true
+          },
+          "trade": {
+            "ok": true,
+            "text": "3 Trade Preparation & CEPA Review the documents and import r",
+            "hasMore": true,
+            "continuePinned": true
+          },
+          "partners": {
+            "ok": true,
+            "text": "4 Partner Discovery Compare research-listed companies by pro",
+            "hasMore": true,
+            "continuePinned": true
+          },
+          "readiness": {
+            "ok": true,
+            "text": "5 Partnership Readiness Answer the readiness questions and n",
+            "hasMore": true,
+            "continuePinned": true
+          },
+          "meetings": {
+            "ok": true,
+            "text": "6 Communication Send professional requests for missing docum",
+            "hasMore": true,
+            "continuePinned": true
+          },
+          "itinerary": {
+            "ok": true,
+            "text": "7 Business Trip Planning Plan travel only after an in-person",
+            "hasMore": true,
+            "continuePinned": true
+          },
+          "followup": {
+            "ok": true,
+            "text": "8 Partnership Follow-up Record what was agreed, remaining ac",
+            "hasMore": true,
+            "continuePinned": true
+          },
+          "dashboard": {
+            "ok": true,
+            "text": "2 Market Intelligence Review researched market signals for y",
+            "hasMore": true,
+            "continuePinned": true
+          }
+        }
+      }
+    },
+    {
+      "id": "viewport-desk-1440",
+      "errors": [],
+      "checks": {
+        "ok": true,
+        "overlap": false,
+        "continueVisible": true
+      }
+    },
+    {
+      "id": "viewport-desk-1280",
+      "errors": [],
+      "checks": {
+        "ok": true,
+        "overlap": false,
+        "continueVisible": true
+      }
+    },
+    {
+      "id": "viewport-tablet-768",
+      "errors": [],
+      "checks": {
+        "ok": true,
+        "overlap": false,
+        "continueVisible": true
+      }
+    },
+    {
+      "id": "viewport-phone-390",
+      "errors": [],
+      "checks": {
+        "ok": true,
+        "overlap": false,
+        "continueVisible": true
+      }
+    },
+    {
+      "id": "zoom-200",
+      "errors": [],
+      "checks": {
+        "ok": true
+      }
+    }
+  ]
+}

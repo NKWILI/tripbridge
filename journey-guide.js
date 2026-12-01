@@ -55,9 +55,15 @@
   }
 
   function goJourneyStep(stepId) {
+    mobileExpanded = false;
+    if (typeof window.closeSidebar === 'function') window.closeSidebar();
+    if (stepId === 'dashboard') {
+      if (typeof window.go === 'function') window.go('dashboard');
+      else renderJourneyGuide();
+      return;
+    }
     const meta = (TB.JOURNEY_STEPS || []).find(s => s.id === stepId);
     if (!meta) return;
-    mobileExpanded = false;
     if (stepId === 'setup') {
       if (typeof window.openOnboarding === 'function') window.openOnboarding(true);
       else if (typeof window.go === 'function') window.go('dashboard');
@@ -73,43 +79,274 @@
     renderJourneyGuide();
   }
 
-  function nextCta(progress) {
-    const step = progress.steps.find(s => s.id === progress.currentStepId) || progress.steps[0];
+  function stepTitle(step) {
     const meta = STEP_META[step.id] || STEP_META.setup;
-    const title = tt(meta.titleKey);
-    const nextBlurb = tt(meta.nextKey);
-    const need = progress.needHintKey ? tt(progress.needHintKey) : '';
-    const targetPage = step.page === 'setup' ? 'setup' : step.page;
-    return { step, title, nextBlurb, need, targetPage };
+    return tt(meta.titleKey);
   }
+
+  function isGuidedPresentation() {
+    return !!(window.TBPresentation && window.TBPresentation.isGuided && window.TBPresentation.isGuided());
+  }
+
+  function stepDesc(step) {
+    const meta = STEP_META[step.id] || {};
+    if (isGuidedPresentation()) {
+      const guidedKey = (meta.descKey || '') + '_guided';
+      const guided = tt(guidedKey);
+      if (guided && guided !== guidedKey) return guided;
+    }
+    return tt(meta.descKey);
+  }
+
+  function stepAction(step) {
+    if (!isGuidedPresentation()) return '';
+    const key = 'jg_action_' + step.id;
+    const text = tt(key);
+    return text && text !== key ? text : '';
+  }
+
+  function journeyFullyDone(progress) {
+    return progress.steps.every(s => s.status === 'completed' || s.status === 'optional');
+  }
+
+  const IN_MODULE_FOCUS = {
+    setup: null,
+    market: '#marketWorkspace .strategy-opt, #marketWorkspace .mi-section',
+    trade: '#tradeWorkspace .tp-hs-card, #hsCodeInput, #tradeWorkspace',
+    partners: '#companyGrid .mi-partner-card, #partnerFilters',
+    readiness: '#readinessWorkspace, .ready-item',
+    meetings: '#commsChat, #commsTabs',
+    itinerary: '#itinerary',
+    followup: '#followup'
+  };
+
+  /**
+   * Continue CTA: sequential from the viewed module when possible;
+   * otherwise explain the earliest incomplete prerequisite.
+   */
+  function nextCta(progress) {
+    const steps = progress.steps || [];
+    const viewingId = progress.viewingStepId;
+    const progressStep = steps.find(s => s.isProgressCurrent) || steps[0];
+    const viewingStep = steps.find(s => s.id === viewingId) || null;
+
+    if (journeyFullyDone(progress)) {
+      const follow = steps.find(s => s.id === 'followup') || progressStep;
+      const onFollowup = viewingId === 'followup';
+      return {
+        mode: 'complete',
+        step: onFollowup ? { id: 'dashboard', page: 'dashboard', index: 0 } : follow,
+        title: stepTitle(follow),
+        nextBlurb: tt('jg_complete_blurb'),
+        need: '',
+        buttonLabel: onFollowup ? tt('jg_complete_overview') : tt('jg_complete_cta'),
+        targetPage: onFollowup ? 'dashboard' : follow.page,
+        focusSelector: null
+      };
+    }
+
+    // Already viewing the recommended incomplete module → in-module action (never "Go to" same page)
+    if (viewingId && viewingId === progress.currentStepId && progressStep && progressStep.status !== 'completed') {
+      const meta = STEP_META[progressStep.id] || STEP_META.setup;
+      const action = stepAction(progressStep) || tt(meta.nextKey);
+      return {
+        mode: 'in-module',
+        step: progressStep,
+        title: stepTitle(progressStep),
+        nextBlurb: tt(meta.nextKey),
+        need: progress.needHintKey ? tt(progress.needHintKey) : '',
+        buttonLabel: action,
+        targetPage: progressStep.page === 'setup' ? 'setup' : progressStep.page,
+        focusSelector: IN_MODULE_FOCUS[progressStep.id] || null
+      };
+    }
+
+    // Overview / unknown page: navigate into the recommended incomplete step
+    if (!viewingId || viewingId === 'dashboard') {
+      const meta = STEP_META[progressStep.id] || STEP_META.setup;
+      return {
+        mode: 'do-current',
+        step: progressStep,
+        title: stepTitle(progressStep),
+        nextBlurb: tt(meta.nextKey),
+        need: progress.needHintKey ? tt(progress.needHintKey) : '',
+        buttonLabel: tt('jg_continue_to', { step: stepTitle(progressStep) }),
+        targetPage: progressStep.page === 'setup' ? 'setup' : progressStep.page,
+        focusSelector: null
+      };
+    }
+
+    // Sequential next after the viewed step (skip optional trip when applicable)
+    const viewIdx = steps.findIndex(s => s.id === viewingId);
+    let sequential = null;
+    for (let i = viewIdx + 1; i < steps.length; i++) {
+      if (steps[i].id === 'itinerary' && progress.tripOptional) continue;
+      sequential = steps[i];
+      break;
+    }
+
+    if (!sequential) {
+      const follow = steps.find(s => s.id === 'followup') || progressStep;
+      const onFollowup = viewingId === 'followup';
+      return {
+        mode: 'complete',
+        step: onFollowup ? { id: 'dashboard', page: 'dashboard', index: 0 } : follow,
+        title: stepTitle(follow),
+        nextBlurb: tt('jg_complete_blurb'),
+        need: '',
+        buttonLabel: onFollowup ? tt('jg_complete_overview') : tt('jg_complete_cta'),
+        targetPage: onFollowup ? 'dashboard' : follow.page,
+        focusSelector: null
+      };
+    }
+
+    const blockers = steps.filter(s =>
+      s.index < sequential.index &&
+      s.status !== 'completed' &&
+      s.status !== 'optional'
+    );
+
+    if (blockers.length) {
+      const block = blockers[0];
+      const blockMeta = STEP_META[block.id] || STEP_META.setup;
+      return {
+        mode: 'blocked',
+        step: block,
+        title: stepTitle(block),
+        nextBlurb: tt('jg_blocked_blurb', {
+          current: stepTitle(viewingStep || progressStep),
+          next: stepTitle(sequential),
+          need: stepTitle(block)
+        }),
+        need: tt(blockMeta.nextKey),
+        buttonLabel: tt('jg_continue_to', { step: stepTitle(block) }),
+        targetPage: block.page === 'setup' ? 'setup' : block.page,
+        focusSelector: null,
+        reminder: true
+      };
+    }
+
+    const seqMeta = STEP_META[sequential.id] || STEP_META.setup;
+    return {
+      mode: 'sequential',
+      step: sequential,
+      title: stepTitle(sequential),
+      nextBlurb: tt(seqMeta.nextKey),
+      need: '',
+      buttonLabel: tt('jg_continue_to', { step: stepTitle(sequential) }),
+      targetPage: sequential.page === 'setup' ? 'setup' : sequential.page,
+      focusSelector: null
+    };
+  }
+
+  function getRecommendation(progressOverride) {
+    const progress = progressOverride || buildProgress();
+    const cta = nextCta(progress);
+    const action = cta.step ? stepAction(cta.step) : '';
+    let bannerTitle = '';
+    let bannerBody = '';
+    if (cta.mode === 'in-module') {
+      bannerTitle = cta.buttonLabel || action || tt('pres_next_action');
+      bannerBody = cta.need || cta.nextBlurb || '';
+    } else if (cta.mode === 'blocked') {
+      bannerTitle = tt('jg_reminder_title', { step: cta.title });
+      bannerBody = cta.nextBlurb || cta.need || '';
+    } else if (cta.mode === 'complete') {
+      bannerTitle = tt('jg_complete_title');
+      bannerBody = cta.nextBlurb || '';
+    } else {
+      bannerTitle = tt('jg_guided_continue_title', { step: cta.title });
+      bannerBody = cta.nextBlurb || cta.need || '';
+    }
+    return {
+      ...cta,
+      progress,
+      viewingStepId: progress.viewingStepId,
+      recommendedStepId: progress.currentStepId,
+      action,
+      bannerTitle,
+      bannerBody
+    };
+  }
+
+  window.focusJourneyInModuleAction = function (stepId) {
+    if (stepId === 'setup') {
+      goJourneyStep('setup');
+      return;
+    }
+    const sel = IN_MODULE_FOCUS[stepId];
+    if (!sel) return;
+    const el = document.querySelector(sel);
+    if (!el) return;
+    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    if (typeof el.focus === 'function') {
+      try { el.focus({ preventScroll: true }); } catch (e) { el.focus(); }
+    }
+  };
 
   function renderStepButton(step, opts = {}) {
     const meta = STEP_META[step.id] || {};
     const title = tt(meta.titleKey);
-    const desc = opts.withDesc ? tt(meta.descKey) : '';
+    const showDesc = opts.withDesc || (opts.guided && step.isViewing);
+    const desc = showDesc ? stepDesc(step) : '';
+    const action = (opts.guided && (step.isViewing || step.isProgressCurrent)) ? stepAction(step) : '';
     const cls = [
       'journey-step',
       'status-' + step.status,
       step.isViewing ? 'is-viewing' : '',
+      (step.isProgressCurrent && !step.isViewing) ? 'is-recommended' : '',
       step.isProgressCurrent ? 'is-progress' : ''
     ].filter(Boolean).join(' ');
     const mark = step.status === 'completed' ? '✓'
       : step.status === 'optional' ? '–'
         : String(step.index);
     const ariaCurrent = step.isViewing ? ' aria-current="step"' : '';
+    const statusText = step.isViewing
+      ? tt('jg_status_active')
+      : (step.isProgressCurrent && step.status !== 'completed'
+        ? tt('jg_status_recommended')
+        : statusLabel(step.status));
     return `<button type="button" class="${cls}" data-journey="${step.id}" onclick="goJourneyStep('${step.id}')"${ariaCurrent}>
       <span class="journey-mark" aria-hidden="true">${mark}</span>
       <span class="journey-step-body">
         <span class="journey-step-title">${escapeHtml(title)}</span>
-        ${opts.withDesc ? `<span class="journey-step-desc">${escapeHtml(desc)}</span>` : ''}
-        <span class="journey-step-status">${escapeHtml(statusLabel(step.status))}</span>
+        ${showDesc ? `<span class="journey-step-desc">${escapeHtml(desc)}</span>` : ''}
+        ${action ? `<span class="journey-step-action">${escapeHtml(tt('pres_next_action'))}: ${escapeHtml(action)}</span>` : ''}
+        <span class="journey-step-status">${escapeHtml(statusText)}</span>
       </span>
     </button>`;
+  }
+
+  function renderNextCta(cta, compact) {
+    const guided = isGuidedPresentation();
+    const hideBlurb = compact && !guided && cta.mode !== 'blocked' && cta.mode !== 'in-module';
+    const btn = cta.buttonLabel || `${tt('jg_continue')} →`;
+    const action = (guided && cta.step && cta.mode !== 'in-module') ? stepAction(cta.step) : '';
+    const labelKey = cta.mode === 'complete'
+      ? 'jg_complete_label'
+      : (cta.mode === 'in-module' ? 'jg_in_module_label' : 'jg_next_label');
+    const titleHtml = cta.mode === 'complete'
+      ? escapeHtml(tt('jg_complete_title'))
+      : (cta.mode === 'in-module'
+        ? escapeHtml(tt('jg_in_module_title', { action: cta.buttonLabel || cta.title }))
+        : escapeHtml(tt('jg_next_title', { step: cta.title })));
+    const click = cta.mode === 'in-module'
+      ? `focusJourneyInModuleAction('${cta.step.id}')`
+      : `goJourneyStep('${cta.step.id}')`;
+    return `<div class="journey-next">
+        <p class="journey-next-label">${escapeHtml(tt(labelKey))}</p>
+        <strong>${titleHtml}</strong>
+        ${hideBlurb ? '' : `<p class="journey-next-blurb">${escapeHtml(cta.nextBlurb || '')}</p>`}
+        ${action ? `<p class="journey-step-action">${escapeHtml(tt('pres_next_action'))}: ${escapeHtml(action)}</p>` : ''}
+        ${(cta.need && (cta.mode === 'blocked' || cta.mode === 'in-module' || !compact || guided)) ? `<p class="journey-need">${escapeHtml(cta.need)}</p>` : ''}
+        <button type="button" class="btn small ${compact && !guided ? 'secondary' : ''}" onclick="${click}">${escapeHtml(btn)}</button>
+      </div>`;
   }
 
   function renderDesktop(progress) {
     const node = document.getElementById('journeyGuide');
     if (!node) return;
+    const guided = isGuidedPresentation();
     const cta = nextCta(progress);
     const caseLabel = progress.hasCase
       ? escapeHtml((activeCaseSafe() && activeCaseSafe().companyName) || tt('jg_active_case'))
@@ -117,25 +354,21 @@
     node.innerHTML = `
       <div class="journey-head">
         <div class="journey-kicker">${escapeHtml(tt('jg_title'))}</div>
-        <p class="journey-lead">${escapeHtml(tt('jg_lead'))}</p>
+        <p class="journey-lead">${escapeHtml(tt(guided ? 'jg_lead_guided' : 'jg_lead'))}</p>
         <div class="journey-case">${caseLabel}</div>
         <div class="journey-progress-meta">${escapeHtml(tt('jg_progress', { done: progress.completedCount, total: progress.totalCount }))}</div>
       </div>
       <div class="journey-steps" role="list">
-        ${progress.steps.map(s => renderStepButton(s, { withDesc: true })).join('')}
-      </div>
-      <div class="journey-next">
-        <p class="journey-next-label">${escapeHtml(tt('jg_next_label'))}</p>
-        <strong>${escapeHtml(tt('jg_next_title', { step: cta.title }))}</strong>
-        <p class="journey-next-blurb">${escapeHtml(cta.nextBlurb)}</p>
-        ${cta.need ? `<p class="journey-need">${escapeHtml(cta.need)}</p>` : ''}
-        <button type="button" class="btn small secondary" onclick="goJourneyStep('${cta.step.id}')">${escapeHtml(tt('jg_continue'))} →</button>
+        ${progress.steps.map(s => renderStepButton(s, { withDesc: true, guided })).join('')}
       </div>`;
+    const foot = document.getElementById('sidebarNext');
+    if (foot) foot.innerHTML = renderNextCta(cta, !guided);
   }
 
   function renderMobile(progress) {
     const node = document.getElementById('journeyMobile');
     if (!node) return;
+    const guided = isGuidedPresentation();
     const step = progress.steps.find(s => s.isViewing) || progress.steps.find(s => s.isProgressCurrent) || progress.steps[0];
     const meta = STEP_META[step.id] || STEP_META.setup;
     const title = tt(meta.titleKey);
@@ -146,17 +379,11 @@
         <span class="journey-mobile-toggle">${mobileExpanded ? '▴' : '▾'}</span>
       </button>
       <div class="journey-mobile-panel ${mobileExpanded ? 'open' : ''}" ${mobileExpanded ? '' : 'hidden'}>
-        <p class="journey-lead">${escapeHtml(tt('jg_lead'))}</p>
+        <p class="journey-lead">${escapeHtml(tt(guided ? 'jg_lead_guided' : 'jg_lead'))}</p>
         <div class="journey-steps" role="list">
-          ${progress.steps.map(s => renderStepButton(s, { withDesc: false })).join('')}
+          ${progress.steps.map(s => renderStepButton(s, { withDesc: guided, guided })).join('')}
         </div>
-        <div class="journey-next">
-          <p class="journey-next-label">${escapeHtml(tt('jg_next_label'))}</p>
-          <strong>${escapeHtml(tt('jg_next_title', { step: cta.title }))}</strong>
-          <p class="journey-next-blurb">${escapeHtml(cta.nextBlurb)}</p>
-          ${cta.need ? `<p class="journey-need">${escapeHtml(cta.need)}</p>` : ''}
-          <button type="button" class="btn small" onclick="goJourneyStep('${cta.step.id}')">${escapeHtml(tt('jg_continue'))} →</button>
-        </div>
+        ${renderNextCta(cta, false)}
       </div>`;
   }
 
@@ -175,6 +402,11 @@
     renderDesktop(progress);
     renderMobile(progress);
     syncLegacyNav(progress);
+    if (typeof window.ensureActiveNavVisible === 'function') {
+      requestAnimationFrame(() => window.ensureActiveNavVisible());
+    } else if (typeof window.updateSidebarOverflowHint === 'function') {
+      requestAnimationFrame(() => window.updateSidebarOverflowHint());
+    }
     return progress;
   }
 
@@ -201,7 +433,15 @@
   window.toggleMobileJourney = toggleMobileJourney;
   window.renderJourneyGuide = renderJourneyGuide;
   window.getJourneyProgress = buildProgress;
+  window.getJourneyRecommendation = getRecommendation;
   window.landOnInitialJourney = landOnInitialJourney;
+  window.TBJourney = {
+    buildProgress,
+    nextCta,
+    getRecommendation,
+    renderJourneyGuide,
+    focusInModule: window.focusJourneyInModuleAction
+  };
 
   // Close mobile panel on outside-ish navigation is handled in goJourneyStep
 })();

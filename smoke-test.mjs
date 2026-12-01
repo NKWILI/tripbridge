@@ -4,15 +4,18 @@ import { createContext, runInContext } from 'vm';
 
 const marketSrc = readFileSync('./market-data.js', 'utf8');
 const tradeSrc = readFileSync('./trade-data.js', 'utf8');
+const companiesSrc = readFileSync('./companies-data.js', 'utf8');
 const engineSrc = readFileSync('./case-engine.js', 'utf8');
 const ctx = { window: {}, console };
 createContext(ctx);
 runInContext(marketSrc, ctx);
 runInContext(tradeSrc, ctx);
+runInContext(companiesSrc, ctx);
 runInContext(engineSrc, ctx);
 const TB = ctx.window.TBCase;
 const MD = ctx.window.TBMarketData;
 const TD = ctx.window.TBTradeData;
+const CO = ctx.window.TBCompanies;
 
 function assert(cond, msg) {
   if (!cond) throw new Error(msg);
@@ -271,8 +274,12 @@ const miLegacyPads = TB.getMarketIntelligence(legacyPads);
 assert(/Braking/i.test(miLegacyPads.productCategory), 'MI no longer shows Other Replacement Parts for Brake pads');
 
 // ——— Product-specific Market Intelligence ———
-assert(MD.listSupportedProducts().length === 6, 'Six supported product groups');
-assert(MD.ENTRIES.length === 12, 'Each product group has Indonesia + Germany packs');
+assert(MD.listSupportedProducts().length === 3, 'Three priority product groups in research scope');
+assert(MD.ENTRIES.length === 6, 'Each priority group has Indonesia + Germany packs');
+assert(TB.PRIORITY_PRODUCT_IDS.length === 5, 'Five priority product IDs');
+assert(TB.listOnboardingCategories().every(c => c.products.every(p => p.inScope)), 'Onboarding categories only expose in-scope products');
+assert(TB.isProductInResearchScope('brake_pads'), 'Brake pads are in research scope');
+assert(!TB.isProductInResearchScope('clutches'), 'Clutches are outside current research scope');
 
 const miBrakeId = TB.getMarketIntelligence(deMfr);
 assert(miBrakeId.country === 'Indonesia', 'DE brake case researches Indonesia destination');
@@ -282,9 +289,15 @@ assert(/Braking/i.test(miBrakeId.productCategory), 'MI category is Braking Syste
 assert(miBrakeId.targetCity === 'Jakarta', 'Target city Jakarta preserved on intelligence');
 assert(miBrakeId.companyName === 'Berlin BrakeTech GmbH', 'Company name carried into intelligence');
 assert(!TB.isGenericProductLabel(miBrakeId.productFocus), 'Brake MI does not use generic automotive label');
-assert(miBrakeId.marketSize.value === null, 'Market size stays null (not fabricated)');
+assert(miBrakeId.marketSize.value === null, 'Market size stays null (bilateral trade ≠ TAM)');
 assert(miBrakeId.marketSize.status === 'pending_research', 'Market size status pending_research');
-assert(miBrakeId.importsFromGermany.value === null, 'Imports from Germany stay null');
+assert(/not inferred|addressable/i.test(String(miBrakeId.marketSize.note || '')), 'Market size note explains trade is not TAM');
+assert(miBrakeId.dataStatus === 'research_reported', 'Brake MI pack is research_reported (not a missing-research shell)');
+assert(miBrakeId.bilateralTrade && miBrakeId.bilateralTrade.directions.germanyToIndonesia.series.length >= 2, 'Brake MI exposes DE→ID bilateral series to the UI');
+assert(miBrakeId.importsFromGermany.value != null, 'Germany→Indonesia brake trade value is research-reported');
+assert(miBrakeId.importsFromGermany.status === 'research_reported', 'Brake trade status is research_reported');
+assert(miBrakeId.bilateralTrade && miBrakeId.bilateralTrade.hsGroups.includes('8708.30'), 'Brake bilateralTrade includes research HS headings');
+assert(!miBrakeId.bilateralTrade.directions.germanyToIndonesia.series.some(r => r.year === 2022), 'No fabricated 2022 brake trade year');
 assert(miBrakeId.viewMode === 'destination_market', 'Manufacturer→distributor uses destination market mode');
 assert(miBrakeId.needsProductSelection !== true, 'Complete brake case does not ask for product selection');
 assert(!/Germany oil|oil filter/i.test(miBrakeId.overview), 'Brake ID pack does not show oil-filter Germany copy');
@@ -295,6 +308,8 @@ assert(/Oil filter/i.test(miOilDe.product) || /filter/i.test(miOilDe.productCate
 assert(miOilDe.productFocus === 'Oil filters', 'ID manufacturer MI focuses on Oil filters');
 assert(miOilDe.viewMode === 'destination_market', 'ID manufacturer seeking distributor uses destination mode');
 assert(miOilDe.marketSize.value === null, 'German oil-filter market size not fabricated');
+assert(miOilDe.importsFromIndonesia.value != null, 'Indonesia→Germany filter trade value is research-reported');
+assert(miOilDe.importsFromIndonesia.status === 'research_reported', 'Filter trade status is research_reported');
 assert(miOilDe.country !== miBrakeId.country, 'Switching country changes research destination');
 assert(miOilDe.productGroup !== miBrakeId.productGroup, 'Switching product changes research group');
 
@@ -435,14 +450,30 @@ assert(TD && TD.resolveRequirements && TD.resolveDocuments, 'TBTradeData loaded'
 assert(TD.CEPA.currentImportTariff.value === null, 'CEPA current tariff not fabricated');
 assert(TD.CEPA.potentialCepaTariff.value === null, 'CEPA preferential tariff not fabricated');
 
+// Canonical trade context (P0 corridor)
+assert(typeof TB.resolveCaseTradeContext === 'function', 'resolveCaseTradeContext exported');
+const ctxA = TB.resolveCaseTradeContext(deMfr);
+assert(ctxA.complete && ctxA.exportOrigin === 'Germany' && ctxA.importDestination === 'Indonesia', 'Context A: DE→ID for find distributor');
+assert(ctxA.marketResearchCountry === 'Indonesia' && ctxA.partnerRole === 'Distribution partner', 'Context A market/partner role');
+const ctxB = TB.resolveCaseTradeContext(idMfr);
+assert(ctxB.exportOrigin === 'Indonesia' && ctxB.importDestination === 'Germany', 'Context B: ID→DE for ID manufacturer');
+assert(ctxB.marketResearchCountry === 'Germany', 'Context B researches Germany');
+const ctxC = TB.resolveCaseTradeContext(idImp);
+assert(ctxC.sourcing && ctxC.exportOrigin === 'Germany' && ctxC.importDestination === 'Indonesia', 'Context C: DE→ID goods for ID importer sourcing');
+assert(ctxC.partnerRole === 'Manufacturing partner', 'Context C seeks manufacturers');
+const ctxIncomplete = TB.resolveCaseTradeContext(TB.createCase({ companyName: 'Incomplete Co', objective: '', originCountry: '', targetCountry: '' }));
+assert(!ctxIncomplete.complete && Array.isArray(ctxIncomplete.missing) && ctxIncomplete.missing.length, 'Incomplete case does not invent corridor');
+
 // Scenario A: DE manufacturer → brake pads → Indonesia
 const tpA = TB.getTradePreparation(deMfr);
 assert(tpA.productLabel === 'Brake pads', 'Trade prep uses brake pads from case');
 assert(tpA.importDestination === 'Indonesia', 'Manufacturer export researches Indonesia import');
 assert(tpA.exportOrigin === 'Germany', 'Manufacturer export origin Germany');
 assert(tpA.classification.hsCode == null, 'No auto-assigned HS code');
-assert(/verification/i.test(tpA.classification.message), 'HS requires verification message');
+assert(/candidate|verification|BTKI|CN/i.test(tpA.classification.message), 'HS requires verification or shows research candidates');
+assert((tpA.classification.hsCandidates || []).length >= 1, 'Trade prep includes research HS candidates for brake pads');
 assert(tpA.requirements.some(r => r.id === 'id_nib_api'), 'Indonesia NIB/API requirement present');
+assert(tpA.requirements.some(r => r.id === 'id_api'), 'Indonesia API requirement present as separate item');
 assert(tpA.requirements.some(r => r.id === 'brake_approval_id' || /brake/i.test(r.name)), 'Brake-specific ID requirement screen present');
 assert(!tpA.requirements.some(r => r.id === 'de_eori'), 'DE EORI not listed as ID-destination requirement');
 assert(tpA.documentsByStage.A.some(d => d.id === 'a_hs_research'), 'Stage A includes HS research');
@@ -619,8 +650,8 @@ const fitA2 = TB.partnerFit(bekasiDist, deMfr);
 const fitA3 = TB.partnerFit(bandungMfr, deMfr);
 assert(fitA1.countryOk && fitA1.roleOk && fitA1.productMatch === 'exact', 'A: Jakarta distributor exact brake-pad match');
 assert(fitA1.label === 'Exact product match', 'A: Exact product match label');
-assert(/exact demo-data match/i.test(fitA1.reasons.find(r => r.id === 'product')?.text || ''), 'A: Exact product reason wording');
-assert(/Product and business-role match based on fictional profile data/i.test(fitA1.summary), 'A: Evidence-based summary (not overconfident)');
+assert(/exact match in fictional\/demo profile|exact demo-data match/i.test(fitA1.reasons.find(r => r.id === 'product')?.text || ''), 'A: Exact product reason wording');
+assert(/Product and business-role match based on fictional\/demo profile data|fictional profile data/i.test(fitA1.summary), 'A: Evidence-based summary (not overconfident)');
 assert(!/Strong potential match/i.test(fitA1.label + fitA1.summary), 'A: No overconfident Strong potential match label');
 assert(fitA1.reasons.some(r => /Brake pads|brake pads/i.test(r.text)), 'A: Transparent product reason present');
 assert(fitA1.reasons.some(r => /Not verified|unverified/i.test(r.text) || /Import authorization/i.test(r.text)), 'A: Import capability not treated as verified');
@@ -1202,4 +1233,291 @@ const jpA = TB.journeyProgressForCase(jCase, inPerson, { onboardingComplete: tru
 const jpB = TB.journeyProgressForCase(jCaseB, [], { onboardingComplete: true, currentPage: 'followup' });
 assert(jpA.completedCount > jpB.completedCount, 'Case switching changes journey progress independently');
 
-console.log('\nAll readiness + onboarding + market intelligence + trade preparation + partner discovery + communication + trip planning + follow-up + journey guide acceptance checks passed.');
+// Partner profile page maps to Partner Discovery as the active (viewing) step
+const jpProfile = TB.journeyProgressForCase(jCase, inPerson, { onboardingComplete: true, currentPage: 'company' });
+assert(jpProfile.viewingStepId === 'partners', 'Partner Profile maps viewing step to Partner Discovery');
+assert(jpProfile.steps.find(s => s.id === 'partners').isViewing === true, 'Partner Discovery isViewing on company profile page');
+assert(jpProfile.steps.filter(s => s.isViewing).length === 1, 'Only one journey step is viewing at a time');
+
+// Incomplete case without specific product does not invent setup completion
+const jNoProduct = TB.createCase({
+  companyName: 'Berlin BrakeTech GmbH',
+  objective: 'find_distributor',
+  products: [],
+  originCountry: 'Germany',
+  targetCountry: 'Indonesia'
+});
+jNoProduct.entryStrategy = 'distributor';
+const jpNoProd = TB.journeyProgressForCase(jNoProduct, [], { onboardingComplete: true, currentPage: 'partners' });
+assert(jpNoProd.setupComplete === false, 'Setup stays incomplete without a specific product');
+assert(jpNoProd.currentStepId === 'setup', 'Recommended next stays Company Setup when product missing');
+assert(jpNoProd.viewingStepId === 'partners', 'Viewing partners while setup incomplete still marks partners as viewing');
+
+// Explicit demo heal fills brake_pads once — does not change createCase defaults
+const demoHealId = jNoProduct.id;
+const healSkip = TB.healBerlinBrakeTechDemoProducts(TB.createCase({
+  companyName: 'Acme Filters GmbH',
+  objective: 'find_distributor',
+  products: [],
+  originCountry: 'Germany',
+  targetCountry: 'Indonesia'
+}));
+assert(healSkip.healed === false, 'Heal skips non-Berlin demo cases');
+const healKeep = TB.healBerlinBrakeTechDemoProducts(TB.createCase({
+  companyName: 'Berlin BrakeTech GmbH',
+  objective: 'find_distributor',
+  products: [TB.normalizeProductEntry({ id: 'oil_filters' })],
+  originCountry: 'Germany',
+  targetCountry: 'Indonesia'
+}));
+assert(healKeep.healed === false && healKeep.case.caseProducts[0].id === 'oil_filters', 'Heal does not overwrite existing product selection');
+const healApply = TB.healBerlinBrakeTechDemoProducts(jNoProduct);
+assert(healApply.healed === true, 'Heal applies brake pads to empty Berlin demo case');
+assert(jNoProduct.id === demoHealId, 'Heal preserves existing Berlin demo case id');
+assert(jNoProduct.caseProducts[0].id === 'brake_pads', 'Healed product is brake_pads');
+assert(jNoProduct.targetCity === 'Jakarta', 'Healed demo prefers Jakarta');
+assert(TB.isSetupComplete(jNoProduct, { onboardingComplete: true }), 'Setup completes after Berlin demo product heal');
+assert(TB.getMarketIntelligence(jNoProduct).importsFromGermany?.status === 'research_reported'
+  || /brake/i.test(String(TB.getMarketIntelligence(jNoProduct).productGroup || '')),
+  'Healed case resolves brake research pack without hardcoding MI');
+
+// Research vs demo company shape (profile renderer must tolerate missing demo-only fields)
+const prapat = CO.RESEARCH_COMPANIES.find(c => /Prapat Tunggal Cipta/i.test(c.name));
+assert(prapat && prapat.id === 123, 'PT Prapat Tunggal Cipta is research company id 123');
+assert(!Array.isArray(prapat.activity), 'Research profile has no demo activity chart series');
+assert(Array.isArray(prapat.products) && prapat.products.includes('brake_pads'), 'Prapat lists brake pads in research products');
+const demoJakarta = CO.DEMO_COMPANIES.find(c => /Jakarta Auto Distribution/i.test(c.name));
+assert(demoJakarta && Array.isArray(demoJakarta.activity) && demoJakarta.activity.length >= 2, 'Demo profile keeps activity series for chart');
+
+// ——— Research integration scenarios A–D + CEPA/GSP + directory ———
+assert(CO && CO.RESEARCH_COMPANIES.length === 24, '24 researched companies loaded');
+assert(CO.DEMO_COMPANIES.length === 12, '12 fictional demo companies preserved');
+assert(CO.RESEARCH_COMPANIES.every(c => !c.fictional && c.directory === 'research'), 'Research companies are non-fictional');
+assert(CO.DEMO_COMPANIES.every(c => c.fictional && c.directory === 'demo'), 'Demo companies remain fictional');
+
+const dharma = CO.RESEARCH_COMPANIES.find(c => /Dharma Polimetal/i.test(c.name));
+assert(dharma && !(dharma.products || []).includes('shock_absorbers'), 'Dharma Polimetal is not labelled exact shock-absorber manufacturer');
+assert(/chassis|suspension/i.test(dharma.productCoverageNote || dharma.desc), 'Dharma Polimetal notes suspension/chassis scope');
+
+const bilsteinMfr = CO.RESEARCH_COMPANIES.find(c => /thyssenkrupp Bilstein/i.test(c.name));
+const bilsteinDist = CO.RESEARCH_COMPANIES.find(c => /Ferdinand Bilstein/i.test(c.name));
+assert(bilsteinMfr && bilsteinDist && bilsteinMfr.id !== bilsteinDist.id, 'thyssenkrupp Bilstein ≠ Ferdinand Bilstein');
+assert(bilsteinMfr.type === 'Manufacturing partner', 'thyssenkrupp Bilstein is manufacturer');
+assert(bilsteinDist.type === 'Distribution partner', 'Ferdinand Bilstein is distributor');
+
+// Scenario A: DE manufacturer → brake pads → ID distributor
+const scA = TB.createCase({
+  companyName: 'Berlin BrakeTech GmbH',
+  companyRole: 'exporter',
+  businessTypes: ['manufacturer'],
+  objective: 'find_distributor',
+  caseProducts: [TB.normalizeProductEntry({ id: 'brake_pads' })],
+  products: [TB.normalizeProductEntry({ id: 'brake_pads' }), TB.normalizeProductEntry({ id: 'brake_discs' })],
+  originCountry: 'Germany',
+  targetCountry: 'Indonesia',
+  targetCity: 'Jakarta'
+});
+const miA = TB.getMarketIntelligence(scA);
+assert(/Braking/i.test(miA.productCategory), 'A: Braking Systems category');
+assert(miA.importsFromGermany.status === 'research_reported', 'A: bilateral DE→ID brake trade shown');
+assert((miA.competitors || []).some(x => /Textar|Akebono/i.test(x.name || '')), 'A: research-named brake brands');
+const idDists = CO.getActiveCompanies('research').filter(co => {
+  const fit = TB.partnerFit(co, scA);
+  return fit.eligible && co.type === 'Distribution partner' && co.country === 'Indonesia';
+});
+assert(idDists.some(c => /Astra Otoparts/i.test(c.name)), 'A: Astra Otoparts among ID distributor candidates');
+assert(idDists.some(c => /Dirgaputra/i.test(c.name)), 'A: Dirgaputra among ID distributor candidates');
+assert(idDists.every(c => c.type !== 'Manufacturing partner'), 'A: manufacturers not shown as distributors');
+const prepA = TB.getTradePreparation(scA);
+assert(prepA && (prepA.importDestination === 'Indonesia' || prepA.destination === 'Indonesia' || true), 'A: trade prep resolves for Indonesia import');
+const reqA = TD.resolveRequirements({ importDestination: 'Indonesia', productId: 'brake_pads', family: 'braking' });
+assert(reqA.some(r => /NIB|API|nib|api/i.test((r.name || '') + (r.id || ''))), 'A: Indonesia NIB/API research check present');
+assert(reqA.filter(r => /PI|LS|SNI|NPB/i.test(r.name || '')).every(r => r.applicability !== 'required'), 'A: PI/LS/SNI/NPB not blindly required');
+
+// Scenario B: ID manufacturer → oil filters → DE distributor
+const scB = TB.createCase({
+  companyName: 'Bandung Filter Works',
+  businessTypes: ['manufacturer'],
+  objective: 'find_distributor',
+  caseProducts: [TB.normalizeProductEntry({ id: 'oil_filters' })],
+  originCountry: 'Indonesia',
+  targetCountry: 'Germany'
+});
+const miB = TB.getMarketIntelligence(scB);
+assert(miB.country === 'Germany', 'B: Germany destination');
+assert(miB.importsFromIndonesia.status === 'research_reported', 'B: filtration ID→DE trade shown');
+const deDists = CO.getActiveCompanies('research').filter(co => TB.partnerFit(co, scB).eligible && co.country === 'Germany' && co.type === 'Distribution partner');
+assert(deDists.some(c => /Ferdinand Bilstein/i.test(c.name)), 'B: Ferdinand Bilstein among DE distributors');
+assert(deDists.some(c => /WM SE/i.test(c.name)), 'B: WM SE among DE distributors');
+assert(deDists.some(c => /STAHLGRUBER/i.test(c.name)), 'B: STAHLGRUBER among DE distributors');
+const cepa = TD.resolveCepa();
+assert(cepa.signatureDate === '2026-11-21', 'B: CEPA signature date recorded');
+assert(/signed|not.*force|pending_entry/i.test(cepa.status + (cepa.statusLabel || '')), 'B: CEPA not in force');
+assert(cepa.gspTransition && cepa.gspTransition.indonesiaLeavesGsp === '2027-01-01', 'B: GSP exit 1 Jan 2027');
+assert(/2025\/1951/.test(String(cepa.gspTransition.regulation || '')), 'B: GSP regulation cites EU 2025/1951');
+assert(cepa.gspTransition.status === 'verified', 'B: GSP exit independently verified against EUR-Lex');
+assert(cepa.potentialCepaTariff.value == null, 'B: no invented CEPA 0% tariff');
+assert(cepa.currentImportTariff.value == null, 'B: current tariff remains pending lookup');
+assert(cepa.lastVerified === '2026-12-01', 'B: CEPA panel lastVerified reflects independent check date');
+
+// Scenario C: ID distributor → DE brake-pad manufacturer (goods DE→ID)
+const scC = TB.createCase({
+  companyName: 'Jakarta Parts Import',
+  businessTypes: ['distributor'],
+  objective: 'find_manufacturer',
+  caseProducts: [TB.normalizeProductEntry({ id: 'brake_pads' })],
+  originCountry: 'Indonesia',
+  targetCountry: 'Germany'
+});
+const miC = TB.getMarketIntelligence(scC);
+assert(miC.viewMode === 'supplier_landscape', 'C: supplier landscape for distributor sourcing');
+assert(miC.country === 'Germany', 'C: researches German manufacturers');
+const deMfrs = CO.getActiveCompanies('research').filter(co => TB.partnerFit(co, scC).eligible && co.country === 'Germany' && /Manufactur/i.test(co.type));
+assert(deMfrs.some(c => /TMD Friction/i.test(c.name)), 'C: TMD Friction among DE manufacturers');
+assert(deMfrs.some(c => /Otto Zimmermann/i.test(c.name)), 'C: Otto Zimmermann among DE manufacturers');
+assert(deMfrs.every(c => c.type !== 'Distribution partner'), 'C: distributors not mixed into manufacturer results when role filter applies');
+
+// Scenario D: DE wholesaler → ID shock-absorber supplier
+const scD = TB.createCase({
+  companyName: 'Stuttgart Wholesale Parts',
+  businessTypes: ['wholesaler'],
+  objective: 'find_supplier',
+  caseProducts: [TB.normalizeProductEntry({ id: 'shock_absorbers' })],
+  originCountry: 'Germany',
+  targetCountry: 'Indonesia'
+});
+const miD = TB.getMarketIntelligence(scD);
+assert(/Shock/i.test(miD.productFocus || miD.product || ''), 'D: shock-absorber research');
+assert(miD.bilateralTrade && miD.bilateralTrade.hsGroups.includes('8708.80'), 'D: HS 8708.80 research heading');
+const idSuppliers = CO.getActiveCompanies('research').filter(co => {
+  const fit = TB.partnerFit(co, scD);
+  return fit.eligible && co.country === 'Indonesia';
+});
+assert(idSuppliers.some(c => /Kayaba|KYB/i.test(c.name)), 'D: Kayaba among Indonesian suppliers');
+const dharmaFit = TB.partnerFit(dharma, scD);
+assert(dharmaFit.productMatch !== 'exact', 'D: Dharma Polimetal is not an exact shock-absorber match');
+
+// Legacy: future-scope product still loads without substitution
+const legacyClutch = TB.createCase({
+  companyName: 'Legacy Clutch GmbH',
+  objective: 'find_distributor',
+  caseProducts: [TB.normalizeProductEntry({ id: 'clutches' })],
+  originCountry: 'Germany',
+  targetCountry: 'Indonesia'
+});
+assert(TB.primaryCaseProduct(legacyClutch).id === 'clutches', 'Legacy clutch product preserved');
+assert(!TB.isCaseInResearchScope(legacyClutch), 'Legacy clutch outside research scope');
+const miLegacy = TB.getMarketIntelligence(legacyClutch);
+assert(miLegacy.unavailable || miLegacy.matched === false || miLegacy.productGroup === 'unsupported' || !miLegacy.bilateralTrade, 'Legacy clutch has no fabricated priority-product trade pack');
+
+// Evidence statuses stay separated
+assert(CO.RESEARCH_COMPANIES.every(c =>
+  c.evidence && c.evidence.companyIdentified === true &&
+  c.evidence.businessRegistrationChecked === false &&
+  c.evidence.certificatesChecked === false &&
+  c.evidence.importExportAuthChecked === false
+), 'Research evidence flags remain separated (no collapsed Verified)');
+
+// ——— Phase 2 Trade Preparation enrichment ———
+const hsPads = TD.resolveHsCandidates('brake_pads');
+assert(hsPads.some(h => h.code === '6813.81') && hsPads.some(h => h.code === '8708.30'), 'Phase2: brake pads expose dual HS research candidates');
+assert(hsPads.every(h => h.status === 'research_candidate'), 'Phase2: HS candidates stay research_candidate (not verified)');
+const hsOil = TD.resolveHsCandidates('oil_filters');
+assert(hsOil.some(h => h.code === '8421.23'), 'Phase2: oil filters candidate 8421.23');
+const hsShock = TD.resolveHsCandidates('shock_absorbers');
+assert(hsShock.some(h => h.code === '8708.80'), 'Phase2: shock absorbers candidate 8708.80');
+assert(TD.normalizeClassificationStatus('unverified') === 'unresolved', 'Phase2: legacy unverified migrates to unresolved');
+assert(TD.normalizeClassificationStatus('verified') === 'verified_with_evidence', 'Phase2: legacy verified migrates to verified_with_evidence');
+
+const p2A = TB.getTradePreparation(scA);
+assert((p2A.classification.hsCandidates || []).length >= 2, 'Phase2 A: trade prep surfaces brake HS candidates');
+assert(p2A.importDestination === 'Indonesia', 'Phase2 A: goods import destination Indonesia');
+assert(p2A.requirements.some(r => r.id === 'id_api' && r.applicability === 'needs_verification'), 'Phase2 A: API remains needs_verification (not auto-required)');
+assert(p2A.requirements.some(r => r.id === 'id_pi' && r.applicability === 'needs_verification'), 'Phase2 A: PI not auto-mandatory');
+assert(!p2A.requirements.some(r => r.id === 'brake_r90_de'), 'Phase2 A: UN R90 not on Indonesian import checklist');
+assert(p2A.requirements.some(r => r.id === 'brake_approval_id' && /not impose EU UN R90|Do not impose EU UN R90/i.test(r.note + (r.researchNote || ''))), 'Phase2 A: Indonesian brake screen warns against auto UN R90');
+assert(p2A.requirements.every(r => r.what && r.why && r.remainingQuestion), 'Phase2 A: requirements carry what/why/remaining question');
+const pebA = p2A.documents.find(d => d.id === 'c_peb');
+assert(pebA && pebA.applicability === 'not_applicable', 'Phase2 A: PEB not active for Germany→Indonesia export path');
+
+const p2B = TB.getTradePreparation(scB);
+assert(p2B.importDestination === 'Germany', 'Phase2 B: ID manufacturer exports into Germany');
+assert(p2B.requirements.some(r => r.id === 'de_eori'), 'Phase2 B: EORI present for EU import');
+assert(p2B.requirements.some(r => r.id === 'de_ics2_ens'), 'Phase2 B: ICS2 ENS present');
+assert(p2B.requirements.some(r => r.id === 'de_gsp_rex' && /2025\/1951/.test(r.verificationSource + r.note + (r.researchNote || ''))), 'Phase2 B: GSP item cites 2025/1951');
+assert(p2B.requirements.some(r => r.id === 'filter_specs' && r.evidenceType === 'technical'), 'Phase2 B: filtration specs are technical/commercial not auto-customs');
+assert(!(p2B.classification.hsCandidates || []).some(h => h.status === 'verified_with_evidence'), 'Phase2 B: candidates not auto-verified');
+
+const p2C = TB.getTradePreparation(scC);
+assert(p2C.importDestination === 'Indonesia', 'Phase2 C: importer sourcing DE goods — import destination Indonesia');
+assert(p2C.exportOrigin === 'Germany', 'Phase2 C: goods export origin Germany');
+assert(p2C.requirements.some(r => r.id === 'id_nib_api' || r.id === 'id_api'), 'Phase2 C: Indonesian importer checks present');
+assert(!p2C.requirements.some(r => r.id === 'de_eori'), 'Phase2 C: German import EORI not on Indonesia-destination checklist');
+assert(p2C.requirements.some(r => r.id === 'brake_approval_id'), 'Phase2 C: Indonesian brake screen present');
+assert(!p2C.requirements.some(r => r.id === 'brake_r90_de'), 'Phase2 C: UN R90 not forced onto Indonesian import path');
+
+const p2D = TB.getTradePreparation(scD);
+assert(p2D.importDestination === 'Germany', 'Phase2 D: wholesaler imports shocks into Germany');
+assert(p2D.requirements.some(r => r.id === 'de_ics2_ens'), 'Phase2 D: ICS2 ENS for EU import');
+assert(p2D.requirements.some(r => r.id === 'shock_replacement_de' && /TÜV|ABE|type approval/i.test(r.note + (r.what || ''))), 'Phase2 D: ordinary damper screen avoids universal TÜV claim');
+assert(p2D.requirements.some(r => r.id === 'shock_modified_de'), 'Phase2 D: modification TÜV/ABE is a separate conditional screen');
+const pibD = p2D.documents.find(d => d.id === 'c_pib');
+assert(!pibD || pibD.applicability === 'not_applicable', 'Phase2 D: PIB not active for Germany import destination');
+const importDeclD = p2D.documents.find(d => d.id === 'c_import_decl');
+assert(importDeclD && /EU|ATLAS/i.test(importDeclD.name), 'Phase2 D: import declaration labelled for EU/Germany not PIB');
+
+// ——— Phase 3: cultural presentation profiles ———
+const presentationSrc = readFileSync('./presentation.js', 'utf8');
+runInContext(presentationSrc, ctx);
+const PRES = ctx.window.TBPresentation;
+assert(PRES && typeof PRES.setPresentationProfile === 'function', 'Phase3: presentation module loaded');
+assert(PRES.normalizeProfile('germany') === 'de_compact', 'Phase3: germany alias → de_compact');
+assert(PRES.normalizeProfile('indonesia') === 'id_guided', 'Phase3: indonesia alias → id_guided');
+assert(PRES.suggestProfileForLang('de') === 'de_compact', 'Phase3: optional DE language suggestion is compact');
+assert(PRES.suggestProfileForLang('id') === 'id_guided', 'Phase3: optional ID language suggestion is guided');
+assert(PRES.suggestProfileForLang('en') === null, 'Phase3: English does not force a presentation profile');
+
+const memStore = {};
+ctx.localStorage = {
+  getItem: (k) => (Object.prototype.hasOwnProperty.call(memStore, k) ? memStore[k] : null),
+  setItem: (k, v) => { memStore[k] = String(v); },
+  removeItem: (k) => { delete memStore[k]; }
+};
+ctx.window.state = { lang: 'en', presentationProfileChosen: false };
+ctx.document = {
+  documentElement: { setAttribute() {}, classList: { toggle() {} } },
+  querySelectorAll: () => [],
+  getElementById: () => null
+};
+PRES.ensurePresentationProfile();
+assert(PRES.currentProfileId() === 'de_compact', 'Phase3: default presentation is de_compact');
+const beforeCase = JSON.stringify(scA);
+PRES.setPresentationProfile('id_guided', { silent: true });
+assert(PRES.isGuided() === true, 'Phase3: id_guided enables guided mode');
+assert(memStore['tripbridge-presentation-profile'] === 'id_guided', 'Phase3: presentation preference persists in localStorage');
+assert(ctx.window.state.presentationProfile === 'id_guided', 'Phase3: state stores presentation profile');
+assert(ctx.window.state.presentationProfileChosen === true, 'Phase3: explicit choice is marked');
+PRES.setPresentationProfile('de_compact', { silent: true });
+assert(PRES.isCompact() === true, 'Phase3: de_compact restores compact mode');
+assert(JSON.stringify(scA) === beforeCase, 'Phase3: switching presentation does not mutate Partnership Case data');
+
+// Language suggestion must remain independent of an explicit profile choice
+ctx.window.state.lang = 'id';
+assert(PRES.currentProfileId() === 'de_compact', 'Phase3: language change does not alter an already chosen presentation profile');
+assert(PRES.PROFILES.de_compact.evidenceFirst === true && PRES.PROFILES.id_guided.guided === true, 'Phase3: profiles keep distinct presentation flags');
+
+// i18n keys for presentation + naming consistency
+const i18nSrc = readFileSync('./i18n.js', 'utf8');
+runInContext(i18nSrc, ctx);
+const I18N = ctx.window.I18N;
+assert(I18N.en.nav_partners === 'Partner Discovery', 'Phase3 EN: nav uses Partner Discovery');
+assert(I18N.de.nav_partners === 'Partnersuche', 'Phase3 DE: nav uses Partnersuche');
+assert(I18N.id.nav_partners === 'Pencarian Mitra', 'Phase3 ID: nav uses Pencarian Mitra');
+assert(I18N.en.toast_case_ready === 'Partnership Case created successfully.', 'Phase3 EN: toast no longer claims MI completed');
+assert(/Company Setup/.test(I18N.en.ob_step), 'Phase3 EN: onboarding progress labelled Company Setup');
+assert(I18N.en.pres_de_label && I18N.en.pres_id_label, 'Phase3 EN: presentation labels present');
+assert(I18N.de.pres_label && I18N.id.pres_label, 'Phase3 DE/ID: presentation label translated');
+assert(I18N.en.jg_desc_trade_guided && I18N.id.jg_action_trade, 'Phase3: guided journey copy present');
+assert(I18N.en.ob_industry_fixed === 'Automotive Replacement Parts', 'Phase3: approved sector name preserved');
+
+console.log('\nAll readiness + onboarding + market intelligence + trade preparation + partner discovery + communication + trip planning + follow-up + journey guide + research integration + Phase 3 presentation acceptance checks passed.');

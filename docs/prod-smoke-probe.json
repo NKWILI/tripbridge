@@ -1,0 +1,37 @@
+{
+  "url": "https://tripbridge.vercel.app",
+  "startedAt": "2026-12-01T12:10:50.792Z",
+  "ok": false,
+  "errors": [
+    "Missing script tags vs validated build: presentation.js, companies-data.js"
+  ],
+  "consoleErrors": [],
+  "networkFails": [],
+  "checks": {
+    "title": "TripBridge — Automotive partnerships · Germany ↔ Indonesia",
+    "hasOnboarding": 1,
+    "scripts": [
+      "i18n.js",
+      "market-data.js",
+      "trade-data.js",
+      "case-engine.js",
+      "journey-guide.js",
+      "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js",
+      "workspace.js",
+      "comms.js",
+      "trip-maps.js",
+      "followup.js"
+    ],
+    "hasPresentationSelect": 0,
+    "hasCasePersona": 0,
+    "journeySteps": 8,
+    "missingScripts": [
+      "presentation.js",
+      "companies-data.js"
+    ],
+    "persona": "",
+    "presLabel": null,
+    "afterSetupUrl": "https://tripbridge.vercel.app/"
+  },
+  "finishedAt": "2026-12-01T12:11:57.068Z"
+}

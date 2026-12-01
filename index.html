@@ -1,20 +1,22 @@
 <!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>TripBridge — Automotive partnerships · Germany ↔ Indonesia</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{
-  --navy:#0f2438;--ink:#152536;--muted:#4a6074;--teal:#0a7f78;--mint:#e8f6f2;--bg:#eef3f7;--line:#d5e0ea;--white:#fff;--orange:#b86a1f;
-  --teal-deep:#066960;--teal-soft:#d7f0eb;--navy-soft:#18344c;--shadow:0 1px 2px #10253c0a,0 10px 28px #10253c0e;--shadow-lg:0 16px 44px #10253c18;
-  --radius:16px;--radius-sm:11px;--ease:cubic-bezier(.2,.7,.2,1);--focus:#1ea898;--topbar-h:72px;--sidebar-w:292px;
-  --font:"Plus Jakarta Sans",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+  --navy:#122433;--ink:#1a2b3a;--muted:#5a6f82;--teal:#0d7a72;--mint:#e7f4f1;--bg:#f4f6f8;--line:#d9e2ea;--white:#fff;--orange:#a86a28;
+  --teal-deep:#0a625b;--teal-soft:#d4ece8;--navy-soft:#1a3548;--shadow:0 1px 2px #12243308,0 12px 32px #1224330c;--shadow-lg:0 24px 48px -16px #12243318;
+  --radius:18px;--radius-sm:12px;--ease:cubic-bezier(.16,1,.3,1);--focus:#1a9a8c;--topbar-h:72px;--sidebar-w:300px;
+  --font:"Outfit",ui-sans-serif,system-ui,sans-serif;--font-mono:"JetBrains Mono",ui-monospace,monospace;
   --space-1:4px;--space-2:8px;--space-3:12px;--space-4:16px;--space-5:24px;--space-6:32px;
-  --danger:#b42318;--warn:#9a6700;--ok:#08766d;
+  --danger:#b42318;--warn:#9a6700;--ok:#0a625b;
+  --surface:#ffffff;--surface-soft:#f9fafb;
 }
 *{box-sizing:border-box}html{scroll-padding-top:var(--topbar-h)}
 body{margin:0;background:
-  radial-gradient(ellipse 90% 60% at 100% -10%,#d7efea66,transparent 50%),
-  radial-gradient(ellipse 70% 50% at -10% 20%,#c9d9e866,transparent 45%),
-  var(--bg);font:16px/1.55 var(--font);color:var(--ink);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+  radial-gradient(ellipse 80% 50% at 100% 0%,#cfe8e340,transparent 55%),
+  radial-gradient(ellipse 55% 40% at 0% 15%,#c5d4e230,transparent 50%),
+  var(--bg);font:16px/1.55 var(--font);color:var(--ink);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;letter-spacing:-.011em}
+body:before{content:"";position:fixed;inset:0;z-index:60;pointer-events:none;opacity:.035;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");background-size:180px}
 button,input,select,textarea{font:inherit}button{cursor:pointer}
 button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible,.nav:focus-visible,.step:focus-visible,.tab:focus-visible,.onboard-option:focus-visible,.strategy-opt:focus-visible,.comms-thread:focus-visible,.ready-tab:focus-visible,.ready-ans:focus-visible{
   outline:3px solid var(--focus);outline-offset:2px
@@ -134,6 +136,9 @@ body.onboarding-open{overflow:hidden}
 .onboard-chiprow.compact{margin-top:10px}
 .onboard-chip{border:1px solid #d5e0e8;background:#fff;border-radius:999px;padding:8px 12px;font-size:12px;font-weight:700;color:#355066;min-height:40px;cursor:pointer;max-width:100%}
 .onboard-chip.selected{border-color:#0a968a;background:#e8f6f2;color:#066960;box-shadow:0 0 0 2px #0a968a14}
+.onboard-field-error{margin:8px 0 0;color:#9b2c2c;font-size:12px;font-weight:600}
+.comms-shortlist-pick{display:grid;gap:10px;margin:12px 0;text-align:left}
+.comms-shortlist-row{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:#fff}
 .onboard-hero-pic{margin:0 0 18px;border-radius:14px;overflow:hidden;border:1px solid #e1e9f0;max-height:160px}
 .onboard-hero-pic img{display:block;width:100%;height:160px;object-fit:cover}
 .onboard-product-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:8px;margin-bottom:8px}
@@ -262,6 +267,33 @@ body.onboarding-open{overflow:hidden}
 .cp-stack small{display:block;color:var(--muted);font-size:11px;margin-bottom:6px;font-weight:700;letter-spacing:.4px}
 @media(max-width:1050px){.cp-stats{grid-template-columns:repeat(2,1fr)}.cp-grid{grid-template-columns:1fr}}
 @media(max-width:980px){.cp-header{flex-direction:column}.cp-identity h1{font-size:24px}.cp-chart-metric{font-size:28px}.cp-logo{width:54px;height:54px;font-size:18px}}
+
+/* Presentation profiles (cultural UX — layout density, not separate apps) */
+.pres-switch{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.pres-switch label{font-size:11px;font-weight:750;color:#9eb4c4;letter-spacing:.3px;white-space:nowrap}
+.pres-switch select{appearance:none;border:1px solid #2a4d66;background:#12324b;color:#e8f2f7;border-radius:10px;padding:7px 28px 7px 10px;font-size:11px;font-weight:700;max-width:min(260px,46vw);background-image:linear-gradient(45deg,transparent 50%,#9eb4c4 50%),linear-gradient(135deg,#9eb4c4 50%,transparent 50%);background-position:calc(100% - 14px) 55%,calc(100% - 9px) 55%;background-size:5px 5px,5px 5px;background-repeat:no-repeat}
+.pres-switch select:focus{outline:2px solid #7dd3c7;outline-offset:2px}
+.pres-guided-banner{margin:0 0 14px}
+.pres-next-action{border:1px solid #cfe8e1;background:#f3fbf8;border-radius:12px;padding:12px 14px;margin:0 0 14px}
+.pres-next-kicker{font-size:10px;font-weight:800;letter-spacing:.8px;text-transform:uppercase;color:#0a756e;margin-bottom:4px}
+.pres-next-action strong{display:block;font-size:14px;color:var(--ink);margin-bottom:4px}
+.pres-next-action p{margin:0;font-size:13px;line-height:1.5;color:#4d6174}
+.pres-help{margin:8px 0 0}
+.profile-de-compact .journey-step-desc{font-size:11px;line-height:1.35;color:#8aa0b0}
+.profile-id-guided .journey-step-desc{font-size:12px;line-height:1.45;color:#5f7386}
+.journey-step-action{display:block;margin-top:4px;font-size:11px;font-weight:700;color:#0a756e;line-height:1.35}
+.profile-de-compact .journey-step-action{display:none}
+.profile-id-guided .tp-detail[open] .tp-detail-body,
+.profile-id-guided .tp-detail .tp-detail-body{border-top-color:#cfe8e1}
+.profile-de-compact .mi-metric-grid{gap:10px}
+.profile-id-guided .mi-section-lead{margin-bottom:12px}
+.pres-ask-list{margin:8px 0 0;padding-left:18px;font-size:13px;line-height:1.45;color:#4d6174}
+.pres-ask-list li{margin:4px 0}
+.pres-contact-note{font-size:12px;color:#6d8194;margin:6px 0 0}
+@media(max-width:720px){
+  .pres-switch{width:100%}
+  .pres-switch select{max-width:100%;flex:1}
+}
 
 /* Language switcher */
 .lang-switch{display:inline-flex;align-items:center;gap:2px;background:#12324b;border-radius:40px;padding:3px;border:1px solid #2a4d66}
@@ -431,12 +463,9 @@ body.onboarding-open{overflow:hidden}
 @media(max-width:980px){.comms-shell{grid-template-columns:1fr;min-height:0}.comms-threads{display:flex;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line)}.comms-thread{min-width:160px;border-bottom:0;border-right:1px solid #e6ecef}.trip-map{height:220px}.steps{grid-template-columns:repeat(2,1fr)}}
 
 /* —— UI polish layer (automotive B2B shell) —— */
-.sidebar{background:linear-gradient(180deg,#0f2438 0%,#12324b 55%,#0d3d48 100%);padding:22px 14px;border-right:1px solid #ffffff0d;overflow-y:auto;overscroll-behavior:contain}
-.sidebar::-webkit-scrollbar{width:6px}
-.sidebar::-webkit-scrollbar-track{background:transparent}
-.sidebar::-webkit-scrollbar-thumb{background:#3d5f73;border-radius:8px}
-.sidebar::-webkit-scrollbar-thumb:hover{background:#4f7388}
-.brand{padding:4px 10px 26px;letter-spacing:-.04em}
+.sidebar{border-right:1px solid #ffffff0d}
+.brand{letter-spacing:-.04em}
+.sidebar-brand.brand{padding:18px 18px 16px}
 .logo{background:linear-gradient(145deg,#2bb8a8,#0a7f78);box-shadow:0 6px 16px #087e7840;border-radius:12px}
 .brand small{letter-spacing:.14em;margin-top:2px;color:#8fb0c0}
 .nav{transition:background .18s var(--ease),color .18s var(--ease),transform .18s var(--ease);border-radius:11px;padding:12px 13px;min-height:44px}
@@ -704,6 +733,21 @@ body.onboarding-open{overflow:hidden}
 .partner-match-list li.no::before{content:"• ";color:#a66b22;font-weight:800}
 .partner-card-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:auto;align-items:center}
 .partner-summary{font-size:12px;color:var(--navy);line-height:1.4;margin:0}
+.scope-banner{background:linear-gradient(90deg,#fff8ed,#fff);border-color:#e8c89a;color:#7a4e12}
+.mi-trade-chart{display:flex;align-items:flex-end;gap:10px;min-height:140px;padding:14px 10px 8px;border:1px solid var(--line);border-radius:12px;background:linear-gradient(180deg,#f4faf9,#fff)}
+.mi-trade-bar{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:4px}
+.mi-trade-bar-fill{width:100%;max-width:48px;border-radius:6px 6px 2px 2px;background:linear-gradient(180deg,#5cc9bc,#0a7f78)}
+.mi-trade-bar-year{font-size:10px;font-weight:800;color:#6d8193}
+.mi-trade-bar-val{font-size:10px;color:var(--navy);text-align:center;line-height:1.2}
+.mi-trade-chart-block{margin-top:14px}
+.mi-stat-limitations{margin-top:10px;font-size:12px;color:#6d8193;line-height:1.45}
+.directory-toggle{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fff}
+.directory-toggle-btn{border:0;background:transparent;padding:8px 14px;font-size:12px;font-weight:700;color:#5a7388;cursor:pointer}
+.directory-toggle-btn.active{background:var(--navy);color:#e8f6f2}
+.evidence-pills{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 4px}
+.evidence-pill{font-size:10px;font-weight:750;letter-spacing:.02em;padding:4px 8px;border-radius:999px;border:1px solid var(--line);background:#f7fbfa;color:var(--navy)}
+.evidence-pill.ok{border-color:#9dd9cf;background:#e8f6f2;color:#066960}
+.evidence-pill.warn{border-color:#e6c9a8;background:#fff8ef;color:#8a5520}
 .pd-profile-fit .mi-subhead{margin:0 0 8px;font-size:13px}
 @media(max-width:900px){
   .partner-filters{grid-template-columns:1fr 1fr}
@@ -738,6 +782,33 @@ body.onboarding-open{overflow:hidden}
 .tp-links{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .tp-links a{padding:7px 11px;border:1px solid var(--line);border-radius:999px;background:#fff;font-size:12px;font-weight:700;color:var(--teal-deep);text-decoration:none}
 .tp-links a:hover{border-color:#9fc9c2;background:#f4fbf9}
+.tp-hs-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:10px 0 4px}
+.tp-hs-card{border:1px solid var(--line);border-radius:12px;padding:12px;background:#fbfcfd}
+.tp-hs-code{display:flex;align-items:center;justify-content:space-between;gap:8px;font-family:var(--mono, "JetBrains Mono", monospace);font-size:13px;font-weight:700;margin-bottom:6px}
+.tp-abbr{display:inline-block;font-size:10px;font-weight:800;letter-spacing:.04em;padding:2px 6px;border-radius:6px;background:#e8f6f2;color:#08766d;margin-right:4px}
+.tp-detail{margin-top:6px}
+.tp-detail summary{cursor:pointer;font-size:12px;font-weight:700;color:var(--teal-deep);list-style:none;display:inline-flex;align-items:center;gap:6px;min-height:28px}
+.tp-detail summary::-webkit-details-marker{display:none}
+.tp-detail summary:before{content:'▸';font-size:11px;color:var(--teal);transition:transform .15s ease}
+.tp-detail[open] summary:before{transform:rotate(90deg)}
+.tp-detail-body{margin-top:6px;padding:8px 10px;border-radius:8px;background:#f4f8fa;font-size:12px;line-height:1.45}
+.case-persona{max-width:min(280px,42vw);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:#eef6f4;border:1px solid #cfe3de;color:#0f4a44;font-weight:700}
+.pres-switch{display:flex;flex-direction:column;gap:2px;min-width:0}
+.pres-hint{margin:0;font-size:10px;line-height:1.3;color:#6a7f8c;max-width:180px;white-space:normal}
+.sidebar-scroll{position:relative}
+.sidebar-scroll.has-more-below:after{
+  content:'';position:sticky;bottom:0;left:0;right:0;display:block;height:28px;pointer-events:none;
+  background:linear-gradient(180deg,rgba(16,40,62,0),rgba(16,40,62,.92));
+  margin-top:-28px;z-index:3
+}
+.nav-modules{display:none!important} /* Journey Guide is the module rail; avoid duplicate height */
+.sidebar-scroll .nav-label{margin:8px 10px 4px}
+.sidebar-scroll{padding:10px 12px 12px}
+.journey-step{padding:6px 8px}
+.journey-step-desc{display:-webkit-box;-webkit-line-clamp:2;line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.tp-detail summary{text-decoration:underline;text-underline-offset:2px}
+.tp-detail-body p{margin:0 0 6px}
+.tp-detail-body p:last-child{margin-bottom:0}
 @media(max-width:900px){
   .mi-metric-grid,.mi-metric-grid-4,.mi-partner-grid,.mi-split-cols,.mi-cards-3{grid-template-columns:1fr}
   .mi-q{flex-direction:column;align-items:stretch}
@@ -750,14 +821,52 @@ body.onboarding-open{overflow:hidden}
 #followupWorkspace .listrow:last-child{border-bottom:0}
 .cp-hero,.cp-panel{border-radius:var(--radius);box-shadow:var(--shadow)}
 
-/* App shell lock: fixed sidebar, main offset — kills scroll gap */
+/* App shell lock: real fixed sidebar — brand + scroll + foot */
 .app{display:block!important;width:100%;min-height:100vh;position:relative}
-.sidebar{position:fixed!important;left:0;top:0;z-index:20;width:var(--sidebar-w);height:100vh;height:100dvh;flex:none;max-width:var(--sidebar-w)}
+.sidebar{
+  position:fixed!important;left:0;top:0;z-index:20;
+  width:var(--sidebar-w);max-width:var(--sidebar-w);
+  height:100vh;height:100dvh;flex:none;
+  display:flex!important;flex-direction:column;
+  padding:0!important;overflow:hidden!important;
+  background:linear-gradient(180deg,#10283e 0%,#0f2438 52%,#0c3d45 140%);
+  border-right:1px solid rgba(255,255,255,.07);
+  box-shadow:inset -1px 0 0 rgba(255,255,255,.04)
+}
+.sidebar-brand{
+  flex:0 0 auto;display:flex;gap:10px;align-items:center;
+  padding:18px 18px 16px;margin:0;
+  border-bottom:1px solid rgba(255,255,255,.08);
+  background:rgba(12,32,46,.55);
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)
+}
+.sidebar-scroll{
+  flex:1 1 auto;min-height:0;overflow-x:hidden;overflow-y:auto;
+  overscroll-behavior:contain;-webkit-overflow-scrolling:touch;
+  padding:14px 12px 18px;
+  scrollbar-width:thin;scrollbar-color:#3d5f73 transparent
+}
+.sidebar-scroll::-webkit-scrollbar{width:6px}
+.sidebar-scroll::-webkit-scrollbar-track{background:transparent}
+.sidebar-scroll::-webkit-scrollbar-thumb{background:#3d5f73;border-radius:8px}
+.sidebar-foot{
+  flex:0 0 auto;margin-top:0;padding:12px 14px calc(14px + env(safe-area-inset-bottom));
+  border-top:1px solid rgba(255,255,255,.08);
+  background:rgba(10,28,40,.72);
+  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)
+}
+.sidebar-next{display:block}
+.sidebar-next:empty{display:none}
+.sidebar-next .journey-next{margin:0;padding:0;border:0}
+.sidebar-next .journey-next-blurb{display:none}
+.sidebar-next .journey-need{display:block;font-size:11px;line-height:1.4;color:#f0d2a0;margin:0 0 8px}
+.sidebar-next .btn{width:100%;justify-content:center;margin-top:8px;font-size:12px;padding:10px 12px}
+.sidebottom{border:0;padding:10px 4px 0;color:#9fb4c3;font-size:11px;line-height:1.45}
 .main{margin-left:var(--sidebar-w)!important;width:auto;min-width:0;max-width:none;min-height:100vh}
 .content{width:100%;max-width:none;margin:0}
 @media(max-width:980px){
-  .sidebar{width:min(300px,88vw)!important;max-width:min(300px,88vw)!important;transform:translateX(-105%)}
-  .sidebar.open{transform:translateX(0)}
+  .sidebar{width:min(300px,88vw)!important;max-width:min(300px,88vw)!important;transform:translateX(-105%);transition:transform .22s var(--ease)}
+  .sidebar.open{transform:translateX(0);box-shadow:16px 0 48px rgba(14,52,74,.45)}
   .main{margin-left:0!important;width:100%;max-width:100vw;overflow-x:hidden}
   .content{overflow-x:hidden}
   .companies{grid-template-columns:1fr!important}
@@ -765,33 +874,67 @@ body.onboarding-open{overflow:hidden}
   img,svg,video{max-width:100%;height:auto}
   .onboard-shell{height:100dvh!important;max-height:100dvh!important;min-height:100dvh!important}
 }
-.journey-guide{margin:0 2px 12px;padding:12px 10px 10px;border:1px solid #3a5a6e;border-radius:14px;background:linear-gradient(180deg,#14344a 0%,#102c3f 100%)}
-.journey-kicker{font-size:10px;letter-spacing:1.4px;font-weight:800;color:#7dd3c7;margin:0 0 6px}
-.journey-lead{margin:0 0 8px;font-size:11px;line-height:1.4;color:#9fb4c3}
-.journey-case{font-size:11px;font-weight:700;color:#e7f3f8;margin:0 0 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.journey-progress-meta{font-size:10px;color:#8eb0c0;margin:0 0 10px}
-.journey-steps{display:flex;flex-direction:column;gap:4px}
-.journey-step{display:flex;gap:8px;align-items:flex-start;width:100%;text-align:left;border:1px solid transparent;background:transparent;color:#c9dae4;border-radius:10px;padding:7px 8px;cursor:pointer}
-.journey-step:hover{background:#1c455c;color:#fff}
-.journey-step.is-viewing,.journey-step.is-progress{background:#1a4d5f;border-color:#2f7f86;color:#fff}
+/* Journey as native sidebar rail (not a nested card) */
+.journey-guide{margin:0 0 8px;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none}
+.journey-head{padding:0 8px 10px}
+.journey-kicker{display:none}
+.journey-lead{margin:0 0 6px;font-size:11px;line-height:1.4;color:#9fb4c3}
+.journey-case{font-size:11px;font-weight:700;color:#e7f3f8;margin:0 0 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.journey-progress-meta{font-size:10px;color:#8eb0c0;margin:0 0 8px;font-family:var(--font-mono)}
+.journey-steps{display:flex;flex-direction:column;gap:0;position:relative;padding-left:2px}
+.journey-steps:before{
+  content:'';position:absolute;left:18px;top:14px;bottom:14px;width:1px;
+  background:linear-gradient(180deg,#2f6170 0%,#254858 50%,#1f3f4d 100%);pointer-events:none
+}
+.journey-step{
+  display:flex;gap:10px;align-items:flex-start;width:100%;text-align:left;
+  border:1px solid transparent;background:transparent;color:#c9dae4;
+  border-radius:12px;padding:8px 8px;cursor:pointer;position:relative;z-index:1;
+  transition:background .22s var(--ease),border-color .22s var(--ease),transform .22s var(--ease)
+}
+.journey-step:hover{background:rgba(28,69,92,.72);color:#fff;transform:translate3d(2px,0,0)}
+/* Active page = sole strong highlight. Recommended next = quiet marker only. */
+.journey-step.is-viewing{
+  background:rgba(26,77,95,.95);border-color:rgba(56,168,156,.75);color:#fff;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.1),inset 3px 0 0 #3ecfbe
+}
+.journey-step.is-recommended:not(.is-viewing){
+  background:transparent;border-color:transparent;
+  box-shadow:none
+}
 .journey-step.status-completed .journey-mark{background:#0f8f7f;color:#fff}
-.journey-step.status-current .journey-mark,.journey-step.is-progress .journey-mark{background:#24a69b;color:#fff;box-shadow:0 0 0 3px #24a69b33}
+.journey-step.is-viewing .journey-mark{background:#24a69b;color:#fff;box-shadow:0 0 0 3px rgba(36,166,155,.3)}
+.journey-step.is-recommended:not(.is-viewing) .journey-mark{
+  background:#16384a;color:#8fd4c8;border:1px dashed rgba(127,206,192,.65);box-shadow:none
+}
 .journey-step.status-optional .journey-mark{background:#3a5366;color:#c5d5df}
 .journey-step.status-pending .journey-mark{background:#244456;color:#9db6c4}
-.journey-mark{flex:0 0 22px;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:800;margin-top:1px}
-.journey-step-body{min-width:0;flex:1;display:flex;flex-direction:column;gap:1px}
-.journey-step-title{font-size:12px;font-weight:700;line-height:1.25}
-.journey-step-desc{font-size:10px;line-height:1.35;color:#93aeba}
-.journey-step-status{font-size:9px;letter-spacing:.4px;text-transform:uppercase;font-weight:700;color:#7ea0b1}
+.journey-mark{
+  flex:0 0 22px;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;
+  font-size:11px;font-weight:800;margin-top:1px;position:relative;z-index:1;
+  font-family:var(--font-mono);background:#1b3a4c;border:1px solid rgba(255,255,255,.08)
+}
+.journey-step-body{min-width:0;flex:1;display:flex;flex-direction:column;gap:2px}
+.journey-step-title{font-size:13px;font-weight:700;line-height:1.3;color:#edf5f8;letter-spacing:-.01em}
+.journey-step-desc{font-size:11px;line-height:1.4;color:#a7c0cd}
+.journey-step-status{font-size:9px;letter-spacing:.45px;text-transform:uppercase;font-weight:700;color:#8aa7b6;font-family:var(--font-mono)}
 .journey-step.status-completed .journey-step-status{color:#7dcec0}
-.journey-step.status-current .journey-step-status,.journey-step.is-progress .journey-step-status{color:#9ee0d4}
+.journey-step.is-viewing .journey-step-status{color:#9ee0d4}
+.journey-step.is-recommended:not(.is-viewing) .journey-step-status{color:#8fd4c8}
 .journey-step.status-optional .journey-step-status{color:#b7c4ce}
-.journey-next{margin-top:10px;padding-top:10px;border-top:1px solid #35586c}
+.journey-case{font-size:12px}
+.journey-progress-meta{font-size:11px;color:#9eb8c6;margin-bottom:10px}
+.journey-lead{font-size:12px;line-height:1.45;color:#a9c2cf}
+.journey-steps{gap:1px;margin-top:2px}
+.journey-step{padding:6px 8px;margin:0}
+.journey-next{margin-top:0;padding:0;border:0}
 .journey-next-label{margin:0 0 4px;font-size:10px;letter-spacing:.8px;text-transform:uppercase;color:#8eb0c0;font-weight:800}
 .journey-next strong{display:block;font-size:12px;line-height:1.35;margin:0 0 4px;color:#eef7fb}
 .journey-next-blurb{margin:0 0 6px;font-size:11px;line-height:1.4;color:#9fb4c3}
 .journey-need{margin:0 0 8px;font-size:11px;line-height:1.4;color:#f0d2a0}
 .journey-next .btn{width:100%;justify-content:center}
+/* Dashboard journey strip lives in the real sidebar now */
+.dash-journey-title,.dash-journey-steps{display:none!important}
 .journey-mobile{display:none;position:sticky;top:0;z-index:12;background:#0f2a3c;border-bottom:1px solid #2f5266}
 .journey-mobile-bar{width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;border:0;background:transparent;color:#e8f3f7;padding:10px 14px;font-weight:700;text-align:left}
 .journey-mobile-step{font-size:12px;line-height:1.3}
@@ -804,7 +947,10 @@ body.onboarding-open{overflow:hidden}
 .journey-mobile .journey-lead{color:#9fb4c3}
 @media(max-width:980px){
   .journey-mobile{display:block}
-  .journey-guide{display:none}
+  /* Keep full journey rail inside the drawer so all 8 steps stay discoverable */
+  .journey-guide{display:block}
+  .sidebar-scroll .nav-label#journeyNavLabel{display:none} /* title already inside sticky bar / journey head */
+  .journey-head .journey-kicker{display:block;margin-bottom:6px}
   .journey-mobile-panel.open{max-height:min(70vh,520px);overflow-y:auto;-webkit-overflow-scrolling:touch}
   .tabs{overflow-x:auto;-webkit-overflow-scrolling:touch;flex-wrap:nowrap;border-radius:14px}
   .tab{flex:0 0 auto;white-space:nowrap}
@@ -825,13 +971,208 @@ html,body{max-width:100%;overflow-x:clip}
 *,*::before,*::after{box-sizing:border-box}
 img,svg,video,canvas,iframe{max-width:100%}
 .field,select.field,input.field,textarea,.tp-note,.tp-select,.mi-notes{max-width:100%}
+
+/* —— Design taste layer (Outfit / zinc-teal / fluid motion) —— */
+.content{max-width:1280px}
+.main{background:transparent}
+.topbar{
+  background:rgba(255,255,255,.72);
+  border-bottom:1px solid rgba(213,224,234,.65);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.65),0 1px 0 rgba(18,36,51,.04);
+  backdrop-filter:blur(18px) saturate(1.2);
+  -webkit-backdrop-filter:blur(18px) saturate(1.2)
+}
+.sidebar{
+  background:linear-gradient(180deg,#10283e 0%,#0f2438 52%,#0c3d45 140%);
+  border-right:1px solid rgba(255,255,255,.07);
+  box-shadow:inset -1px 0 0 rgba(255,255,255,.04)
+}
+.sidebar-brand{letter-spacing:-.04em}
+.sidebar-scroll .nav-label:first-child{margin-top:2px}
+.brand{font-weight:750;letter-spacing:-.045em}
+.logo{
+  background:linear-gradient(145deg,#1a9a8c,#0d7a72);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 8px 20px rgba(13,122,114,.28);
+  border:1px solid rgba(255,255,255,.12)
+}
+.nav{border-radius:12px;transition:background .28s var(--ease),color .28s var(--ease),transform .28s var(--ease)}
+.nav:hover{transform:translate3d(3px,0,0);background:rgba(35,65,88,.85)}
+.nav.active{background:rgba(29,74,92,.95);box-shadow:inset 3px 0 0 #2bb8a8,inset 0 1px 0 rgba(255,255,255,.06)}
+.hero{
+  display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,.65fr);align-items:end;
+  background:
+    linear-gradient(118deg,rgba(18,36,51,.96) 0%,rgba(15,55,62,.92) 48%,rgba(13,100,94,.88) 100%),
+    radial-gradient(ellipse 80% 70% at 90% 20%,rgba(43,184,168,.35),transparent 55%);
+  border-radius:22px;padding:40px 44px;position:relative;overflow:hidden;
+  border:1px solid rgba(255,255,255,.08);
+  box-shadow:var(--shadow-lg),inset 0 1px 0 rgba(255,255,255,.1)
+}
+.hero>*{position:relative;z-index:1;max-width:100%}
+.hero:before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse 50% 80% at 100% 0%,rgba(255,255,255,.12),transparent 50%);pointer-events:none}
+.hero:after{content:"";position:absolute;right:-8%;top:12%;width:min(42%,280px);aspect-ratio:1;border-radius:28% 72% 65% 35%/40% 35% 65% 60%;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.03);transform:rotate(12deg);pointer-events:none;animation:heroFloat 9s ease-in-out infinite}
+@keyframes heroFloat{0%,100%{transform:rotate(12deg) translate3d(0,0,0)}50%{transform:rotate(14deg) translate3d(-6px,10px,0)}}
+.eyebrow{letter-spacing:.18em;font-weight:700;color:#8fd9cb;font-size:10px}
+.hero h1{font-size:clamp(1.65rem,2.8vw,2.35rem);font-weight:750;letter-spacing:-.045em;line-height:1.05;max-width:18ch;margin:14px 0 12px}
+.hero p{color:#c5dde0;font-size:15px;line-height:1.65;max-width:52ch;margin:0 0 22px}
+.btn{
+  border-radius:12px;font-weight:650;letter-spacing:-.015em;
+  transition:transform .22s var(--ease),filter .22s var(--ease),box-shadow .22s var(--ease),background .22s var(--ease);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 1px 2px rgba(18,36,51,.08)
+}
+.btn:hover{transform:translate3d(0,-1px,0);filter:brightness(1.05)}
+.btn:active{transform:translate3d(0,1px,0) scale(.98);filter:brightness(.97)}
+.btn.secondary{box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 10px 24px rgba(6,42,42,.14)}
+.stats{gap:0;border:1px solid var(--line);border-radius:20px;overflow:hidden;background:var(--surface);box-shadow:var(--shadow)}
+.stats .card{
+  border:0;border-radius:0;box-shadow:none;background:transparent;padding:22px 20px;
+  border-right:1px solid var(--line);transition:background .25s var(--ease)
+}
+.stats .card:last-child{border-right:0}
+.stats .card:hover{transform:none;box-shadow:none;background:var(--surface-soft)}
+.stat-label{font-size:11px;letter-spacing:.08em;text-transform:uppercase;font-weight:650;color:#6b8296}
+.stat-value{font-family:var(--font-mono);font-size:1.65rem;font-weight:700;letter-spacing:-.04em;color:var(--navy);margin:10px 0 4px}
+.stat-note{font-size:12px;color:var(--teal-deep);font-weight:550}
+.card{
+  background:var(--surface);border:1px solid rgba(217,226,234,.9);border-radius:20px;
+  box-shadow:var(--shadow);backdrop-filter:none;-webkit-backdrop-filter:none
+}
+.pagehead{border-bottom:1px solid rgba(225,233,240,.9);margin-bottom:28px;padding-bottom:18px}
+.pagehead h1{font-weight:750;letter-spacing:-.04em;line-height:1.1}
+.pagehead p{max-width:65ch;line-height:1.65;color:var(--muted)}
+.sectiontitle h2{font-weight:750;letter-spacing:-.035em}
+.steps{gap:12px}
+.step{
+  border-radius:14px;background:var(--surface);border:1px solid var(--line);
+  transition:border-color .28s var(--ease),transform .28s var(--ease),box-shadow .28s var(--ease),background .28s var(--ease);
+  animation:riseIn .55s var(--ease) both
+}
+.step:nth-child(1){animation-delay:40ms}.step:nth-child(2){animation-delay:80ms}.step:nth-child(3){animation-delay:120ms}
+.step:nth-child(4){animation-delay:160ms}.step:nth-child(5){animation-delay:200ms}.step:nth-child(6){animation-delay:240ms}
+.step:nth-child(7){animation-delay:280ms}.step:nth-child(8){animation-delay:320ms}
+@keyframes riseIn{from{opacity:0;transform:translate3d(0,10px,0)}to{opacity:1;transform:none}}
+.step:hover{transform:translate3d(0,-3px,0);border-color:#8ec9c0;box-shadow:0 16px 32px -18px rgba(18,36,51,.22)}
+.step .circle{font-family:var(--font-mono);font-size:12px}
+.companycard,.mi-section,.mi-metric-card,.partner-filters,.setup-context,.case-bar,.case-strip{
+  border-radius:18px;transition:border-color .28s var(--ease),box-shadow .28s var(--ease),transform .28s var(--ease)
+}
+.companycard:hover{transform:translate3d(0,-3px,0);border-color:#8ec9c0;box-shadow:0 18px 36px -20px rgba(18,36,51,.2)}
+.mi-partner-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.feature-grid{grid-template-columns:1.4fr 1fr 1fr;gap:16px}
+.feature{border-radius:18px;padding:22px;box-shadow:var(--shadow);border:1px solid var(--line);background:var(--surface)}
+.feature:hover{transform:translate3d(0,-2px,0)}
+.feature-icon{
+  width:42px;height:42px;border-radius:12px;display:grid;place-items:center;
+  font-family:var(--font-mono);font-size:12px;font-weight:700;letter-spacing:-.02em;
+  background:linear-gradient(160deg,#e7f4f1,#d4ece8);color:var(--teal-deep);
+  border:1px solid rgba(13,122,114,.12);box-shadow:inset 0 1px 0 rgba(255,255,255,.7)
+}
+.pill,.lang-switch,.directory-toggle{
+  border:1px solid rgba(217,226,234,.95);background:rgba(255,255,255,.88);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.75)
+}
+.lang-switch{background:#122433;border-color:#2a4d66;box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}
+.tab{border-radius:12px;transition:background .25s var(--ease),transform .2s var(--ease)}
+.tab:active{transform:scale(.98)}
+.tab.active{box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 8px 18px rgba(18,36,51,.16)}
+.field,.formgroup input,.formgroup select,.formgroup textarea,.onboard-inputs input,.tp-note,.tp-select{
+  border-radius:12px;background:#fff;border-color:#d5e0e8;
+  transition:border-color .22s var(--ease),box-shadow .22s var(--ease)
+}
+.field:focus,.formgroup input:focus,.formgroup select:focus,.formgroup textarea:focus{
+  border-color:#3aa89c;box-shadow:0 0 0 4px rgba(13,122,114,.14);outline:none
+}
+.modal{
+  border-radius:22px;border:1px solid rgba(255,255,255,.55);
+  box-shadow:var(--shadow-lg),inset 0 1px 0 rgba(255,255,255,.65)
+}
+.modalback{background:rgba(18,36,51,.58);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.toast{
+  background:linear-gradient(145deg,#152c3f,#0f4e4a);border:1px solid rgba(255,255,255,.1);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 16px 40px rgba(18,36,51,.28);font-weight:600
+}
+.onboard-shell{
+  border-radius:24px;overflow:hidden;border:1px solid rgba(255,255,255,.14);
+  box-shadow:0 32px 80px rgba(14,52,74,.28),inset 0 1px 0 rgba(255,255,255,.08)
+}
+.onboard-option{border-radius:14px;transition:border-color .22s var(--ease),transform .22s var(--ease),box-shadow .22s var(--ease)}
+.onboard-option:hover{transform:translate3d(0,-1px,0)}
+.onboard-option:active{transform:scale(.985)}
+.onboard-chip{border-radius:999px;transition:transform .2s var(--ease),background .2s var(--ease),border-color .2s var(--ease)}
+.onboard-chip:active{transform:scale(.97)}
+.mi-trade-chart{border-radius:16px;background:linear-gradient(180deg,#f7fbfa,#fff);border:1px solid var(--line);box-shadow:inset 0 1px 0 rgba(255,255,255,.8)}
+.mi-trade-bar{border-radius:8px 8px 2px 2px;background:linear-gradient(180deg,#2bb8a8,#0d7a72);box-shadow:inset 0 1px 0 rgba(255,255,255,.25)}
+.directory-toggle{border-radius:12px;overflow:hidden}
+.directory-toggle-btn{transition:background .22s var(--ease),color .22s var(--ease)}
+.directory-toggle-btn:active{transform:scale(.98)}
+.journey-guide{border:0;box-shadow:none;background:transparent}
+.journey-step{transition:background .22s var(--ease),transform .22s var(--ease),border-color .22s var(--ease)}
+.journey-step:hover{transform:translate3d(2px,0,0)}
+.page.active{animation:pageRise .4s var(--ease) both}
+@keyframes pageRise{from{opacity:0;transform:translate3d(0,8px,0)}to{opacity:1;transform:none}}
+.grid2{grid-template-columns:1.5fr 1fr;gap:20px}
+.empty{border-radius:18px;background:rgba(255,255,255,.7);border:1px dashed #c3d1dc}
+.footer{color:#6d8294;letter-spacing:.01em}
+@media(max-width:1050px){
+  .hero{grid-template-columns:1fr;padding:32px 28px}
+  .hero:after{opacity:.45;width:180px}
+  .feature-grid{grid-template-columns:1fr 1fr}
+  .mi-partner-grid{grid-template-columns:1fr 1fr}
+  .stats{grid-template-columns:1fr 1fr}
+  .stats .card:nth-child(2){border-right:0}
+  .stats .card:nth-child(1),.stats .card:nth-child(2){border-bottom:1px solid var(--line)}
+}
+@media(max-width:980px){
+  .hero{padding:24px 18px;border-radius:16px}
+  .hero h1{font-size:1.45rem;max-width:none}
+  .feature-grid,.mi-partner-grid,.grid2{grid-template-columns:1fr}
+  .stats{grid-template-columns:1fr 1fr}
+  .step,.companycard,.feature,.btn:hover,.nav:hover,.journey-step:hover{transform:none}
+  .hero:after{animation:none}
+}
+@media(max-width:420px){
+  .stats{grid-template-columns:1fr}
+  .stats .card{border-right:0;border-bottom:1px solid var(--line)}
+  .stats .card:last-child{border-bottom:0}
+}
+@media(prefers-reduced-motion:reduce){
+  .hero:after,.step,.page.active{animation:none!important}
+  .btn:hover,.step:hover,.companycard:hover,.feature:hover,.nav:hover,.journey-step:hover,.onboard-option:hover{transform:none!important}
+}
 </style>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
-</head><body><div class="app"><button type="button" class="sidebar-scrim" id="sidebarScrim" aria-label="Close menu"></button><aside class="sidebar" id="sidebar"><div class="brand"><div class="logo">↗</div><div>TripBridge<small>AUTOMOTIVE · DE ↔ ID</small></div></div><div class="nav-label" id="journeyNavLabel">PARTNERSHIP JOURNEY</div><div id="journeyGuide" class="journey-guide" aria-label="Partnership journey guide"></div><div class="nav-label">WORKSPACE</div><button class="nav active" data-page="dashboard">◫ &nbsp; Overview</button><div class="nav-modules" aria-hidden="true"><button class="nav" data-page="market">◈ &nbsp; Market intelligence</button><button class="nav" data-page="trade">▤ &nbsp; Trade preparation</button><button class="nav" data-page="partners">◎ &nbsp; Find distributors</button><button class="nav" data-page="readiness">✓ &nbsp; Partnership readiness</button><button class="nav" data-page="meetings">▦ &nbsp; Communication</button><button class="nav" data-page="itinerary">⌁ &nbsp; Business trip</button><button class="nav" data-page="followup">↺ &nbsp; Follow-up</button></div><div class="nav-label">PREPARATION</div><button class="nav" data-page="culture">◇ &nbsp; Cultural intelligence</button><button class="nav" data-page="tourism">☼ &nbsp; Local experiences</button><button class="setup-link" onclick="openOnboarding(true)" aria-label="Edit onboarding preferences">⚙ &nbsp; Edit my setup ↗</button><div class="sidebar-foot"><div class="sidebar-next" id="sidebarNext"></div><div class="sidebottom">● Automotive demo workspace<br>Germany ↔ Indonesia components<br><span style="color:#7dd3c7">Arrive prepared for distributor meetings.</span></div></div></aside><div class="main"><header class="topbar"><div style="display:flex;align-items:center;gap:12px"><button class="pill mobilemenu" id="mobilemenu">☰</button><div><div class="crumb">Workspace / <span id="crumb">Overview</span></div><strong id="topTitle">Automotive dashboard</strong></div></div><div class="topright"><div class="lang-switch" role="group" aria-label="Language"><button type="button" class="lang-btn active" data-lang="en" onclick="setLang('en')">EN</button><button type="button" class="lang-btn" data-lang="id" onclick="setLang('id')">ID</button><button type="button" class="lang-btn" data-lang="de" onclick="setLang('de')">DE</button></div><select id="role" class="pill" aria-label="Switch role"><option value="german">🇩🇪 German automotive SME</option><option value="indonesian">🇮🇩 Indonesian automotive SME</option></select><button class="pill edit-setup" onclick="openOnboarding(true)" title="Edit workspace preferences">Edit setup</button><div class="avatar">TB</div></div></header><div id="journeyMobile" class="journey-mobile" aria-label="Partnership journey"></div><main class="content">
-<section class="page active" id="dashboard"><div class="hero"><div><div class="eyebrow">AUTOMOTIVE COMPONENTS WORKSPACE</div><h1 id="heroTitle">Find Indonesian distributors before you fly.</h1><p id="heroDesc">Prepare market, trade and partner readiness for automotive components — then plan factory visits with fewer unknowns.</p><button class="btn secondary" onclick="go('partners')">Find automotive distributors →</button></div></div><div id="setupContext" class="setup-context" style="display:none"></div><div id="caseBar" class="case-bar" style="display:none"></div><div class="stats"><div class="card"><div class="stat-label">Demo partner profiles</div><div class="stat-value" id="countProfiles">6</div><div class="stat-note">Sample directory</div></div><div class="card"><div class="stat-label">Saved partners</div><div class="stat-value" id="countSaved">0</div><div class="stat-note">Your shortlist</div></div><div class="card"><div class="stat-label">Meeting requests</div><div class="stat-value" id="countMeetings">0</div><div class="stat-note">Stored in this browser</div></div><div class="card"><div class="stat-label">Preparation completed</div><div class="stat-value" id="countReady">0%</div><div class="stat-note">Readiness checklist</div></div></div><div class="sectiontitle"><h2>Your automotive journey</h2><span class="section-sub">From company setup to partnership follow-up — one Partnership Case</span></div><div class="steps"><div class="step" onclick="goJourneyStep('setup')"><div class="circle">1</div><strong>Setup</strong><small>Company & objective</small></div><div class="step" onclick="go('market')"><div class="circle">2</div><strong>Market</strong><small>Research demand</small></div><div class="step" onclick="go('trade')"><div class="circle">3</div><strong>Trade</strong><small>CEPA & requirements</small></div><div class="step" onclick="go('partners')"><div class="circle">4</div><strong>Partners</strong><small>Find & shortlist</small></div><div class="step" onclick="go('readiness')"><div class="circle">5</div><strong>Readiness</strong><small>Assess gaps</small></div><div class="step" onclick="go('meetings')"><div class="circle">6</div><strong>Communicate</strong><small>Docs & meetings</small></div><div class="step" onclick="go('itinerary')"><div class="circle">7</div><strong>Trip</strong><small>Optional visits</small></div><div class="step" onclick="go('followup')"><div class="circle">8</div><strong>Follow-up</strong><small>Negotiate</small></div></div><div class="grid2" style="margin-top:20px"><div class="card"><div class="split"><h3 style="margin:0">Suggested business partners</h3><button class="btn small outline" onclick="go('partners')">View all</button></div><div id="suggested"></div></div><div class="card"><h3 style="margin:0 0 10px">Preparation checklist</h3><p class="muted" style="font-size:12px">Get ready for a meaningful first meeting.</p><div id="dashchecks"></div><button class="btn small outline" style="margin-top:15px" onclick="go('readiness')">Open full checklist →</button></div></div></section>
+</head><body><div class="app"><button type="button" class="sidebar-scrim" id="sidebarScrim" aria-label="Close menu"></button><aside class="sidebar" id="sidebar" aria-label="Primary navigation">
+  <div class="sidebar-brand brand">
+    <div class="logo" aria-hidden="true">↗</div>
+    <div>TripBridge<small>AUTOMOTIVE · DE ↔ ID</small></div>
+  </div>
+  <div class="sidebar-scroll">
+    <div class="nav-label" id="journeyNavLabel">PARTNERSHIP JOURNEY</div>
+    <div id="journeyGuide" class="journey-guide" aria-label="Partnership journey guide"></div>
+    <div class="nav-label">WORKSPACE</div>
+    <button class="nav active" data-page="dashboard">◫ &nbsp; Overview</button>
+    <div class="nav-modules" aria-hidden="true">
+      <button class="nav" data-page="market">◈ &nbsp; Market intelligence</button>
+      <button class="nav" data-page="trade">▤ &nbsp; Trade preparation</button>
+      <button class="nav" data-page="partners">◎ &nbsp; Partner Discovery</button>
+      <button class="nav" data-page="readiness">✓ &nbsp; Partnership readiness</button>
+      <button class="nav" data-page="meetings">▦ &nbsp; Communication</button>
+      <button class="nav" data-page="itinerary">⌁ &nbsp; Business trip</button>
+      <button class="nav" data-page="followup">↺ &nbsp; Follow-up</button>
+    </div>
+    <div class="nav-label">PREPARATION</div>
+    <button class="nav" data-page="culture">◇ &nbsp; Cultural intelligence</button>
+    <button class="nav" data-page="tourism">☼ &nbsp; Local experiences</button>
+    <button class="setup-link" onclick="openOnboarding(true)" aria-label="Edit onboarding preferences">⚙ &nbsp; Edit my setup ↗</button>
+  </div>
+  <div class="sidebar-foot">
+    <div class="sidebar-next" id="sidebarNext"></div>
+    <div class="sidebottom">Automotive demo · Germany ↔ Indonesia<br><span style="color:#7dd3c7">Arrive prepared for distributor meetings.</span></div>
+  </div>
+</aside><div class="main"><header class="topbar"><div style="display:flex;align-items:center;gap:12px"><button class="pill mobilemenu" id="mobilemenu">☰</button><div><div class="crumb">Workspace / <span id="crumb">Overview</span></div><strong id="topTitle">Automotive dashboard</strong></div></div><div class="topright"><div class="lang-switch" role="group" aria-label="Language"><button type="button" class="lang-btn active" data-lang="en" onclick="setLang('en')">EN</button><button type="button" class="lang-btn" data-lang="id" onclick="setLang('id')">ID</button><button type="button" class="lang-btn" data-lang="de" onclick="setLang('de')">DE</button></div><div class="pres-switch"><label for="presentationSelect" id="presentationLabel">Presentation Style</label><select id="presentationSelect" aria-labelledby="presentationLabel" aria-describedby="presentationHint" onchange="setPresentationProfile(this.value)"><option value="de_compact">Compact</option><option value="id_guided">Guided</option></select><p id="presentationHint" class="pres-hint">Evidence and data first.</p></div><div id="casePersona" class="pill case-persona" aria-live="polite">Complete company setup</div><select id="role" class="pill" hidden aria-hidden="true" tabindex="-1"><option value="german">🇩🇪 German automotive SME</option><option value="indonesian">🇮🇩 Indonesian automotive SME</option></select><button class="pill edit-setup" onclick="openOnboarding(true)" title="Edit workspace preferences">Edit setup</button><div class="avatar">TB</div></div></header><div id="journeyMobile" class="journey-mobile" aria-label="Partnership journey"></div><main class="content">
+<section class="page active" id="dashboard"><div class="hero"><div><div class="eyebrow">AUTOMOTIVE COMPONENTS WORKSPACE</div><h1 id="heroTitle">Find Indonesian distributors before you fly.</h1><p id="heroDesc">Prepare market, trade and partner readiness for automotive components — then plan factory visits with fewer unknowns.</p><button class="btn secondary" onclick="go('partners')">Find automotive distributors →</button></div></div><div id="setupContext" class="setup-context" style="display:none"></div><div id="caseBar" class="case-bar" style="display:none"></div><div class="stats"><div class="card"><div class="stat-label">Demo partner profiles</div><div class="stat-value" id="countProfiles">6</div><div class="stat-note">Sample directory</div></div><div class="card"><div class="stat-label">Saved partners</div><div class="stat-value" id="countSaved">0</div><div class="stat-note">Your shortlist</div></div><div class="card"><div class="stat-label">Meeting requests</div><div class="stat-value" id="countMeetings">0</div><div class="stat-note">Stored in this browser</div></div><div class="card"><div class="stat-label">Preparation completed</div><div class="stat-value" id="countReady">0%</div><div class="stat-note">Readiness checklist</div></div></div><div class="sectiontitle dash-journey-title"><h2>Your automotive journey</h2><span class="section-sub">Use the sidebar steps — one Partnership Case from setup to follow-up</span></div><div class="steps dash-journey-steps" aria-hidden="true"><div class="step" onclick="goJourneyStep('setup')"><div class="circle">1</div><strong>Setup</strong><small>Company & objective</small></div><div class="step" onclick="go('market')"><div class="circle">2</div><strong>Market</strong><small>Research demand</small></div><div class="step" onclick="go('trade')"><div class="circle">3</div><strong>Trade</strong><small>CEPA & requirements</small></div><div class="step" onclick="go('partners')"><div class="circle">4</div><strong>Partners</strong><small>Find & shortlist</small></div><div class="step" onclick="go('readiness')"><div class="circle">5</div><strong>Readiness</strong><small>Assess gaps</small></div><div class="step" onclick="go('meetings')"><div class="circle">6</div><strong>Communicate</strong><small>Docs & meetings</small></div><div class="step" onclick="go('itinerary')"><div class="circle">7</div><strong>Trip</strong><small>Optional visits</small></div><div class="step" onclick="go('followup')"><div class="circle">8</div><strong>Follow-up</strong><small>Negotiate</small></div></div><div class="grid2" style="margin-top:20px"><div class="card"><div class="split"><h3 style="margin:0">Suggested business partners</h3><button class="btn small outline" onclick="go('partners')">View all</button></div><div id="suggested"></div></div><div class="card"><h3 style="margin:0 0 10px">Preparation checklist</h3><p class="muted" style="font-size:12px">Get ready for a meaningful first meeting.</p><div id="dashchecks"></div><button class="btn small outline" style="margin-top:15px" onclick="go('readiness')">Open full checklist →</button></div></div></section>
 <section class="page" id="market"><div id="marketCaseStrip" style="display:none"></div><div class="pagehead"><h1 id="marketPageTitle">Market intelligence</h1><p id="marketPageLead"></p></div><div class="mi-toolbar" style="display:none" aria-hidden="true"><div><label for="marketSector">Sector</label><select class="field" id="marketSector" aria-label="Sector"><option value="Automotive components" selected>Automotive components</option></select></div><div><label for="marketDirection">Corridor</label><select class="field" id="marketDirection" aria-label="Trade corridor"><option>Germany → Indonesia</option><option>Indonesia → Germany</option></select></div></div><div id="marketWorkspace" class="mi-stack"></div></section>
 <section class="page" id="trade"><div id="tradeCaseStrip" style="display:none"></div><div class="pagehead"><h1 id="tradePageTitle">Trade Preparation &amp; CEPA</h1><p id="tradePageLead"></p></div><div id="tradeWorkspace" class="mi-stack"></div><div style="display:none" aria-hidden="true"><div id="tradeFrame"></div><div id="tradeNotice"></div><div id="cepaStatusBoard"></div><div id="classificationBox" class="cls-box"></div><div id="tradechecks" class="tcheck-list"></div><div id="tradeSummary"></div><span id="tradeChecksTitle"></span><span id="tradeCheckBadge"></span><span id="tradeCheckLead"></span><div id="tradeResources"></div><input id="productName"><input id="productUse"><input id="hsCodeInput"><select id="tradeDirection"><option>Export Germany → Indonesia</option><option>Export Indonesia → Germany</option></select><div id="tradeResult"></div></div></section>
-<section class="page" id="partners"><div class="pagehead"><h1 id="partnersPageTitle">Find distributors</h1><p id="partnersPageLead"></p></div><div class="toolbar partner-filters" id="partnerFilters"><div><label for="partnerCategory">Product category</label><select id="partnerCategory" class="field" aria-label="Product category"><option value="all">All categories</option></select></div><div><label for="partnerProduct">Specific product</label><select id="partnerProduct" class="field" aria-label="Specific product"><option value="all">All products</option></select></div><div><label for="partnerType">Partner type</label><select id="partnerType" class="field" aria-label="Partner role"><option value="all">All roles</option><option value="Distribution partner">Distributor / Importer</option><option value="Manufacturing partner">Manufacturer / Supplier</option><option value="Buyer">Buyer</option><option value="Technology supplier">Technology supplier</option><option value="Commercial agent">Agent</option><option value="Service partner">Service</option></select></div><div><label for="partnerCountry">Country</label><select id="partnerCountry" class="field" aria-label="Partner country"><option value="Indonesia">Indonesia</option><option value="Germany">Germany</option></select></div><div><label for="partnerCity">City / region</label><select id="partnerCity" class="field" aria-label="Partner city"><option value="all">Whole target country</option><option>Jakarta</option><option>Bekasi</option><option>Bandung</option><option>Karawang</option><option>Surabaya</option><option>Berlin</option><option>Stuttgart</option><option>Munich</option><option>Hamburg</option></select></div><div class="partner-filter-note" id="partnerFilterHint"></div></div><div class="notice mi-status-banner" id="partnersNotice">Demo companies are fictional and have not been independently verified.</div><div id="partnerShortlistBar" class="partner-shortlist-bar" style="display:none"></div><div id="companyGrid" class="companies mi-partner-grid"></div><select id="partnerSector" class="field" style="display:none" aria-hidden="true"><option value="Automotive" selected>Automotive components</option></select></section>
+<section class="page" id="partners"><div class="pagehead"><h1 id="partnersPageTitle">Partner Discovery</h1><p id="partnersPageLead"></p></div><div class="toolbar partner-filters" id="partnerFilters"><div><label for="partnerCategory">Product category</label><select id="partnerCategory" class="field" aria-label="Product category"><option value="all">All categories</option></select></div><div><label for="partnerProduct">Specific product</label><select id="partnerProduct" class="field" aria-label="Specific product"><option value="all">All products</option></select></div><div><label for="partnerType">Partner type</label><select id="partnerType" class="field" aria-label="Partner role"><option value="all">All roles</option><option value="Distribution partner">Distributor / Importer</option><option value="Manufacturing partner">Manufacturer / Supplier</option><option value="Buyer">Buyer</option><option value="Technology supplier">Technology supplier</option><option value="Commercial agent">Agent</option><option value="Service partner">Service</option></select></div><div><label for="partnerCountry">Country</label><select id="partnerCountry" class="field" aria-label="Partner country"><option value="Indonesia">Indonesia</option><option value="Germany">Germany</option></select></div><div><label for="partnerCity">City / region</label><select id="partnerCity" class="field" aria-label="Partner city"><option value="all">Whole target country</option><option>Jakarta</option><option>Bekasi</option><option>Bandung</option><option>Karawang</option><option>Surabaya</option><option>Berlin</option><option>Stuttgart</option><option>Munich</option><option>Hamburg</option></select></div><div class="partner-filter-note" id="partnerFilterHint"></div></div><div id="partnerDirectoryToggle" style="margin-bottom:12px"></div><div class="notice mi-status-banner" id="partnersNotice">Demo companies are fictional and have not been independently verified.</div><div id="partnerShortlistBar" class="partner-shortlist-bar" style="display:none"></div><div id="companyGrid" class="companies mi-partner-grid"></div><select id="partnerSector" class="field" style="display:none" aria-hidden="true"><option value="Automotive" selected>Automotive components</option></select></section>
 <section class="page" id="company"><div id="companyProfile"></div></section>
 <section class="page" id="meetings"><div id="commsCaseStrip"></div><div class="pagehead"><h1 id="commsPageTitle">Communication</h1><p id="commsPageLead">Exchange information, request evidence and prepare meetings for the selected partner.</p></div><div class="notice" id="commsSimNotice">Chat and meetings are <strong>simulated for this POC</strong>. Messages are not delivered to real companies. No real calendar booking or video call is created.</div><div class="tabs" id="commsTabs"><button class="tab active" data-comms="chat" onclick="showCommsTab('chat')">Conversation</button><button class="tab" data-comms="docs" onclick="showCommsTab('docs')">Document requests</button><button class="tab" data-comms="meetings" onclick="showCommsTab('meetings')">Meetings</button><button class="tab" data-comms="prep" onclick="showCommsTab('prep')">Meeting preparation</button></div><div id="commsChat" class="comms-panel"></div><div id="commsDocs" class="comms-panel" style="display:none"></div><div id="commsMeetings" class="comms-panel" style="display:none"><div id="meetingScheduler"></div><div class="card" style="margin-top:12px"><div class="split"><h3 style="margin:0" id="meetingsListTitle">Your meetings</h3><button class="btn small outline" onclick="go('partners')">Find partners</button></div><div id="meetingList"></div></div></div><div id="commsPrep" class="comms-panel" style="display:none"><div id="commsPrepWorkspace"></div><div id="commsPitch" style="display:none" aria-hidden="true"><input id="pitchName"><textarea id="pitchOffer"></textarea><textarea id="pitchAsk"></textarea><div id="pitchOutput"></div></div><div id="commsPack" style="display:none" aria-hidden="true"></div></div><div id="commsVideo" class="comms-panel" style="display:none" aria-hidden="true"></div><div id="commsHistory" class="comms-panel" style="display:none" aria-hidden="true"></div></section>
 <section class="page" id="itinerary"><div id="tripCaseStrip"></div><div class="pagehead"><h1 id="tripPageTitle">Business trip</h1><p id="tripPageLead">Organize travel and visit preparation for confirmed in-person meetings.</p></div><div id="tripWorkspace" class="mi-stack"></div><div style="display:none" aria-hidden="true"><select id="tripCity"><option>Jakarta</option><option>Bekasi</option><option>Bandung</option><option>Surabaya</option><option>Stuttgart</option><option>Berlin</option><option>Hamburg</option><option>Munich</option></select><input type="date" id="tripDate"><select id="tripDays"><option value="2">2</option><option value="3">3</option><option value="4">4</option></select><select id="tripStart"><option value="hotel">hotel</option><option value="airport">airport</option></select><div id="tripOutput"></div></div></section>
@@ -881,12 +1222,14 @@ img,svg,video,canvas,iframe{max-width:100%}
 </div>
 
 <script src="i18n.js"></script>
+<script src="presentation.js"></script>
 <script src="market-data.js"></script>
 <script src="trade-data.js"></script>
+<script src="companies-data.js"></script>
 <script src="case-engine.js"></script>
 <script src="journey-guide.js"></script>
 <script>
-const companies=[{"id":1,"name":"PT Jakarta Auto Distribution (FICTIONAL)","city":"Jakarta","country":"Indonesia","sector":"Automotive","type":"Distribution partner","businessTypes":["distributor"],"productCategories":["braking"],"products":["brake_pads","brake_discs"],"capabilityStatus":{"import":"unverified","warehouse":"unverified","after-sales":"unverified"},"desc":"Fictional Jakarta distributor focused on brake parts, pads and friction components with claimed import capability — Scenario A demo partner.","initials":"JA","founded":2010,"employees":"60–90","languages":["Bahasa Indonesia","English"],"exportYears":8,"readiness":74,"cepaFocus":"Importer-of-record, API-U and brake-parts standards","lookingFor":"German brake-parts principals seeking Indonesia distribution","valueProp":"Brake aftermarket sales plus warehouse stock and workshop training (demo claims).","problem":"Foreign brake manufacturers need a partner who can import, stock and support technical parts.","audience":"Workshops, fleets, Tier-2 buyers","markets":["Greater Jakarta","West Java"],"channels":["Trade shows","AHK referrals","Fleet RFQs"],"certs":["ISO 9001 (claimed)","Parts traceability templates"],"capacity":"Central warehouse · demo brake-parts stock","response":"2–4 business days","activity":[40,44,48,52,55,58,62,65,68,70,73,77],"activityLabel":"Distributor interest index","activityDelta":"+14%","capabilities":["import","warehouse","after-sales","training","braking"],"fictional":true,"address":"FICTIONAL demo — Kawasan Industri Pulogadung area, East Jakarta","lat":-6.1944,"lng":106.9229,"contactPerson":"A. Pratama (demo)","warehouse":"Approx. 2,400 m² bonded-capable warehouse (demo claim)","afterSales":"6 field technicians · warranty desk (demo)"},{"id":2,"name":"Bekasi Mobility Parts Hub (FICTIONAL)","city":"Bekasi","country":"Indonesia","sector":"Automotive","type":"Distribution partner","businessTypes":["distributor","wholesaler"],"productCategories":["braking"],"products":["brake_pads"],"capabilityStatus":{"warehouse":"unverified","distribution":"unverified"},"desc":"Fictional West Java automotive parts wholesaler focused on braking and sealing components.","initials":"BM","founded":2013,"employees":"40–65","languages":["Bahasa Indonesia","English"],"exportYears":6,"readiness":71,"cepaFocus":"BTKI classification & import licences for brake/seal parts","lookingFor":"European braking and sealing component brands","valueProp":"Regional wholesale plus light assembly/kitting for aftermarket kits (demo).","problem":"Need reliable EU quality parts with local logistics.","audience":"Authorised workshops and regional dealers","markets":["Bekasi","Karawang","Jakarta"],"channels":["Dealer network","Factory visits"],"certs":["ISO 9001 (claimed)"],"capacity":"Regional DC · kitting line (demo)","response":"2–5 business days","activity":[35,38,42,46,50,53,56,60,63,66,69,72],"activityLabel":"Channel fit score","activityDelta":"+12%","capabilities":["warehouse","kitting","distribution","braking"],"fictional":true,"address":"FICTIONAL demo — MM2100 industrial corridor, Bekasi","lat":-6.275,"lng":107.085,"contactPerson":"R. Wijaya (demo)","warehouse":"1,100 m² (demo claim)","afterSales":"Partner workshop network (demo)"},{"id":3,"name":"PT Bandung Precision Components (FICTIONAL)","city":"Bandung","country":"Indonesia","sector":"Automotive","type":"Manufacturing partner","businessTypes":["manufacturer"],"productCategories":["metal_stamp"],"products":[],"capabilityStatus":{"manufacturing":"unverified","export":"unverified"},"desc":"Fictional Bandung Tier-2 manufacturer of precision stamped brackets and metal mounts — Scenario B demo company profile.","initials":"BP","founded":2009,"employees":"120–180","languages":["Bahasa Indonesia","English"],"exportYears":10,"readiness":80,"cepaFocus":"OEM quality docs & material certificates for EU buyers","lookingFor":"German automotive buyers and Tier-1 sourcing partners","valueProp":"Precision stamped brackets with PPAP-style documentation discipline (demo narrative).","problem":"Need EU buyers who can qualify Indonesian metal-component suppliers.","audience":"German Tier-1 / OEM purchasing","markets":["Bandung","West Java"],"channels":["OEM RFQs","AHK","Export missions"],"certs":["IATF-related claims (unverified demo)","ISO 9001 (claimed)"],"capacity":"Stamping + CNC cells (demo)","response":"3–5 business days","activity":[50,52,55,58,60,63,66,68,71,74,76,80],"activityLabel":"OEM enquiry index","activityDelta":"+10%","capabilities":["manufacturing","quality-docs","metal_stamp"],"fictional":true,"address":"FICTIONAL demo — Bandung industrial park area","lat":-6.9175,"lng":107.6191,"contactPerson":"S. Hartono (demo)","warehouse":"Inbound raw + finished goods (demo)","afterSales":"Engineering change support (demo)"},{"id":4,"name":"Surabaya Auto Logistics (FICTIONAL)","city":"Surabaya","country":"Indonesia","sector":"Automotive","type":"Distribution partner","businessTypes":["distributor"],"productCategories":["braking","filtration"],"products":[],"capabilityStatus":{"warehouse":"unverified","logistics":"unverified"},"desc":"Fictional East Java automotive parts logistics and distribution partner.","initials":"SA","founded":2011,"employees":"55–80","languages":["Bahasa Indonesia","English"],"exportYears":7,"readiness":69,"cepaFocus":"Inter-island logistics & import clearance partners","lookingFor":"German principals needing East Java coverage","valueProp":"Port-adjacent warehousing and dealer replenishment (demo).","problem":"Coverage beyond Greater Jakarta is thin for many EU brands.","audience":"East Java dealers and fleets","markets":["Surabaya","East Java"],"channels":["Dealer network","Port logistics"],"certs":["ISO 9001 (claimed)"],"capacity":"Port-adjacent DC (demo)","response":"Same week","activity":[30,34,38,40,44,48,51,55,58,61,64,68],"activityLabel":"Coverage score","activityDelta":"+11%","capabilities":["warehouse","logistics","distribution"],"fictional":true,"address":"FICTIONAL demo — Rungkut industrial area, Surabaya","lat":-7.325,"lng":112.768,"contactPerson":"D. Setiawan (demo)","warehouse":"1,800 m² (demo claim)","afterSales":"Remote support + local contractors (demo)"},{"id":5,"name":"Berlin BrakeTech GmbH (FICTIONAL)","city":"Berlin","country":"Germany","sector":"Automotive","type":"Technology supplier","businessTypes":["manufacturer"],"productCategories":["braking"],"products":["brake_pads","brake_discs"],"capabilityStatus":{"manufacturing":"unverified","export":"unverified"},"desc":"Fictional Berlin manufacturer of brake pads and friction components seeking an Indonesian distributor — Scenario A demo company.","initials":"BB","founded":1998,"employees":"90–130","languages":["German","English"],"exportYears":20,"readiness":88,"cepaFocus":"HS classification, origin evidence & importer duties for brake parts","lookingFor":"Indonesian distributors with import, warehouse and after-sales capacity for braking components","valueProp":"Brake pads / friction kits with OEM and aftermarket programmes (demo).","problem":"Need a qualified Indonesian distributor before committing to travel and exclusivity talks.","audience":"OEM Tier suppliers and aftermarket chains","markets":["EU","Turkey","Exploring Indonesia"],"channels":["Automechanika","Distributor search","EKONID"],"certs":["IATF-related claims (demo)","ISO 9001","UN R90 applicability TBD"],"capacity":"Series production · friction lab (demo)","response":"1–2 business days","activity":[60,62,65,68,70,72,74,76,78,80,82,85],"activityLabel":"Export pipeline score","activityDelta":"+9%","capabilities":["manufacturing","training","spare-parts","braking"],"fictional":true,"address":"FICTIONAL demo — Berlin industrial district","lat":52.52,"lng":13.405,"contactPerson":"Export desk (demo)","warehouse":"EU DC (demo)","afterSales":"Remote engineering support (demo)"},{"id":6,"name":"Rhine Automotive Buyer GmbH (FICTIONAL)","city":"Stuttgart","country":"Germany","sector":"Automotive","type":"Buyer","businessTypes":["distributor"],"productCategories":["metal_stamp"],"products":[],"capabilityStatus":{"import":"unverified"},"desc":"Fictional German Tier-1 purchasing office sourcing stamped metal brackets and mounts from qualified ASEAN suppliers — Scenario B demo partner.","initials":"RB","founded":2004,"employees":"70–110","languages":["German","English"],"exportYears":15,"readiness":84,"cepaFocus":"Supplier qualification, EORI/importer roles & quality docs","lookingFor":"Indonesian precision metal-component manufacturers for sampling and series supply","valueProp":"Structured supplier qualification with sample / prototype gates (demo).","problem":"Need reliable Indonesian metal suppliers who can meet EU documentation expectations.","audience":"Approved-supplier list for chassis / mounting parts","markets":["DACH","Central Europe"],"channels":["Supplier days","AHK Indonesia","RFQs"],"certs":["ISO 9001 required of suppliers","IATF preferred (demo)"],"capacity":"Incoming inspection · prototype lab (demo)","response":"2–3 business days","activity":[48,50,53,55,58,61,64,67,70,73,75,79],"activityLabel":"Sourcing fit index","activityDelta":"+13%","capabilities":["procurement","quality-docs","buyer"],"fictional":true,"address":"FICTIONAL demo — Stuttgart purchasing campus","lat":48.7758,"lng":9.1829,"contactPerson":"Purchasing lead (demo)","warehouse":"Incoming goods (demo)","afterSales":"Supplier quality engineering (demo)"},{"id":7,"name":"Jakarta OEM Interface Trading (FICTIONAL)","city":"Jakarta","country":"Indonesia","sector":"Automotive","type":"Commercial agent","businessTypes":["distributor"],"productCategories":["braking"],"products":[],"capabilityStatus":{},"desc":"Fictional commercial agent introducing European automotive suppliers to Indonesian OEM purchasing teams.","initials":"JO","founded":2015,"employees":"12–20","languages":["Bahasa Indonesia","English","German"],"exportYears":4,"readiness":66,"cepaFocus":"Who acts as importer of record","lookingFor":"German principals needing OEM introductions without full distribution yet","valueProp":"Purchasing introductions and meeting facilitation (demo).","problem":"Early-stage market entry often needs introductions before appointing a full distributor.","audience":"OEM purchasing and Tier-1 Sourcing","markets":["Greater Jakarta"],"channels":["Network introductions","AHK events"],"certs":["Agency templates (demo)"],"capacity":"Project-based representation (demo)","response":"1–3 business days","activity":[28,31,35,40,38,44,47,50,53,56,59,63],"activityLabel":"Intro pipeline","activityDelta":"+8%","capabilities":["agency","oem-intros"],"fictional":true,"address":"FICTIONAL demo — SCBD area meeting rooms, Jakarta","lat":-6.227,"lng":106.809,"contactPerson":"L. Gunawan (demo)","warehouse":"N/A — agent model","afterSales":"Coordinates principals engineers (demo)"},{"id":8,"name":"West Java Auto Service Network (FICTIONAL)","city":"Bekasi","country":"Indonesia","sector":"Automotive","type":"Service partner","businessTypes":["distributor"],"productCategories":["braking"],"products":[],"capabilityStatus":{"after-sales":"unverified"},"desc":"Fictional after-sales and training network for automotive components across West Java.","initials":"WS","founded":2012,"employees":"35–50","languages":["Bahasa Indonesia","English"],"exportYears":5,"readiness":72,"cepaFocus":"Service SLAs & spare-parts logistics","lookingFor":"German brands needing technical service coverage beside a distributor","valueProp":"Field service, training and warranty triage (demo).","problem":"Sales-only distributors struggle without technicians.","audience":"Distributors and workshops","markets":["Bekasi","Karawang","Jakarta"],"channels":["Service contracts","Distributor partnerships"],"certs":["Training records (demo)"],"capacity":"Mobile tech teams (demo)","response":"Same week","activity":[33,36,40,43,47,50,54,57,60,64,67,70],"activityLabel":"Service coverage","activityDelta":"+15%","capabilities":["after-sales","training","warranty"],"fictional":true,"address":"FICTIONAL demo — Bekasi service depot","lat":-6.238,"lng":106.99,"contactPerson":"Service lead (demo)","warehouse":"Spare van stock (demo)","afterSales":"Core capability (demo)"},{"id":9,"name":"Hamburg Parts Distribution GmbH (FICTIONAL)","city":"Hamburg","country":"Germany","sector":"Automotive","type":"Distribution partner","businessTypes":["distributor"],"productCategories":["filtration","braking"],"products":["oil_filters","brake_pads"],"capabilityStatus":{"import":"unverified","warehouse":"unverified","distribution":"unverified"},"desc":"Fictional German aftermarket distributor for filtration and braking components — demo partner for Indonesian manufacturers seeking EU distribution.","initials":"HP","founded":2001,"employees":"45–70","languages":["German","English"],"exportYears":12,"readiness":78,"cepaFocus":"EORI, EU importer roles & aftermarket channel docs","lookingFor":"Indonesian filtration and braking manufacturers ready for EU aftermarket trials","valueProp":"DACH aftermarket wholesale with workshop kits (demo).","problem":"ASEAN manufacturers need a EU stockist before hiring a full sales force.","audience":"Independent workshops and regional wholesalers","markets":["Hamburg","Northern Germany","DACH"],"channels":["Automechanika","Wholesaler networks"],"certs":["ISO 9001 (claimed)"],"capacity":"Northern DE DC (demo)","response":"2–4 business days","activity":[42,45,48,52,55,58,61,64,67,70,73,76],"activityLabel":"Channel interest","activityDelta":"+10%","capabilities":["distribution","warehouse","filtration","braking"],"fictional":true,"address":"FICTIONAL demo — Hamburg logistics park","lat":53.5511,"lng":9.9937,"contactPerson":"Import desk (demo)","warehouse":"1,500 m² (demo claim)","afterSales":"Returns desk + tech hotline (demo)"},{"id":10,"name":"Munich FilterWorks GmbH (FICTIONAL)","city":"Munich","country":"Germany","sector":"Automotive","type":"Manufacturing partner","businessTypes":["manufacturer"],"productCategories":["filtration"],"products":["oil_filters","air_filters"],"capabilityStatus":{"manufacturing":"unverified","export":"unverified"},"desc":"Fictional Bavarian manufacturer of oil and cabin filters — demo manufacturer profile for Indonesian importers seeking German principals.","initials":"MF","founded":1995,"employees":"110–160","languages":["German","English"],"exportYears":18,"readiness":86,"cepaFocus":"Origin evidence & EU export docs for filter media","lookingFor":"Indonesian distributors/importers for filtration lines","valueProp":"Oil / air filter programmes with OE and IAM packaging (demo).","problem":"Need qualified ASEAN importers before exclusivity talks.","audience":"ASEAN aftermarket importers","markets":["EU","ASEAN exploration"],"channels":["Trade fairs","Distributor RFQs"],"certs":["ISO 9001","IATF-related claims (demo)"],"capacity":"Filter media lines (demo)","response":"1–3 business days","activity":[55,58,60,63,66,69,72,74,77,80,82,85],"activityLabel":"Export readiness","activityDelta":"+8%","capabilities":["manufacturing","filtration","export"],"fictional":true,"address":"FICTIONAL demo — Munich industrial south","lat":48.1351,"lng":11.582,"contactPerson":"Export manager (demo)","warehouse":"EU finished-goods (demo)","afterSales":"Remote tech packs (demo)"},{"id":11,"name":"Karawang Suspension Components (FICTIONAL)","city":"Karawang","country":"Indonesia","sector":"Automotive","type":"Manufacturing partner","businessTypes":["manufacturer"],"productCategories":["suspension"],"products":["shock_absorbers","control_arms"],"capabilityStatus":{"manufacturing":"unverified","export":"unverified"},"desc":"Fictional West Java manufacturer of shock absorbers and suspension links for aftermarket and Tier-2 programmes.","initials":"KS","founded":2008,"employees":"80–120","languages":["Bahasa Indonesia","English"],"exportYears":9,"readiness":76,"cepaFocus":"Export docs and suspension performance evidence for EU buyers","lookingFor":"German wholesalers and distributors sourcing ASEAN suspension parts","valueProp":"Shock absorbers and control arms with application catalogues (demo).","problem":"European wholesalers need documented suspension suppliers before bulk trials.","audience":"EU aftermarket wholesalers","markets":["Karawang","West Java","ASEAN"],"channels":["Export missions","AHK","Distributor RFQs"],"certs":["ISO 9001 (claimed)"],"capacity":"Damper line · QC bench (demo)","response":"2–4 business days","activity":[36,40,44,48,52,55,58,62,65,68,72,75],"activityLabel":"Supplier readiness","activityDelta":"+12%","capabilities":["manufacturing","suspension","export"],"fictional":true,"address":"FICTIONAL demo — Karawang industrial estate","lat":-6.308,"lng":107.305,"contactPerson":"Export desk (demo)","warehouse":"Finished-goods bay (demo)","afterSales":"Technical catalogue support (demo)"},{"id":12,"name":"Stuttgart Oil Filter Trade GmbH (FICTIONAL)","city":"Stuttgart","country":"Germany","sector":"Automotive","type":"Distribution partner","businessTypes":["distributor"],"productCategories":["filtration"],"products":["oil_filters","fuel_filters"],"capabilityStatus":{"import":"unverified","warehouse":"unverified","distribution":"unverified"},"desc":"Fictional Stuttgart distributor specializing in oil and fuel filters for IAM workshops across Baden-Württemberg.","initials":"SO","founded":2003,"employees":"35–55","languages":["German","English"],"exportYears":11,"readiness":80,"cepaFocus":"EORI and filter-line quality documentation","lookingFor":"Indonesian filter manufacturers ready for DACH distribution trials","valueProp":"Oil filter programmes with regional workshop coverage (demo).","problem":"ASEAN filter makers need a focused DACH stockist.","audience":"Independent workshops","markets":["Stuttgart","Baden-Württemberg","DACH"],"channels":["Workshop networks","Trade fairs"],"certs":["ISO 9001 (claimed)"],"capacity":"Regional filter DC (demo)","response":"2–3 business days","activity":[45,48,52,55,58,61,64,67,70,73,76,79],"activityLabel":"Channel fit","activityDelta":"+11%","capabilities":["distribution","warehouse","filtration"],"fictional":true,"address":"FICTIONAL demo — Stuttgart logistics park","lat":48.778,"lng":9.18,"contactPerson":"Purchasing (demo)","warehouse":"900 m² (demo claim)","afterSales":"Returns desk (demo)"}];
+let companies=(window.TBCompanies?window.TBCompanies.getActiveCompanies('research'):[]);
 let activeCompanyId=null;let currentPage='dashboard';window.currentPage=currentPage;
 const checklistKeys=['check1','check2','check3','check4','check5','check6'];
 const tradeChecklistItems=[
@@ -996,16 +1339,27 @@ function companyCepaGapsHtml(company){
 
 const safe=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let state;try{state=JSON.parse(localStorage.getItem('tripbridge-poc-v1'))||{}}catch(e){state={}}
-state={saved:[],meetings:[],checks:[],tradechecks:[],role:'german',lang:'en',case:null,pitch:{name:'',offer:'',ask:'',outline:''},...state};if(!state.pitch)state.pitch={name:'',offer:'',ask:'',outline:''};
+state={saved:[],meetings:[],checks:[],tradechecks:[],role:'german',lang:'en',case:null,pitch:{name:'',offer:'',ask:'',outline:''},presentationProfile:null,presentationProfileChosen:false,...state};if(!state.pitch)state.pitch={name:'',offer:'',ask:'',outline:''};
 if(!['en','de','id'].includes(state.lang))state.lang='en';
 window.state=state;
 var persist=()=>localStorage.setItem('tripbridge-poc-v1',JSON.stringify(state));
 const byId=id=>document.getElementById(id);
 function toast(s){let el=byId('toast');el.textContent=s;el.style.display='block';clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>el.style.display='none',3200)}
 function pageTitle(p){return t('title_'+p)}
+function uiLocale(){
+ if(state.lang==='de')return 'de-DE';
+ if(state.lang==='id')return 'id-ID';
+ return 'en';
+}
+window.uiLocale=uiLocale;
 function setLang(lang){
  if(!['en','de','id'].includes(lang))return;
  state.lang=lang;persist();
+ // Language never forces presentation profile after the user has chosen one
+if(window.TBPresentation&&!state.presentationProfileChosen&&!localStorage.getItem('tripbridge-presentation-profile')){
+  const suggested=window.TBPresentation.suggestProfileForLang(lang);
+  if(suggested)window.TBPresentation.setPresentationProfile(suggested,{silent:true,skipPersist:false,suggestedOnly:true});
+ }
  applyStaticI18n();
  syncOnboardingPreferences();
  if(currentPage==='company')renderCompanyProfile();
@@ -1013,6 +1367,7 @@ function setLang(lang){
 }
 function applyStaticI18n(){
  document.documentElement.lang=state.lang==='id'?'id':state.lang;
+ document.documentElement.setAttribute('data-locale',uiLocale());
  document.querySelectorAll('.lang-btn').forEach(b=>b.classList.toggle('active',b.dataset.lang===state.lang));
  const navIcon={dashboard:'◫',market:'◈',trade:'▤',partners:'◎',meetings:'▦',itinerary:'⌁',readiness:'✓',followup:'↺',culture:'◇',tourism:'☼'};
  document.querySelectorAll('.nav').forEach(btn=>{const p=btn.dataset.page;btn.innerHTML=`${navIcon[p]||'•'} &nbsp; ${t('nav_'+p)}`});
@@ -1026,6 +1381,17 @@ function applyStaticI18n(){
  document.querySelector('.sidebottom').innerHTML=`${t('side_demo')}<br>${t('side_proto')}<br><span style="color:#7dd3c7">${t('side_tagline')}</span>`;
  document.querySelector('.edit-setup').textContent=t('edit_setup_short');
  const role=byId('role');const rv=role.value;role.innerHTML=`<option value="german">${t('role_german')}</option><option value="indonesian">${t('role_indonesian')}</option>`;role.value=rv;
+ const presLabel=byId('presentationLabel');
+ if(presLabel)presLabel.textContent=t('pres_label');
+ const presSelect=byId('presentationSelect');
+ if(presSelect){
+  presSelect.innerHTML=`<option value="de_compact">${t('pres_de_label')}</option><option value="id_guided">${t('pres_id_label')}</option>`;
+  const profile=(window.TBPresentation&&window.TBPresentation.currentProfileId())||state.presentationProfile||'de_compact';
+  presSelect.value=profile;
+  if(window.TBPresentation)window.TBPresentation.applyProfileToDom(profile);
+ }
+ if(typeof window.syncCasePersona==='function')window.syncCasePersona();
+ else if(typeof window.updatePresentationHint==='function')window.updatePresentationHint();
  document.querySelector('#dashboard .eyebrow').textContent=t('eyebrow');
  document.querySelector('#dashboard .hero .btn').textContent=t('cta_partners');
  const dashStats=document.querySelectorAll('#dashboard .stats .card');
@@ -1105,20 +1471,39 @@ function applyStaticI18n(){
  else{byId('crumb').textContent=pageTitle(currentPage);byId('topTitle').textContent=pageTitle(currentPage)}
  document.querySelector('.crumb').childNodes[0].textContent=t('crumb_workspace');
 }
-function go(p){if(p!=='company')activeCompanyId=null;currentPage=p;window.currentPage=p;document.querySelectorAll('.page').forEach(x=>x.classList.toggle('active',x.id===p));document.querySelectorAll('.nav').forEach(x=>x.classList.toggle('active',x.dataset.page===(p==='company'?'partners':p)));byId('crumb').textContent=p==='company'?t('crumb_profile'):pageTitle(p);byId('topTitle').textContent=p==='company'?(companies.find(c=>c.id===activeCompanyId)?.name||t('title_company')):pageTitle(p);closeSidebar();window.scrollTo({top:0,behavior:'smooth'});if(p==='trade'){ensureCase();syncCaseToTradeForm();render();} if(p==='company')renderCompanyProfile();else if(p!=='trade')render(); if(p==='trade'){renderTradeCaseStrip();renderChecks();} if(p==='meetings'&&typeof renderComms==='function')renderComms(); if(p==='readiness'&&typeof renderPartnerReadiness==='function')renderPartnerReadiness(); if(p==='followup'&&typeof renderFollowUp==='function')renderFollowUp(); if(p==='itinerary'){if(typeof renderTripPlanning==='function')renderTripPlanning();else if(typeof renderTripMap==='function')renderTripMap();}};document.querySelectorAll('.nav').forEach(b=>b.onclick=()=>go(b.dataset.page));
+function go(p){if(p!=='company')activeCompanyId=null;currentPage=p;window.currentPage=p;document.querySelectorAll('.page').forEach(x=>x.classList.toggle('active',x.id===p));document.querySelectorAll('.nav').forEach(x=>x.classList.toggle('active',x.dataset.page===(p==='company'?'partners':p)));byId('crumb').textContent=p==='company'?t('crumb_profile'):pageTitle(p);byId('topTitle').textContent=p==='company'?(companies.find(c=>c.id===activeCompanyId)?.name||t('title_company')):pageTitle(p);closeSidebar();window.scrollTo({top:0,behavior:'smooth'});if(p==='trade'){ensureCase();syncCaseToTradeForm();render();} if(p==='company'){renderCompanyProfile();if(typeof window.renderJourneyGuide==='function')window.renderJourneyGuide();}else if(p!=='trade')render(); if(p==='trade'){renderTradeCaseStrip();renderChecks();} if(p==='meetings'&&typeof renderComms==='function')renderComms(); if(p==='readiness'&&typeof renderPartnerReadiness==='function')renderPartnerReadiness(); if(p==='followup'&&typeof renderFollowUp==='function')renderFollowUp(); if(p==='itinerary'){if(typeof renderTripPlanning==='function')renderTripPlanning();else if(typeof renderTripMap==='function')renderTripMap();if(typeof window.renderJourneyGuide==='function')window.renderJourneyGuide();}ensureActiveNavVisible();};
+function updateSidebarOverflowHint(){
+  const scroll=document.querySelector('.sidebar-scroll');
+  if(!scroll)return;
+  const more=scroll.scrollHeight>scroll.clientHeight+4&&(scroll.scrollTop+scroll.clientHeight)<scroll.scrollHeight-8;
+  scroll.classList.toggle('has-more-below',more);
+}
+function ensureActiveNavVisible(){
+  const scroll=document.querySelector('.sidebar-scroll');
+  if(!scroll)return;
+  const page=(typeof currentPage==='string'&&currentPage)||document.querySelector('.page.active')?.id||'dashboard';
+  const journeyPage=page==='company'?'partners':page;
+  const target=scroll.querySelector(`.journey-step.is-viewing,.journey-step[data-journey="${journeyPage}"],.nav.active[data-page="${journeyPage}"],.nav[data-page="${journeyPage}"]`);
+  if(target){
+    const tr=target.getBoundingClientRect();
+    const sr=scroll.getBoundingClientRect();
+    if(tr.top<sr.top+4||tr.bottom>sr.bottom-4){
+      target.scrollIntoView({block:'nearest',inline:'nearest',behavior:'smooth'});
+    }
+  }
+  requestAnimationFrame(updateSidebarOverflowHint);
+}
+document.querySelectorAll('.nav').forEach(b=>b.onclick=()=>go(b.dataset.page));
+document.querySelector('.sidebar-scroll')?.addEventListener('scroll',updateSidebarOverflowHint,{passive:true});
+window.addEventListener('resize',()=>{updateSidebarOverflowHint();ensureActiveNavVisible();},{passive:true});
+window.ensureActiveNavVisible=ensureActiveNavVisible;
+window.updateSidebarOverflowHint=updateSidebarOverflowHint;
 function closeSidebar(){byId('sidebar')?.classList.remove('open');byId('sidebarScrim')?.classList.remove('show');document.body.classList.remove('nav-open')}
 function toggleSidebar(){const open=byId('sidebar').classList.toggle('open');byId('sidebarScrim')?.classList.toggle('show',open);document.body.classList.toggle('nav-open',open)}
 byId('mobilemenu').onclick=toggleSidebar;byId('sidebarScrim')?.addEventListener('click',closeSidebar);byId('role').value=state.role;byId('role').onchange=e=>{state.role=e.target.value;state.profile={...(state.profile||{}),role:state.role,goal:null,targetCity:'all'};ensureCase();state.case.partnerId=null;state.case.directionIndex=state.role==='indonesian'?1:0;persist();syncOnboardingPreferences();render();toast(t('toast_role'))};
 function renderSidebarNext(){
-  const node=byId('sidebarNext');
-  if(!node)return;
-  if(!state.onboardingComplete&&!state.onboardingSkipped){node.innerHTML='';node.style.display='none';return}
-  node.style.display='block';
-  try{
-    const c=typeof ensureCase==='function'?ensureCase():null;
-    const next=typeof caseNextAction==='function'&&c?caseNextAction(c):(c&&window.TBCase?TBCase.nextAction(c):{page:'market',label:'Open market intelligence'});
-    node.innerHTML=`<p class="muted">Next on this case</p><strong>${safe(next.label||'Continue')}</strong><button class="btn small secondary" onclick="go('${safe(next.page||'market')}')">Continue →</button>`;
-  }catch(e){node.innerHTML=`<p class="muted">Next on this case</p><strong>Open market intelligence</strong><button class="btn small secondary" onclick="go('market')">Continue →</button>`}
+  /* Journey guide owns the sticky sidebar footer CTA */
+  if(typeof window.renderJourneyGuide==='function')window.renderJourneyGuide();
 }
 function render(){const ind=state.role==='indonesian';byId('heroTitle').textContent=ind?t('hero_id'):t('hero_de');byId('heroDesc').textContent=ind?t('heroDesc_id'):t('heroDesc_de');byId('countSaved').textContent=state.saved.length;byId('countMeetings').textContent=state.meetings.length;byId('countReady').textContent=Math.round(state.checks.length/checklistKeys.length*100)+'%';byId('readinessTitle').textContent=ind?t('ready_id'):t('ready_de');byId('readinessDesc').textContent=ind?t('readyDesc_id'):t('readyDesc_de');let rec=companies.filter(c=>c.country===(ind?'Germany':'Indonesia')).sort((a,b)=>Number(b.sector===(state.profile?.sector||''))-Number(a.sector===(state.profile?.sector||''))||Number(b.city===(state.profile?.targetCity||''))-Number(a.city===(state.profile?.targetCity||''))).slice(0,3);byId('suggested').innerHTML=rec.map(c=>`<div class="company"><div class="company-logo">${c.initials}</div><div class="info"><strong>${c.name}</strong><small>${sectorLabel(c.sector)} · ${c.city}</small></div><button class="btn small outline" onclick="openCompany(${c.id})">${t('view_profile')}</button></div>`).join('');byId('dashchecks').innerHTML=checklistKeys.slice(0,4).map((k,i)=>`<label class="check"><input type="checkbox" ${state.checks.includes(i)?'checked':''} onchange="toggleCheck(${i},this.checked)"><span>${t(k)}</span></label>`).join('');renderSidebarNext();renderChecks();renderPartners();renderMeetings();renderMarket()}
 function toggleCheck(i,v,trade=false){let key=trade?'tradechecks':'checks';state[key]=v?[...new Set([...state[key],i])]:state[key].filter(x=>x!==i);persist();render()}
@@ -1135,36 +1520,37 @@ function renderChecks(){let p=Math.round(state.checks.length/checklistKeys.lengt
  }).join('')}
 function renderPartners(){let sec=byId('partnerSector').value,city=byId('partnerCity').value;let rows=companies.filter(c=>c.country===(state.role==='indonesian'?'Germany':'Indonesia')&&(sec==='all'||c.sector===sec)&&(city==='all'||c.city===city));byId('companyGrid').innerHTML=rows.length?rows.map(c=>`<div class="card companycard" onclick="openCompany(${c.id})" role="button" tabindex="0" onkeydown="if(event.key==='Enter')openCompany(${c.id})"><div class="company"><div class="company-logo">${c.initials}</div><div class="info"><strong>${c.name}</strong><small>${c.city}, ${countryLabel(c.country)}</small></div></div><span class="tag">${sectorLabel(c.sector)}</span><p>${c.desc}</p><div class="metricrow"><span>${t('partner_type')}<br><b>${c.type}</b></span><span>${t('readiness')}<br><b>${c.readiness}%</b></span></div><div class="bottom" onclick="event.stopPropagation()"><button class="btn small outline" onclick="toggleSave(${c.id})">${state.saved.includes(c.id)?t('saved'):t('save_partner')}</button><button class="btn small" onclick="openCompany(${c.id})">${t('view_entreprise')}</button></div></div>`).join(''):`<div class="empty">${t('no_profiles')}</div>`}['partnerSector','partnerCity'].forEach(id=>byId(id).addEventListener('input',renderPartners));function toggleSave(id){state.saved=state.saved.includes(id)?state.saved.filter(x=>x!==id):[...state.saved,id];persist();if(activeCompanyId===id)renderCompanyProfile();else render();toast(state.saved.includes(id)?t('toast_saved'):t('toast_unsaved'))}
 function openCompany(id){activeCompanyId=id;go('company')}
-function chartPath(values,w,h,pad){const min=Math.min(...values)*.85,max=Math.max(...values)*1.05,span=max-min||1;const pts=values.map((v,i)=>{const x=pad+(i/(values.length-1))*(w-pad*2);const y=h-pad-((v-min)/span)*(h-pad*2);return[x,y]});const line=pts.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ');const area=line+` L${pts[pts.length-1][0].toFixed(1)},${h-pad} L${pts[0][0].toFixed(1)},${h-pad} Z`;return{line,area,last:values[values.length-1]}}
+function chartPath(values,w,h,pad){
+ if(!Array.isArray(values)||values.length<2)return null;
+ const min=Math.min(...values)*.85,max=Math.max(...values)*1.05,span=max-min||1;
+ const pts=values.map((v,i)=>{const x=pad+(i/(values.length-1))*(w-pad*2);const y=h-pad-((v-min)/span)*(h-pad*2);return[x,y]});
+ const line=pts.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ');
+ const area=line+` L${pts[pts.length-1][0].toFixed(1)},${h-pad} L${pts[0][0].toFixed(1)},${h-pad} Z`;
+ return{line,area,last:values[values.length-1]};
+}
 function renderCompanyProfile(){
- const c=companies.find(x=>x.id===activeCompanyId);if(!c){go('partners');return}
+ const c=companies.find(x=>x.id===activeCompanyId||x.id===Number(activeCompanyId));
+ if(!c){go('partners');return}
  const flag=c.country==='Germany'?'🇩🇪':'🇮🇩';
- const saved=state.saved.includes(c.id);
- const w=920,h=210,pad=18;const paths=chartPath(c.activity,w,h,pad);
- byId('companyProfile').innerHTML=`
- <button class="cp-back" onclick="go('partners')">${t('back_partners')}</button>
- <div class="cp-header">
-  <div class="cp-identity"><div class="cp-logo">${c.initials}</div><div>
-   <h1>${safe(c.name)}</h1>
-   <div class="cp-meta"><span class="cp-flag">${flag}</span><span>${safe(c.city)}, ${countryLabel(c.country)}</span><span>·</span><span class="tag">${sectorLabel(c.sector)}</span><span class="tag amber">${safe(c.type)}</span></div>
-  </div></div>
-  <div class="cp-actions">
-   <button class="btn outline" onclick="toggleSave(${c.id})">${saved?t('saved'):t('save_partner')}</button>
-   <button class="btn outline" onclick="openCepaForPartner(${c.id})">${t('company_cepa_cta')}</button>
-   <button class="btn" onclick="openMeeting(${c.id})">${t('request_meeting')}</button>
-  </div>
- </div>
- <p class="cp-lead">${safe(c.desc)} ${t('looking_for')} <strong>${safe(c.lookingFor)}</strong></p>
- ${companyCepaGapsHtml(c)}
- <div class="cp-stats">
-  <div class="card cp-stat"><div class="stat-label">${t('readiness_label')}</div><div class="stat-value">${c.readiness}%</div><div class="stat-note">${t('readiness_note')}</div></div>
-  <div class="card cp-stat"><div class="stat-label">${t('export_exp')}</div><div class="stat-value">${c.exportYears} ${t('yrs')}</div><div class="stat-note">${t('export_note')}</div></div>
-  <div class="card cp-stat"><div class="stat-label">${t('team_size')}</div><div class="stat-value" style="font-size:22px">${safe(c.employees)}</div><div class="stat-note">${t('team_note')}</div></div>
-  <div class="card cp-stat"><div class="stat-label">${t('founded')}</div><div class="stat-value">${c.founded}</div><div class="stat-note">${flag} ${countryLabel(c.country)}</div></div>
- </div>
- <div class="card cp-chart">
+ const saved=state.saved.includes(c.id)||state.saved.includes(Number(c.id));
+ const isResearch=c.directory==='research'||c.fictional===false;
+ const pending=t('cp_not_reported');
+ const langs=Array.isArray(c.languages)?c.languages:[];
+ const markets=Array.isArray(c.markets)?c.markets:[];
+ const channels=Array.isArray(c.channels)?c.channels:[];
+ const certs=Array.isArray(c.certs)?c.certs:[];
+ const caps=Array.isArray(c.capabilities)?c.capabilities:[];
+ const w=920,h=210,pad=18;
+ const paths=chartPath(c.activity,w,h,pad);
+ const statsHtml=`<div class="cp-stats">
+  <div class="card cp-stat"><div class="stat-label">${t('readiness_label')}</div><div class="stat-value">${c.readiness!=null?c.readiness+'%':pending}</div><div class="stat-note">${isResearch?t('cp_research_metric'):t('readiness_note')}</div></div>
+  <div class="card cp-stat"><div class="stat-label">${t('export_exp')}</div><div class="stat-value">${c.exportYears!=null?c.exportYears+' '+t('yrs'):pending}</div><div class="stat-note">${isResearch?t('cp_research_metric'):t('export_note')}</div></div>
+  <div class="card cp-stat"><div class="stat-label">${t('team_size')}</div><div class="stat-value" style="font-size:22px">${c.employees!=null?safe(c.employees):pending}</div><div class="stat-note">${isResearch?t('cp_research_metric'):t('team_note')}</div></div>
+  <div class="card cp-stat"><div class="stat-label">${t('founded')}</div><div class="stat-value">${c.founded!=null?c.founded:pending}</div><div class="stat-note">${flag} ${countryLabel(c.country)}</div></div>
+ </div>`;
+ const chartHtml=paths?`<div class="card cp-chart">
   <div class="cp-chart-top">
-   <div><div class="stat-label">${safe(c.activityLabel)}</div><div class="cp-chart-metric">${paths.last}<span class="cp-delta">↑ ${safe(c.activityDelta)} ${t('vs_prior')}</span></div><div class="muted" style="font-size:12px;margin-top:4px">${t('chart_demo')}</div></div>
+   <div><div class="stat-label">${safe(c.activityLabel||'')}</div><div class="cp-chart-metric">${paths.last}<span class="cp-delta">↑ ${safe(c.activityDelta||'')} ${t('vs_prior')}</span></div><div class="muted" style="font-size:12px;margin-top:4px">${t('chart_demo')}</div></div>
    <div class="cp-chart-controls"><span class="pill">${sectorLabel(c.sector)}</span><span class="pill">${t('last_12')}</span></div>
   </div>
   <svg class="cp-chart-svg" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" role="img" aria-label="Illustrative activity chart">
@@ -1172,18 +1558,36 @@ function renderCompanyProfile(){
    <path d="${paths.area}" fill="url(#cpFill)"></path>
    <path d="${paths.line}" fill="none" stroke="#0a8f84" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></path>
   </svg>
-  <div class="cp-chart-foot"><span>${t('chart_foot')}</span><span>${t('cepa_focus')} ${safe(c.cepaFocus)}</span></div>
+  <div class="cp-chart-foot"><span>${t('chart_foot')}</span><span>${c.cepaFocus?t('cepa_focus')+' '+safe(c.cepaFocus):''}</span></div>
+ </div>`:'';
+ const insightCards=[];
+ if(c.valueProp)insightCards.push(`<div class="card"><div class="feature-icon" aria-hidden="true">VP</div><h3>${t('value_prop')}</h3><p>${safe(c.valueProp)}</p></div>`);
+ if(c.problem)insightCards.push(`<div class="card"><div class="feature-icon" aria-hidden="true">OF</div><h3>${t('opp_fit')}</h3><p>${safe(c.problem)}</p></div>`);
+ if(c.audience||markets.length)insightCards.push(`<div class="card"><div class="feature-icon" aria-hidden="true">AU</div><h3>${t('audience')}</h3><p>${safe(c.audience||'')}</p>${markets.length?`<div class="cp-pills">${markets.map(m=>`<span class="cp-pill">${safe(m)}</span>`).join('')}</div>`:''}</div>`);
+ if(channels.length)insightCards.push(`<div class="card"><div class="feature-icon" aria-hidden="true">CH</div><h3>${t('markets_ch')}</h3><div class="cp-stack"><div><small>${t('channels')}</small><div class="cp-pills">${channels.map(m=>`<span class="cp-pill">${safe(m)}</span>`).join('')}</div></div></div></div>`);
+ if(certs.length)insightCards.push(`<div class="card"><div class="feature-icon" aria-hidden="true">QA</div><h3>${t('quality')}</h3><p>${t('quality_p')}</p><div class="cp-pills">${certs.map(m=>`<span class="cp-pill">${safe(m)}</span>`).join('')}</div></div>`);
+ if(langs.length||c.capacity||c.response||caps.length)insightCards.push(`<div class="card"><div class="feature-icon" aria-hidden="true">+</div><h3>${t('additional')}</h3><p>${langs.length?`<strong>${t('languages')}</strong> ${langs.map(safe).join(', ')}<br>`:''}${c.capacity?`<strong>${t('capacity')}</strong> ${safe(c.capacity)}<br>`:''}${c.response?`<strong>${t('response')}</strong> ${safe(c.response)}<br>`:''}${caps.length?`<strong>${t('pd_sec_capabilities')}</strong> ${caps.map(safe).join(', ')}`:''}</p></div>`);
+ const dirTag=isResearch?`<span class="tag">${t('pd_research_listed')}</span>`:`<span class="tag amber">${t('pd_fictional')}</span>`;
+ byId('companyProfile').innerHTML=`
+ <button class="cp-back" onclick="go('partners')">${t('back_partners')}</button>
+ <div class="cp-header">
+  <div class="cp-identity"><div class="cp-logo">${safe(c.initials||'—')}</div><div>
+   <h1>${safe((c.name||'').replace(' (FICTIONAL)',''))}</h1>
+   <div class="cp-meta"><span class="cp-flag">${flag}</span><span>${safe(c.city)}, ${countryLabel(c.country)}</span><span>·</span><span class="tag">${sectorLabel(c.sector)}</span><span class="tag amber">${safe(c.type)}</span>${dirTag}</div>
+  </div></div>
+  <div class="cp-actions">
+   <button class="btn outline" onclick="toggleSave(${c.id})">${saved?t('saved'):t('save_partner')}</button>
+   <button class="btn outline" onclick="openCepaForPartner(${c.id})">${t('company_cepa_cta')}</button>
+   <button class="btn" onclick="openMeeting(${c.id})">${t('request_meeting')}</button>
+  </div>
  </div>
- <h2 class="cp-insights-title">${t('insights')}</h2>
- <div class="cp-grid">
-  <div class="card"><div class="feature-icon" aria-hidden="true">VP</div><h3>${t('value_prop')}</h3><p>${safe(c.valueProp)}</p></div>
-  <div class="card"><div class="feature-icon" aria-hidden="true">OF</div><h3>${t('opp_fit')}</h3><p>${safe(c.problem)}</p></div>
-  <div class="card"><div class="feature-icon" aria-hidden="true">AU</div><h3>${t('audience')}</h3><p>${safe(c.audience)}</p><div class="cp-pills">${c.markets.map(m=>`<span class="cp-pill">${safe(m)}</span>`).join('')}</div></div>
-  <div class="card"><div class="feature-icon" aria-hidden="true">CH</div><h3>${t('markets_ch')}</h3><div class="cp-stack"><div><small>${t('channels')}</small><div class="cp-pills">${c.channels.map(m=>`<span class="cp-pill">${safe(m)}</span>`).join('')}</div></div></div></div>
-  <div class="card"><div class="feature-icon" aria-hidden="true">QA</div><h3>${t('quality')}</h3><p>${t('quality_p')}</p><div class="cp-pills">${c.certs.map(m=>`<span class="cp-pill">${safe(m)}</span>`).join('')}</div></div>
-  <div class="card"><div class="feature-icon" aria-hidden="true">+</div><h3>${t('additional')}</h3><p><strong>${t('languages')}</strong> ${c.languages.map(safe).join(', ')}<br><strong>${t('capacity')}</strong> ${safe(c.capacity)}<br><strong>${t('response')}</strong> ${safe(c.response)}</p></div>
- </div>
- <div class="notice" style="margin-top:16px">${t('profile_notice')}</div>`;
+ <p class="cp-lead">${safe(c.desc||'')}${c.lookingFor?` ${t('looking_for')} <strong>${safe(c.lookingFor)}</strong>`:''}</p>
+ ${(window.TBPresentation&&window.TBPresentation.isGuided&&window.TBPresentation.isGuided())?`<p class="pres-contact-note">${t('pd_contact_unknown')}</p><ul class="pres-ask-list"><li>${t('pd_ask_q1')}</li><li>${t('pd_ask_q2')}</li><li>${t('pd_ask_q3')}</li></ul>`:''}
+ ${typeof companyCepaGapsHtml==='function'?companyCepaGapsHtml(c):''}
+ ${statsHtml}
+ ${chartHtml}
+ ${insightCards.length?`<h2 class="cp-insights-title">${t('insights')}</h2><div class="cp-grid">${insightCards.join('')}</div>`:''}
+ <div class="notice" style="margin-top:16px">${isResearch?t('cp_research_notice'):t('profile_notice')}</div>`;
 }
 let meetingCompany=null;let pendingMeetingId=null;
 function showMeetingModal(id){meetingCompany=id;let c=companies.find(x=>x.id===id);byId('modalCompany').textContent=c.name+' · '+c.city;byId('meetingDate').min=new Date().toISOString().slice(0,10);byId('meetingDate').value='';byId('meetingObjective').value='';byId('modalback').classList.add('show')}
@@ -1376,7 +1780,7 @@ render=function(){
  if(currentPage==='trade')renderTradeCaseStrip();
 };
 
-byId('tripDate').min=new Date().toISOString().slice(0,10);applyStaticI18n();syncOnboardingPreferences();render();if(!state.onboardingComplete)openOnboarding();
+byId('tripDate').min=new Date().toISOString().slice(0,10);if(window.TBPresentation)window.TBPresentation.ensurePresentationProfile();applyStaticI18n();syncOnboardingPreferences();render();if(!state.onboardingComplete)openOnboarding();
 window.go=go;window.companies=companies;window.state=state;window.byId=byId;window.safe=safe;window.openCompany=openCompany;window.persist=persist;window.toast=toast;
 </script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>

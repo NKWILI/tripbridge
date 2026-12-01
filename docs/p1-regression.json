@@ -1,0 +1,217 @@
+{
+  "generatedAt": "2026-12-01T12:09:58.886Z",
+  "passed": 9,
+  "total": 9,
+  "results": [
+    {
+      "id": "onboard-biz-trap",
+      "ok": true,
+      "detail": {
+        "selected": false,
+        "disabled": true,
+        "hint": "Select at least one business type to continue.",
+        "title": "Select at least one business type to continue."
+      }
+    },
+    {
+      "id": "A-de_compact",
+      "ok": true,
+      "caseSnap": {
+        "ok": true,
+        "origin": "Germany",
+        "target": "Indonesia",
+        "objective": "find_distributor",
+        "product": "Brake pads",
+        "exportOrigin": "Germany",
+        "importDestination": "Indonesia"
+      },
+      "journey": {
+        "foot": "NEXT ACTION\n\nSelect a market-entry or sourcing strategy for your product.\n\nChoose a strategy on Market Intelligence to mark this step complete.\n\nSelect a market-entry or sourcing strategy for your product.",
+        "guided": "",
+        "mode": "in-module",
+        "button": "Select a market-entry or sourcing strategy for your product.",
+        "banner": "Select a market-entry or sourcing strategy for your product."
+      },
+      "journeyOk": true,
+      "selectedOk": true,
+      "persistOk": true,
+      "errors": [],
+      "shortlistedCount": 2
+    },
+    {
+      "id": "A-id_guided",
+      "ok": true,
+      "caseSnap": {
+        "ok": true,
+        "origin": "Germany",
+        "target": "Indonesia",
+        "objective": "find_distributor",
+        "product": "Brake pads",
+        "exportOrigin": "Germany",
+        "importDestination": "Indonesia"
+      },
+      "journey": {
+        "foot": "NEXT ACTION\n\nChoose a market-entry or sourcing strategy.\n\nChoose a strategy on Market Intelligence to mark this step complete.\n\nChoose a market-entry or sourcing strategy.",
+        "guided": "RECOMMENDED NEXT ACTION\nChoose a market-entry or sourcing strategy.\n\nChoose a strategy on Market Intelligence to mark this step complete.",
+        "mode": "in-module",
+        "button": "Choose a market-entry or sourcing strategy.",
+        "banner": "Choose a market-entry or sourcing strategy."
+      },
+      "journeyOk": true,
+      "selectedOk": true,
+      "persistOk": true,
+      "errors": [],
+      "shortlistedCount": 2
+    },
+    {
+      "id": "B-de_compact",
+      "ok": true,
+      "caseSnap": {
+        "ok": true,
+        "origin": "Indonesia",
+        "target": "Germany",
+        "objective": "find_distributor",
+        "product": "Oil filters",
+        "exportOrigin": "Indonesia",
+        "importDestination": "Germany"
+      },
+      "journey": {
+        "foot": "NEXT ACTION\n\nSelect a market-entry or sourcing strategy for your product.\n\nChoose a strategy on Market Intelligence to mark this step complete.\n\nSelect a market-entry or sourcing strategy for your product.",
+        "guided": "",
+        "mode": "in-module",
+        "button": "Select a market-entry or sourcing strategy for your product.",
+        "banner": "Select a market-entry or sourcing strategy for your product."
+      },
+      "journeyOk": true,
+      "selectedOk": true,
+      "persistOk": true,
+      "errors": [],
+      "shortlistedCount": 2
+    },
+    {
+      "id": "B-id_guided",
+      "ok": true,
+      "caseSnap": {
+        "ok": true,
+        "origin": "Indonesia",
+        "target": "Germany",
+        "objective": "find_distributor",
+        "product": "Oil filters",
+        "exportOrigin": "Indonesia",
+        "importDestination": "Germany"
+      },
+      "journey": {
+        "foot": "NEXT ACTION\n\nChoose a market-entry or sourcing strategy.\n\nChoose a strategy on Market Intelligence to mark this step complete.\n\nChoose a market-entry or sourcing strategy.",
+        "guided": "RECOMMENDED NEXT ACTION\nChoose a market-entry or sourcing strategy.\n\nChoose a strategy on Market Intelligence to mark this step complete.",
+        "mode": "in-module",
+        "button": "Choose a market-entry or sourcing strategy.",
+        "banner": "Choose a market-entry or sourcing strategy."
+      },
+      "journeyOk": true,
+      "selectedOk": true,
+      "persistOk": true,
+      "errors": [],
+      "shortlistedCount": 2
+    },
+    {
+      "id": "C-de_compact",
+      "ok": true,
+      "caseSnap": {
+        "ok": true,
+        "origin": "Indonesia",
+        "target": "Germany",
+        "objective": "find_manufacturer",
+        "product": "Brake pads",
+        "exportOrigin": "Germany",
+        "importDestination": "Indonesia"
+      },
+      "journey": {
+        "foot": "NEXT ACTION\n\nSelect a market-entry or sourcing strategy for your product.\n\nChoose a strategy on Market Intelligence to mark this step complete.\n\nSelect a market-entry or sourcing strategy for your product.",
+        "guided": "",
+        "mode": "in-module",
+        "button": "Select a market-entry or sourcing strategy for your product.",
+        "banner": "Select a market-entry or sourcing strategy for your product."
+      },
+      "journeyOk": true,
+      "selectedOk": true,
+      "persistOk": true,
+      "errors": [],
+      "shortlistedCount": 2
+    },
+    {
+      "id": "C-id_guided",
+      "ok": true,
+      "caseSnap": {
+        "ok": true,
+        "origin": "Indonesia",
+        "target": "Germany",
+        "objective": "find_manufacturer",
+        "product": "Brake pads",
+        "exportOrigin": "Germany",
+        "importDestination": "Indonesia"
+      },
+      "journey": {
+        "foot": "NEXT ACTION\n\nChoose a market-entry or sourcing strategy.\n\nChoose a strategy on Market Intelligence to mark this step complete.\n\nChoose a market-entry or sourcing strategy.",
+        "guided": "RECOMMENDED NEXT ACTION\nChoose a market-entry or sourcing strategy.\n\nChoose a strategy on Market Intelligence to mark this step complete.",
+        "mode": "in-module",
+        "button": "Choose a market-entry or sourcing strategy.",
+        "banner": "Choose a market-entry or sourcing strategy."
+      },
+      "journeyOk": true,
+      "selectedOk": true,
+      "persistOk": true,
+      "errors": [],
+      "shortlistedCount": 2
+    },
+    {
+      "id": "D-de_compact",
+      "ok": true,
+      "caseSnap": {
+        "ok": true,
+        "origin": "Germany",
+        "target": "Indonesia",
+        "objective": "find_supplier",
+        "product": "Shock absorbers",
+        "exportOrigin": "Indonesia",
+        "importDestination": "Germany"
+      },
+      "journey": {
+        "foot": "NEXT ACTION\n\nSelect a market-entry or sourcing strategy for your product.\n\nChoose a strategy on Market Intelligence to mark this step complete.\n\nSelect a market-entry or sourcing strategy for your product.",
+        "guided": "",
+        "mode": "in-module",
+        "button": "Select a market-entry or sourcing strategy for your product.",
+        "banner": "Select a market-entry or sourcing strategy for your product."
+      },
+      "journeyOk": true,
+      "selectedOk": true,
+      "persistOk": true,
+      "errors": [],
+      "shortlistedCount": 2
+    },
+    {
+      "id": "D-id_guided",
+      "ok": true,
+      "caseSnap": {
+        "ok": true,
+        "origin": "Germany",
+        "target": "Indonesia",
+        "objective": "find_supplier",
+        "product": "Shock absorbers",
+        "exportOrigin": "Indonesia",
+        "importDestination": "Germany"
+      },
+      "journey": {
+        "foot": "NEXT ACTION\n\nChoose a market-entry or sourcing strategy.\n\nChoose a strategy on Market Intelligence to mark this step complete.\n\nChoose a market-entry or sourcing strategy.",
+        "guided": "RECOMMENDED NEXT ACTION\nChoose a market-entry or sourcing strategy.\n\nChoose a strategy on Market Intelligence to mark this step complete.",
+        "mode": "in-module",
+        "button": "Choose a market-entry or sourcing strategy.",
+        "banner": "Choose a market-entry or sourcing strategy."
+      },
+      "journeyOk": true,
+      "selectedOk": true,
+      "persistOk": true,
+      "errors": [],
+      "shortlistedCount": 2
+    }
+  ]
+}

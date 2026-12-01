@@ -411,9 +411,9 @@
       label: 'Braking Systems',
       image: 'https://images.unsplash.com/photo-1486262715619-67b85e0b08d3?auto=format&fit=crop&w=480&q=60',
       products: [
-        { id: 'brake_pads', label: 'Brake pads', family: 'braking' },
-        { id: 'brake_discs', label: 'Brake discs', family: 'braking' },
-        { id: 'calipers', label: 'Calipers', family: 'braking' }
+        { id: 'brake_pads', label: 'Brake pads', family: 'braking', inScope: true },
+        { id: 'brake_discs', label: 'Brake discs', family: 'braking', inScope: true },
+        { id: 'calipers', label: 'Calipers', family: 'braking', futureScope: true }
       ]
     },
     {
@@ -421,19 +421,19 @@
       label: 'Filtration Systems',
       image: 'https://images.unsplash.com/photo-1492144534655-ae79c964c9d7?auto=format&fit=crop&w=480&q=60',
       products: [
-        { id: 'oil_filters', label: 'Oil filters', family: 'filtration' },
-        { id: 'air_filters', label: 'Air filters', family: 'filtration' },
-        { id: 'fuel_filters', label: 'Fuel filters', family: 'filtration' }
+        { id: 'oil_filters', label: 'Oil filters', family: 'filtration', inScope: true },
+        { id: 'air_filters', label: 'Air filters', family: 'filtration', inScope: true },
+        { id: 'fuel_filters', label: 'Fuel filters', family: 'filtration', futureScope: true }
       ]
     },
     {
       id: 'suspension',
-      label: 'Suspension & Steering',
+      label: 'Suspension Systems',
       image: 'https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=480&q=60',
       products: [
-        { id: 'shock_absorbers', label: 'Shock absorbers', family: 'suspension' },
-        { id: 'control_arms', label: 'Control arms', family: 'suspension' },
-        { id: 'steering_components', label: 'Steering components', family: 'suspension' }
+        { id: 'shock_absorbers', label: 'Shock absorbers', family: 'suspension', inScope: true },
+        { id: 'control_arms', label: 'Control arms', family: 'suspension', futureScope: true },
+        { id: 'steering_components', label: 'Steering components', family: 'suspension', futureScope: true }
       ]
     },
     {
@@ -441,9 +441,9 @@
       label: 'Engine Components',
       image: 'https://images.unsplash.com/photo-1558618666-fcd25c85cd64?auto=format&fit=crop&w=480&q=60',
       products: [
-        { id: 'pistons', label: 'Pistons', family: 'engine' },
-        { id: 'belts', label: 'Belts', family: 'engine' },
-        { id: 'water_pumps', label: 'Water pumps', family: 'engine' }
+        { id: 'pistons', label: 'Pistons', family: 'engine', futureScope: true },
+        { id: 'belts', label: 'Belts', family: 'engine', futureScope: true },
+        { id: 'water_pumps', label: 'Water pumps', family: 'engine', futureScope: true }
       ]
     },
     {
@@ -451,9 +451,9 @@
       label: 'Transmission & Drivetrain',
       image: 'https://images.unsplash.com/photo-1493238792000-8113da705763?auto=format&fit=crop&w=480&q=60',
       products: [
-        { id: 'clutches', label: 'Clutches', family: 'transmission' },
-        { id: 'gearboxes', label: 'Gearboxes', family: 'transmission' },
-        { id: 'drive_shafts', label: 'Drive shafts', family: 'transmission' }
+        { id: 'clutches', label: 'Clutches', family: 'transmission', futureScope: true },
+        { id: 'gearboxes', label: 'Gearboxes', family: 'transmission', futureScope: true },
+        { id: 'drive_shafts', label: 'Drive shafts', family: 'transmission', futureScope: true }
       ]
     },
     {
@@ -461,9 +461,9 @@
       label: 'Electrical Components',
       image: 'https://images.unsplash.com/photo-1511919884225-aad5a2a3f0c5?auto=format&fit=crop&w=480&q=60',
       products: [
-        { id: 'sensors', label: 'Sensors', family: 'electrical' },
-        { id: 'alternators', label: 'Alternators', family: 'electrical' },
-        { id: 'starters', label: 'Starters', family: 'electrical' }
+        { id: 'sensors', label: 'Sensors', family: 'electrical', futureScope: true },
+        { id: 'alternators', label: 'Alternators', family: 'electrical', futureScope: true },
+        { id: 'starters', label: 'Starters', family: 'electrical', futureScope: true }
       ]
     },
     {
@@ -471,9 +471,9 @@
       label: 'Cooling Systems',
       image: 'https://images.unsplash.com/photo-1449965408869-eaa3f722e40d?auto=format&fit=crop&w=480&q=60',
       products: [
-        { id: 'radiators', label: 'Radiators', family: 'cooling' },
-        { id: 'cooling_fans', label: 'Cooling fans', family: 'cooling' },
-        { id: 'thermostats', label: 'Thermostats', family: 'cooling' }
+        { id: 'radiators', label: 'Radiators', family: 'cooling', futureScope: true },
+        { id: 'cooling_fans', label: 'Cooling fans', family: 'cooling', futureScope: true },
+        { id: 'thermostats', label: 'Thermostats', family: 'cooling', futureScope: true }
       ]
     },
     {
@@ -481,16 +481,174 @@
       label: 'Other Replacement Parts',
       image: 'https://images.unsplash.com/photo-1487754180451-c456f719a1fc?auto=format&fit=crop&w=480&q=60',
       products: [
-        { id: 'custom', label: 'Custom product', family: 'general_auto', custom: true }
+        { id: 'custom', label: 'Custom product', family: 'general_auto', custom: true, futureScope: true }
       ]
     }
   ];
 
-  const BUSINESS_TYPES = [
-    { id: 'manufacturer', label: 'Manufacturer', objectives: [{ id: 'find_distributor', label: 'Find a distributor abroad.' }] },
-    { id: 'distributor', label: 'Distributor / Importer', objectives: [{ id: 'find_manufacturer', label: 'Find foreign manufacturers whose products the company can distribute.' }] },
-    { id: 'wholesaler', label: 'Wholesaler', objectives: [{ id: 'find_supplier', label: 'Find foreign suppliers for bulk purchasing.' }] }
+  const PRIORITY_PRODUCT_IDS = [
+    'oil_filters', 'air_filters', 'brake_pads', 'brake_discs', 'shock_absorbers'
   ];
+
+  function isProductInResearchScope(productIdOrEntry) {
+    const id = productIdOrEntry && typeof productIdOrEntry === 'object'
+      ? productIdOrEntry.id
+      : productIdOrEntry;
+    if (!id || id === 'legacy' || id === 'custom') return false;
+    const meta = findProductMeta(id);
+    return !!(meta && meta.inScope);
+  }
+
+  function isCaseInResearchScope(c) {
+    const primary = primaryCaseProduct(c);
+    return primary ? isProductInResearchScope(primary) : false;
+  }
+
+  function listOnboardingCategories() {
+    return PRODUCT_CATEGORIES
+      .map(cat => ({
+        ...cat,
+        products: cat.products.filter(p => p.inScope)
+      }))
+      .filter(cat => cat.products.length > 0);
+  }
+
+  function partnerIdForShortlist(companyId) {
+    if (companyId == null || companyId === '') return companyId;
+    const s = String(companyId).trim();
+    const n = Number(companyId);
+    if (!Number.isFinite(n) || String(n) !== s) return companyId;
+    return companyId;
+  }
+
+  function shortlistIdMatches(stored, companyId) {
+    if (stored === companyId) return true;
+    const n = Number(companyId);
+    if (Number.isFinite(n) && stored === n) return true;
+    return String(stored) === String(companyId);
+  }
+
+  const BUSINESS_TYPES = [
+    { id: 'manufacturer', label: 'Manufacturer', objectives: [{ id: 'find_distributor', label: 'Find a distributor' }] },
+    { id: 'distributor', label: 'Distributor / Importer', objectives: [{ id: 'find_manufacturer', label: 'Find a manufacturer' }] },
+    { id: 'wholesaler', label: 'Wholesaler', objectives: [{ id: 'find_supplier', label: 'Find a supplier' }] }
+  ];
+
+  /** Target cities used in onboarding → partner/market country. */
+  const TARGET_CITY_COUNTRY = {
+    Berlin: 'Germany',
+    Hamburg: 'Germany',
+    Munich: 'Germany',
+    Stuttgart: 'Germany',
+    Jakarta: 'Indonesia',
+    Bekasi: 'Indonesia',
+    Bandung: 'Indonesia',
+    Surabaya: 'Indonesia'
+  };
+
+  function isSourcingObjective(objective) {
+    return ['find_manufacturer', 'find_supplier', 'find_tech_partner'].includes(objective);
+  }
+
+  function normalizeCorridorCountry(value) {
+    const s = String(value || '').trim();
+    if (/^germany$/i.test(s)) return 'Germany';
+    if (/^indonesia$/i.test(s)) return 'Indonesia';
+    return null;
+  }
+
+  /**
+   * Single case-derived trade context for Market, Partners and Trade Preparation.
+   * Does not invent a corridor when home country, target country or objective are missing.
+   */
+  function resolveCaseTradeContext(c) {
+    if (!c) {
+      return {
+        complete: false,
+        missing: ['partnership case'],
+        homeCountry: null,
+        targetPartnerCountry: null,
+        targetCity: 'all',
+        exportOrigin: null,
+        importDestination: null,
+        marketResearchCountry: null,
+        partnerRole: null,
+        partnerTypes: null,
+        objective: null,
+        sourcing: null,
+        viewMode: null,
+        product: null,
+        goodsFlowLabel: null,
+        message: 'Create or open a Partnership Case to determine trade direction.'
+      };
+    }
+    ensureCaseShape(c);
+
+    let homeCountry = normalizeCorridorCountry(c.originCountry);
+    if (!homeCountry && c.role === 'german') homeCountry = 'Germany';
+    if (!homeCountry && c.role === 'indonesian') homeCountry = 'Indonesia';
+
+    const targetCity = c.targetCity && c.targetCity !== 'all' ? c.targetCity : null;
+    let targetPartnerCountry = normalizeCorridorCountry(c.targetCountry);
+    // Legacy heal: derive target country from known city only when target country was never saved.
+    if (!targetPartnerCountry && targetCity && TARGET_CITY_COUNTRY[targetCity]) {
+      targetPartnerCountry = TARGET_CITY_COUNTRY[targetCity];
+    }
+
+    const objective = c.objective || null;
+    const product = primaryCaseProduct(c);
+    const missing = [];
+    if (!homeCountry) missing.push('home country');
+    if (!targetPartnerCountry) missing.push('target partner country');
+    if (!objective) missing.push('business objective');
+    if (!product || isGenericProductLabel(product.customLabel || product.label)) missing.push('product');
+
+    const complete = missing.length === 0;
+    const sourcing = objective ? isSourcingObjective(objective) : null;
+    let exportOrigin = null;
+    let importDestination = null;
+    let marketResearchCountry = null;
+    if (homeCountry && targetPartnerCountry && objective) {
+      if (sourcing) {
+        // Find manufacturer/supplier: goods originate in target country, import into home market
+        exportOrigin = targetPartnerCountry;
+        importDestination = homeCountry;
+        marketResearchCountry = targetPartnerCountry;
+      } else {
+        // Find distributor/buyers: export from home into target market
+        exportOrigin = homeCountry;
+        importDestination = targetPartnerCountry;
+        marketResearchCountry = targetPartnerCountry;
+      }
+    }
+
+    const partnerTypes = objective ? partnerTypesForObjective(objective) : null;
+    const partnerRole = objective ? defaultPartnerTypeForObjective(objective) : null;
+    const viewMode = sourcing == null
+      ? null
+      : (sourcing ? 'supplier_landscape' : 'destination_market');
+
+    return {
+      complete: complete && !!(exportOrigin && importDestination),
+      missing,
+      homeCountry,
+      targetPartnerCountry,
+      targetCity: targetCity || 'all',
+      exportOrigin,
+      importDestination,
+      marketResearchCountry,
+      partnerRole,
+      partnerTypes,
+      objective,
+      sourcing,
+      viewMode,
+      product: product && !isGenericProductLabel(product.customLabel || product.label) ? product : null,
+      goodsFlowLabel: (exportOrigin && importDestination) ? `${exportOrigin} → ${importDestination}` : null,
+      message: missing.length
+        ? `Trade direction needs: ${missing.join(', ')}. Open Edit setup to complete the Partnership Case.`
+        : null
+    };
+  }
 
   function objectivesForBusinessTypes(types) {
     const seen = new Set();
@@ -1040,7 +1198,13 @@
       };
     } else {
       if (c.tradePreparation.hsCode === undefined) c.tradePreparation.hsCode = null;
-      if (!c.tradePreparation.classificationStatus) c.tradePreparation.classificationStatus = 'unverified';
+      if (!c.tradePreparation.classificationStatus) c.tradePreparation.classificationStatus = 'unresolved';
+      else {
+        const TDNorm = tradeDataApi();
+        if (TDNorm && typeof TDNorm.normalizeClassificationStatus === 'function') {
+          c.tradePreparation.classificationStatus = TDNorm.normalizeClassificationStatus(c.tradePreparation.classificationStatus);
+        }
+      }
       if (c.tradePreparation.productUse == null) c.tradePreparation.productUse = '';
       if (!Array.isArray(c.tradePreparation.checklist) || !c.tradePreparation.checklist.length) {
         c.tradePreparation.checklist = isInvestmentPath(c) ? defaultInvestTasks() : defaultTradeTasks();
@@ -1252,8 +1416,9 @@
 
   function getMarketIntelligence(c) {
     ensureCaseShape(c);
-    const product = primaryCaseProduct(c);
-    const hasProduct = !!product;
+    const ctx = resolveCaseTradeContext(c);
+    const product = ctx.product || primaryCaseProduct(c);
+    const hasProduct = !!(product && !isGenericProductLabel(product.customLabel || product.label));
     const family = (product && product.family) || (!isGenericProductLabel(c.componentType) ? c.componentType : '') || '';
     const productLabel = hasProduct
       ? (product.customLabel || product.label)
@@ -1268,28 +1433,40 @@
         c.productDescription = productLabel;
       }
     }
-    const viewMode = (typeof global !== 'undefined' && global.TBMarketData
-      ? global.TBMarketData
-      : (typeof window !== 'undefined' ? window.TBMarketData : null))?.viewModeForObjective?.(c.objective)
-      || (['find_manufacturer', 'find_supplier', 'find_tech_partner'].includes(c.objective) ? 'supplier_landscape' : 'destination_market');
-    const researchCountry = c.targetCountry || 'Indonesia';
+    // Persist healed corridor onto the case without wiping unrelated fields
+    if (ctx.homeCountry && !normalizeCorridorCountry(c.originCountry)) c.originCountry = ctx.homeCountry;
+    if (ctx.targetPartnerCountry && !normalizeCorridorCountry(c.targetCountry)) c.targetCountry = ctx.targetPartnerCountry;
+
+    const viewMode = ctx.viewMode
+      || (typeof global !== 'undefined' && global.TBMarketData
+        ? global.TBMarketData
+        : (typeof window !== 'undefined' ? window.TBMarketData : null))?.viewModeForObjective?.(c.objective)
+      || (isSourcingObjective(c.objective) ? 'supplier_landscape' : 'destination_market');
+    const researchCountry = ctx.marketResearchCountry || null;
     const MD = typeof global !== 'undefined' && global.TBMarketData
       ? global.TBMarketData
       : (typeof window !== 'undefined' ? window.TBMarketData : null);
 
-    if (!hasProduct) {
+    if (!hasProduct || !researchCountry || !ctx.homeCountry || !ctx.objective) {
       return {
         unavailable: true,
         matched: false,
-        needsProductSelection: true,
+        needsProductSelection: !hasProduct,
+        needsCorridor: !researchCountry || !ctx.homeCountry || !ctx.objective,
+        corridorMessage: ctx.message,
         dataStatus: 'unavailable',
-        overview: 'Select a specific product for this Partnership Case to load product-specific market research.',
-        productFocus: '',
-        productCategory: '',
-        productFamily: '',
-        country: researchCountry,
-        originCountry: c.originCountry || 'Germany',
-        homeMarket: c.originCountry || 'Germany',
+        overview: !hasProduct
+          ? 'Select a specific product for this Partnership Case to load product-specific market research.'
+          : (ctx.message || 'Complete home country, target country and objective to load market research.'),
+        productFocus: productLabel,
+        productCategory,
+        productFamily: family,
+        country: researchCountry || '',
+        originCountry: ctx.homeCountry || '',
+        homeMarket: ctx.homeCountry || '',
+        exportOrigin: ctx.exportOrigin,
+        importDestination: ctx.importDestination,
+        tradeContext: ctx,
         viewMode,
         caseObjective: c.objective,
         companyName: c.companyName || '',
@@ -1309,24 +1486,26 @@
       return {
         unavailable: true,
         needsProductSelection: false,
+        needsCorridor: false,
         dataStatus: 'unavailable',
         overview: 'Market data library not loaded.',
         productFocus: productLabel,
         productCategory,
         productFamily: family,
         country: researchCountry,
+        tradeContext: ctx,
         viewMode
       };
     }
 
     const research = MD.resolve({
       destinationCountry: researchCountry,
-      originCountry: c.originCountry || 'Germany',
+      originCountry: ctx.homeCountry,
       productId: product.id,
       family,
       productLabel,
       product: productLabel,
-      objective: c.objective || 'find_distributor'
+      objective: c.objective
     });
     // Keep the case's specific product label (e.g. Brake pads), not only the group primary label
     research.productFocus = productLabel;
@@ -1334,12 +1513,16 @@
     research.productFamily = family;
     research.productId = product.id;
     research.needsProductSelection = false;
+    research.needsCorridor = false;
     research.caseObjective = c.objective;
     research.companyName = c.companyName || '';
     research.targetCity = c.targetCity || 'all';
-    research.homeMarket = c.originCountry || 'Germany';
+    research.homeMarket = ctx.homeCountry;
     research.viewMode = viewMode;
-    research.originCountry = c.originCountry || research.originCountry;
+    research.originCountry = ctx.homeCountry;
+    research.exportOrigin = ctx.exportOrigin;
+    research.importDestination = ctx.importDestination;
+    research.tradeContext = ctx;
     return research;
   }
 
@@ -1359,25 +1542,21 @@
   }
 
   /**
-   * Import destination for goods movement:
-   * - Manufacturer/wholesaler seeking foreign partner: usually targetCountry is where goods will be sold/imported
-   * - Distributor seeking manufacturer abroad: goods typically import into originCountry (home market)
+   * Import destination for goods movement (delegates to resolveCaseTradeContext).
+   * Returns null when the case cannot determine direction — callers must not invent Indonesia/Germany.
    */
   function importDestinationForCase(c) {
-    const sourcing = ['find_manufacturer', 'find_supplier', 'find_tech_partner'].includes(c.objective);
-    if (sourcing) return c.originCountry || 'Indonesia';
-    return c.targetCountry || 'Indonesia';
+    return resolveCaseTradeContext(c).importDestination;
   }
 
   function exportOriginForCase(c) {
-    const sourcing = ['find_manufacturer', 'find_supplier', 'find_tech_partner'].includes(c.objective);
-    if (sourcing) return c.targetCountry || 'Germany';
-    return c.originCountry || 'Germany';
+    return resolveCaseTradeContext(c).exportOrigin;
   }
 
   function getTradePreparation(c) {
     ensureCaseShape(c);
-    const product = primaryCaseProduct(c);
+    const ctx = resolveCaseTradeContext(c);
+    const product = ctx.product || primaryCaseProduct(c);
     const hasProduct = !!product && !isGenericProductLabel(product.customLabel || product.label);
     const productLabel = hasProduct ? (product.customLabel || product.label) : (c.productDescription || '');
     const productCategory = hasProduct
@@ -1385,14 +1564,17 @@
       : (isGenericProductLabel(c.productDescription) ? '' : '');
     const family = (product && product.family) || (!isGenericProductLabel(c.componentType) ? c.componentType : '') || detectProductFamily(productLabel);
     const productId = (product && product.id) || '';
-    const importDestination = importDestinationForCase(c);
-    const exportOrigin = exportOriginForCase(c);
-    const sourcing = ['find_manufacturer', 'find_supplier', 'find_tech_partner'].includes(c.objective);
+    const importDestination = ctx.importDestination;
+    const exportOrigin = ctx.exportOrigin;
+    const sourcing = !!ctx.sourcing;
+    const corridorReady = !!(exportOrigin && importDestination);
     const hasPartner = Array.isArray(c.selectedPartners) && c.selectedPartners.length > 0;
     const shippingPlanned = !!c.tradePreparation.shippingPlanned;
     const TD = tradeDataApi();
     const prepItems = c.tradePreparation.prepItems || {};
-    const hints = productTradeHints(family || 'general_auto', exportOrigin, importDestination);
+    const hints = corridorReady
+      ? productTradeHints(family || 'general_auto', exportOrigin, importDestination)
+      : [];
 
     const mergeStatus = (item) => {
       const saved = prepItems[item.id] || {};
@@ -1404,7 +1586,7 @@
       };
     };
 
-    const requirements = TD && typeof TD.resolveRequirements === 'function'
+    const requirements = (corridorReady && TD && typeof TD.resolveRequirements === 'function')
       ? TD.resolveRequirements({
         importDestination,
         productId,
@@ -1414,7 +1596,7 @@
       }).map(mergeStatus)
       : [];
 
-    const documents = TD && typeof TD.resolveDocuments === 'function'
+    const documents = (corridorReady && TD && typeof TD.resolveDocuments === 'function')
       ? TD.resolveDocuments({
         importDestination,
         originCountry: exportOrigin,
@@ -1445,12 +1627,30 @@
         sources: []
       };
 
-    const clsLinks = TD && typeof TD.classificationLinks === 'function'
+    const clsLinks = (corridorReady && TD && typeof TD.classificationLinks === 'function')
       ? TD.classificationLinks(importDestination)
       : [];
 
     const hsCode = c.tradePreparation.hsCode || null;
-    const classificationStatus = c.tradePreparation.classificationStatus || 'unverified';
+    const rawClsStatus = c.tradePreparation.classificationStatus || 'unresolved';
+    const classificationStatus = TD && typeof TD.normalizeClassificationStatus === 'function'
+      ? TD.normalizeClassificationStatus(rawClsStatus)
+      : rawClsStatus;
+    const hsCandidates = TD && typeof TD.resolveHsCandidates === 'function' && productId
+      ? TD.resolveHsCandidates(productId)
+      : [];
+    let classificationMessage = 'Select a specific product to load research HS candidates.';
+    if (!corridorReady) {
+      classificationMessage = ctx.message || 'Complete home country, target country and objective before loading import requirements.';
+    } else if (hasProduct && !hsCode) {
+      classificationMessage = hsCandidates.length
+        ? 'Research HS candidates are shown below — choose/propose a full BTKI or CN/TARIC code. Candidates are not verified classifications.'
+        : 'HS classification requires verification — no curated research candidates for this product.';
+    } else if (hasProduct && hsCode) {
+      classificationMessage = classificationStatus === 'verified_with_evidence'
+        ? 'Marked verified with evidence — keep supporting specialist confirmation on file.'
+        : 'Proposed code recorded — still needs specialist verification with evidence before treating as final.';
+    }
 
     return {
       companyName: c.companyName || '',
@@ -1461,8 +1661,11 @@
       productCategory,
       productFamily: family || '',
       needsProductSelection: !hasProduct,
-      originCountry: c.originCountry,
-      targetCountry: c.targetCountry,
+      needsCorridor: !corridorReady,
+      corridorMessage: ctx.message || null,
+      tradeContext: ctx,
+      originCountry: ctx.homeCountry || c.originCountry,
+      targetCountry: ctx.targetPartnerCountry || c.targetCountry,
       targetCity: c.targetCity || 'all',
       exportOrigin,
       importDestination,
@@ -1473,16 +1676,16 @@
       classification: {
         productName: hasProduct ? productLabel : (productLabel || ''),
         productCategory,
-        originCountry: exportOrigin,
-        importDestination,
+        originCountry: exportOrigin || '—',
+        importDestination: importDestination || '—',
         hsCode,
         status: classificationStatus,
-        message: hsCode
-          ? 'Proposed HS recorded — specialist verification still required unless marked verified.'
-          : 'HS classification requires verification.',
+        message: classificationMessage,
         links: clsLinks,
         productUse: c.tradePreparation.productUse || '',
-        familyHints: hints
+        familyHints: hints,
+        hsCandidates,
+        sixDigitNote: 'Six-digit research HS groups are corridor indicators. Destination clearance uses a full BTKI (Indonesia) or CN/TARIC (EU) code confirmed by a specialist.'
       },
       requirements,
       documents,
@@ -1521,8 +1724,8 @@
       }
     }
     if (itemId === 'a_hs_research' && (nextStatus === 'ready' || nextStatus === 'completed')) {
-      if (c.tradePreparation.classificationStatus === 'unverified') {
-        c.tradePreparation.classificationStatus = 'needs_expert';
+      if (['unverified', 'unresolved', 'research_candidate'].includes(c.tradePreparation.classificationStatus)) {
+        c.tradePreparation.classificationStatus = 'user_proposed';
       }
     }
     return c.tradePreparation.prepItems[itemId];
@@ -1636,7 +1839,10 @@
       return { page: 'meetings', label: 'Prepare investor meeting' };
     }
     if (!c.entryStrategy) return { page: 'market', label: 'Select market-entry strategy' };
-    if (c.tradePreparation.classificationStatus === 'unverified') return { page: 'trade', label: 'Start product classification' };
+    if (!c.tradePreparation.classificationStatus
+      || ['unverified', 'unresolved', 'research_candidate'].includes(c.tradePreparation.classificationStatus)) {
+      return { page: 'trade', label: 'Start product classification' };
+    }
     if (!c.selectedPartners.length) {
       const openTrade = (c.tradePreparation.checklist || []).filter(x => x.applicable && !['completed', 'not_applicable'].includes(x.status) && ['mandatory', 'critical', 'blocking'].includes((tradeTaskMeta(x.id).sev)));
       if (openTrade.length > 4) return { page: 'trade', label: 'Continue trade preparation' };
@@ -1687,6 +1893,56 @@
     return hasCompany && hasObjective && hasCorridor && hasCaseProduct(c);
   }
 
+  /**
+   * University demo identity: Berlin BrakeTech GmbH on the DE→ID distributor corridor.
+   * Does not match fictional directory profiles or unrelated user cases.
+   */
+  function isBerlinBrakeTechDemoCase(c) {
+    if (!c) return false;
+    const name = String(c.companyName || '').trim().replace(/\s*\(FICTIONAL\)\s*$/i, '');
+    if (!/^Berlin BrakeTech GmbH$/i.test(name)) return false;
+    const origin = String(c.originCountry || 'Germany').trim();
+    const target = String(c.targetCountry || 'Indonesia').trim();
+    const objective = String(c.objective || 'find_distributor').trim();
+    if (!/^Germany$/i.test(origin)) return false;
+    if (!/^Indonesia$/i.test(target)) return false;
+    if (objective && objective !== 'find_distributor') return false;
+    return true;
+  }
+
+  /**
+   * One-time product heal for the persisted Berlin BrakeTech demo case when products
+   * were never saved. Does not invent products for arbitrary incomplete cases —
+   * callers must invoke this explicitly (e.g. localStorage migrate), never from
+   * createCase / ensureCaseShape / journey scoring.
+   */
+  function healBerlinBrakeTechDemoProducts(c) {
+    if (!isBerlinBrakeTechDemoCase(c)) return { healed: false, reason: 'not_demo', case: c };
+    ensureCaseShape(c);
+    if (hasCaseProduct(c)) return { healed: false, reason: 'already_has_product', case: c };
+
+    const pad = normalizeProductEntry({ id: 'brake_pads' });
+    if (!pad) return { healed: false, reason: 'catalog_missing', case: c };
+
+    const priorId = c.id;
+    c.products = [pad];
+    c.caseProducts = [pad];
+    c.productDescription = productsToDescription([pad]) || pad.label;
+    c.productCategory = pad.categoryId || 'braking';
+    c.componentType = pad.family || 'braking';
+    if (!c.originCountry) c.originCountry = 'Germany';
+    if (!c.targetCountry) c.targetCountry = 'Indonesia';
+    if (!c.targetCity || c.targetCity === 'all') c.targetCity = 'Jakarta';
+    if (!c.objective) c.objective = 'find_distributor';
+    if (!Array.isArray(c.businessTypes) || !c.businessTypes.length) {
+      c.businessTypes = ['manufacturer'];
+    }
+    if (!c.companyRole) c.companyRole = 'exporter';
+    c.id = priorId;
+    c.updatedAt = new Date().toISOString();
+    return { healed: true, reason: 'applied_brake_pads', case: c };
+  }
+
   function isMarketComplete(c) {
     if (!c) return false;
     ensureCaseShape(c);
@@ -1697,7 +1953,7 @@
     if (!c) return false;
     ensureCaseShape(c);
     const tp = c.tradePreparation || {};
-    if (tp.classificationStatus && tp.classificationStatus !== 'unverified') return true;
+    if (tp.classificationStatus && !['unverified', 'unresolved', 'research_candidate'].includes(tp.classificationStatus)) return true;
     const checklist = tp.checklist || [];
     if (checklist.some(x => ['completed', 'not_applicable', 'needs_expert'].includes(x.status))) return true;
     if (tp.productUse && String(tp.productUse).trim()) return true;
@@ -1921,7 +2177,9 @@
   }
 
   function companyProducts(company) {
-    if (Array.isArray(company.products) && company.products.length) return company.products.slice();
+    // Explicit products[] (including empty) wins — empty means "no confirmed exact products"
+    // so research profiles like Dharma Polimetal are not inferred into shock_absorbers from prose.
+    if (Array.isArray(company.products)) return company.products.slice();
     const text = ((company.desc || '') + ' ' + (company.valueProp || '')).toLowerCase();
     const ids = [];
     if (/brake pad/.test(text)) ids.push('brake_pads');
@@ -1977,9 +2235,22 @@
       };
     }
     ensureCaseShape(c);
-    const targetCountry = c.targetCountry || 'Indonesia';
+    const ctx = resolveCaseTradeContext(c);
+    const targetCountry = ctx.targetPartnerCountry;
+    if (!targetCountry) {
+      return {
+        label: 'More information required',
+        rank: 0,
+        eligible: false,
+        productMatch: 'none',
+        reasons: [{ id: 'corridor', ok: false, text: ctx.message || 'Target partner country is not set.' }],
+        summary: ctx.message || 'Target partner country is not set.',
+        countryOk: false,
+        roleOk: false
+      };
+    }
     const preferredCity = c.targetCity && c.targetCity !== 'all' ? c.targetCity : null;
-    const wanted = partnerTypesForObjective(c.objective) || [];
+    const wanted = ctx.partnerTypes || partnerTypesForObjective(c.objective) || [];
     const countryOk = company.country === targetCountry;
     const roleOk = !wanted.length || wanted.includes(company.type);
     const prodLevel = productMatchLevel(company, c);
@@ -2004,12 +2275,15 @@
         ? `Business type: ${company.type} — matches`
         : `Business type: ${company.type} — differs from objective`
     });
+    const isDemoProfile = !!(company.fictional || company.directory === 'demo');
     if (prodLevel === 'exact') {
       reasons.push({
         id: 'product',
         ok: true,
         level: 'exact',
-        text: `Product: ${productLabel} — exact demo-data match`
+        text: isDemoProfile
+          ? `Product: ${productLabel} — exact match in fictional/demo profile`
+          : `Product: ${productLabel} — exact product match in research-listed profile`
       });
     } else if (prodLevel === 'category') {
       reasons.push({
@@ -2023,7 +2297,9 @@
         id: 'product',
         ok: false,
         level: 'none',
-        text: `Product: ${productLabel} — not confirmed in demo profile`
+        text: isDemoProfile
+          ? `Product: ${productLabel} — not confirmed in demo profile`
+          : `Product: ${productLabel} — product coverage not confirmed in research profile`
       });
     }
     if (preferredCity) {
@@ -2074,24 +2350,27 @@
     if (importStatus === 'unverified' || warehouseStatus === 'unverified' || mfrStatus === 'unverified') rank += 2;
     if ((company.sector === 'Automotive' || company.sector === c.sector)) rank += 2;
 
-    let label = 'Product not confirmed';
+    let label = isDemoProfile ? 'Product not confirmed' : 'Product coverage not confirmed';
     if (prodLevel === 'exact') label = 'Exact product match';
     else if (prodLevel === 'category') label = 'Category match';
 
+    const profileKind = isDemoProfile ? 'fictional/demo profile' : 'research-listed profile';
     const summaryParts = [];
     if (prodLevel === 'exact' && roleOk) {
-      summaryParts.push('Product and business-role match based on fictional profile data.');
+      summaryParts.push(`Product and business-role match based on ${profileKind} data.`);
     } else if (prodLevel === 'category' && roleOk) {
-      summaryParts.push('Category and business-role match based on fictional profile data — confirm exact product coverage.');
+      summaryParts.push(`Category and business-role match based on ${profileKind} data — confirm exact product coverage.`);
     } else if (countryOk && roleOk) {
-      summaryParts.push('Business-role match based on fictional profile data; product coverage is not confirmed.');
+      summaryParts.push(`Business-role match based on ${profileKind} data; product coverage is not confirmed.`);
     } else {
-      summaryParts.push('Limited match to the active Partnership Case based on fictional profile data.');
+      summaryParts.push(`Limited match to the active Partnership Case based on ${profileKind} data.`);
     }
     if (importStatus || /find_distributor|distributor/i.test((c.objective || '') + company.type)) {
       summaryParts.push('Import authorization requires verification.');
-    } else {
+    } else if (isDemoProfile) {
       summaryParts.push('Demo claims are not independently verified.');
+    } else {
+      summaryParts.push('Research-listed activity is not independently verified.');
     }
 
     return {
@@ -2113,8 +2392,8 @@
 
   function shortlistPartner(c, companyId) {
     ensureCaseShape(c);
-    const id = Number(companyId);
-    if (!c.shortlistedPartners.includes(id) && !c.shortlistedPartners.includes(companyId)) {
+    const id = partnerIdForShortlist(companyId);
+    if (!(c.shortlistedPartners || []).some(x => shortlistIdMatches(x, companyId))) {
       c.shortlistedPartners.push(id);
     }
     return c.shortlistedPartners;
@@ -2122,15 +2401,13 @@
 
   function removeShortlistedPartner(c, companyId) {
     ensureCaseShape(c);
-    const id = Number(companyId);
-    c.shortlistedPartners = (c.shortlistedPartners || []).filter(x => x !== id && x !== companyId);
+    c.shortlistedPartners = (c.shortlistedPartners || []).filter(x => !shortlistIdMatches(x, companyId));
     return c.shortlistedPartners;
   }
 
   function isShortlisted(c, companyId) {
     ensureCaseShape(c);
-    const id = Number(companyId);
-    return (c.shortlistedPartners || []).some(x => x === id || x === companyId);
+    return (c.shortlistedPartners || []).some(x => shortlistIdMatches(x, companyId));
   }
 
   function readinessGaps(c, companyId, partnerCountry, opts = {}) {
@@ -2662,6 +2939,8 @@
     setPrepItemStatus,
     importDestinationForCase,
     exportOriginForCase,
+    resolveCaseTradeContext,
+    isSourcingObjective,
     getMarketIntelligence,
     primaryCaseProduct,
     isGenericProductLabel,
@@ -2673,6 +2952,8 @@
     JOURNEY_STEPS,
     journeyProgressForCase,
     isSetupComplete,
+    isBerlinBrakeTechDemoCase,
+    healBerlinBrakeTechDemoProducts,
     isTripOptionalSkipped,
     partnerFit,
     productMatchLevel,
@@ -2736,6 +3017,10 @@
     visitChecklistCatalog,
     statusLabel,
     PRODUCT_CATEGORIES,
+    PRIORITY_PRODUCT_IDS,
+    isProductInResearchScope,
+    isCaseInResearchScope,
+    listOnboardingCategories,
     BUSINESS_TYPES,
     objectivesForBusinessTypes,
     findProductMeta,

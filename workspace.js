@@ -58,13 +58,52 @@
         c.sector = 'Automotive';
       }
       if (!c.sector) c.sector = 'Automotive';
+      // University demo: fill missing brake_pads only on the known Berlin BrakeTech case
+      if (typeof TB.healBerlinBrakeTechDemoProducts === 'function') {
+        TB.healBerlinBrakeTechDemoProducts(c);
+      }
     });
+    // Keep profile products aligned when the healed Berlin demo case is active
+    const active = (s.cases || []).find(x => x.id === s.activeCaseId) || (s.cases || [])[0];
+    if (active && typeof TB.isBerlinBrakeTechDemoCase === 'function' && TB.isBerlinBrakeTechDemoCase(active)) {
+      const primary = TB.primaryCaseProduct(active);
+      const profile = s.profile || {};
+      const profileName = String(profile.companyName || '').trim();
+      const isDemoProfile = !profileName || /^Berlin BrakeTech GmbH$/i.test(profileName);
+      const hasProfileProducts = Array.isArray(profile.products)
+        && profile.products.map(TB.normalizeProductEntry).filter(Boolean).length > 0;
+      if (primary && primary.id === 'brake_pads' && isDemoProfile && !hasProfileProducts) {
+        s.profile = profile;
+        s.profile.companyName = s.profile.companyName || active.companyName;
+        s.profile.products = [primary];
+        s.profile.caseProductIds = [primary.id];
+        s.profile.productDescription = active.productDescription || primary.label;
+        s.profile.componentType = active.componentType || primary.family;
+        if (!s.profile.targetCity || s.profile.targetCity === 'all') {
+          s.profile.targetCity = active.targetCity || 'Jakarta';
+        }
+        if (!Array.isArray(s.profile.businessTypes) || !s.profile.businessTypes.length) {
+          s.profile.businessTypes = (active.businessTypes || ['manufacturer']).slice();
+        }
+        if (!s.profile.goal) s.profile.goal = active.objective || 'find_distributor';
+      }
+    }
+    // Skipped onboarding should not keep "Complete setup" once a case is actually setup-complete
+    if (active && typeof TB.isSetupComplete === 'function'
+      && TB.isSetupComplete(active, { onboardingComplete: true })) {
+      s.onboardingComplete = true;
+      if (s.onboardingSkipped) s.onboardingSkipped = false;
+    }
     (s.meetings || []).forEach(m => {
       if (m.status === 'Requested' || m.status === 'Confirmed' || m.status === 'Draft' || m.status === 'Completed' || m.status === 'Cancelled') return;
       if (!m.status) m.status = 'Requested';
     });
     if (s.profile && s.profile.sector && /Packaging|Machinery|Food|Renewable/i.test(s.profile.sector)) {
       s.profile.sector = 'Automotive';
+    }
+    s.partnerDirectoryMode = s.partnerDirectoryMode === 'demo' ? 'demo' : 'research';
+    if (window.TBCompanies) {
+      window.companies = window.TBCompanies.setDirectoryMode(s.partnerDirectoryMode);
     }
     return s;
   }
@@ -93,8 +132,8 @@
   function mapGoalToObjective(goal, role) {
     const g = String(goal || '');
     if (g === 'find_distributor' || /^Find a distributor/i.test(g) || /Find Indonesian distributors/i.test(g)) return 'find_distributor';
-    if (g === 'find_manufacturer' || /Find foreign manufacturers/i.test(g) || /German manufacturer/i.test(g)) return 'find_manufacturer';
-    if (g === 'find_supplier' || /bulk purchasing/i.test(g) || /Find foreign suppliers/i.test(g)) return 'find_supplier';
+    if (g === 'find_manufacturer' || /^Find a manufacturer/i.test(g) || /Find foreign manufacturers/i.test(g) || /German manufacturer/i.test(g)) return 'find_manufacturer';
+    if (g === 'find_supplier' || /^Find a supplier/i.test(g) || /bulk purchasing/i.test(g) || /Find foreign suppliers/i.test(g)) return 'find_supplier';
     if (/invest|joint|JV|Attract foreign/i.test(g)) return role === 'indonesian' ? 'attract_investment' : 'invest';
     if (/distribut/i.test(g)) return 'find_distributor';
     if (/manufacturer/i.test(g)) return 'find_manufacturer';
@@ -219,6 +258,7 @@
     });
     if (byId('partnerFilters')) delete byId('partnerFilters').dataset.caseId;
     persist();
+    syncCasePersona();
     render();
     if (typeof window.renderJourneyGuide === 'function') window.renderJourneyGuide();
   }
@@ -327,7 +367,62 @@
     renderCaseStrip('caseBar');
     const node = byId('caseBar');
     if (node && (window.state.onboardingComplete || ensureCase())) node.style.display = 'block';
+    syncCasePersona();
   }
+
+  /** Header identity from the active Partnership Case — not language or presentation style. */
+  function syncCasePersona() {
+    const el = byId('casePersona');
+    const roleEl = byId('role');
+    const c = activeCase();
+    const incomplete = !c || !window.state.onboardingComplete || window.state.onboardingSkipped
+      || !c.companyName || !c.originCountry
+      || !(c.businessTypes || []).length;
+    if (el) {
+      if (incomplete) {
+        el.textContent = t('persona_incomplete');
+        el.title = t('persona_incomplete');
+      } else {
+        const country = c.originCountry === 'Indonesia'
+          ? t('persona_country_id')
+          : t('persona_country_de');
+        const types = c.businessTypes || [];
+        let biz = t('persona_biz_mixed');
+        if (types.length === 1) {
+          if (types[0] === 'manufacturer') biz = t('persona_biz_manufacturer');
+          else if (types[0] === 'distributor') biz = t('persona_biz_distributor');
+          else if (types[0] === 'wholesaler') biz = t('persona_biz_wholesaler');
+        } else if (types.length > 1) {
+          biz = types.map(id => {
+            if (id === 'manufacturer') return t('persona_biz_manufacturer');
+            if (id === 'distributor') return t('persona_biz_distributor');
+            if (id === 'wholesaler') return t('persona_biz_wholesaler');
+            return id;
+          }).join(' · ');
+        }
+        const label = `${country} · ${biz}`;
+        el.textContent = label;
+        el.title = `${c.companyName} — ${label}`;
+      }
+    }
+    if (roleEl && c && c.originCountry) {
+      roleEl.value = c.originCountry === 'Indonesia' ? 'indonesian' : 'german';
+      if (window.state) window.state.role = roleEl.value;
+    }
+    updatePresentationHint();
+  }
+
+  function updatePresentationHint() {
+    const hint = byId('presentationHint');
+    if (!hint) return;
+    const id = (window.TBPresentation && window.TBPresentation.currentProfileId())
+      || window.state?.presentationProfile
+      || 'de_compact';
+    hint.textContent = id === 'id_guided' ? t('pres_id_short') : t('pres_de_short');
+  }
+
+  window.syncCasePersona = syncCasePersona;
+  window.updatePresentationHint = updatePresentationHint;
 
   function renderTradeCaseStrip() { renderCaseStrip('tradeCaseStrip'); }
   function renderMarketCaseStrip() { renderCaseStrip('marketCaseStrip'); }
@@ -342,15 +437,120 @@
     return map[obj] || String(obj || '').replace(/_/g, ' ');
   }
 
-  function compactMetric(m) {
-    const MD = window.TBMarketData;
+  function compactMetric(m, opts = {}) {
     if (m && m.value != null && (m.status === 'verified' || m.status === 'sourced')) {
       return { text: String(m.value), verified: true, source: m.source || null, note: m.note || '' };
+    }
+    if (m && m.status === 'research_reported' && m.value != null) {
+      return {
+        text: String(m.value),
+        verified: false,
+        researchReported: true,
+        source: m.source || null,
+        note: m.note || t('mi_research_reported')
+      };
     }
     if (m && m.status === 'illustrative' && m.value != null) {
       return { text: String(m.value), verified: false, illustrative: true, note: m.note || t('mi_illustrative_note') };
     }
+    // Intentional nulls must not look like a failed research lookup
+    const note = String((m && m.note) || '');
+    if (m && m.value == null && (m.status === 'pending_research' || m.status === 'research_reported')) {
+      if (opts.kind === 'marketSize' || /not inferred|addressable market|unscoped|≠|!=/i.test(note)) {
+        return { text: t('mi_size_not_inferred'), verified: false, intentional: true, note };
+      }
+      if (opts.kind === 'growth' || /no growth rate|see .*series|trade series/i.test(note)) {
+        return { text: t('mi_growth_see_series'), verified: false, intentional: true, note };
+      }
+      if (opts.hasResearchPack) {
+        return { text: t('mi_metric_see_research'), verified: false, intentional: true, note };
+      }
+      return { text: t('mi_research_pending'), verified: false, pending: true, note };
+    }
+    if (m && m.status === 'unavailable') {
+      return { text: t('mi_data_unavailable'), verified: false, unavailable: true, note };
+    }
     return { text: t('mi_research_pending'), verified: false, pending: true };
+  }
+
+  function formatTradeUsd(valueUsd) {
+    const MD = window.TBMarketData;
+    if (MD && typeof MD.formatUsdCompact === 'function') {
+      return MD.formatUsdCompact(valueUsd, typeof window.uiLocale === 'function' ? window.uiLocale() : 'en');
+    }
+    if (valueUsd == null) return '—';
+    const loc = typeof window.uiLocale === 'function' ? window.uiLocale() : 'en';
+    return 'US$' + Number(valueUsd).toLocaleString(loc);
+  }
+
+  function presentationGuided() {
+    return !!(window.TBPresentation && window.TBPresentation.isGuided && window.TBPresentation.isGuided());
+  }
+
+  function presentationBanner(html) {
+    return window.TBPresentation && window.TBPresentation.guidedBanner
+      ? window.TBPresentation.guidedBanner(html)
+      : (presentationGuided() && html ? `<div class="pres-guided-banner notice mi-status-banner" role="note">${html}</div>` : '');
+  }
+
+  function presentationNext(title, body) {
+    return window.TBPresentation && window.TBPresentation.nextActionCard
+      ? window.TBPresentation.nextActionCard(title, body)
+      : '';
+  }
+
+  /** Guided next-action card from the shared Journey recommendation (not a separate hard-coded path). */
+  function guidedRecommendationCard() {
+    if (!presentationGuided()) return '';
+    const rec = typeof window.getJourneyRecommendation === 'function'
+      ? window.getJourneyRecommendation()
+      : null;
+    if (!rec || !rec.bannerTitle) return '';
+    return presentationNext(rec.bannerTitle, rec.bannerBody || '');
+  }
+
+  function renderBilateralTradeChart(bt, corridorKey, title) {
+    const dir = bt && bt.directions && bt.directions[corridorKey];
+    if (!dir || !Array.isArray(dir.series) || !dir.series.length) return '';
+    const max = Math.max(...dir.series.map(p => p.valueUsd || 0), 1);
+    const bars = dir.series.map(p => {
+      const pct = Math.max(6, Math.round(((p.valueUsd || 0) / max) * 100));
+      return `<div class="mi-trade-bar" title="${p.year}: ${safe(formatTradeUsd(p.valueUsd))}">
+        <div class="mi-trade-bar-fill" style="height:${pct}%"></div>
+        <span class="mi-trade-bar-year">${p.year}</span>
+        <span class="mi-trade-bar-val">${safe(formatTradeUsd(p.valueUsd))}</span>
+      </div>`;
+    }).join('');
+    return `<div class="mi-trade-chart-block"><h4 class="mi-subhead">${safe(title)}</h4>
+      <div class="mi-trade-chart" role="img" aria-label="${t('mi_trade_chart')}">${bars}</div></div>`;
+  }
+
+  function findCompanyById(id) {
+    const TBC = window.TBCompanies;
+    if (TBC && typeof TBC.findCompany === 'function') {
+      return TBC.findCompany(id, window.companies || []);
+    }
+    return (window.companies || []).find(x => x.id === id || x.id === Number(id));
+  }
+
+  function partnerEvidencePills(co) {
+    const ev = co && co.evidence;
+    if (!ev) return '';
+    const pills = [];
+    if (ev.companyIdentified) pills.push(`<span class="evidence-pill ok">${t('pd_evidence_identified')}</span>`);
+    if (ev.productActivitySupported) pills.push(`<span class="evidence-pill ok">${t('pd_evidence_product')}</span>`);
+    if (ev.businessRegistrationChecked === false) pills.push(`<span class="evidence-pill warn">${t('pd_evidence_reg_unchecked')}</span>`);
+    if (ev.certificatesChecked === false) pills.push(`<span class="evidence-pill warn">${t('pd_evidence_certs_unchecked')}</span>`);
+    if (ev.importExportAuthChecked === false) pills.push(`<span class="evidence-pill warn">${t('pd_evidence_auth_unchecked')}</span>`);
+    return pills.length ? `<div class="evidence-pills">${pills.join('')}</div>` : '';
+  }
+
+  function setPartnerDirectoryMode(mode) {
+    const s = window.state || {};
+    s.partnerDirectoryMode = mode === 'demo' ? 'demo' : 'research';
+    if (window.TBCompanies) window.companies = window.TBCompanies.setDirectoryMode(s.partnerDirectoryMode);
+    persist();
+    renderPartners();
   }
 
   function verifiedSourcesHtml(intel) {
@@ -396,28 +596,92 @@
     const wrap = byId('marketWorkspace');
     if (!wrap) return;
     const c = ensureCase();
+    const tradeCtx = TB.resolveCaseTradeContext(c);
     if (byId('marketSector')) byId('marketSector').value = 'Automotive components';
-    if (byId('marketDirection')) byId('marketDirection').selectedIndex = c.originCountry === 'Indonesia' ? 1 : 0;
+    if (byId('marketDirection')) {
+      byId('marketDirection').selectedIndex = tradeCtx.homeCountry === 'Indonesia' ? 1 : 0;
+    }
 
     const intel = TB.getMarketIntelligence(c);
     const needsProduct = !!intel.needsProductSelection || (!intel.productFocus && TB.isGenericProductLabel(c.productDescription));
+    const needsCorridor = !!intel.needsCorridor || (!tradeCtx.complete && !needsProduct);
     const product = needsProduct ? '' : (intel.productFocus || c.productDescription || '');
     const category = needsProduct ? '' : (intel.productCategory || TB.categoryLabelForProduct(TB.primaryCaseProduct(c)) || '');
     const city = c.targetCity && c.targetCity !== 'all' ? c.targetCity : null;
-    const sourcing = intel.viewMode === 'supplier_landscape';
-    const focusCountry = c.targetCountry;
-    const researchMissing = !needsProduct && (intel.unavailable || intel.dataStatus === 'unavailable' || intel.dataStatus === 'pending_research' || intel.matched === false);
-    const size = compactMetric(intel.marketSize);
-    const growth = compactMetric(intel.growthRate);
-    const demand = intel.marketDemand?.status === 'verified' && intel.marketDemand.text
-      ? { text: intel.marketDemand.text, verified: true }
-      : { text: t('mi_research_pending'), pending: true };
-    const tradeMetric = c.targetCountry === 'Indonesia' ? intel.importsFromGermany : intel.importsFromIndonesia;
-    const trade = compactMetric(tradeMetric);
-    const tradeDir = c.targetCountry === 'Indonesia' ? 'Germany → Indonesia' : 'Indonesia → Germany';
-    const showTrade = trade.verified || trade.illustrative;
+    const sourcing = intel.viewMode === 'supplier_landscape' || !!tradeCtx.sourcing;
+    const focusCountry = tradeCtx.marketResearchCountry || tradeCtx.targetPartnerCountry || '';
+    // Research-reported packs are present even when TAM/growth remain intentionally null
+    const hasResearchPack = !needsProduct && !needsCorridor && (
+      intel.dataStatus === 'research_reported' ||
+      intel.overviewStatus === 'research_reported' ||
+      !!(intel.bilateralTrade && intel.bilateralTrade.directions)
+    );
+    const researchMissing = !needsProduct && !needsCorridor && !hasResearchPack && (
+      intel.unavailable ||
+      intel.dataStatus === 'unavailable' ||
+      intel.matched === false
+    );
+    const size = compactMetric(intel.marketSize, { kind: 'marketSize', hasResearchPack });
+    const growth = compactMetric(intel.growthRate, { kind: 'growth', hasResearchPack });
+    const demandRaw = intel.marketDemand;
+    const demand = demandRaw?.text
+      ? compactMetric({ value: demandRaw.text, status: demandRaw.status || 'verified' })
+      : (hasResearchPack
+        ? { text: t('mi_metric_see_research'), intentional: true }
+        : { text: t('mi_research_pending'), pending: true });
+    // Goods corridor from canonical case context (never invent DE/ID defaults here).
+    const goodsFrom = tradeCtx.exportOrigin || '';
+    const goodsTo = tradeCtx.importDestination || '';
+    const tradeMetric = goodsTo === 'Indonesia' ? intel.importsFromGermany : intel.importsFromIndonesia;
+    let trade = compactMetric(tradeMetric, { hasResearchPack });
+    const tradeDir = `${goodsFrom} → ${goodsTo}`;
+    // Prefer bilateral series when the compact corridor metric is empty but research exists
+    if (!(trade.verified || trade.illustrative || trade.researchReported) && intel.bilateralTrade) {
+      const corridorKeyFallback = goodsFrom === 'Germany' && goodsTo === 'Indonesia'
+        ? 'germanyToIndonesia'
+        : goodsFrom === 'Indonesia' && goodsTo === 'Germany'
+          ? 'indonesiaToGermany'
+          : null;
+      const series = corridorKeyFallback && intel.bilateralTrade.directions
+        && intel.bilateralTrade.directions[corridorKeyFallback]
+        && intel.bilateralTrade.directions[corridorKeyFallback].series;
+      if (Array.isArray(series) && series.length) {
+        const latest = series.reduce((a, b) => (b.year > a.year ? b : a), series[0]);
+        trade = {
+          text: `${formatTradeUsd(latest.valueUsd)} (${latest.year})`,
+          researchReported: true,
+          note: intel.bilateralTrade.scopeNote || ''
+        };
+      }
+    }
+    const showTrade = trade.verified || trade.illustrative || trade.researchReported;
+    const inResearchScope = !needsProduct && TB.isCaseInResearchScope(c);
+    const outsideScopeBanner = (!needsProduct && product && !inResearchScope)
+      ? `<div class="notice scope-banner">${t('mi_outside_scope')}</div>`
+      : '';
+    const bt = intel.bilateralTrade;
+    const corridorKey = goodsFrom === 'Germany' && goodsTo === 'Indonesia'
+      ? 'germanyToIndonesia'
+      : goodsFrom === 'Indonesia' && goodsTo === 'Germany'
+        ? 'indonesiaToGermany'
+        : null;
+    const tradeChartHtml = (!needsProduct && !needsCorridor && bt && corridorKey)
+      ? renderBilateralTradeChart(bt, corridorKey, `${t('mi_bilateral_trade')} · ${tradeDir}`)
+      : '';
+    const tradeSeriesNote = bt && bt.directions && bt.directions[corridorKey] && bt.directions[corridorKey].series
+      ? `<ul class="mi-list compact" style="margin-top:10px">${bt.directions[corridorKey].series.map(p =>
+          `<li><span class="mi-dot"></span><div><strong>${p.year}</strong> · ${safe(formatTradeUsd(p.valueUsd))}</div></li>`).join('')}</ul>`
+      : '';
+    const statLimits = (!needsProduct && bt)
+      ? `<p class="mi-meta mi-stat-limitations">${t('mi_stat_limitations')}${bt.scopeNote ? ` ${safe(bt.scopeNote)}` : ''}${bt.source && bt.source.url ? ` <a href="${safe(bt.source.url)}" target="_blank" rel="noopener">${safe(bt.source.name || bt.source.document || 'Source')}</a>` : ''}</p>`
+      : '';
+    const marketContextHtml = (!needsProduct && Array.isArray(intel.marketContext) && intel.marketContext.length)
+      ? `<div style="margin-top:14px"><h4 class="mi-subhead">${t('mi_market_context')}</h4><ul class="mi-list compact">${intel.marketContext.map(n =>
+          `<li><span class="mi-dot"></span><div>${safe(n.text)}</div></li>`).join('')}</ul></div>`
+      : '';
 
-    const namedCompetitors = (intel.competitors || []).filter(comp => comp.name && comp.status === 'verified');
+    const namedCompetitors = (intel.competitors || []).filter(comp =>
+      comp.name && (comp.status === 'verified' || comp.status === 'research_reported'));
     const dist = distributionContent(c, intel, product || t('mi_selected_product'));
     const strategyTitle = sourcing ? t('mi_sourcing_strategy') : t('mi_entry_strategy');
     const strategies = TB.isInvestmentPath(c)
@@ -431,46 +695,66 @@
     if (byId('marketPageTitle')) {
       byId('marketPageTitle').textContent = needsProduct
         ? t('mi_page_title_incomplete')
-        : (sourcing
-          ? t('mi_page_title_sourcing', { product, country: focusCountry })
-          : t('mi_page_title', { product, country: focusCountry }));
+        : (needsCorridor
+          ? t('mi_page_title_incomplete')
+          : (sourcing
+            ? t('mi_page_title_sourcing', { product, country: focusCountry })
+            : t('mi_page_title', { product, country: focusCountry })));
     }
     if (byId('marketPageLead')) {
       const cityLine = city ? `<br>${t('mi_target_city')}: <strong>${safe(city)}</strong>` : '';
       const meta = needsProduct
         ? t('mi_product_missing_meta')
-        : `${safe(category)} · ${safe(product)} · ${safe(objectiveLabel(c.objective))}`;
-      const arrowTarget = sourcing
-        ? t('mi_arrow_sourcing', { country: focusCountry })
-        : safe(focusCountry);
+        : (needsCorridor
+          ? t('mi_corridor_missing_meta')
+          : `${safe(category)} · ${safe(product)} · ${safe(objectiveLabel(c.objective))}`);
+      const arrowTarget = needsCorridor
+        ? '—'
+        : (sourcing
+          ? t('mi_arrow_sourcing', { country: focusCountry })
+          : safe(focusCountry));
       byId('marketPageLead').innerHTML = `<strong>${safe(c.companyName || t('mi_your_company'))} → ${arrowTarget}</strong><br>${meta}${cityLine}`;
     }
 
+    const guided = presentationGuided();
+    const miGuidedIntro = (!needsProduct && !needsCorridor && guided)
+      ? presentationBanner(t('mi_guided_intro', { product: safe(product), country: safe(focusCountry) }))
+      : '';
+    const miNext = (!needsProduct && !needsCorridor) ? guidedRecommendationCard() : '';
+
     wrap.innerHTML = `
       ${needsProduct ? `<div class="notice mi-status-banner">${t('mi_complete_product')} <button class="btn small" style="margin-left:8px" onclick="openOnboarding(true)">${t('mi_complete_setup')}</button></div>` : ''}
-      ${!needsProduct && researchMissing ? `<div class="notice mi-status-banner">${t('mi_status_banner', { product, country: focusCountry })}</div>` : ''}
+      ${!needsProduct && needsCorridor ? `<div class="notice mi-status-banner">${safe(tradeCtx.message || t('mi_corridor_incomplete'))} <button class="btn small" style="margin-left:8px" onclick="openOnboarding(true)">${t('mi_complete_setup')}</button></div>` : ''}
+      ${!needsProduct && !needsCorridor && researchMissing ? `<div class="notice mi-status-banner">${t('mi_status_banner', { product, country: focusCountry })}</div>` : ''}
+      ${outsideScopeBanner}
+      ${miGuidedIntro}
+      ${guided ? miNext : ''}
 
       <section class="card mi-section">
         <h3 class="mi-section-title">1. ${t('mi_sec_overview')}</h3>
         <p class="mi-section-lead">${needsProduct ? t('mi_product_missing_meta') : `${safe(product)} · ${sourcing ? t('mi_overview_sourcing_lead', { country: focusCountry, home: c.originCountry }) : safe(city ? `${city}, ${focusCountry}` : focusCountry)}`}</p>
         <div class="mi-metric-grid mi-metric-grid-4">
-          <div class="mi-metric-card"><span>${t('mi_market_size')}</span><strong>${safe(needsProduct ? t('mi_research_pending') : size.text)}</strong></div>
-          <div class="mi-metric-card"><span>${sourcing ? t('mi_supply_signal') : t('mi_market_demand')}</span><strong>${safe(needsProduct ? t('mi_research_pending') : demand.text)}</strong></div>
-          <div class="mi-metric-card"><span>${t('mi_market_growth')}</span><strong>${safe(needsProduct ? t('mi_research_pending') : growth.text)}</strong></div>
-          <div class="mi-metric-card"><span>${t('mi_trade_trends')}</span><strong>${needsProduct ? t('mi_research_pending') : (showTrade ? safe(`${tradeDir}: ${trade.text}`) : t('mi_research_pending'))}</strong></div>
+          <div class="mi-metric-card"><span>${t('mi_market_size')}</span><strong>${safe(needsProduct ? t('mi_research_pending') : size.text)}</strong>${size.intentional ? `<small class="mi-meta">${t('mi_size_not_inferred_note')}</small>` : ''}</div>
+          <div class="mi-metric-card"><span>${sourcing ? t('mi_supply_signal') : t('mi_market_demand')}</span><strong>${safe(needsProduct ? t('mi_research_pending') : demand.text)}</strong>${demand.researchReported ? `<small class="mi-meta">${t('mi_research_reported')}</small>` : ''}</div>
+          <div class="mi-metric-card"><span>${t('mi_market_growth')}</span><strong>${safe(needsProduct ? t('mi_research_pending') : growth.text)}</strong>${growth.researchReported ? `<small class="mi-meta">${t('mi_research_reported')}</small>` : (growth.intentional ? `<small class="mi-meta">${t('mi_growth_see_series_note')}</small>` : '')}</div>
+          <div class="mi-metric-card"><span>${t('mi_trade_trends')}</span><strong>${needsProduct ? t('mi_research_pending') : (showTrade ? safe(`${tradeDir}: ${trade.text}`) : (hasResearchPack ? t('mi_metric_see_research') : t('mi_research_pending')))}</strong>${trade.researchReported ? `<small class="mi-meta">${t('mi_research_reported')}</small>` : ''}</div>
         </div>
+        ${!needsProduct && tradeChartHtml ? `${tradeChartHtml}${tradeSeriesNote}${statLimits}` : ''}
+        ${marketContextHtml}
         ${!needsProduct && !researchMissing ? verifiedSourcesHtml(intel) : ''}
+        ${!guided ? miNext : ''}
       </section>
 
       <section class="card mi-section">
         <h3 class="mi-section-title">2. ${sourcing ? t('mi_sec_competitors_supply') : t('mi_sec_competitors')}</h3>
         ${needsProduct ? `<p class="mi-empty-inline">${t('mi_product_missing_meta')}</p>` : (namedCompetitors.length ? `
+          <p class="mi-meta">${namedCompetitors.some(c => c.status === 'research_reported') ? t('mi_competitor_research_note') : ''}</p>
           <div class="table-scroll" role="region" aria-label="${t('mi_sec_competitors')}" tabindex="0"><table class="mi-table">
             <thead><tr><th>${t('mi_brand')}</th><th>${t('mi_products')}</th><th>${t('mi_positioning')}</th><th>${t('mi_pricing')}</th></tr></thead>
             <tbody>
               ${namedCompetitors.map(comp => `
                 <tr>
-                  <td><strong>${safe(comp.name)}</strong></td>
+                  <td><strong>${safe(comp.name)}</strong>${comp.status === 'research_reported' ? `<br><small class="mi-meta">${t('mi_research_reported')}</small>` : ''}</td>
                   <td>${safe(comp.products || '—')}</td>
                   <td>${safe(comp.positioning || comp.note || '—')}</td>
                   <td>${comp.pricing == null ? t('mi_research_pending') : safe(String(comp.pricing))}</td>
@@ -581,10 +865,8 @@
     else go('trade');
   }
 
-  function partnersPageTitleForObjective(objective) {
-    if (objective === 'find_manufacturer') return t('title_partners_manufacturers');
-    if (objective === 'find_supplier') return t('title_partners_suppliers');
-    if (objective === 'find_buyers') return t('title_partners_buyers');
+  function partnersPageTitleForObjective() {
+    // Keep module naming consistent with Journey Guide / sidebar (Partner Discovery)
     return t('title_partners');
   }
 
@@ -623,7 +905,10 @@
     fillPartnerFilterOptions(c);
     if (byId('partnerSector')) byId('partnerSector').value = 'Automotive';
     if (byId('partnerCountry') && (opts.force || byId('partnerCountry').dataset.userSet !== '1')) {
-      byId('partnerCountry').value = c.targetCountry || 'Indonesia';
+      const ctx = TB.resolveCaseTradeContext(c);
+      const country = ctx.targetPartnerCountry || '';
+      const el = byId('partnerCountry');
+      if (country && Array.from(el.options).some(o => o.value === country)) el.value = country;
     }
     // City ranks results by default — whole country unless user narrowed the filter
     if (byId('partnerCity') && (opts.force || byId('partnerCity').dataset.userSet !== '1')) {
@@ -642,11 +927,15 @@
       byId('partnerProduct').value = (primary && primary.id) || 'all';
     }
     if (byId('partnerFilterHint')) {
+      const ctx = TB.resolveCaseTradeContext(c);
       const city = c.targetCity && c.targetCity !== 'all' ? c.targetCity : null;
       const typeLabel = byId('partnerType')?.selectedOptions?.[0]?.textContent || '';
-      byId('partnerFilterHint').textContent = city
-        ? t('pd_filter_hint_city', { city, country: c.targetCountry, role: typeLabel })
-        : t('pd_filter_hint', { country: c.targetCountry, role: typeLabel });
+      const country = ctx.targetPartnerCountry || '—';
+      byId('partnerFilterHint').textContent = !ctx.targetPartnerCountry
+        ? t('pd_corridor_incomplete')
+        : (city
+          ? t('pd_filter_hint_city', { city, country, role: typeLabel })
+          : t('pd_filter_hint', { country, role: typeLabel }));
     }
   }
 
@@ -725,10 +1014,32 @@
             ? `<a href="${safe(item.sourceUrl)}" target="_blank" rel="noopener">${safe(item.verificationSource)}</a>`
             : safe(item.verificationSource))
           : '—';
-        const gate = item.gateNote ? `<div class="mi-meta">${safe(item.gateNote)}</div>` : '';
-        const note = item.note ? `<div class="mi-meta">${safe(item.note)}</div>` : '';
+        const gate = item.gateNote
+          ? `<div class="mi-meta">${item.dueState === 'not_due_yet' ? t('tp_not_due_yet') + ': ' : ''}${safe(item.gateNote)}</div>`
+          : '';
+        const abbr = item.abbreviation
+          ? `<span class="tp-abbr" title="${safe(item.shortLabel || item.what || item.name)}">${safe(item.abbreviation)}</span> `
+          : '';
+        const detailId = `tp-detail-${kind}-${item.id}`;
+        const hasDetail = !!(item.what || item.why || item.when || item.researchNote || item.remainingQuestion);
+        const openDetail = presentationGuided() && hasDetail;
+        const askLine = presentationGuided() && item.remainingQuestion
+          ? `<p class="pres-contact-note"><strong>${t('pres_next_action')}:</strong> ${safe(item.remainingQuestion)}</p>`
+          : '';
+        const detail = hasDetail ? `<details class="tp-detail" id="${detailId}"${openDetail ? ' open' : ''}>
+          <summary aria-controls="${detailId}-body">${t('tp_explain')}</summary>
+          <div class="tp-detail-body" id="${detailId}-body">
+            ${item.what ? `<p><strong>${t('tp_what')}</strong> ${safe(item.what)}</p>` : ''}
+            ${item.why ? `<p><strong>${t('tp_why')}</strong> ${safe(item.why)}</p>` : ''}
+            ${item.when ? `<p><strong>${t('tp_when')}</strong> ${safe(item.when)}</p>` : ''}
+            ${item.researchNote ? `<p><strong>${t('tp_research_says')}</strong> ${safe(item.researchNote)}</p>` : ''}
+            ${item.remainingQuestion ? `<p><strong>${t('tp_still_check')}</strong> ${safe(item.remainingQuestion)}</p>` : ''}
+            ${item.lastVerificationDate ? `<p class="mi-meta">${t('tp_last_verified')}: ${safe(item.lastVerificationDate)}</p>` : ''}
+            <p class="mi-meta">${t('tp_next_action')}: ${safe(item.remainingQuestion || item.note || t('tp_app_needs_verification'))}</p>
+          </div>
+        </details>${askLine}` : (item.note ? `<div class="mi-meta">${safe(item.note)}</div>` : '');
         return `<tr>
-          <td><strong>${safe(item.name)}</strong>${note}${gate}</td>
+          <td><strong>${abbr}${safe(item.name)}</strong>${detail}${gate}</td>
           <td>${safe(item.responsible)}</td>
           <td><span class="tp-pill ${safe(item.applicability)}">${safe(applicabilityLabel(item.applicability))}</span></td>
           <td>${src}</td>
@@ -745,14 +1056,28 @@
 
   function markClassification(status) {
     const c = ensureCase();
-    c.tradePreparation.classificationStatus = status;
+    const TD = window.TBTradeData;
+    const normalized = TD && typeof TD.normalizeClassificationStatus === 'function'
+      ? TD.normalizeClassificationStatus(status)
+      : status;
+    c.tradePreparation.classificationStatus = normalized;
     const cls = (c.tradePreparation.checklist || []).find(x => x.id === 'cls');
     if (cls) {
-      if (status === 'verified') cls.status = 'completed';
-      else if (status === 'needs_expert') cls.status = 'needs_expert';
+      if (normalized === 'verified_with_evidence' || normalized === 'verified') cls.status = 'completed';
+      else if (normalized === 'user_proposed' || normalized === 'needs_expert') cls.status = 'needs_expert';
       else cls.status = 'in_progress';
     }
     touchCase(c); persist(); renderChecks(); toast(t('toast_tp_classification'));
+  }
+
+  function applyHsCandidate(code) {
+    const c = ensureCase();
+    if (!code) return;
+    c.tradePreparation.hsCode = code;
+    if (['unverified', 'unresolved', 'research_candidate', null, undefined].includes(c.tradePreparation.classificationStatus)) {
+      c.tradePreparation.classificationStatus = 'user_proposed';
+    }
+    touchCase(c); persist(); renderChecks(); toast(t('toast_tp_saved'));
   }
 
   function setPrepItemStatus(itemId, status) {
@@ -792,8 +1117,8 @@
     c.tradePreparation.productUse = use;
     if (byId('hsCodeInput')) byId('hsCodeInput').value = hs || '';
     if (byId('productUse')) byId('productUse').value = use;
-    if (hs && c.tradePreparation.classificationStatus === 'unverified') {
-      c.tradePreparation.classificationStatus = 'needs_expert';
+    if (hs && ['unverified', 'unresolved', 'research_candidate'].includes(c.tradePreparation.classificationStatus)) {
+      c.tradePreparation.classificationStatus = 'user_proposed';
     }
     c.tradePreparation.status = 'in_progress';
     const cls = (c.tradePreparation.checklist || []).find(x => x.id === 'cls');
@@ -849,17 +1174,22 @@
     const product = prep.productLabel || t('tp_product_missing');
     const category = prep.productCategory || '—';
     const city = prep.targetCity && prep.targetCity !== 'all' ? prep.targetCity : null;
-    const arrow = prep.sourcing
-      ? `${safe(c.companyName || t('mi_your_company'))} → ${t('tp_arrow_sourcing', { country: prep.exportOrigin })}`
-      : `${safe(c.companyName || t('mi_your_company'))} → ${safe(prep.importDestination)}`;
+    const corridorReady = !prep.needsCorridor && prep.exportOrigin && prep.importDestination;
+    const arrow = !corridorReady
+      ? `${safe(c.companyName || t('mi_your_company'))} → —`
+      : (prep.sourcing
+        ? `${safe(c.companyName || t('mi_your_company'))} → ${t('tp_arrow_sourcing', { country: prep.exportOrigin })}`
+        : `${safe(c.companyName || t('mi_your_company'))} → ${safe(prep.importDestination)}`);
 
     if (byId('tradePageTitle')) byId('tradePageTitle').textContent = t('trade_h1');
     if (byId('tradePageLead')) {
       const meta = prep.needsProductSelection
         ? t('tp_product_missing')
-        : `${safe(product)} · ${safe(category)} · ${safe(objectiveLabel(c.objective))}`;
+        : (prep.needsCorridor
+          ? t('tp_corridor_incomplete')
+          : `${safe(product)} · ${safe(category)} · ${safe(objectiveLabel(c.objective))}`);
       const cityLine = city ? `<br>${t('mi_target_city')}: <strong>${safe(city)}</strong>` : '';
-      const goodsLine = prep.sourcing
+      const goodsLine = corridorReady
         ? `<br>${t('tp_goods_flow', { origin: prep.exportOrigin, dest: prep.importDestination })}`
         : '';
       byId('tradePageLead').innerHTML = `<strong>${arrow}</strong><br>${meta}${cityLine}${goodsLine}`;
@@ -867,14 +1197,26 @@
 
     const cls = prep.classification;
     const cepa = prep.cepa;
+    const cepaFull = (window.TBTradeData && typeof window.TBTradeData.resolveCepa === 'function')
+      ? window.TBTradeData.resolveCepa()
+      : cepa;
     const stageLabels = { A: t('tp_stage_a'), B: t('tp_stage_b'), C: t('tp_stage_c') };
+
+    const tpGuided = presentationGuided();
+    const tpIntro = (!prep.needsProductSelection && corridorReady && tpGuided)
+      ? presentationBanner(t('tp_guided_intro', { product: safe(product) }))
+      : '';
+    const tpNext = (!prep.needsProductSelection && corridorReady) ? guidedRecommendationCard() : '';
 
     wrap.innerHTML = `
       ${prep.needsProductSelection ? `<div class="notice mi-status-banner">${t('tp_complete_product')} <button class="btn small" style="margin-left:8px" onclick="openOnboarding(true)">${t('mi_complete_setup')}</button></div>` : ''}
+      ${prep.needsCorridor ? `<div class="notice mi-status-banner">${safe(prep.corridorMessage || t('tp_corridor_incomplete'))} <button class="btn small" style="margin-left:8px" onclick="openOnboarding(true)">${t('mi_complete_setup')}</button></div>` : ''}
+      ${tpIntro}
+      ${tpNext}
 
       <section class="card mi-section">
         <h3 class="mi-section-title">1. ${t('tp_sec_classification')}</h3>
-        <p class="mi-section-lead">${t('tp_cls_lead')}</p>
+        <p class="mi-section-lead">${tpGuided ? t('tp_cls_lead_guided') : t('tp_cls_lead')}</p>
         <div class="mi-metric-grid mi-metric-grid-4">
           <div class="mi-metric-card"><span>${t('tp_product')}</span><strong>${safe(cls.productName || t('tp_product_missing'))}</strong></div>
           <div class="mi-metric-card"><span>${t('tp_category')}</span><strong>${safe(cls.productCategory || '—')}</strong></div>
@@ -883,26 +1225,41 @@
         </div>
         <div class="mi-metric-grid" style="margin-top:12px">
           <div class="mi-metric-card"><span>${t('tp_hs')}</span><strong>${safe(cls.hsCode || t('tp_hs_unassigned'))}</strong></div>
-          <div class="mi-metric-card"><span>${t('tp_cls_status')}</span><strong>${safe(cls.status.replace(/_/g, ' '))}</strong></div>
+          <div class="mi-metric-card"><span>${t('tp_cls_status')}</span><strong>${safe(t('tp_cls_' + cls.status) || cls.status.replace(/_/g, ' '))}</strong></div>
           <div class="mi-metric-card"><span>${t('tp_cls_message')}</span><strong>${safe(cls.message)}</strong></div>
         </div>
+        ${(cls.hsCandidates || []).length ? `
+          <h4 class="mi-subhead" style="margin-top:14px">${t('tp_hs_candidates')}</h4>
+          <p class="mi-meta">${safe(cls.sixDigitNote || t('tp_hs_six_digit_note'))}</p>
+          <div class="tp-hs-grid">
+            ${cls.hsCandidates.map(h => `
+              <div class="tp-hs-card">
+                <div class="tp-hs-code">${safe(h.code)} <span class="tp-pill needs_verification">${t('tp_cls_research_candidate')}</span></div>
+                <strong>${safe(h.label)}</strong>
+                <p class="mi-meta">${safe(h.scope)}</p>
+                <button type="button" class="btn small outline" onclick="applyHsCandidate('${safe(h.code)}')">${t('tp_use_candidate')}</button>
+              </div>`).join('')}
+          </div>` : ''}
         <div class="tp-form-row">
           <div class="formgroup"><label for="tpHsCode">${t('tp_proposed_hs')}</label><input id="tpHsCode" value="${safe(cls.hsCode || '')}" placeholder="${t('tp_hs_ph')}"></div>
           <div class="formgroup"><label for="tpProductUse">${t('tp_product_use')}</label><input id="tpProductUse" value="${safe(cls.productUse || '')}" placeholder="${t('tp_use_ph')}"></div>
           <div class="formgroup"><label>${t('tp_cls_status')}</label>
             <select id="tpClsStatus" class="field" onchange="markClassification(this.value)">
-              ${['unverified','needs_expert','verified'].map(s => `<option value="${s}" ${cls.status === s ? 'selected' : ''}>${s.replace(/_/g, ' ')}</option>`).join('')}
+              ${['unresolved','research_candidate','user_proposed','verified_with_evidence'].map(s =>
+                `<option value="${s}" ${cls.status === s ? 'selected' : ''}>${t('tp_cls_' + s)}</option>`).join('')}
             </select>
           </div>
           <button class="btn" onclick="saveTradeClassification()">${t('tp_save_cls')}</button>
         </div>
+        <p class="mi-meta" style="margin-top:8px">${t('tp_cls_verify_rule')}</p>
         <div class="tp-links">${(cls.links || []).map(l => `<a href="${safe(l.url)}" target="_blank" rel="noopener">${safe(l.name)} ↗</a>`).join('')}</div>
         ${cls.familyHints ? `<p class="mi-meta" style="margin-top:12px">${safe(cls.familyHints.productNotes)}</p>` : ''}
       </section>
 
       <section class="card mi-section">
         <h3 class="mi-section-title">2. ${t('tp_sec_requirements')}</h3>
-        <p class="mi-section-lead">${t('tp_req_lead', { product: product, country: prep.importDestination })}</p>
+        <p class="mi-section-lead">${tpGuided ? t('tp_req_lead_guided', { product: product, country: prep.importDestination }) : t('tp_req_lead', { product: product, country: prep.importDestination })}</p>
+        ${tpGuided ? `<p class="mi-meta">${t('tp_ask_partner_hint')}</p>` : ''}
         ${renderPrepItemRows(prep.requirements, 'req')}
       </section>
 
@@ -918,24 +1275,36 @@
 
       <section class="card mi-section">
         <h3 class="mi-section-title">4. ${t('tp_sec_cepa')}</h3>
-        <p class="mi-section-lead">${safe(cepa.agreementName || 'IEU–CEPA')}</p>
+        <p class="mi-section-lead">${safe(cepaFull.agreementName || cepa.agreementName || 'IEU–CEPA')}</p>
+        <h4 class="mi-subhead">${t('tp_cepa_current')}</h4>
         <div class="mi-metric-grid mi-metric-grid-4">
-          <div class="mi-metric-card"><span>${t('tp_cepa_status')}</span><strong>${safe(cepa.statusLabel || cepa.status)}</strong></div>
-          <div class="mi-metric-card"><span>${t('tp_current_tariff')}</span><strong>${safe(tariffDisplay(cepa.currentImportTariff))}</strong></div>
-          <div class="mi-metric-card"><span>${t('tp_cepa_tariff')}</span><strong>${safe(tariffDisplay(cepa.potentialCepaTariff))}</strong></div>
-          <div class="mi-metric-card"><span>${t('tp_last_verified')}</span><strong>${safe(cepa.lastVerified || '—')}</strong></div>
+          <div class="mi-metric-card"><span>${t('tp_cepa_status')}</span><strong>${safe(cepaFull.statusLabel || cepa.statusLabel || cepa.status)}</strong></div>
+          <div class="mi-metric-card"><span>${t('tp_cepa_signed')}</span><strong>${safe(cepaFull.signatureDate || '—')}</strong></div>
+          <div class="mi-metric-card"><span>${t('tp_current_tariff')}</span><strong>${safe(tariffDisplay(cepaFull.currentImportTariff || cepa.currentImportTariff))}</strong><small class="mi-meta">${t('tp_tariff_lookup')}</small></div>
+          <div class="mi-metric-card"><span>${t('tp_last_verified')}</span><strong>${safe(cepaFull.lastVerified || cepa.lastVerified || '—')}</strong></div>
         </div>
+        <p class="mi-meta" style="margin-top:12px">${t('tp_cepa_not_eif')}: ${safe(cepaFull.entryIntoForce?.note || cepaFull.statusLabel || '')}</p>
+        <h4 class="mi-subhead" style="margin-top:16px">${t('tp_cepa_future')}</h4>
+        <div class="mi-metric-grid">
+          <div class="mi-metric-card"><span>${t('tp_cepa_tariff')}</span><strong>${safe(tariffDisplay(cepaFull.potentialCepaTariff || cepa.potentialCepaTariff))}</strong><small class="mi-meta">${t('tp_cepa_projected')}</small></div>
+        </div>
+        ${cepaFull.gspTransition ? `<div style="margin-top:14px">
+          <h4 class="mi-subhead">${t('tp_gsp_transition')}</h4>
+          <p class="mi-meta" style="margin:0 0 6px"><strong>${safe(cepaFull.gspTransition.indonesiaLeavesGsp || '—')}</strong> · ${safe(cepaFull.gspTransition.regulation || '')}</p>
+          <p style="margin:0;font-size:13px;line-height:1.5">${safe(cepaFull.gspTransition.note || '')}</p>
+          <small class="mi-meta">${cepaFull.gspTransition.status === 'verified' ? t('tp_status_verified_source') : t('tp_status_research_reported')}</small>
+        </div>` : ''}
         <div class="mi-split-cols" style="margin-top:14px">
           <div>
             <h4 class="mi-subhead">${t('tp_rules_origin')}</h4>
-            <p style="margin:0;font-size:13px;line-height:1.5">${safe(cepa.rulesOfOrigin?.text || t('tp_tariff_pending'))}</p>
+            <p style="margin:0;font-size:13px;line-height:1.5">${safe(cepaFull.rulesOfOrigin?.text || cepa.rulesOfOrigin?.text || t('tp_tariff_pending'))}</p>
           </div>
           <div>
             <h4 class="mi-subhead">${t('tp_business_benefit')}</h4>
-            <p style="margin:0;font-size:13px;line-height:1.5">${safe(cepa.businessBenefit?.text || t('tp_tariff_pending'))}</p>
+            <p style="margin:0;font-size:13px;line-height:1.5">${safe(cepaFull.businessBenefit?.text || cepa.businessBenefit?.text || t('tp_tariff_pending'))}</p>
           </div>
         </div>
-        <div class="tp-links">${(cepa.sources || []).map(s => `<a href="${safe(s.url)}" target="_blank" rel="noopener">${safe(s.name)} ↗</a>`).join('')}</div>
+        <div class="tp-links">${(cepaFull.sources || cepa.sources || []).map(s => `<a href="${safe(s.url)}" target="_blank" rel="noopener">${safe(s.name)} ↗</a>`).join('')}</div>
       </section>
 
       <div class="brief-box mi-footer-actions">
@@ -1005,9 +1374,9 @@
     const ids = c.shortlistedPartners || [];
     if (!ids.length) { bar.style.display = 'none'; bar.innerHTML = ''; return; }
     const rows = ids.map(id => {
-      const co = companies.find(x => x.id === id);
+      const co = findCompanyById(id);
       if (!co) return '';
-      const active = c.selectedPartners[0] === id;
+      const active = c.selectedPartners[0] === id || c.selectedPartners[0] === co.id || String(c.selectedPartners[0]) === String(id);
       return `<div class="partner-shortlist-row${active ? ' assessing' : ''}">
         <div class="partner-shortlist-name">
           <strong>${safe(co.name.replace(' (FICTIONAL)', ''))}</strong>
@@ -1026,25 +1395,48 @@
 
   function renderPartners() {
     const c = ensureCase();
+    const tradeCtx = TB.resolveCaseTradeContext(c);
     syncPartnerFiltersFromCase();
     const primary = TB.primaryCaseProduct(c);
     const product = primary ? (primary.customLabel || primary.label) : (c.productDescription || t('tp_product_missing'));
     const category = primary ? (TB.categoryLabelForProduct(primary) || '') : '';
     const cityPref = c.targetCity && c.targetCity !== 'all' ? c.targetCity : null;
+    const partnerCountry = tradeCtx.targetPartnerCountry || '';
 
-    if (byId('partnersPageTitle')) byId('partnersPageTitle').textContent = partnersPageTitleForObjective(c.objective);
+    if (byId('partnersPageTitle')) byId('partnersPageTitle').textContent = partnersPageTitleForObjective();
     if (byId('partnersPageLead')) {
       const meta = `${safe(product)}${category ? ` · ${safe(category)}` : ''} · ${safe(objectiveLabel(c.objective))}`;
       const cityLine = cityPref ? `<br>${t('pd_preferred_city')}: <strong>${safe(cityPref)}</strong>` : '';
-      byId('partnersPageLead').innerHTML = `<strong>${safe(c.companyName || t('mi_your_company'))} → ${safe(c.targetCountry)}</strong><br>${meta}${cityLine}`;
+      byId('partnersPageLead').innerHTML = `<strong>${safe(c.companyName || t('mi_your_company'))} → ${safe(partnerCountry || '—')}</strong><br>${meta}${cityLine}`;
     }
-    if (byId('partnersNotice')) byId('partnersNotice').textContent = t('partners_notice');
+    const dirMode = (window.state && window.state.partnerDirectoryMode) === 'demo' ? 'demo' : 'research';
+    const pdGuided = presentationGuided();
+    if (byId('partnersNotice')) {
+      const base = dirMode === 'demo' ? t('partners_notice_demo') : t('partners_notice_research');
+      byId('partnersNotice').innerHTML = pdGuided
+        ? `${base}<div class="pres-guided-banner notice mi-status-banner" style="margin-top:10px" role="note">${t('pd_guided_intro')}</div>${guidedRecommendationCard()}`
+        : base;
+    }
+    const dirToggleHost = byId('partnerDirectoryToggle');
+    if (dirToggleHost) {
+      dirToggleHost.innerHTML = `<div class="directory-toggle" role="group" aria-label="${t('pd_directory_research')}">
+        <button type="button" class="directory-toggle-btn ${dirMode === 'research' ? 'active' : ''}" onclick="setPartnerDirectoryMode('research')">${t('pd_directory_research')}</button>
+        <button type="button" class="directory-toggle-btn ${dirMode === 'demo' ? 'active' : ''}" onclick="setPartnerDirectoryMode('demo')">${t('pd_directory_demo')}</button>
+      </div>`;
+    }
 
-    const filterCountry = byId('partnerCountry')?.value || c.targetCountry || 'Indonesia';
+    const filterCountry = byId('partnerCountry')?.value || partnerCountry || '';
     const pType = byId('partnerType')?.value || 'all';
     const city = byId('partnerCity')?.value || 'all';
     const catFilter = byId('partnerCategory')?.value || 'all';
     const productFilter = byId('partnerProduct')?.value || 'all';
+
+    if (!filterCountry) {
+      if (byId('companyGrid')) {
+        byId('companyGrid').innerHTML = `<div class="notice">${safe(tradeCtx.message || t('pd_corridor_incomplete'))} <button class="btn small" style="margin-left:8px" onclick="openOnboarding(true)">${t('mi_complete_setup')}</button></div>`;
+      }
+      return;
+    }
 
     let rows = companies.filter(co => {
       if (co.country !== filterCountry) return false;
@@ -1090,25 +1482,31 @@
     grid.innerHTML = rows.length ? rows.map(({ co, fit }) => {
       const fitClass = fit.productMatch === 'exact' ? '' : fit.productMatch === 'category' ? 'partial' : 'more';
       const shortlisted = TB.isShortlisted(c, co.id);
-      const selected = c.selectedPartners[0] === co.id;
+      const selectedActive = c.selectedPartners[0] === co.id || c.selectedPartners[0] === Number(co.id);
+      const isDemoCo = !!(co.fictional || co.directory === 'demo');
+      const dirBadge = isDemoCo ? t('pd_fictional') : t('pd_research_listed');
       const reasonLis = (fit.reasons || []).slice(0, 5).map(r =>
         `<li class="${r.ok ? 'ok' : 'no'}">${safe(r.text)}</li>`).join('');
-      return `<div class="card mi-partner-card companycard${shortlisted ? ' shortlisted' : ''}${selected ? ' assessing' : ''}">
+      return `<div class="card mi-partner-card companycard${shortlisted ? ' shortlisted' : ''}${selectedActive ? ' assessing' : ''}">
         <div class="company">
           <div class="company-logo">${safe(co.initials)}</div>
           <div class="info">
             <strong>${safe(co.name.replace(' (FICTIONAL)', ''))}</strong>
-            <small>${safe(co.city)}, ${safe(countryLabel(co.country))} · ${t('pd_fictional')}</small>
+            <small>${safe(co.city)}, ${safe(countryLabel(co.country))} · ${safe(dirBadge)}</small>
           </div>
         </div>
         <div class="partner-card-tags">
           <span class="tag">${safe(co.type)}</span>
           <span class="fit-tag ${fitClass}">${safe(fit.label)}</span>
-          ${selected ? `<span class="demo-tag">${t('pd_assessing')}</span>` : ''}
-          ${shortlisted && !selected ? `<span class="demo-tag">${t('pd_shortlisted')}</span>` : ''}
+          ${selectedActive ? `<span class="demo-tag">${t('pd_assessing')}</span>` : ''}
+          ${shortlisted && !selectedActive ? `<span class="demo-tag">${t('pd_shortlisted')}</span>` : ''}
         </div>
+        ${partnerEvidencePills(co)}
         <p class="partner-card-line"><strong>${t('pd_products')}:</strong> ${safe(productLabelsForCompany(co, fit))}</p>
         <p class="partner-card-line"><strong>${t('pd_capabilities')}:</strong> ${safe((co.capabilities || []).slice(0, 4).join(', ') || t('pd_products_unknown'))}</p>
+        ${pdGuided ? `<p class="partner-card-line"><strong>${t('pd_org_context')}:</strong> ${safe(co.type)} · ${safe(co.city)}${co.lookingFor ? ` · ${safe(co.lookingFor)}` : ''}</p>
+        <p class="pres-contact-note">${t('pd_contact_unknown')}</p>
+        <ul class="pres-ask-list"><li>${t('pd_ask_q1')}</li><li>${t('pd_ask_q2')}</li><li>${t('pd_ask_q3')}</li></ul>` : ''}
         <ul class="partner-match-list">${reasonLis}</ul>
         <p class="partner-summary">${safe(fit.summary)}</p>
         <div class="partner-card-actions" onclick="event.stopPropagation()">
@@ -1147,27 +1545,27 @@
 
   function selectPartnerForCase(id, opts = {}) {
     const c = ensureCase();
-    const numId = Number(id);
-    const co = companies.find(x => x.id === numId || x.id === id);
+    const co = findCompanyById(id);
+    const storeId = co ? co.id : (Number.isFinite(Number(id)) && String(Number(id)) === String(id).trim() ? Number(id) : id);
     const prev = c.selectedPartners[0];
-    if (prev != null && Number(prev) !== numId && !opts.force) {
-      const prevCo = companies.find(x => x.id === prev || x.id === Number(prev));
+    if (prev != null && String(prev) !== String(storeId) && !opts.force) {
+      const prevCo = findCompanyById(prev);
       const ok = confirm(t('pd_replace_confirm', {
         current: prevCo ? prevCo.name.replace(' (FICTIONAL)', '') : String(prev),
         next: co ? co.name.replace(' (FICTIONAL)', '') : String(id)
       }));
       if (!ok) return false;
     }
-    TB.shortlistPartner(c, numId);
-    c.selectedPartners = [numId];
+    TB.shortlistPartner(c, storeId);
+    c.selectedPartners = [storeId];
     const country = co?.country || (c.originCountry === 'Indonesia' ? 'Germany' : 'Indonesia');
     const readinessOpts = { partnerType: co?.type || '' };
-    if (!c.partnerReadiness[numId] && !c.partnerReadiness[id]) {
-      c.partnerReadiness[numId] = TB.defaultPartnerReadiness(country, readinessOpts);
+    if (!c.partnerReadiness[storeId] && !c.partnerReadiness[id]) {
+      c.partnerReadiness[storeId] = TB.defaultPartnerReadiness(country, readinessOpts);
     } else {
-      const existing = c.partnerReadiness[numId] || c.partnerReadiness[id];
-      c.partnerReadiness[numId] = TB.migratePartnerReadiness(existing, country, readinessOpts);
-      if (c.partnerReadiness[id] && String(id) !== String(numId)) delete c.partnerReadiness[id];
+      const existing = c.partnerReadiness[storeId] || c.partnerReadiness[id];
+      c.partnerReadiness[storeId] = TB.migratePartnerReadiness(existing, country, readinessOpts);
+      if (c.partnerReadiness[id] && String(id) !== String(storeId)) delete c.partnerReadiness[id];
     }
     touchCase(c); persist();
     toast(t('toast_pd_selected'));
@@ -1417,11 +1815,15 @@
 
   window.onboardToggleBusinessType = function (id) {
     const cur = new Set(onboardingDraft.businessTypes || []);
+    const removingLast = cur.has(id) && cur.size === 1;
     if (cur.has(id)) cur.delete(id); else cur.add(id);
     onboardingDraft.businessTypes = [...cur];
     const objs = TB.objectivesForBusinessTypes(onboardingDraft.businessTypes);
     if (!objs.some(o => o.id === onboardingDraft.goal)) onboardingDraft.goal = objs[0]?.id || null;
     renderOnboarding();
+    if (removingLast || !(onboardingDraft.businessTypes || []).length) {
+      toast(t('toast_biz_type'));
+    }
   };
 
   window.onboardToggleProduct = function (productId, categoryId) {
@@ -1514,20 +1916,24 @@
           <div><label for="onboardCompany">${t('ob_company')}</label><input id="onboardCompany" maxlength="80" value="${safe(d.companyName)}" placeholder="${d.role === 'german' ? 'e.g. Berlin BrakeTech GmbH' : 'e.g. Bandung Filters'}" oninput="onboardingDraft.companyName=this.value"></div>
           <div><label>${t('ob_country')}</label>
             <div class="onboard-choices role-options">
-              <button type="button" class="onboard-option ${d.role === 'german' ? 'selected' : ''}" aria-pressed="${d.role === 'german'}" onclick="onboardSetCountry('german')"><span class="symbol">🇩🇪</span><span><strong>Germany</strong><small>${t('ob_role_de_s')}</small></span></button>
-              <button type="button" class="onboard-option ${d.role === 'indonesian' ? 'selected' : ''}" aria-pressed="${d.role === 'indonesian'}" onclick="onboardSetCountry('indonesian')"><span class="symbol">🇮🇩</span><span><strong>Indonesia</strong><small>${t('ob_role_id_s')}</small></span></button>
+              <button type="button" class="onboard-option ${d.role === 'german' ? 'selected' : ''}" aria-pressed="${d.role === 'german'}" aria-label="Home country: Germany" onclick="onboardSetCountry('german')"><span class="symbol">🇩🇪</span><span><strong>Germany</strong><small>${t('ob_role_de_s')}</small></span></button>
+              <button type="button" class="onboard-option ${d.role === 'indonesian' ? 'selected' : ''}" aria-pressed="${d.role === 'indonesian'}" aria-label="Home country: Indonesia" onclick="onboardSetCountry('indonesian')"><span class="symbol">🇮🇩</span><span><strong>Indonesia</strong><small>${t('ob_role_id_s')}</small></span></button>
             </div>
           </div>
           <div><label for="onboardHomeCity">${t('ob_city')}</label><input id="onboardHomeCity" maxlength="60" value="${safe(d.homeCity)}" placeholder="${d.role === 'german' ? 'e.g. Berlin' : 'e.g. Bandung'}" oninput="onboardingDraft.homeCity=this.value"></div>
-          <div><label>${t('ob_biz_types')}</label>
-            <div class="onboard-chiprow">
-              ${TB.BUSINESS_TYPES.map(bt => `<button type="button" class="onboard-chip ${ (d.businessTypes || []).includes(bt.id) ? 'selected' : ''}" onclick="onboardToggleBusinessType('${bt.id}')">${t('ob_bt_' + bt.id)}</button>`).join('')}
+          <div><label id="onboardBizLabel">${t('ob_biz_types')}</label>
+            <div class="onboard-chiprow" role="group" aria-labelledby="onboardBizLabel">
+              ${TB.BUSINESS_TYPES.map(bt => {
+                const selected = (d.businessTypes || []).includes(bt.id);
+                return `<button type="button" class="onboard-chip ${selected ? 'selected' : ''}" aria-pressed="${selected}" onclick="onboardToggleBusinessType('${bt.id}')">${t('ob_bt_' + bt.id)}</button>`;
+              }).join('')}
             </div>
+            ${!(d.businessTypes || []).length ? `<p class="onboard-field-error" id="onboardBizHint" role="status">${t('ob_biz_required')}</p>` : ''}
           </div>
         </div>
         <label class="onboard-select-label">${t('ob_product_cats')}</label>
         <div class="onboard-product-grid">
-          ${TB.PRODUCT_CATEGORIES.map(cat => `
+          ${(TB.listOnboardingCategories ? TB.listOnboardingCategories() : TB.PRODUCT_CATEGORIES).map(cat => `
             <article class="onboard-product-card">
               <img src="${cat.image}" alt="${safe(cat.label)}" loading="lazy" width="320" height="140">
               <div class="onboard-product-body">
@@ -1589,7 +1995,20 @@
     const needBiz = !(d.businessTypes || []).length;
     const needProducts = !draftProducts().length;
     const needGoal = !d.goal;
-    byId('onboardNext').disabled = (onboardingStep === 1 && (needBiz || needProducts)) || (onboardingStep === 2 && (needGoal || !draftCaseProducts().length));
+    const blocked = (onboardingStep === 1 && (needBiz || needProducts)) || (onboardingStep === 2 && (needGoal || !draftCaseProducts().length));
+    byId('onboardNext').disabled = blocked;
+    if (blocked) {
+      let why = '';
+      if (onboardingStep === 1 && needBiz) why = t('ob_biz_required');
+      else if (onboardingStep === 1 && needProducts) why = t('toast_products');
+      else if (onboardingStep === 2 && needGoal) why = t('toast_goal');
+      else if (onboardingStep === 2) why = t('toast_case_products');
+      byId('onboardNext').title = why;
+      byId('onboardNext').setAttribute('aria-description', why);
+    } else {
+      byId('onboardNext').removeAttribute('title');
+      byId('onboardNext').removeAttribute('aria-description');
+    }
   };
 
   window.openOnboarding = function (edit = false) {
@@ -1733,6 +2152,7 @@
     persist();
     closeOnboarding();
     syncOnboardingPreferences();
+    syncCasePersona();
     ['partnerCity', 'partnerType', 'partnerCategory', 'partnerProduct'].forEach(id => {
       const el = byId(id); if (el) delete el.dataset.userSet;
     });
@@ -1770,15 +2190,18 @@
     if (fit.productMatch !== 'exact') missingQs.push(t('pd_q_product'));
     if (!company.warehouse && !caps.warehouse) missingQs.push(t('pd_q_warehouse'));
 
+    const isResearch = company.directory === 'research' || company.fictional === false;
+    const banner = isResearch ? t('pd_profile_research') : t('pd_profile_fictional');
+    const dirLabel = isResearch ? t('pd_research_listed') : t('pd_fictional');
     return `<div class="case-gap pd-profile-fit">
-      <p class="notice mi-status-banner" style="margin:0 0 12px">${t('pd_profile_fictional')}</p>
+      <p class="notice mi-status-banner" style="margin:0 0 12px">${banner}</p>
       <div class="mi-split-cols">
         <div>
           <h4 class="mi-subhead">${t('pd_sec_company')}</h4>
           <p style="margin:0;font-size:13px;line-height:1.5">
             <strong>${safe(company.name.replace(' (FICTIONAL)', ''))}</strong><br>
             ${safe(company.city)}, ${safe(countryLabel(company.country))}<br>
-            ${safe(company.type)} · ${t('pd_fictional')}<br>
+            ${safe(company.type)} · ${dirLabel}<br>
             ${company.website ? `<a href="${safe(company.website)}" target="_blank" rel="noopener">${t('pd_website')}</a>` : `<span class="muted">${t('pd_website_none')}</span>`}
           </p>
           <p style="margin:8px 0 0;font-size:13px;line-height:1.45">${safe(company.desc || '')}</p>
@@ -1859,10 +2282,10 @@
     saveFinding, addResearchQuestion, addPartnerCriterion, addMeetingQuestion,
     saveKeyFindings, addAllMeetingQuestions, saveMarketOverview, saveOpportunitiesAndRisks, saveMarketNotes, saveMarketStrategy,
     continueFromMarket, goToPartnerDiscovery, syncCaseToTradeForm, renderChecks, renderTradeWorkspace, tradeResult,
-    renderPartners, selectPartnerForCase, assessPartnerReadiness, togglePartnerShortlist, removePartnerShortlist,
+    renderPartners, selectPartnerForCase, assessPartnerReadiness, togglePartnerShortlist, removePartnerShortlist, setPartnerDirectoryMode,
     syncPartnerFiltersFromCase, openCepaForPartner, openCepaFromMarket,
     startOrOpenCase, openMeeting, goCepaFromGate, confirmMeetingAnyway, submitMeeting,
-    confirmMeeting, setMeetingFormat, renderMeetings, addNote, makeTrip, markClassification,
+    confirmMeeting, setMeetingFormat, renderMeetings, addNote, makeTrip, markClassification, applyHsCandidate,
     setTaskStatus, setTaskNotes, setPrepItemStatus, setPrepItemNotes,
     saveTradeClassification, saveTradeProgress, toggleShippingPlanned, persist
   });

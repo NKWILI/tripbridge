@@ -1,0 +1,1165 @@
+{
+  "generatedAt": "2026-12-01T12:09:50.456Z",
+  "passed": 8,
+  "total": 8,
+  "results": [
+    {
+      "id": "A-de-mfr-distributor-de_compact",
+      "profile": "de_compact",
+      "ok": true,
+      "failed": [],
+      "checks": [
+        {
+          "name": "case.origin",
+          "ok": true,
+          "detail": "Germany"
+        },
+        {
+          "name": "case.target",
+          "ok": true,
+          "detail": "Indonesia"
+        },
+        {
+          "name": "case.objective",
+          "ok": true,
+          "detail": "find_distributor"
+        },
+        {
+          "name": "ctx.exportOrigin",
+          "ok": true,
+          "detail": "Germany"
+        },
+        {
+          "name": "ctx.importDestination",
+          "ok": true,
+          "detail": "Indonesia"
+        },
+        {
+          "name": "market.title",
+          "ok": true,
+          "detail": "Market Intelligence — Brake pads in Indonesia"
+        },
+        {
+          "name": "partners.country",
+          "ok": true,
+          "detail": "Indonesia"
+        },
+        {
+          "name": "partners.type",
+          "ok": true,
+          "detail": "Distribution partner"
+        },
+        {
+          "name": "partners.cards",
+          "ok": true,
+          "detail": [
+            "AO PT Astra Otoparts Tbk Jakarta, Indonesia · RESEARCH-LISTED Distribution partner Exact product match Company identified Product activity (research) Registration not checked Certificates not checked Import/export auth not checked Relevant products: Oil filters, Air filters, Brake pads, Brake discs, Shock absorbers Capabilities (unverified): distribution, warehouse, import Country: Indonesia — matches Business type: Distribution partner — matches Product: Brake pads — exact product match in research-listed profile Preferred city: Jakarta — matches Import authorization: Not verified Product and business-role match based on research-listed profile data. Import authorization requires verification. View profile Shortlist partner Assess partner readiness",
+            "PT PT Prapat Tunggal Cipta Jakarta, Indonesia · RESEARCH-LISTED Distribution partner Exact product match Company identified Product activity (research) Registration not checked Certificates not checked Import/export auth not checked Relevant products: Oil filters, Air filters, Brake pads, Brake discs Capabilities (unverified): distribution, import Country: Indonesia — matches Business type: Distribution partner — matches Product: Brake pads — exact product match in research-listed profile Preferred city: Jakarta — matches Import authorization: Not verified Product and business-role match based on research-listed profile data. Import authorization requires verification. View profile Shortlist partner Assess partner readiness"
+          ]
+        },
+        {
+          "name": "trade.export",
+          "ok": true,
+          "detail": "Berlin BrakeTech GmbH → Indonesia\nBrake pads · Braking Systems · Find distributor\nTarget city: Jakarta\nGoods movement research: Germany → Indonesia"
+        },
+        {
+          "name": "trade.import",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "no.corridor.banner",
+          "ok": true,
+          "detail": false
+        },
+        {
+          "name": "refresh.origin",
+          "ok": true,
+          "detail": "Germany"
+        },
+        {
+          "name": "refresh.target",
+          "ok": true,
+          "detail": "Indonesia"
+        },
+        {
+          "name": "no.pageerror",
+          "ok": true,
+          "detail": []
+        }
+      ],
+      "afterCase": {
+        "role": "german",
+        "origin": "Germany",
+        "target": "Indonesia",
+        "city": "Jakarta",
+        "obj": "find_distributor",
+        "biz": [
+          "manufacturer"
+        ],
+        "ctx": {
+          "complete": true,
+          "missing": [],
+          "homeCountry": "Germany",
+          "targetPartnerCountry": "Indonesia",
+          "targetCity": "Jakarta",
+          "exportOrigin": "Germany",
+          "importDestination": "Indonesia",
+          "marketResearchCountry": "Indonesia",
+          "partnerRole": "Distribution partner",
+          "partnerTypes": [
+            "Distribution partner",
+            "Commercial agent",
+            "Service partner"
+          ],
+          "objective": "find_distributor",
+          "sourcing": false,
+          "viewMode": "destination_market",
+          "product": {
+            "id": "brake_pads",
+            "label": "Brake pads",
+            "categoryId": "braking",
+            "family": "braking",
+            "custom": false,
+            "customLabel": ""
+          },
+          "goodsFlowLabel": "Germany → Indonesia",
+          "message": null
+        },
+        "prep": {
+          "exportOrigin": "Germany",
+          "importDestination": "Indonesia",
+          "sourcing": false,
+          "needsCorridor": false
+        },
+        "title": "Market Intelligence — Brake pads in Indonesia",
+        "lead": "Berlin BrakeTech GmbH → Indonesia\nBraking Systems · Brake pads · Find distributor\nTarget city: Jakarta",
+        "consoleErrors": []
+      },
+      "partners": {
+        "country": "Indonesia",
+        "type": "Distribution partner",
+        "cards": [
+          "AO PT Astra Otoparts Tbk Jakarta, Indonesia · RESEARCH-LISTED Distribution partner Exact product match Company identified Product activity (research) Registration not checked Certificates not checked Import/export auth not checked Relevant products: Oil filters, Air filters, Brake pads, Brake discs, Shock absorbers Capabilities (unverified): distribution, warehouse, import Country: Indonesia — matches Business type: Distribution partner — matches Product: Brake pads — exact product match in research-listed profile Preferred city: Jakarta — matches Import authorization: Not verified Product and business-role match based on research-listed profile data. Import authorization requires verification. View profile Shortlist partner Assess partner readiness",
+          "PT PT Prapat Tunggal Cipta Jakarta, Indonesia · RESEARCH-LISTED Distribution partner Exact product match Company identified Product activity (research) Registration not checked Certificates not checked Import/export auth not checked Relevant products: Oil filters, Air filters, Brake pads, Brake discs Capabilities (unverified): distribution, import Country: Indonesia — matches Business type: Distribution partner — matches Product: Brake pads — exact product match in research-listed profile Preferred city: Jakarta — matches Import authorization: Not verified Product and business-role match based on research-listed profile data. Import authorization requires verification. View profile Shortlist partner Assess partner readiness",
+          "DE PT Dirgaputra Ekapratama Jakarta, Indonesia · RESEARCH-LISTED Distribution partner Exact product match Company identified Product activity (research) Registration not checked Certificates not checked Import/export auth not checked Relevant products: Brake pads, Brake discs, Oil filters, Air filters Capabilities (unverified): distribution, warehouse, import Country: Indonesia — matches Business type: Distribution partner — matches Product: Brake pads — exact product match in research-listed profile Preferred city: Jakarta — matches Import authorization: Not verified Product and business-role match based on research-listed profile data. Import authorization requires verification. View profile Shortlist partner Assess partner readiness"
+        ],
+        "lead": "Berlin BrakeTech GmbH → Indonesia\nBrake pads · Braking Systems · Find distributor\nPreferred city: Jakarta"
+      },
+      "tradeLead": "Berlin BrakeTech GmbH → Indonesia\nBrake pads · Braking Systems · Find distributor\nTarget city: Jakarta\nGoods movement research: Germany → Indonesia"
+    },
+    {
+      "id": "A-de-mfr-distributor-id_guided",
+      "profile": "id_guided",
+      "ok": true,
+      "failed": [],
+      "checks": [
+        {
+          "name": "case.origin",
+          "ok": true,
+          "detail": "Germany"
+        },
+        {
+          "name": "case.target",
+          "ok": true,
+          "detail": "Indonesia"
+        },
+        {
+          "name": "case.objective",
+          "ok": true,
+          "detail": "find_distributor"
+        },
+        {
+          "name": "ctx.exportOrigin",
+          "ok": true,
+          "detail": "Germany"
+        },
+        {
+          "name": "ctx.importDestination",
+          "ok": true,
+          "detail": "Indonesia"
+        },
+        {
+          "name": "market.title",
+          "ok": true,
+          "detail": "Market Intelligence — Brake pads in Indonesia"
+        },
+        {
+          "name": "partners.country",
+          "ok": true,
+          "detail": "Indonesia"
+        },
+        {
+          "name": "partners.type",
+          "ok": true,
+          "detail": "Distribution partner"
+        },
+        {
+          "name": "partners.cards",
+          "ok": true,
+          "detail": [
+            "AO PT Astra Otoparts Tbk Jakarta, Indonesia · RESEARCH-LISTED Distribution partner Exact product match Company identified Product activity (research) Registration not checked Certificates not checked Import/export auth not checked Relevant products: Oil filters, Air filters, Brake pads, Brake discs, Shock absorbers Capabilities (unverified): distribution, warehouse, import Business context: Distribution partner · Jakarta · Foreign principals for Indonesian distribution Decision-maker / named contact: not listed in available research. Which product lines do you currently distribute or manufacture? Who in your organisation handles new supplier or partner evaluation? Which registrations or certificates can you share for verification? Country: Indonesia — matches Business type: Distribution partner — matches Product: Brake pads — exact product match in research-listed profile Preferred city: Jakarta — matches Import authorization: Not verified Product and business-role match based on research-listed profile data. Import authorization requires verification. View profile Shortlist partner Assess partner readiness",
+            "PT PT Prapat Tunggal Cipta Jakarta, Indonesia · RESEARCH-LISTED Distribution partner Exact product match Company identified Product activity (research) Registration not checked Certificates not checked Import/export auth not checked Relevant products: Oil filters, Air filters, Brake pads, Brake discs Capabilities (unverified): distribution, import Business context: Distribution partner · Jakarta · Foreign manufacturers Decision-maker / named contact: not listed in available research. Which product lines do you currently distribute or manufacture? Who in your organisation handles new supplier or partner evaluation? Which registrations or certificates can you share for verification? Country: Indonesia — matches Business type: Distribution partner — matches Product: Brake pads — exact product match in research-listed profile Preferred city: Jakarta — matches Import authorization: Not verified Product and business-role match based on research-listed profile data. Import authorization requires verification. View profile Shortlist partner Assess partner readiness"
+          ]
+        },
+        {
+          "name": "trade.export",
+          "ok": true,
+          "detail": "Berlin BrakeTech GmbH → Indonesia\nBrake pads · Braking Systems · Find distributor\nTarget city: Jakarta\nGoods movement research: Germany → Indonesia"
+        },
+        {
+          "name": "trade.import",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "no.corridor.banner",
+          "ok": true,
+          "detail": false
+        },
+        {
+          "name": "refresh.origin",
+          "ok": true,
+          "detail": "Germany"
+        },
+        {
+          "name": "refresh.target",
+          "ok": true,
+          "detail": "Indonesia"
+        },
+        {
+          "name": "no.pageerror",
+          "ok": true,
+          "detail": []
+        }
+      ],
+      "afterCase": {
+        "role": "german",
+        "origin": "Germany",
+        "target": "Indonesia",
+        "city": "Jakarta",
+        "obj": "find_distributor",
+        "biz": [
+          "manufacturer"
+        ],
+        "ctx": {
+          "complete": true,
+          "missing": [],
+          "homeCountry": "Germany",
+          "targetPartnerCountry": "Indonesia",
+          "targetCity": "Jakarta",
+          "exportOrigin": "Germany",
+          "importDestination": "Indonesia",
+          "marketResearchCountry": "Indonesia",
+          "partnerRole": "Distribution partner",
+          "partnerTypes": [
+            "Distribution partner",
+            "Commercial agent",
+            "Service partner"
+          ],
+          "objective": "find_distributor",
+          "sourcing": false,
+          "viewMode": "destination_market",
+          "product": {
+            "id": "brake_pads",
+            "label": "Brake pads",
+            "categoryId": "braking",
+            "family": "braking",
+            "custom": false,
+            "customLabel": ""
+          },
+          "goodsFlowLabel": "Germany → Indonesia",
+          "message": null
+        },
+        "prep": {
+          "exportOrigin": "Germany",
+          "importDestination": "Indonesia",
+          "sourcing": false,
+          "needsCorridor": false
+        },
+        "title": "Market Intelligence — Brake pads in Indonesia",
+        "lead": "Berlin BrakeTech GmbH → Indonesia\nBraking Systems · Brake pads · Find distributor\nTarget city: Jakarta",
+        "consoleErrors": []
+      },
+      "partners": {
+        "country": "Indonesia",
+        "type": "Distribution partner",
+        "cards": [
+          "AO PT Astra Otoparts Tbk Jakarta, Indonesia · RESEARCH-LISTED Distribution partner Exact product match Company identified Product activity (research) Registration not checked Certificates not checked Import/export auth not checked Relevant products: Oil filters, Air filters, Brake pads, Brake discs, Shock absorbers Capabilities (unverified): distribution, warehouse, import Business context: Distribution partner · Jakarta · Foreign principals for Indonesian distribution Decision-maker / named contact: not listed in available research. Which product lines do you currently distribute or manufacture? Who in your organisation handles new supplier or partner evaluation? Which registrations or certificates can you share for verification? Country: Indonesia — matches Business type: Distribution partner — matches Product: Brake pads — exact product match in research-listed profile Preferred city: Jakarta — matches Import authorization: Not verified Product and business-role match based on research-listed profile data. Import authorization requires verification. View profile Shortlist partner Assess partner readiness",
+          "PT PT Prapat Tunggal Cipta Jakarta, Indonesia · RESEARCH-LISTED Distribution partner Exact product match Company identified Product activity (research) Registration not checked Certificates not checked Import/export auth not checked Relevant products: Oil filters, Air filters, Brake pads, Brake discs Capabilities (unverified): distribution, import Business context: Distribution partner · Jakarta · Foreign manufacturers Decision-maker / named contact: not listed in available research. Which product lines do you currently distribute or manufacture? Who in your organisation handles new supplier or partner evaluation? Which registrations or certificates can you share for verification? Country: Indonesia — matches Business type: Distribution partner — matches Product: Brake pads — exact product match in research-listed profile Preferred city: Jakarta — matches Import authorization: Not verified Product and business-role match based on research-listed profile data. Import authorization requires verification. View profile Shortlist partner Assess partner readiness",
+          "DE PT Dirgaputra Ekapratama Jakarta, Indonesia · RESEARCH-LISTED Distribution partner Exact product match Company identified Product activity (research) Registration not checked Certificates not checked Import/export auth not checked Relevant products: Brake pads, Brake discs, Oil filters, Air filters Capabilities (unverified): distribution, warehouse, import Business context: Distribution partner · Jakarta · Foreign braking and filtration principals Decision-maker / named contact: not listed in available research. Which product lines do you currently distribute or manufacture? Who in your organisation handles new supplier or partner evaluation? Which registrations or certificates can you share for verification? Country: Indonesia — matches Business type: Distribution partner — matches Product: Brake pads — exact product match in research-listed profile Preferred city: Jakarta — matches Import authorization: Not verified Product and business-role match based on research-listed profile data. Import authorization requires verification. View profile Shortlist partner Assess partner readiness"
+        ],
+        "lead": "Berlin BrakeTech GmbH → Indonesia\nBrake pads · Braking Systems · Find distributor\nPreferred city: Jakarta"
+      },
+      "tradeLead": "Berlin BrakeTech GmbH → Indonesia\nBrake pads · Braking Systems · Find distributor\nTarget city: Jakarta\nGoods movement research: Germany → Indonesia"
+    },
+    {
+      "id": "B-id-mfr-distributor-de_compact",
+      "profile": "de_compact",
+      "ok": true,
+      "failed": [],
+      "checks": [
+        {
+          "name": "case.origin",
+          "ok": true,
+          "detail": "Indonesia"
+        },
+        {
+          "name": "case.target",
+          "ok": true,
+          "detail": "Germany"
+        },
+        {
+          "name": "case.objective",
+          "ok": true,
+          "detail": "find_distributor"
+        },
+        {
+          "name": "ctx.exportOrigin",
+          "ok": true,
+          "detail": "Indonesia"
+        },
+        {
+          "name": "ctx.importDestination",
+          "ok": true,
+          "detail": "Germany"
+        },
+        {
+          "name": "market.title",
+          "ok": true,
+          "detail": "Market Intelligence — Oil filters in Germany"
+        },
+        {
+          "name": "partners.country",
+          "ok": true,
+          "detail": "Germany"
+        },
+        {
+          "name": "partners.type",
+          "ok": true,
+          "detail": "Distribution partner"
+        },
+        {
+          "name": "partners.cards",
+          "ok": true,
+          "detail": [
+            "FB Ferdinand Bilstein GmbH + Co. KG Ennepetal, Germany · RESEARCH-LISTED Distribution partner Exact product match Company identified Product activity (research) Registration not checked Certificates not checked Import/export auth not checked Relevant products: Oil filters, Air filters, Brake pads, Brake discs, Shock absorbers Capabilities (unverified): distribution, warehouse, import Country: Germany — matches Business type: Distribution partner — matches Product: Oil filters — exact product match in research-listed profile Preferred city: Hamburg — other city in target country Import authorization: Not verified Product and business-role match based on research-listed profile data. Import authorization requires verification. View profile Shortlist partner Assess partner readiness",
+            "WM WM SE Osnabrück, Germany · RESEARCH-LISTED Distribution partner Exact product match Company identified Product activity (research) Registration not checked Certificates not checked Import/export auth not checked Relevant products: Oil filters, Air filters, Brake pads, Brake discs, Shock absorbers Capabilities (unverified): distribution, warehouse, import Country: Germany — matches Business type: Distribution partner — matches Product: Oil filters — exact product match in research-listed profile Preferred city: Hamburg — other city in target country Import authorization: Not verified Product and business-role match based on research-listed profile data. Import authorization requires verification. View profile Shortlist partner Assess partner readiness"
+          ]
+        },
+        {
+          "name": "trade.export",
+          "ok": true,
+          "detail": "Bandung Filters → Germany\nOil filters · Filtration Systems · Find distributor\nTarget city: Hamburg\nGoods movement research: Indonesia → Germany"
+        },
+        {
+          "name": "trade.import",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "no.corridor.banner",
+          "ok": true,
+          "detail": false
+        },
+        {
+          "name": "refresh.origin",
+          "ok": true,
+          "detail": "Indonesia"
+        },
+        {
+          "name": "refresh.target",
+          "ok": true,
+          "detail": "Germany"
+        },
+        {
+          "name": "no.pageerror",
+          "ok": true,
+          "detail": []
+        }
+      ],
+      "afterCase": {
+        "role": "german",
+        "origin": "Indonesia",
+        "target": "Germany",
+        "city": "Hamburg",
+        "obj": "find_distributor",
+        "biz": [
+          "manufacturer"
+        ],
+        "ctx": {
+          "complete": true,
+          "missing": [],
+          "homeCountry": "Indonesia",
+          "targetPartnerCountry": "Germany",
+          "targetCity": "Hamburg",
+          "exportOrigin": "Indonesia",
+          "importDestination": "Germany",
+          "marketResearchCountry": "Germany",
+          "partnerRole": "Distribution partner",
+          "partnerTypes": [
+            "Distribution partner",
+            "Commercial agent",
+            "Service partner"
+          ],
+          "objective": "find_distributor",
+          "sourcing": false,
+          "viewMode": "destination_market",
+          "product": {
+            "id": "oil_filters",
+            "label": "Oil filters",
+            "categoryId": "filtration",
+            "family": "filtration",
+            "custom": false,
+            "customLabel": ""
+          },
+          "goodsFlowLabel": "Indonesia → Germany",
+          "message": null
+        },
+        "prep": {
+          "exportOrigin": "Indonesia",
+          "importDestination": "Germany",
+          "sourcing": false,
+          "needsCorridor": false
+        },
+        "title": "Market Intelligence — Oil filters in Germany",
+        "lead": "Bandung Filters → Germany\nFiltration Systems · Oil filters · Find distributor\nTarget city: Hamburg",
+        "consoleErrors": []
+      },
+      "partners": {
+        "country": "Germany",
+        "type": "Distribution partner",
+        "cards": [
+          "FB Ferdinand Bilstein GmbH + Co. KG Ennepetal, Germany · RESEARCH-LISTED Distribution partner Exact product match Company identified Product activity (research) Registration not checked Certificates not checked Import/export auth not checked Relevant products: Oil filters, Air filters, Brake pads, Brake discs, Shock absorbers Capabilities (unverified): distribution, warehouse, import Country: Germany — matches Business type: Distribution partner — matches Product: Oil filters — exact product match in research-listed profile Preferred city: Hamburg — other city in target country Import authorization: Not verified Product and business-role match based on research-listed profile data. Import authorization requires verification. View profile Shortlist partner Assess partner readiness",
+          "WM WM SE Osnabrück, Germany · RESEARCH-LISTED Distribution partner Exact product match Company identified Product activity (research) Registration not checked Certificates not checked Import/export auth not checked Relevant products: Oil filters, Air filters, Brake pads, Brake discs, Shock absorbers Capabilities (unverified): distribution, warehouse, import Country: Germany — matches Business type: Distribution partner — matches Product: Oil filters — exact product match in research-listed profile Preferred city: Hamburg — other city in target country Import authorization: Not verified Product and business-role match based on research-listed profile data. Import authorization requires verification. View profile Shortlist partner Assess partner readiness",
+          "SG STAHLGRUBER GmbH Poing, Germany · RESEARCH-LISTED Distribution partner Exact product match Company identified Product activity (research) Registration not checked Certificates not checked Import/export auth not checked Relevant products: Oil filters, Air filters, Brake pads, Brake discs, Shock absorbers Capabilities (unverified): distribution, warehouse, import Country: Germany — matches Business type: Distribution partner — matches Product: Oil filters — exact product match in research-listed profile Preferred city: Hamburg — other city in target country Import authorization: Not verified Product and business-role match based on research-listed profile data. Import authorization requires verification. View profile Shortlist partner Assess partner readiness"
+        ],
+        "lead": "Bandung Filters → Germany\nOil filters · Filtration Systems · Find distributor\nPreferred city: Hamburg"
+      },
+      "tradeLead": "Bandung Filters → Germany\nOil filters · Filtration Systems · Find distributor\nTarget city: Hamburg\nGoods movement research: Indonesia → Germany"
+    },
+    {
+      "id": "B-id-mfr-distributor-id_guided",
+      "profile": "id_guided",
+      "ok": true,
+      "failed": [],
+      "checks": [
+        {
+          "name": "case.origin",
+          "ok": true,
+          "detail": "Indonesia"
+        },
+        {
+          "name": "case.target",
+          "ok": true,
+          "detail": "Germany"
+        },
+        {
+          "name": "case.objective",
+          "ok": true,
+          "detail": "find_distributor"
+        },
+        {
+          "name": "ctx.exportOrigin",
+          "ok": true,
+          "detail": "Indonesia"
+        },
+        {
+          "name": "ctx.importDestination",
+          "ok": true,
+          "detail": "Germany"
+        },
+        {
+          "name": "market.title",
+          "ok": true,
+          "detail": "Market Intelligence — Oil filters in Germany"
+        },
+        {
+          "name": "partners.country",
+          "ok": true,
+          "detail": "Germany"
+        },
+        {
+          "name": "partners.type",
+          "ok": true,
+          "detail": "Distribution partner"
+        },
+        {
+          "name": "partners.cards",
+          "ok": true,
+          "detail": [
+            "FB Ferdinand Bilstein GmbH + Co. KG Ennepetal, Germany · RESEARCH-LISTED Distribution partner Exact product match Company identified Product activity (research) Registration not checked Certificates not checked Import/export auth not checked Relevant products: Oil filters, Air filters, Brake pads, Brake discs, Shock absorbers Capabilities (unverified): distribution, warehouse, import Business context: Distribution partner · Ennepetal · Manufacturers seeking EU aftermarket distribution Decision-maker / named contact: not listed in available research. Which product lines do you currently distribute or manufacture? Who in your organisation handles new supplier or partner evaluation? Which registrations or certificates can you share for verification? Country: Germany — matches Business type: Distribution partner — matches Product: Oil filters — exact product match in research-listed profile Preferred city: Hamburg — other city in target country Import authorization: Not verified Product and business-role match based on research-listed profile data. Import authorization requires verification. View profile Shortlist partner Assess partner readiness",
+            "WM WM SE Osnabrück, Germany · RESEARCH-LISTED Distribution partner Exact product match Company identified Product activity (research) Registration not checked Certificates not checked Import/export auth not checked Relevant products: Oil filters, Air filters, Brake pads, Brake discs, Shock absorbers Capabilities (unverified): distribution, warehouse, import Business context: Distribution partner · Osnabrück · Manufacturers for DACH distribution Decision-maker / named contact: not listed in available research. Which product lines do you currently distribute or manufacture? Who in your organisation handles new supplier or partner evaluation? Which registrations or certificates can you share for verification? Country: Germany — matches Business type: Distribution partner — matches Product: Oil filters — exact product match in research-listed profile Preferred city: Hamburg — other city in target country Import authorization: Not verified Product and business-role match based on research-listed profile data. Import authorization requires verification. View profile Shortlist partner Assess partner readiness"
+          ]
+        },
+        {
+          "name": "trade.export",
+          "ok": true,
+          "detail": "Bandung Filters → Germany\nOil filters · Filtration Systems · Find distributor\nTarget city: Hamburg\nGoods movement research: Indonesia → Germany"
+        },
+        {
+          "name": "trade.import",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "no.corridor.banner",
+          "ok": true,
+          "detail": false
+        },
+        {
+          "name": "refresh.origin",
+          "ok": true,
+          "detail": "Indonesia"
+        },
+        {
+          "name": "refresh.target",
+          "ok": true,
+          "detail": "Germany"
+        },
+        {
+          "name": "no.pageerror",
+          "ok": true,
+          "detail": []
+        }
+      ],
+      "afterCase": {
+        "role": "german",
+        "origin": "Indonesia",
+        "target": "Germany",
+        "city": "Hamburg",
+        "obj": "find_distributor",
+        "biz": [
+          "manufacturer"
+        ],
+        "ctx": {
+          "complete": true,
+          "missing": [],
+          "homeCountry": "Indonesia",
+          "targetPartnerCountry": "Germany",
+          "targetCity": "Hamburg",
+          "exportOrigin": "Indonesia",
+          "importDestination": "Germany",
+          "marketResearchCountry": "Germany",
+          "partnerRole": "Distribution partner",
+          "partnerTypes": [
+            "Distribution partner",
+            "Commercial agent",
+            "Service partner"
+          ],
+          "objective": "find_distributor",
+          "sourcing": false,
+          "viewMode": "destination_market",
+          "product": {
+            "id": "oil_filters",
+            "label": "Oil filters",
+            "categoryId": "filtration",
+            "family": "filtration",
+            "custom": false,
+            "customLabel": ""
+          },
+          "goodsFlowLabel": "Indonesia → Germany",
+          "message": null
+        },
+        "prep": {
+          "exportOrigin": "Indonesia",
+          "importDestination": "Germany",
+          "sourcing": false,
+          "needsCorridor": false
+        },
+        "title": "Market Intelligence — Oil filters in Germany",
+        "lead": "Bandung Filters → Germany\nFiltration Systems · Oil filters · Find distributor\nTarget city: Hamburg",
+        "consoleErrors": []
+      },
+      "partners": {
+        "country": "Germany",
+        "type": "Distribution partner",
+        "cards": [
+          "FB Ferdinand Bilstein GmbH + Co. KG Ennepetal, Germany · RESEARCH-LISTED Distribution partner Exact product match Company identified Product activity (research) Registration not checked Certificates not checked Import/export auth not checked Relevant products: Oil filters, Air filters, Brake pads, Brake discs, Shock absorbers Capabilities (unverified): distribution, warehouse, import Business context: Distribution partner · Ennepetal · Manufacturers seeking EU aftermarket distribution Decision-maker / named contact: not listed in available research. Which product lines do you currently distribute or manufacture? Who in your organisation handles new supplier or partner evaluation? Which registrations or certificates can you share for verification? Country: Germany — matches Business type: Distribution partner — matches Product: Oil filters — exact product match in research-listed profile Preferred city: Hamburg — other city in target country Import authorization: Not verified Product and business-role match based on research-listed profile data. Import authorization requires verification. View profile Shortlist partner Assess partner readiness",
+          "WM WM SE Osnabrück, Germany · RESEARCH-LISTED Distribution partner Exact product match Company identified Product activity (research) Registration not checked Certificates not checked Import/export auth not checked Relevant products: Oil filters, Air filters, Brake pads, Brake discs, Shock absorbers Capabilities (unverified): distribution, warehouse, import Business context: Distribution partner · Osnabrück · Manufacturers for DACH distribution Decision-maker / named contact: not listed in available research. Which product lines do you currently distribute or manufacture? Who in your organisation handles new supplier or partner evaluation? Which registrations or certificates can you share for verification? Country: Germany — matches Business type: Distribution partner — matches Product: Oil filters — exact product match in research-listed profile Preferred city: Hamburg — other city in target country Import authorization: Not verified Product and business-role match based on research-listed profile data. Import authorization requires verification. View profile Shortlist partner Assess partner readiness",
+          "SG STAHLGRUBER GmbH Poing, Germany · RESEARCH-LISTED Distribution partner Exact product match Company identified Product activity (research) Registration not checked Certificates not checked Import/export auth not checked Relevant products: Oil filters, Air filters, Brake pads, Brake discs, Shock absorbers Capabilities (unverified): distribution, warehouse, import Business context: Distribution partner · Poing · Manufacturers seeking German distribution Decision-maker / named contact: not listed in available research. Which product lines do you currently distribute or manufacture? Who in your organisation handles new supplier or partner evaluation? Which registrations or certificates can you share for verification? Country: Germany — matches Business type: Distribution partner — matches Product: Oil filters — exact product match in research-listed profile Preferred city: Hamburg — other city in target country Import authorization: Not verified Product and business-role match based on research-listed profile data. Import authorization requires verification. View profile Shortlist partner Assess partner readiness"
+        ],
+        "lead": "Bandung Filters → Germany\nOil filters · Filtration Systems · Find distributor\nPreferred city: Hamburg"
+      },
+      "tradeLead": "Bandung Filters → Germany\nOil filters · Filtration Systems · Find distributor\nTarget city: Hamburg\nGoods movement research: Indonesia → Germany"
+    },
+    {
+      "id": "C-id-importer-manufacturer-de_compact",
+      "profile": "de_compact",
+      "ok": true,
+      "failed": [],
+      "checks": [
+        {
+          "name": "case.origin",
+          "ok": true,
+          "detail": "Indonesia"
+        },
+        {
+          "name": "case.target",
+          "ok": true,
+          "detail": "Germany"
+        },
+        {
+          "name": "case.objective",
+          "ok": true,
+          "detail": "find_manufacturer"
+        },
+        {
+          "name": "ctx.exportOrigin",
+          "ok": true,
+          "detail": "Germany"
+        },
+        {
+          "name": "ctx.importDestination",
+          "ok": true,
+          "detail": "Indonesia"
+        },
+        {
+          "name": "market.title",
+          "ok": true,
+          "detail": "Market Intelligence — Brake pads · sourcing from Germany"
+        },
+        {
+          "name": "partners.country",
+          "ok": true,
+          "detail": "Germany"
+        },
+        {
+          "name": "partners.type",
+          "ok": true,
+          "detail": "Manufacturing partner"
+        },
+        {
+          "name": "partners.cards",
+          "ok": true,
+          "detail": [
+            "TM TMD Friction Holdings GmbH Leverkusen, Germany · RESEARCH-LISTED Manufacturing partner Exact product match Company identified Product activity (research) Registration not checked Certificates not checked Import/export auth not checked Relevant products: Brake pads Capabilities (unverified): manufacturing, braking Country: Germany — matches Business type: Manufacturing partner — matches Product: Brake pads — exact product match in research-listed profile Preferred city: Stuttgart — other city in target country Product and business-role match based on research-listed profile data. Research-listed activity is not independently verified. View profile Shortlist partner Assess partner readiness",
+            "OZ Otto Zimmermann GmbH Sinsheim, Germany · RESEARCH-LISTED Manufacturing partner Exact product match Company identified Product activity (research) Registration not checked Certificates not checked Import/export auth not checked Relevant products: Brake discs, Brake pads Capabilities (unverified): manufacturing, braking Country: Germany — matches Business type: Manufacturing partner — matches Product: Brake pads — exact product match in research-listed profile Preferred city: Stuttgart — other city in target country Product and business-role match based on research-listed profile data. Research-listed activity is not independently verified. View profile Shortlist partner Assess partner readiness"
+          ]
+        },
+        {
+          "name": "trade.export",
+          "ok": true,
+          "detail": "Nusantara Auto Parts → suppliers in Germany\nBrake pads · Braking Systems · Find manufacturer\nTarget city: Stuttgart\nGoods movement research: Germany → Indonesia"
+        },
+        {
+          "name": "trade.import",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "no.corridor.banner",
+          "ok": true,
+          "detail": false
+        },
+        {
+          "name": "refresh.origin",
+          "ok": true,
+          "detail": "Indonesia"
+        },
+        {
+          "name": "refresh.target",
+          "ok": true,
+          "detail": "Germany"
+        },
+        {
+          "name": "no.pageerror",
+          "ok": true,
+          "detail": []
+        }
+      ],
+      "afterCase": {
+        "role": "german",
+        "origin": "Indonesia",
+        "target": "Germany",
+        "city": "Stuttgart",
+        "obj": "find_manufacturer",
+        "biz": [
+          "distributor"
+        ],
+        "ctx": {
+          "complete": true,
+          "missing": [],
+          "homeCountry": "Indonesia",
+          "targetPartnerCountry": "Germany",
+          "targetCity": "Stuttgart",
+          "exportOrigin": "Germany",
+          "importDestination": "Indonesia",
+          "marketResearchCountry": "Germany",
+          "partnerRole": "Manufacturing partner",
+          "partnerTypes": [
+            "Manufacturing partner",
+            "Technology supplier"
+          ],
+          "objective": "find_manufacturer",
+          "sourcing": true,
+          "viewMode": "supplier_landscape",
+          "product": {
+            "id": "brake_pads",
+            "label": "Brake pads",
+            "categoryId": "braking",
+            "family": "braking",
+            "custom": false,
+            "customLabel": ""
+          },
+          "goodsFlowLabel": "Germany → Indonesia",
+          "message": null
+        },
+        "prep": {
+          "exportOrigin": "Germany",
+          "importDestination": "Indonesia",
+          "sourcing": true,
+          "needsCorridor": false
+        },
+        "title": "Market Intelligence — Brake pads · sourcing from Germany",
+        "lead": "Nusantara Auto Parts → suppliers in Germany\nBraking Systems · Brake pads · Find manufacturer\nTarget city: Stuttgart",
+        "consoleErrors": []
+      },
+      "partners": {
+        "country": "Germany",
+        "type": "Manufacturing partner",
+        "cards": [
+          "TM TMD Friction Holdings GmbH Leverkusen, Germany · RESEARCH-LISTED Manufacturing partner Exact product match Company identified Product activity (research) Registration not checked Certificates not checked Import/export auth not checked Relevant products: Brake pads Capabilities (unverified): manufacturing, braking Country: Germany — matches Business type: Manufacturing partner — matches Product: Brake pads — exact product match in research-listed profile Preferred city: Stuttgart — other city in target country Product and business-role match based on research-listed profile data. Research-listed activity is not independently verified. View profile Shortlist partner Assess partner readiness",
+          "OZ Otto Zimmermann GmbH Sinsheim, Germany · RESEARCH-LISTED Manufacturing partner Exact product match Company identified Product activity (research) Registration not checked Certificates not checked Import/export auth not checked Relevant products: Brake discs, Brake pads Capabilities (unverified): manufacturing, braking Country: Germany — matches Business type: Manufacturing partner — matches Product: Brake pads — exact product match in research-listed profile Preferred city: Stuttgart — other city in target country Product and business-role match based on research-listed profile data. Research-listed activity is not independently verified. View profile Shortlist partner Assess partner readiness",
+          "PE PE Automotive GmbH & Co. KG Wuppertal, Germany · RESEARCH-LISTED Manufacturing partner Exact product match Company identified Product activity (research) Registration not checked Certificates not checked Import/export auth not checked Relevant products: Brake pads, Brake discs Capabilities (unverified): manufacturing, braking Country: Germany — matches Business type: Manufacturing partner — matches Product: Brake pads — exact product match in research-listed profile Preferred city: Stuttgart — other city in target country Product and business-role match based on research-listed profile data. Research-listed activity is not independently verified. View profile Shortlist partner Assess partner readiness"
+        ],
+        "lead": "Nusantara Auto Parts → Germany\nBrake pads · Braking Systems · Find manufacturer\nPreferred city: Stuttgart"
+      },
+      "tradeLead": "Nusantara Auto Parts → suppliers in Germany\nBrake pads · Braking Systems · Find manufacturer\nTarget city: Stuttgart\nGoods movement research: Germany → Indonesia"
+    },
+    {
+      "id": "C-id-importer-manufacturer-id_guided",
+      "profile": "id_guided",
+      "ok": true,
+      "failed": [],
+      "checks": [
+        {
+          "name": "case.origin",
+          "ok": true,
+          "detail": "Indonesia"
+        },
+        {
+          "name": "case.target",
+          "ok": true,
+          "detail": "Germany"
+        },
+        {
+          "name": "case.objective",
+          "ok": true,
+          "detail": "find_manufacturer"
+        },
+        {
+          "name": "ctx.exportOrigin",
+          "ok": true,
+          "detail": "Germany"
+        },
+        {
+          "name": "ctx.importDestination",
+          "ok": true,
+          "detail": "Indonesia"
+        },
+        {
+          "name": "market.title",
+          "ok": true,
+          "detail": "Market Intelligence — Brake pads · sourcing from Germany"
+        },
+        {
+          "name": "partners.country",
+          "ok": true,
+          "detail": "Germany"
+        },
+        {
+          "name": "partners.type",
+          "ok": true,
+          "detail": "Manufacturing partner"
+        },
+        {
+          "name": "partners.cards",
+          "ok": true,
+          "detail": [
+            "TM TMD Friction Holdings GmbH Leverkusen, Germany · RESEARCH-LISTED Manufacturing partner Exact product match Company identified Product activity (research) Registration not checked Certificates not checked Import/export auth not checked Relevant products: Brake pads Capabilities (unverified): manufacturing, braking Business context: Manufacturing partner · Leverkusen · Distributors and OE/aftermarket partners Decision-maker / named contact: not listed in available research. Which product lines do you currently distribute or manufacture? Who in your organisation handles new supplier or partner evaluation? Which registrations or certificates can you share for verification? Country: Germany — matches Business type: Manufacturing partner — matches Product: Brake pads — exact product match in research-listed profile Preferred city: Stuttgart — other city in target country Product and business-role match based on research-listed profile data. Research-listed activity is not independently verified. View profile Shortlist partner Assess partner readiness",
+            "OZ Otto Zimmermann GmbH Sinsheim, Germany · RESEARCH-LISTED Manufacturing partner Exact product match Company identified Product activity (research) Registration not checked Certificates not checked Import/export auth not checked Relevant products: Brake discs, Brake pads Capabilities (unverified): manufacturing, braking Business context: Manufacturing partner · Sinsheim · International distributors Decision-maker / named contact: not listed in available research. Which product lines do you currently distribute or manufacture? Who in your organisation handles new supplier or partner evaluation? Which registrations or certificates can you share for verification? Country: Germany — matches Business type: Manufacturing partner — matches Product: Brake pads — exact product match in research-listed profile Preferred city: Stuttgart — other city in target country Product and business-role match based on research-listed profile data. Research-listed activity is not independently verified. View profile Shortlist partner Assess partner readiness"
+          ]
+        },
+        {
+          "name": "trade.export",
+          "ok": true,
+          "detail": "Nusantara Auto Parts → suppliers in Germany\nBrake pads · Braking Systems · Find manufacturer\nTarget city: Stuttgart\nGoods movement research: Germany → Indonesia"
+        },
+        {
+          "name": "trade.import",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "no.corridor.banner",
+          "ok": true,
+          "detail": false
+        },
+        {
+          "name": "refresh.origin",
+          "ok": true,
+          "detail": "Indonesia"
+        },
+        {
+          "name": "refresh.target",
+          "ok": true,
+          "detail": "Germany"
+        },
+        {
+          "name": "no.pageerror",
+          "ok": true,
+          "detail": []
+        }
+      ],
+      "afterCase": {
+        "role": "german",
+        "origin": "Indonesia",
+        "target": "Germany",
+        "city": "Stuttgart",
+        "obj": "find_manufacturer",
+        "biz": [
+          "distributor"
+        ],
+        "ctx": {
+          "complete": true,
+          "missing": [],
+          "homeCountry": "Indonesia",
+          "targetPartnerCountry": "Germany",
+          "targetCity": "Stuttgart",
+          "exportOrigin": "Germany",
+          "importDestination": "Indonesia",
+          "marketResearchCountry": "Germany",
+          "partnerRole": "Manufacturing partner",
+          "partnerTypes": [
+            "Manufacturing partner",
+            "Technology supplier"
+          ],
+          "objective": "find_manufacturer",
+          "sourcing": true,
+          "viewMode": "supplier_landscape",
+          "product": {
+            "id": "brake_pads",
+            "label": "Brake pads",
+            "categoryId": "braking",
+            "family": "braking",
+            "custom": false,
+            "customLabel": ""
+          },
+          "goodsFlowLabel": "Germany → Indonesia",
+          "message": null
+        },
+        "prep": {
+          "exportOrigin": "Germany",
+          "importDestination": "Indonesia",
+          "sourcing": true,
+          "needsCorridor": false
+        },
+        "title": "Market Intelligence — Brake pads · sourcing from Germany",
+        "lead": "Nusantara Auto Parts → suppliers in Germany\nBraking Systems · Brake pads · Find manufacturer\nTarget city: Stuttgart",
+        "consoleErrors": []
+      },
+      "partners": {
+        "country": "Germany",
+        "type": "Manufacturing partner",
+        "cards": [
+          "TM TMD Friction Holdings GmbH Leverkusen, Germany · RESEARCH-LISTED Manufacturing partner Exact product match Company identified Product activity (research) Registration not checked Certificates not checked Import/export auth not checked Relevant products: Brake pads Capabilities (unverified): manufacturing, braking Business context: Manufacturing partner · Leverkusen · Distributors and OE/aftermarket partners Decision-maker / named contact: not listed in available research. Which product lines do you currently distribute or manufacture? Who in your organisation handles new supplier or partner evaluation? Which registrations or certificates can you share for verification? Country: Germany — matches Business type: Manufacturing partner — matches Product: Brake pads — exact product match in research-listed profile Preferred city: Stuttgart — other city in target country Product and business-role match based on research-listed profile data. Research-listed activity is not independently verified. View profile Shortlist partner Assess partner readiness",
+          "OZ Otto Zimmermann GmbH Sinsheim, Germany · RESEARCH-LISTED Manufacturing partner Exact product match Company identified Product activity (research) Registration not checked Certificates not checked Import/export auth not checked Relevant products: Brake discs, Brake pads Capabilities (unverified): manufacturing, braking Business context: Manufacturing partner · Sinsheim · International distributors Decision-maker / named contact: not listed in available research. Which product lines do you currently distribute or manufacture? Who in your organisation handles new supplier or partner evaluation? Which registrations or certificates can you share for verification? Country: Germany — matches Business type: Manufacturing partner — matches Product: Brake pads — exact product match in research-listed profile Preferred city: Stuttgart — other city in target country Product and business-role match based on research-listed profile data. Research-listed activity is not independently verified. View profile Shortlist partner Assess partner readiness",
+          "PE PE Automotive GmbH & Co. KG Wuppertal, Germany · RESEARCH-LISTED Manufacturing partner Exact product match Company identified Product activity (research) Registration not checked Certificates not checked Import/export auth not checked Relevant products: Brake pads, Brake discs Capabilities (unverified): manufacturing, braking Business context: Manufacturing partner · Wuppertal · Distribution partners Decision-maker / named contact: not listed in available research. Which product lines do you currently distribute or manufacture? Who in your organisation handles new supplier or partner evaluation? Which registrations or certificates can you share for verification? Country: Germany — matches Business type: Manufacturing partner — matches Product: Brake pads — exact product match in research-listed profile Preferred city: Stuttgart — other city in target country Product and business-role match based on research-listed profile data. Research-listed activity is not independently verified. View profile Shortlist partner Assess partner readiness"
+        ],
+        "lead": "Nusantara Auto Parts → Germany\nBrake pads · Braking Systems · Find manufacturer\nPreferred city: Stuttgart"
+      },
+      "tradeLead": "Nusantara Auto Parts → suppliers in Germany\nBrake pads · Braking Systems · Find manufacturer\nTarget city: Stuttgart\nGoods movement research: Germany → Indonesia"
+    },
+    {
+      "id": "D-de-wholesale-supplier-de_compact",
+      "profile": "de_compact",
+      "ok": true,
+      "failed": [],
+      "checks": [
+        {
+          "name": "case.origin",
+          "ok": true,
+          "detail": "Germany"
+        },
+        {
+          "name": "case.target",
+          "ok": true,
+          "detail": "Indonesia"
+        },
+        {
+          "name": "case.objective",
+          "ok": true,
+          "detail": "find_supplier"
+        },
+        {
+          "name": "ctx.exportOrigin",
+          "ok": true,
+          "detail": "Indonesia"
+        },
+        {
+          "name": "ctx.importDestination",
+          "ok": true,
+          "detail": "Germany"
+        },
+        {
+          "name": "market.title",
+          "ok": true,
+          "detail": "Market Intelligence — Shock absorbers · sourcing from Indonesia"
+        },
+        {
+          "name": "partners.country",
+          "ok": true,
+          "detail": "Indonesia"
+        },
+        {
+          "name": "partners.type",
+          "ok": true,
+          "detail": "Manufacturing partner"
+        },
+        {
+          "name": "partners.cards",
+          "ok": true,
+          "detail": [
+            "KY PT Kayaba Indonesia Bekasi, Indonesia · RESEARCH-LISTED Manufacturing partner Exact product match Company identified Product activity (research) Registration not checked Certificates not checked Import/export auth not checked Relevant products: Shock absorbers Capabilities (unverified): manufacturing, suspension Country: Indonesia — matches Business type: Manufacturing partner — matches Product: Shock absorbers — exact product match in research-listed profile Preferred city: Jakarta — other city in target country Product and business-role match based on research-listed profile data. Research-listed activity is not independently verified. View profile Shortlist partner Assess partner readiness",
+            "SH PT Showa Indonesia Manufacturing Cikarang, Indonesia · RESEARCH-LISTED Manufacturing partner Exact product match Company identified Product activity (research) Registration not checked Certificates not checked Import/export auth not checked Relevant products: Shock absorbers Capabilities (unverified): manufacturing, suspension Country: Indonesia — matches Business type: Manufacturing partner — matches Product: Shock absorbers — exact product match in research-listed profile Preferred city: Jakarta — other city in target country Product and business-role match based on research-listed profile data. Research-listed activity is not independently verified. View profile Shortlist partner Assess partner readiness"
+          ]
+        },
+        {
+          "name": "trade.export",
+          "ok": true,
+          "detail": "Berlin Parts Wholesale GmbH → suppliers in Indonesia\nShock absorbers · Suspension Systems · Find supplier\nTarget city: Jakarta\nGoods movement research: Indonesi"
+        },
+        {
+          "name": "trade.import",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "no.corridor.banner",
+          "ok": true,
+          "detail": false
+        },
+        {
+          "name": "refresh.origin",
+          "ok": true,
+          "detail": "Germany"
+        },
+        {
+          "name": "refresh.target",
+          "ok": true,
+          "detail": "Indonesia"
+        },
+        {
+          "name": "no.pageerror",
+          "ok": true,
+          "detail": []
+        }
+      ],
+      "afterCase": {
+        "role": "german",
+        "origin": "Germany",
+        "target": "Indonesia",
+        "city": "Jakarta",
+        "obj": "find_supplier",
+        "biz": [
+          "wholesaler"
+        ],
+        "ctx": {
+          "complete": true,
+          "missing": [],
+          "homeCountry": "Germany",
+          "targetPartnerCountry": "Indonesia",
+          "targetCity": "Jakarta",
+          "exportOrigin": "Indonesia",
+          "importDestination": "Germany",
+          "marketResearchCountry": "Indonesia",
+          "partnerRole": "Manufacturing partner",
+          "partnerTypes": [
+            "Manufacturing partner",
+            "Technology supplier",
+            "Distribution partner"
+          ],
+          "objective": "find_supplier",
+          "sourcing": true,
+          "viewMode": "supplier_landscape",
+          "product": {
+            "id": "shock_absorbers",
+            "label": "Shock absorbers",
+            "categoryId": "suspension",
+            "family": "suspension",
+            "custom": false,
+            "customLabel": ""
+          },
+          "goodsFlowLabel": "Indonesia → Germany",
+          "message": null
+        },
+        "prep": {
+          "exportOrigin": "Indonesia",
+          "importDestination": "Germany",
+          "sourcing": true,
+          "needsCorridor": false
+        },
+        "title": "Market Intelligence — Shock absorbers · sourcing from Indonesia",
+        "lead": "Berlin Parts Wholesale GmbH → suppliers in Indonesia\nSuspension Systems · Shock absorbers · Find supplier\nTarget city: Jakarta",
+        "consoleErrors": []
+      },
+      "partners": {
+        "country": "Indonesia",
+        "type": "Manufacturing partner",
+        "cards": [
+          "KY PT Kayaba Indonesia Bekasi, Indonesia · RESEARCH-LISTED Manufacturing partner Exact product match Company identified Product activity (research) Registration not checked Certificates not checked Import/export auth not checked Relevant products: Shock absorbers Capabilities (unverified): manufacturing, suspension Country: Indonesia — matches Business type: Manufacturing partner — matches Product: Shock absorbers — exact product match in research-listed profile Preferred city: Jakarta — other city in target country Product and business-role match based on research-listed profile data. Research-listed activity is not independently verified. View profile Shortlist partner Assess partner readiness",
+          "SH PT Showa Indonesia Manufacturing Cikarang, Indonesia · RESEARCH-LISTED Manufacturing partner Exact product match Company identified Product activity (research) Registration not checked Certificates not checked Import/export auth not checked Relevant products: Shock absorbers Capabilities (unverified): manufacturing, suspension Country: Indonesia — matches Business type: Manufacturing partner — matches Product: Shock absorbers — exact product match in research-listed profile Preferred city: Jakarta — other city in target country Product and business-role match based on research-listed profile data. Research-listed activity is not independently verified. View profile Shortlist partner Assess partner readiness",
+          "DP PT Dharma Polimetal Tbk Cikarang, Indonesia · RESEARCH-LISTED Manufacturing partner Category match Company identified Product activity (research) Registration not checked Certificates not checked Import/export auth not checked Relevant products: Suspension Systems Capabilities (unverified): manufacturing, suspension Country: Indonesia — matches Business type: Manufacturing partner — matches Product category: Suspension Systems — category match (exact product not listed) Preferred city: Jakarta — other city in target country Category and business-role match based on research-listed profile data — confirm exact product coverage. Research-listed activity is not independently verified. View profile Shortlist partner Assess partner readiness"
+        ],
+        "lead": "Berlin Parts Wholesale GmbH → Indonesia\nShock absorbers · Suspension Systems · Find supplier\nPreferred city: Jakarta"
+      },
+      "tradeLead": "Berlin Parts Wholesale GmbH → suppliers in Indonesia\nShock absorbers · Suspension Systems · Find supplier\nTarget city: Jakarta\nGoods movement research: Indonesia → Germany"
+    },
+    {
+      "id": "D-de-wholesale-supplier-id_guided",
+      "profile": "id_guided",
+      "ok": true,
+      "failed": [],
+      "checks": [
+        {
+          "name": "case.origin",
+          "ok": true,
+          "detail": "Germany"
+        },
+        {
+          "name": "case.target",
+          "ok": true,
+          "detail": "Indonesia"
+        },
+        {
+          "name": "case.objective",
+          "ok": true,
+          "detail": "find_supplier"
+        },
+        {
+          "name": "ctx.exportOrigin",
+          "ok": true,
+          "detail": "Indonesia"
+        },
+        {
+          "name": "ctx.importDestination",
+          "ok": true,
+          "detail": "Germany"
+        },
+        {
+          "name": "market.title",
+          "ok": true,
+          "detail": "Market Intelligence — Shock absorbers · sourcing from Indonesia"
+        },
+        {
+          "name": "partners.country",
+          "ok": true,
+          "detail": "Indonesia"
+        },
+        {
+          "name": "partners.type",
+          "ok": true,
+          "detail": "Manufacturing partner"
+        },
+        {
+          "name": "partners.cards",
+          "ok": true,
+          "detail": [
+            "KY PT Kayaba Indonesia Bekasi, Indonesia · RESEARCH-LISTED Manufacturing partner Exact product match Company identified Product activity (research) Registration not checked Certificates not checked Import/export auth not checked Relevant products: Shock absorbers Capabilities (unverified): manufacturing, suspension Business context: Manufacturing partner · Bekasi · Commercial partners Decision-maker / named contact: not listed in available research. Which product lines do you currently distribute or manufacture? Who in your organisation handles new supplier or partner evaluation? Which registrations or certificates can you share for verification? Country: Indonesia — matches Business type: Manufacturing partner — matches Product: Shock absorbers — exact product match in research-listed profile Preferred city: Jakarta — other city in target country Product and business-role match based on research-listed profile data. Research-listed activity is not independently verified. View profile Shortlist partner Assess partner readiness",
+            "SH PT Showa Indonesia Manufacturing Cikarang, Indonesia · RESEARCH-LISTED Manufacturing partner Exact product match Company identified Product activity (research) Registration not checked Certificates not checked Import/export auth not checked Relevant products: Shock absorbers Capabilities (unverified): manufacturing, suspension Business context: Manufacturing partner · Cikarang · Supply-chain partners Decision-maker / named contact: not listed in available research. Which product lines do you currently distribute or manufacture? Who in your organisation handles new supplier or partner evaluation? Which registrations or certificates can you share for verification? Country: Indonesia — matches Business type: Manufacturing partner — matches Product: Shock absorbers — exact product match in research-listed profile Preferred city: Jakarta — other city in target country Product and business-role match based on research-listed profile data. Research-listed activity is not independently verified. View profile Shortlist partner Assess partner readiness"
+          ]
+        },
+        {
+          "name": "trade.export",
+          "ok": true,
+          "detail": "Berlin Parts Wholesale GmbH → suppliers in Indonesia\nShock absorbers · Suspension Systems · Find supplier\nTarget city: Jakarta\nGoods movement research: Indonesi"
+        },
+        {
+          "name": "trade.import",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "no.corridor.banner",
+          "ok": true,
+          "detail": false
+        },
+        {
+          "name": "refresh.origin",
+          "ok": true,
+          "detail": "Germany"
+        },
+        {
+          "name": "refresh.target",
+          "ok": true,
+          "detail": "Indonesia"
+        },
+        {
+          "name": "no.pageerror",
+          "ok": true,
+          "detail": []
+        }
+      ],
+      "afterCase": {
+        "role": "german",
+        "origin": "Germany",
+        "target": "Indonesia",
+        "city": "Jakarta",
+        "obj": "find_supplier",
+        "biz": [
+          "wholesaler"
+        ],
+        "ctx": {
+          "complete": true,
+          "missing": [],
+          "homeCountry": "Germany",
+          "targetPartnerCountry": "Indonesia",
+          "targetCity": "Jakarta",
+          "exportOrigin": "Indonesia",
+          "importDestination": "Germany",
+          "marketResearchCountry": "Indonesia",
+          "partnerRole": "Manufacturing partner",
+          "partnerTypes": [
+            "Manufacturing partner",
+            "Technology supplier",
+            "Distribution partner"
+          ],
+          "objective": "find_supplier",
+          "sourcing": true,
+          "viewMode": "supplier_landscape",
+          "product": {
+            "id": "shock_absorbers",
+            "label": "Shock absorbers",
+            "categoryId": "suspension",
+            "family": "suspension",
+            "custom": false,
+            "customLabel": ""
+          },
+          "goodsFlowLabel": "Indonesia → Germany",
+          "message": null
+        },
+        "prep": {
+          "exportOrigin": "Indonesia",
+          "importDestination": "Germany",
+          "sourcing": true,
+          "needsCorridor": false
+        },
+        "title": "Market Intelligence — Shock absorbers · sourcing from Indonesia",
+        "lead": "Berlin Parts Wholesale GmbH → suppliers in Indonesia\nSuspension Systems · Shock absorbers · Find supplier\nTarget city: Jakarta",
+        "consoleErrors": []
+      },
+      "partners": {
+        "country": "Indonesia",
+        "type": "Manufacturing partner",
+        "cards": [
+          "KY PT Kayaba Indonesia Bekasi, Indonesia · RESEARCH-LISTED Manufacturing partner Exact product match Company identified Product activity (research) Registration not checked Certificates not checked Import/export auth not checked Relevant products: Shock absorbers Capabilities (unverified): manufacturing, suspension Business context: Manufacturing partner · Bekasi · Commercial partners Decision-maker / named contact: not listed in available research. Which product lines do you currently distribute or manufacture? Who in your organisation handles new supplier or partner evaluation? Which registrations or certificates can you share for verification? Country: Indonesia — matches Business type: Manufacturing partner — matches Product: Shock absorbers — exact product match in research-listed profile Preferred city: Jakarta — other city in target country Product and business-role match based on research-listed profile data. Research-listed activity is not independently verified. View profile Shortlist partner Assess partner readiness",
+          "SH PT Showa Indonesia Manufacturing Cikarang, Indonesia · RESEARCH-LISTED Manufacturing partner Exact product match Company identified Product activity (research) Registration not checked Certificates not checked Import/export auth not checked Relevant products: Shock absorbers Capabilities (unverified): manufacturing, suspension Business context: Manufacturing partner · Cikarang · Supply-chain partners Decision-maker / named contact: not listed in available research. Which product lines do you currently distribute or manufacture? Who in your organisation handles new supplier or partner evaluation? Which registrations or certificates can you share for verification? Country: Indonesia — matches Business type: Manufacturing partner — matches Product: Shock absorbers — exact product match in research-listed profile Preferred city: Jakarta — other city in target country Product and business-role match based on research-listed profile data. Research-listed activity is not independently verified. View profile Shortlist partner Assess partner readiness",
+          "DP PT Dharma Polimetal Tbk Cikarang, Indonesia · RESEARCH-LISTED Manufacturing partner Category match Company identified Product activity (research) Registration not checked Certificates not checked Import/export auth not checked Relevant products: Suspension Systems Capabilities (unverified): manufacturing, suspension Business context: Manufacturing partner · Cikarang · Partners for suspension/chassis components Decision-maker / named contact: not listed in available research. Which product lines do you currently distribute or manufacture? Who in your organisation handles new supplier or partner evaluation? Which registrations or certificates can you share for verification? Country: Indonesia — matches Business type: Manufacturing partner — matches Product category: Suspension Systems — category match (exact product not listed) Preferred city: Jakarta — other city in target country Category and business-role match based on research-listed profile data — confirm exact product coverage. Research-listed activity is not independently verified. View profile Shortlist partner Assess partner readiness"
+        ],
+        "lead": "Berlin Parts Wholesale GmbH → Indonesia\nShock absorbers · Suspension Systems · Find supplier\nPreferred city: Jakarta"
+      },
+      "tradeLead": "Berlin Parts Wholesale GmbH → suppliers in Indonesia\nShock absorbers · Suspension Systems · Find supplier\nTarget city: Jakarta\nGoods movement research: Indonesia → Germany"
+    }
+  ]
+}

@@ -641,6 +641,50 @@
     };
   }
 
+  const MX_ICONS = {"overview": "<path d=\"M4 19V9M10 19V5M16 19v-7M22 19H2\"/>", "competitors": "<circle cx=\"9\" cy=\"8\" r=\"3.2\"/><path d=\"M3.5 19c.6-3 2.9-4.8 5.5-4.8s4.9 1.8 5.5 4.8\"/><circle cx=\"17\" cy=\"9\" r=\"2.4\"/><path d=\"M15.8 14.4c2.4-.2 4.3 1.3 4.8 4\"/>", "channels": "<path d=\"M3 7h13l-3-3M21 17H8l3 3\"/>", "strategy": "<path d=\"M5 21V4M5 4h11l-2 4 2 4H5\"/>", "lock": "<rect x=\"5\" y=\"11\" width=\"14\" height=\"9\" rx=\"2\"/><path d=\"M8 11V8a4 4 0 0 1 8 0v3\"/>"};
+  const mxIcon = (id, s = 16) => `<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${MX_ICONS[id] || ''}</svg>`;
+  let marketTab = 'mx-overview';
+  // Sticky mobile tabs sit under the (sticky) top bar, whose height changes with width.
+  (function trackTopbar() {
+    const bar = document.querySelector('.topbar');
+    if (!bar) return;
+    const sync = () => {
+      const pos = getComputedStyle(bar).position;
+      document.documentElement.style.setProperty('--topbar-h', (pos === 'sticky' || pos === 'fixed' ? bar.offsetHeight : 0) + 'px');
+    };
+    sync();
+    if (typeof ResizeObserver === 'function') new ResizeObserver(sync).observe(bar);
+    window.addEventListener('resize', sync);
+  })();
+  /** Mobile tab switch (shadcn Tabs pattern): no re-render, roving tabindex, panels toggled by class. */
+  window.setMarketTab = function (id, focus) {
+    marketTab = id;
+    const root = document.querySelector('#marketWorkspace .mx');
+    if (!root) return;
+    root.querySelectorAll('.mx-tab').forEach(tab => {
+      const on = tab.dataset.mxTab === id;
+      tab.setAttribute('aria-selected', String(on));
+      tab.tabIndex = on ? 0 : -1;
+      if (on && focus) tab.focus();
+    });
+    root.querySelectorAll('.mx-sec').forEach(sec => sec.classList.toggle('is-active', sec.id === id));
+    const bar = root.querySelector('.mx-tabs');
+    const head = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--topbar-h')) || 0;
+    if (bar && window.scrollY > bar.offsetTop - head) window.scrollTo({ top: Math.max(0, root.querySelector('.mx-main').getBoundingClientRect().top + window.scrollY - head), behavior: 'smooth' });
+  };
+  window.marketTabKey = function (e) {
+    const tabs = [...document.querySelectorAll('#marketWorkspace .mx-tab')];
+    const i = tabs.findIndex(x => x.dataset.mxTab === marketTab);
+    let n = null;
+    if (e.key === 'ArrowRight') n = (i + 1) % tabs.length;
+    else if (e.key === 'ArrowLeft') n = (i - 1 + tabs.length) % tabs.length;
+    else if (e.key === 'Home') n = 0;
+    else if (e.key === 'End') n = tabs.length - 1;
+    if (n == null) return;
+    e.preventDefault();
+    setMarketTab(tabs[n].dataset.mxTab, true);
+  };
+
   function renderMarket() {
     const wrap = byId('marketWorkspace');
     if (!wrap) return;
@@ -764,7 +808,12 @@
         : (sourcing
           ? t('mi_arrow_sourcing', { country: focusCountry })
           : safe(focusCountry));
-      byId('marketPageLead').innerHTML = `<strong>${safe(c.companyName || t('mi_your_company'))} → ${arrowTarget}</strong><br>${meta}${cityLine}`;
+      const code = x => (x === 'Germany' ? 'DE' : x === 'Indonesia' ? 'ID' : '');
+      const corridor = goodsFrom && goodsTo ? `${code(goodsFrom)} → ${code(goodsTo)}` : '';
+      byId('marketPageLead').innerHTML = (needsProduct || needsCorridor)
+        ? `<strong>${safe(c.companyName || t('mi_your_company'))} → ${arrowTarget}</strong><br>${meta}${cityLine}`
+        : `<span class="mx-lead-co">${safe(c.companyName || t('mi_your_company'))} → ${arrowTarget}</span>
+           <span class="mx-badges">${corridor ? `<span class="mx-badge solid">${corridor}</span>` : ''}<span class="mx-badge">${safe(product)}</span><span class="mx-badge">${safe(objectiveLabel(c.objective))}</span>${city ? `<span class="mx-badge">${safe(city)}</span>` : ''}</span>`;
     }
 
     const guided = presentationGuided();
@@ -798,6 +847,28 @@
     const secHead = (n, title, lead) => `<header class="mx-sec-head"><span class="mx-num">${String(n).padStart(2, '0')}</span><div><h3 class="mi-section-title">${safe(title)}</h3>${lead ? `<p class="mi-section-lead">${lead}</p>` : ''}</div></header>`;
     const initials = name => safe(String(name || '?').replace(/\(.*?\)/g, '').trim().split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase());
 
+    if (needsProduct || needsCorridor) {
+      const unlocks = [['overview', 'mi_unlock_overview'], ['competitors', 'mi_unlock_competitors'], ['channels', 'mi_unlock_channels'], ['strategy', 'mi_unlock_strategy']];
+      wrap.innerHTML = `<div class="mx mx-blocked"><div class="mx-emptycard" role="status">
+        <span class="mx-emptycard-icon">${mxIcon('lock', 22)}</span>
+        <h2>${t(needsProduct ? 'mi_empty_title_product' : 'mi_empty_title_corridor')}</h2>
+        <p>${needsProduct ? t('mi_complete_product') : safe(tradeCtx.message || t('mi_corridor_incomplete'))}</p>
+        <button class="btn" onclick="openOnboarding(true)">${t('mi_complete_setup')} <span aria-hidden="true">→</span></button>
+        <div class="mx-unlocks"><p>${t('mi_empty_unlocks')}</p>
+          <ul>${unlocks.map(([ic, key]) => `<li><span>${mxIcon(ic)}</span>${t(key)}</li>`).join('')}</ul></div>
+      </div></div>`;
+      if (marketRailObserver) { marketRailObserver.disconnect(); marketRailObserver = null; }
+      return;
+    }
+    const tabs = [
+      ['mx-overview', 'overview', t('mi_tab_overview')],
+      ['mx-competitors', 'competitors', sourcing ? t('mi_tab_suppliers') : t('mi_tab_competitors')],
+      ['mx-distribution', 'channels', t('mi_tab_channels')],
+      ['mx-strategy', 'strategy', t('mi_tab_strategy')]
+    ];
+    if (!tabs.some(x => x[0] === marketTab)) marketTab = 'mx-overview';
+    const act = id => (id === marketTab ? ' is-active' : '');
+
     wrap.innerHTML = `<div class="mx">
       <nav class="mx-rail" aria-label="${t('mi_rail_title')}">
         <p class="mx-rail-title">${t('mi_rail_title')}</p>
@@ -809,6 +880,9 @@
       </nav>
 
       <div class="mx-main">
+      <div class="mx-tabs" role="tablist" aria-label="${t('mi_tabs_label')}" onkeydown="marketTabKey(event)">
+        ${tabs.map(([id, ic, label]) => `<button type="button" role="tab" class="mx-tab" id="tab-${id}" data-mx-tab="${id}" aria-controls="${id}" aria-selected="${id === marketTab}" tabindex="${id === marketTab ? 0 : -1}" onclick="setMarketTab('${id}')">${mxIcon(ic, 15)}<span>${safe(label)}</span></button>`).join('')}
+      </div>
       ${needsProduct ? `<div class="notice mi-status-banner mx-banner">${t('mi_complete_product')} ${setupCta}</div>` : ''}
       ${!needsProduct && needsCorridor ? `<div class="notice mi-status-banner mx-banner">${safe(tradeCtx.message || t('mi_corridor_incomplete'))} ${setupCta}</div>` : ''}
       ${!needsProduct && !needsCorridor && researchMissing ? `<div class="notice mi-status-banner">${t('mi_status_banner', { product, country: focusCountry })}</div>` : ''}
@@ -816,7 +890,7 @@
       ${miGuidedIntro}
       ${guided ? miNext : ''}
 
-      <section class="mx-sec mi-section" id="mx-overview" style="--i:0">
+      <section class="mx-sec mi-section${act('mx-overview')}" id="mx-overview" aria-labelledby="tab-mx-overview" style="--i:0">
         ${secHead(1, t('mi_sec_overview'), needsProduct ? t('mi_product_missing_meta') : `${safe(product)} · ${sourcing ? t('mi_overview_sourcing_lead', { country: focusCountry, home: c.originCountry }) : safe(city ? `${city}, ${focusCountry}` : focusCountry)}`)}
         <div class="mx-overview-grid">
           <div class="mx-panel">${!needsProduct && tradeChartHtml ? tradeChartHtml : emptyPanel(needsProduct ? t('mi_product_missing_meta') : (needsCorridor ? t('mi_corridor_missing_meta') : t('mi_research_pending')))}</div>
@@ -834,7 +908,7 @@
         ${!guided ? miNext : ''}
       </section>
 
-      <section class="mx-sec mi-section" id="mx-competitors" style="--i:1">
+      <section class="mx-sec mi-section${act('mx-competitors')}" id="mx-competitors" aria-labelledby="tab-mx-competitors" style="--i:1">
         ${secHead(2, sourcing ? t('mi_sec_competitors_supply') : t('mi_sec_competitors'), namedCompetitors.some(x => x.status === 'research_reported') ? t('mi_competitor_research_note') : '')}
         ${needsProduct ? emptyPanel(t('mi_product_missing_meta')) : (namedCompetitors.length ? `
           <div class="table-scroll" role="region" aria-label="${t('mi_sec_competitors')}" tabindex="0"><table class="mi-table mx-comp">
@@ -843,15 +917,15 @@
               ${namedCompetitors.map(comp => `
                 <tr>
                   <td><div class="mx-brand"><span class="mx-mono" aria-hidden="true">${initials(comp.name)}</span><div><strong>${safe(comp.name)}</strong>${comp.status === 'research_reported' ? `<small>${t('mi_research_reported')}</small>` : ''}</div></div></td>
-                  <td>${safe(comp.products || '—')}</td>
-                  <td>${safe(comp.positioning || comp.note || '—')}</td>
-                  <td class="${comp.pricing == null ? 'mx-pending' : ''}">${comp.pricing == null ? pending : safe(String(comp.pricing))}</td>
+                  <td data-label="${t('mi_products')}">${safe(comp.products || '—')}</td>
+                  <td data-label="${t('mi_positioning')}">${safe(comp.positioning || comp.note || '—')}</td>
+                  <td data-label="${t('mi_pricing')}" class="${comp.pricing == null ? 'mx-pending' : ''}">${comp.pricing == null ? pending : safe(String(comp.pricing))}</td>
                 </tr>`).join('')}
             </tbody>
           </table></div>` : emptyPanel(t('mi_competitors_empty')))}
       </section>
 
-      <section class="mx-sec mi-section" id="mx-distribution" style="--i:2">
+      <section class="mx-sec mi-section${act('mx-distribution')}" id="mx-distribution" aria-labelledby="tab-mx-distribution" style="--i:2">
         ${secHead(3, dist.sectionTitle, needsProduct ? t('mi_product_missing_meta') : safe(dist.lead))}
         ${needsProduct ? '' : `<div class="mx-dist">
           <div>
@@ -875,7 +949,7 @@
         </div>`}
       </section>
 
-      <section class="mx-sec mi-section" id="mx-strategy" style="--i:3">
+      <section class="mx-sec mi-section${act('mx-strategy')}" id="mx-strategy" aria-labelledby="tab-mx-strategy" style="--i:3">
         <div class="mx-strategy">
           <div>
             ${secHead(4, strategyTitle, t('mi_entry_lead_simple'))}
@@ -897,8 +971,8 @@
           <p>${needsProduct ? t('mi_product_missing_meta') : `${safe(product)} · ${safe(focusCountry)}${city ? ` · ${safe(city)}` : ''}`}</p>
         </div>
         <div class="mi-brief-actions">
-          <button class="btn outline" onclick="saveMarketStrategy()">${t('mi_save_strategy')}</button>
-          <button class="btn" onclick="continueFromMarket()">${t('mi_continue_trade')} <span aria-hidden="true">→</span></button>
+          <button class="btn outline" onclick="saveMarketStrategy()"><span class="mx-long">${t('mi_save_strategy')}</span><span class="mx-short">${t('mi_save_short')}</span></button>
+          <button class="btn" onclick="continueFromMarket()"><span class="mx-long">${t('mi_continue_trade')}</span><span class="mx-short">${t('mi_next_short')}</span> <span aria-hidden="true">→</span></button>
         </div>
       </div>
       </div>

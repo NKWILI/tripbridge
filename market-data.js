@@ -372,9 +372,8 @@
  targetCustomer: isId ? 'Indonesian automotive distributors and importers' : 'German / EU automotive distributors and buyers',
  // Keep marketSize null on purpose — never invent TAM from bilateral HS trade
  marketSize: metric(null, 'pending_research', 'Total addressable market size is not inferred from bilateral trade; domestic consumption and parallel imports require separate research.'),
- growthRate: growthRate.value != null
- ? growthRate
- : metric(null, 'pending_research', 'No growth rate transcribed for this corridor in the research report — see bilateral trade series.'),
+ // A change in one bilateral HS flow is not market growth — always defer to the series.
+ growthRate: metric(null, 'pending_research', 'No market growth rate: bilateral HS trade is not the size of the aftermarket — see bilateral trade series.'),
  marketDemand: {
  text: demandText,
  status: 'research_reported',

@@ -284,7 +284,8 @@
   function renderStepButton(step, opts = {}) {
     const meta = STEP_META[step.id] || {};
     const title = tt(meta.titleKey);
-    const showDesc = opts.withDesc || (opts.guided && step.isViewing);
+    // Indonesian view: every step explained. German view: condensed — only the current step, unless expanded.
+    const showDesc = opts.withDesc || step.isViewing || step.isProgressCurrent;
     const desc = showDesc ? stepDesc(step) : '';
     const action = (opts.guided && (step.isViewing || step.isProgressCurrent)) ? stepAction(step) : '';
     const cls = [
@@ -340,6 +341,15 @@
       </div>`;
   }
 
+  const DENSITY_KEY = 'tripbridge-journey-expanded';
+  function journeyExpanded() {
+    try { return localStorage.getItem(DENSITY_KEY) === '1'; } catch (e) { return false; }
+  }
+  window.toggleJourneyDensity = function () {
+    try { localStorage.setItem(DENSITY_KEY, journeyExpanded() ? '0' : '1'); } catch (e) {}
+    if (typeof window.renderJourneyGuide === 'function') window.renderJourneyGuide();
+  };
+
   function renderDesktop(progress) {
     const node = document.getElementById('journeyGuide');
     if (!node) return;
@@ -354,9 +364,10 @@
         <p class="journey-lead">${escapeHtml(tt(guided ? 'jg_lead_guided' : 'jg_lead'))}</p>
         <div class="journey-case">${caseLabel}</div>
         <div class="journey-progress-meta">${escapeHtml(tt('jg_progress', { done: progress.completedCount, total: progress.totalCount }))}</div>
+        ${guided ? '' : `<button type="button" class="journey-density" aria-pressed="${journeyExpanded()}" onclick="toggleJourneyDensity()">${escapeHtml(tt(journeyExpanded() ? 'jg_condense' : 'jg_expand'))}</button>`}
       </div>
-      <div class="journey-steps" role="list">
-        ${progress.steps.map(s => renderStepButton(s, { withDesc: true, guided })).join('')}
+      <div class="journey-steps${guided || journeyExpanded() ? '' : ' condensed'}" role="list">
+        ${progress.steps.map(s => renderStepButton(s, { withDesc: guided || journeyExpanded(), guided })).join('')}
       </div>`;
     const foot = document.getElementById('sidebarNext');
     if (foot) foot.innerHTML = renderNextCta(cta, !guided);

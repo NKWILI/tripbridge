@@ -378,7 +378,7 @@
     let reply = 'Thanks — we noted your question (SIMULATED). Our team can share high-level capability notes in a follow-up call. Not a real company response.';
     if (/nib|kbli|registr/i.test(text)) reply = 'SIMULATED: We can share NIB/KBLI excerpts under NDA for diligence. This is not legal verification.';
     else if (/api-?u|import/i.test(text)) reply = 'SIMULATED: Importer identification (API-U) depends on the product HS — we can discuss who acts as importer of record.';
-    else if (/warehouse|logistic/i.test(text)) reply = 'SIMULATED: We operate a demo warehouse narrative in Greater Jakarta / West Java — details marked fictional in the profile.';
+    else if (/warehouse|logistic/i.test(text)) reply = 'SIMULATED: We operate a warehouse in Greater Jakarta / West Java — not verified; ask for the address and capacity.';
     else if (/after-?sales|service|technician|warranty/i.test(text)) reply = 'SIMULATED: After-sales coverage is a key topic — we can outline technician coverage before any appointment.';
     else if (/eori|handelsregister|vat/i.test(text)) reply = 'SIMULATED: We can share register / VAT / EORI references for diligence. This is not legal verification.';
     setTimeout(() => {
@@ -822,7 +822,8 @@
         </div>
       </div>
       <div class="formrow">
-        <div class="formgroup"><label>${t('cm_meet_when')}</label><input type="datetime-local" id="meetWhen" oninput="previewVideoZones()"></div>
+        <div class="formgroup"><label for="meetWhen">${t('cm_meet_when')}</label><input type="datetime-local" id="meetWhen" required aria-describedby="meetWhenErr" oninput="previewVideoZones();this.removeAttribute('aria-invalid');byId('meetWhenErr').hidden=true">
+          <p class="field-error" id="meetWhenErr" role="alert" hidden>${t('cm_meet_when_required')}</p></div>
         <div class="formgroup"><label>${t('cm_meet_tz')}</label>
           <select id="meetTz" onchange="previewVideoZones()">
             <option value="Europe/Berlin">Europe/Berlin</option>
@@ -862,9 +863,15 @@
     const agenda = (byId('meetAgenda')?.value || '').trim();
     const link = (byId('meetLink')?.value || '').trim();
     const location = (byId('meetLocation')?.value || '').trim();
-    if (!when) { toast(t('toast_cm_meet_when')); return; }
+    const whenInvalid = () => {
+      const input = byId('meetWhen'), err = byId('meetWhenErr');
+      if (input) { input.setAttribute('aria-invalid', 'true'); input.focus(); }
+      if (err) err.hidden = false;
+      toast(t('toast_cm_meet_when'));
+    };
+    if (!when) { whenInvalid(); return; }
     const d = new Date(when);
-    if (Number.isNaN(d.getTime())) { toast(t('toast_cm_meet_when')); return; }
+    if (Number.isNaN(d.getTime())) { whenInvalid(); return; }
     let tz = byId('meetTz')?.value || 'Europe/Berlin';
     // In-person: store appointment in destination zone so Agenda shows business-local hours
     if (format === 'in_person') {
@@ -1180,13 +1187,14 @@
       <p class="mi-meta pr-progress-note">${guided ? t('pr_progress_note_guided') : t('pr_progress_note')}</p>
     </div>`;
 
-    const stageBar = `<div class="pr-stage-bar" role="tablist" aria-label="${t('pr_stages_aria')}">
-      <button type="button" role="tab" class="pr-stage-btn ${readyAssessmentStage === 'screening' ? 'active' : ''}"
-        aria-selected="${readyAssessmentStage === 'screening'}" onclick="setReadyAssessmentStage('screening')">${t('pr_stage_screening')}</button>
-      <button type="button" role="tab" class="pr-stage-btn ${readyAssessmentStage === 'diligence' ? 'active' : ''}"
-        aria-selected="${readyAssessmentStage === 'diligence'}" onclick="setReadyAssessmentStage('diligence')">${t('pr_stage_diligence')}</button>
-    </div>
-    <p class="muted pr-stage-lead">${readyAssessmentStage === 'screening' ? t('pr_stage_screening_lead') : t('pr_stage_diligence_lead')}</p>`;
+    const diligenceCount = pr.items.filter(i => TB.assessmentStageForItem(i.id) !== 'screening').length;
+    const stageBar = `<p class="muted pr-stage-lead">${t('pr_stage_screening_lead')}</p>`;
+    const diligenceLink = diligenceCount
+      ? `<button type="button" class="linklike pr-diligence-toggle" aria-expanded="${readyAssessmentStage === 'diligence'}"
+          onclick="setReadyAssessmentStage('${readyAssessmentStage === 'diligence' ? 'screening' : 'diligence'}')">${readyAssessmentStage === 'diligence'
+            ? t('pr_hide_diligence')
+            : t('pr_show_diligence', { n: diligenceCount })}</button>`
+      : '';
 
     const sections = (TB.READY_SECTIONS || []).map(sec => {
       const title = sec.id === 'logistics' ? logisticsSectionTitle(pr) : t('pr_sec_' + sec.id);
@@ -1219,7 +1227,7 @@
     }).join('');
 
     node.innerHTML = guidedIntro + overview + stageBar +
-      `<div class="pr-sections" aria-label="${t('pr_areas_aria')}">${sections}</div>` +
+      `<div class="pr-sections" aria-label="${t('pr_areas_aria')}">${sections}</div>` + diligenceLink +
       renderReadyFindings(gap, progress) +
       renderReadyActions(c, partner, pr, gap) +
       `<div class="pr-footer-actions">
@@ -1265,8 +1273,7 @@
         <div style="flex:1;min-width:0">
           <strong>${safe(title)}</strong>
           <p style="margin:4px 0 0;font-size:13px;line-height:1.4">${safe(question)}</p>
-          ${guided ? `<p class="muted" style="margin:6px 0 0;font-size:12px">${safe(hint)}</p>` : ''}
-          ${guided ? `<p class="pres-contact-note">${t('pr_why_matters')}: ${safe(hint || question)}</p>` : ''}
+          ${guided && hint && hint !== question ? `<p class="pres-contact-note">${t('pr_why_matters')}: ${safe(hint)}</p>` : ''}
         </div>
         <span class="status-pill ${resp === 'missing' ? 'challenging' : resp === 'confirmed' ? 'sourced' : 'hypothesis'}">${safe(statusLbl)}</span>
       </div>
@@ -1611,7 +1618,7 @@
     conv.messages.push({
       id: 'doc-' + Date.now(),
       from: 'them',
-      text: `SIMULATED: We uploaded a document reference for “${meta?.title || itemId}”. This is fictional metadata only — not a real file and not legal verification.`,
+      text: `SIMULATED: We uploaded a document reference for “${meta?.title || itemId}”. This is a simulated reference only — not a real file and not legal verification.`,
       ts: new Date().toISOString(),
       kind: 'document',
       readyItemId: itemId

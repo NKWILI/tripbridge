@@ -132,6 +132,7 @@
       if (page === 'followup' && typeof global.renderFollowUp === 'function') global.renderFollowUp();
       if (page === 'itinerary' && typeof global.renderTripPlanning === 'function') global.renderTripPlanning();
       if (page === 'company' && typeof global.renderCompanyProfile === 'function') global.renderCompanyProfile();
+      if (typeof global.renderCulture === 'function') global.renderCulture();
     }
     return id;
   }

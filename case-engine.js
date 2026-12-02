@@ -840,13 +840,13 @@
  if (objective === 'find_buyers') {
  return [
  { id: 'direct', titleKey: 'mi_strat_direct_buyers_title', howKey: 'mi_strat_direct_buyers_how', title: 'Direct B2B / key accounts', how: 'Sell directly to qualified buyers with contracted logistics.', pros: 'Closer customer control.', risks: 'Higher sales cost.', investigate: ['Buyer specs', 'Sample gates'] },
- { id: 'distributor', titleKey: 'mi_strat_distributor_title', howKey: 'mi_strat_distributor_buyers_how', title: 'Local distributor / importer', how: `Appoint a ${dest} distributor to reach multiple buyers.`, pros: 'Faster coverage.', risks: 'Margin share.', investigate: ['Channel coverage', 'Importer capability'] },
+ { id: 'distributor', titleKey: 'mi_strat_distributor_title', howKey: 'mi_strat_distributor_buyers_how', title: 'Local distributor / importer', how: `Appoint a distributor in ${dest} to reach multiple buyers.`, pros: 'Faster coverage.', risks: 'Margin share.', investigate: ['Channel coverage', 'Importer capability'] },
  { id: 'agent', titleKey: 'mi_strat_agent_title', howKey: 'mi_strat_agent_buyers_how', title: 'Commercial agent', how: 'Commission-based introductions without stock obligation.', pros: 'Lower commitment.', risks: 'Weaker after-sales leverage.', investigate: ['Network quality'] }
  ];
  }
  // Manufacturer / default: find distributor abroad
  return [
- { id: 'distributor', titleKey: 'mi_strat_distributor_title', howKey: 'mi_strat_distributor_how', title: 'Local distributor / importer', how: `Appoint a ${dest} partner to import, stock, sell and support your parts.`, pros: 'Faster market access; local relationships.', risks: 'Margin share; brand and service control.', investigate: ['Importer capability', 'Warehouse', 'After-sales'] },
+ { id: 'distributor', titleKey: 'mi_strat_distributor_title', howKey: 'mi_strat_distributor_how', title: 'Local distributor / importer', how: `Appoint a partner in ${dest} to import, stock, sell and support your parts.`, pros: 'Faster market access; local relationships.', risks: 'Margin share; brand and service control.', investigate: ['Importer capability', 'Warehouse', 'After-sales'] },
  { id: 'agent', titleKey: 'mi_strat_agent_title', howKey: 'mi_strat_agent_how', title: 'Commercial agent', how: 'Commission-based representation without stock obligation.', pros: 'Lower commitment.', risks: 'Weaker after-sales leverage.', investigate: ['Network quality', 'Who imports'] },
  { id: 'direct', titleKey: 'mi_strat_direct_title', howKey: 'mi_strat_direct_how', title: 'Direct B2B sales', how: 'Sell to workshops, fleets or key accounts with a contracted logistics partner.', pros: 'Closer customer control.', risks: 'Higher sales cost; compliance still required.', investigate: ['Key accounts', 'Service SLA'] }
  ];
@@ -2391,7 +2391,7 @@
  level: 'exact',
  text: isDemoProfile
  ? `Product: ${productLabel} — exact match in profile`
- : `Product: ${productLabel} — exact product match in research-listed profile`
+ : `Product: ${productLabel} — exact product match (public sources)`
  });
  } else if (prodLevel === 'category') {
  reasons.push({
@@ -2462,7 +2462,7 @@
  if (prodLevel === 'exact') label = 'Exact product match';
  else if (prodLevel === 'category') label = 'Category match';
 
- const profileKind = isDemoProfile ? 'listed profile' : 'research-listed profile';
+ const profileKind = isDemoProfile ? 'listed profile' : 'public-source profile';
  const summaryParts = [];
  if (prodLevel === 'exact' && roleOk) {
  summaryParts.push(`Product and business-role match based on ${profileKind} data.`);

@@ -328,11 +328,11 @@
     let primary = '';
     // Prefer stored appointment wall clock — never reinterpret via browser zone
     if (m?.date && m?.time) {
-      primary = `${safe(m.date)} ${safe(m.time)} · ${destCity}`;
+      primary = `${safe(m.date)} ${safe(m.time)} · ${safe(destCity)}`;
     } else if (utc) {
-      primary = formatInZone(utc, destTz) + ` · ${destCity}`;
+      primary = `${safe(formatInZone(utc, destTz))} · ${safe(destCity)}`;
     } else if (m?.proposedAt) {
-      primary = `${safe(String(m.proposedAt).replace('T', ' ').slice(0, 16))} · ${destCity}`;
+      primary = `${safe(String(m.proposedAt).replace('T', ' ').slice(0, 16))} · ${safe(destCity)}`;
     } else {
       primary = '—';
     }
@@ -341,7 +341,7 @@
       const homeCity = cityLabelForCountry(homeCountry);
       const homeLine = formatInZone(utc, homeTz);
       if (homeLine) {
-        return `${primary}<span class="trip-time-home">${t('trip_your_time', { place: homeCity, when: homeLine })}</span>`;
+        return `${primary}<span class="trip-time-home">${safe(t('trip_your_time', { place: homeCity, when: homeLine }))}</span>`;
       }
     }
     return primary;
@@ -365,45 +365,6 @@
     if (!plan.arrivalDate) plan.arrivalDate = dates[0];
     if (!plan.departureDate) plan.departureDate = dates[dates.length - 1];
     return plan;
-  }
-
-  /* In-person plant/office visits should show business-local hours, not a broken dual-zone instant */
-  function normalizeInPersonMeetingTimes(meetings, destCountry) {
-    const destTz = zoneForCountry(destCountry);
-    let changed = false;
-    (meetings || []).forEach(m => {
-      if (!m || m.format !== 'in_person') return;
-      let hour = -1;
-      const utc = meetingUtcDate(m);
-      if (utc) {
-        try {
-          hour = Number(new Intl.DateTimeFormat('en-GB', {
-            timeZone: destTz, hour: '2-digit', hourCycle: 'h23'
-          }).format(utc));
-        } catch (_) {}
-      }
-      if (hour < 0 && m.time) hour = Number(String(m.time).slice(0, 2));
-      if (!(hour < 7 || hour >= 19)) {
-        // Still align timezone label to destination for in-person
-        if (m.timezone !== destTz) { m.timezone = destTz; changed = true; }
-        return;
-      }
-      const date = m.date || (utc ? formatInZone(utc, destTz, { dateStyle: 'short', timeStyle: undefined }) : '');
-      // Keep calendar day; set a standard morning appointment
-      const day = m.date || String(m.proposedAt || '').slice(0, 10);
-      if (!day) return;
-      m.date = day;
-      m.time = '10:00';
-      m.timezone = destTz;
-      m.proposedAt = `${day}T10:00`;
-      // Approximate UTC from fixed offsets (Jakarta +7, Berlin +1 winter / use +1 for stability)
-      const offsetH = destCountry === 'Germany' ? 1 : 7;
-      const [yy, mm, dd] = day.split('-').map(Number);
-      m.proposedUtc = new Date(Date.UTC(yy, (mm || 1) - 1, dd || 1, 10 - offsetH, 0)).toISOString();
-      m.zonesLabel = '';
-      changed = true;
-    });
-    return changed;
   }
 
   function ensureTripPlan(c) {
@@ -623,9 +584,6 @@
     plan.destinationCity = plan.destinationCity || dest.city;
     plan.destinationCountry = plan.destinationCountry || dest.country;
     seedTripDatesFromMeetings(plan, meetings);
-    if (normalizeInPersonMeetingTimes(meetings, dest.country)) {
-      try { persist(); } catch (_) {}
-    }
     const hostMode = isHostRole(c, dest);
     const homeCountry = homeCountryOf(c);
 

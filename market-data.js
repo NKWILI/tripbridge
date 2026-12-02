@@ -246,17 +246,20 @@
  const notes = [];
  if (isId) {
  notes.push({
+ textKey: 'mi_ctx_id_fleet',
  text: 'Indonesia’s growing vehicle fleet and workshop aftermarket channel create replenishment demand for filters, friction and suspension parts; fleet age and import-channel structure matter more than headline GDP for IAM uptake.',
  status: 'illustrative'
  });
  } else {
  notes.push({
+ textKey: 'mi_ctx_de_mature',
  text: 'Germany’s mature aftermarket faces price pressure, authorised-distributor gates and high service expectations; bilateral filter and brake flows reflect both OEM supply chains and IAM replenishment.',
  status: 'illustrative'
  });
  }
  if (group.productGroup === 'filtration') {
  notes.push({
+ textKey: 'mi_ctx_filtration_hs',
  text: 'Research HS 8421.23 / 8421.31 may aggregate oil and air filter trade beyond a single SKU — treat as corridor indicator, not SKU market size.',
  status: 'research_reported'
  });
@@ -319,18 +322,32 @@
  : metric(null, 'pending_research', 'No growth rate transcribed for this corridor in the research report.');
 
  const opportunities = [
- { text: `Qualify distributors who already stock adjacent ${group.productCategory.toLowerCase()} lines.`, status: 'illustrative' },
- { text: `Prioritise partners with warehouse and technical support for ${product.toLowerCase()}.`, status: 'illustrative' },
- { text: 'Track IEU–CEPA signature / ratification / EIF separately before any preference claim.', status: 'verified', source: OFFICIAL.ecId }
+ {
+ textKey: 'mi_opp_qualify',
+          textVars: { category: group.productCategory, categoryId: group.family },
+ text: `Qualify distributors who already stock adjacent ${group.productCategory.toLowerCase()} lines.`,
+ status: 'illustrative'
+ },
+ {
+ textKey: 'mi_opp_warehouse',
+ textVars: { product, productId: (group.productIds && group.productIds[0]) || '' },
+ text: `Prioritise partners with warehouse and technical support for ${product.toLowerCase()}.`,
+ status: 'illustrative'
+ },
+ { textKey: 'mi_opp_cepa', text: 'Track IEU–CEPA signature / ratification / EIF separately before any preference claim.', status: 'verified', source: OFFICIAL.ecId }
  ];
 
  const risks = [
- { text: 'Bilateral trade totals ≠ addressable market size; HS headings may blend OEM and aftermarket.', status: 'research_reported' },
- { text: 'Competitive intensity is expected to be high; research-named brands are not verified share data.', status: 'research_reported' },
- { text: isId
+ { textKey: 'mi_risk_bilateral', text: 'Bilateral trade totals ≠ addressable market size; HS headings may blend OEM and aftermarket.', status: 'research_reported' },
+ { textKey: 'mi_risk_competition', text: 'Competitive intensity is expected to be high; research-named brands are not verified share data.', status: 'research_reported' },
+ {
+ textKey: isId ? 'mi_risk_id_import' : 'mi_risk_de_import',
+ text: isId
  ? 'Import licences, standards and importer status (e.g. API-U) may apply — confirm on INSW for the exact BTKI code.'
- : 'EU importer-of-record, EORI and product rules must be confirmed per HS code.', status: 'pending_research' },
- { text: 'Logistics / stock depth for critical SKUs can block workshop acceptance.', status: 'illustrative' }
+ : 'EU importer-of-record, EORI and product rules must be confirmed per HS code.',
+ status: 'pending_research'
+ },
+ { textKey: 'mi_risk_logistics', text: 'Logistics / stock depth for critical SKUs can block workshop acceptance.', status: 'illustrative' }
  ];
 
  const questions = [

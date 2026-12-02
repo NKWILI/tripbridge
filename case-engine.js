@@ -591,17 +591,17 @@
  { id: 'wholesaler', label: 'Wholesaler', objectives: [{ id: 'find_supplier', label: 'Find a supplier' }] }
  ];
 
- /** Target cities used in onboarding → partner/market country. */
- const TARGET_CITY_COUNTRY = {
- Berlin: 'Germany',
- Hamburg: 'Germany',
- Munich: 'Germany',
- Stuttgart: 'Germany',
- Jakarta: 'Indonesia',
- Bekasi: 'Indonesia',
- Bandung: 'Indonesia',
- Surabaya: 'Indonesia'
+ /** Target cities by partner/market country — single source for filters, trip, corridor inference. */
+ const CITIES_BY_COUNTRY = {
+ Germany: ['Berlin', 'Hamburg', 'Munich', 'Stuttgart'],
+ Indonesia: ['Jakarta', 'Bekasi', 'Bandung', 'Karawang', 'Surabaya']
  };
+ const TARGET_CITY_COUNTRY = Object.fromEntries(
+ Object.entries(CITIES_BY_COUNTRY).flatMap(([country, cities]) => cities.map(city => [city, country]))
+ );
+ function citiesForCountry(country) {
+ return (CITIES_BY_COUNTRY[country] || []).slice();
+ }
 
  function isSourcingObjective(objective) {
  return ['find_manufacturer', 'find_supplier', 'find_tech_partner'].includes(objective);
@@ -829,25 +829,26 @@
 
  function entryStrategiesForObjective(objective, targetCountry) {
  const dest = targetCountry || 'Indonesia';
+ const destAdj = dest === 'Germany' ? 'German' : 'Indonesian';
  if (objective === 'find_manufacturer' || objective === 'find_supplier' || objective === 'find_tech_partner') {
  return [
- { id: 'direct_sourcing', title: 'Direct sourcing from manufacturer', how: `Import ${dest === 'Germany' ? 'German' : 'Indonesian'} parts directly from the manufacturer.`, pros: 'Margin control; direct technical dialogue.', risks: 'You carry importer duties and stock risk.', investigate: ['MOQ', 'Quality docs', 'Importer role'] },
- { id: 'authorised_distribution', title: 'Authorized distribution partnership', how: 'Become an authorised distributor for a foreign principal.', pros: 'Brand support; clearer territory rules.', risks: 'Exclusivity and performance clauses.', investigate: ['Territory', 'Marketing support', 'Warranty process'] },
- { id: 'bulk_supply', title: 'Bulk supply agreement', how: 'Negotiate recurring wholesale volumes without exclusive branding.', pros: 'Flexible assortment.', risks: 'Weaker brand differentiation.', investigate: ['Price breaks', 'Lead times', 'Returns'] }
+ { id: 'direct_sourcing', titleKey: 'mi_strat_direct_sourcing_title', howKey: 'mi_strat_direct_sourcing_how', title: 'Direct sourcing from manufacturer', how: `Import ${destAdj} parts directly from the manufacturer.`, pros: 'Margin control; direct technical dialogue.', risks: 'You carry importer duties and stock risk.', investigate: ['MOQ', 'Quality docs', 'Importer role'] },
+ { id: 'authorised_distribution', titleKey: 'mi_strat_authorised_distribution_title', howKey: 'mi_strat_authorised_distribution_how', title: 'Authorized distribution partnership', how: 'Become an authorised distributor for a foreign principal.', pros: 'Brand support; clearer territory rules.', risks: 'Exclusivity and performance clauses.', investigate: ['Territory', 'Marketing support', 'Warranty process'] },
+ { id: 'bulk_supply', titleKey: 'mi_strat_bulk_supply_title', howKey: 'mi_strat_bulk_supply_how', title: 'Bulk supply agreement', how: 'Negotiate recurring wholesale volumes without exclusive branding.', pros: 'Flexible assortment.', risks: 'Weaker brand differentiation.', investigate: ['Price breaks', 'Lead times', 'Returns'] }
  ];
  }
  if (objective === 'find_buyers') {
  return [
- { id: 'direct', title: 'Direct B2B / key accounts', how: 'Sell directly to qualified buyers with contracted logistics.', pros: 'Closer customer control.', risks: 'Higher sales cost.', investigate: ['Buyer specs', 'Sample gates'] },
- { id: 'distributor', title: 'Local distributor / importer', how: `Appoint a ${dest} distributor to reach multiple buyers.`, pros: 'Faster coverage.', risks: 'Margin share.', investigate: ['Channel coverage', 'Importer capability'] },
- { id: 'agent', title: 'Commercial agent', how: 'Commission-based introductions without stock obligation.', pros: 'Lower commitment.', risks: 'Weaker after-sales leverage.', investigate: ['Network quality'] }
+ { id: 'direct', titleKey: 'mi_strat_direct_buyers_title', howKey: 'mi_strat_direct_buyers_how', title: 'Direct B2B / key accounts', how: 'Sell directly to qualified buyers with contracted logistics.', pros: 'Closer customer control.', risks: 'Higher sales cost.', investigate: ['Buyer specs', 'Sample gates'] },
+ { id: 'distributor', titleKey: 'mi_strat_distributor_title', howKey: 'mi_strat_distributor_buyers_how', title: 'Local distributor / importer', how: `Appoint a ${dest} distributor to reach multiple buyers.`, pros: 'Faster coverage.', risks: 'Margin share.', investigate: ['Channel coverage', 'Importer capability'] },
+ { id: 'agent', titleKey: 'mi_strat_agent_title', howKey: 'mi_strat_agent_buyers_how', title: 'Commercial agent', how: 'Commission-based introductions without stock obligation.', pros: 'Lower commitment.', risks: 'Weaker after-sales leverage.', investigate: ['Network quality'] }
  ];
  }
  // Manufacturer / default: find distributor abroad
  return [
- { id: 'distributor', title: 'Local distributor / importer', how: `Appoint a ${dest} partner to import, stock, sell and support your parts.`, pros: 'Faster market access; local relationships.', risks: 'Margin share; brand and service control.', investigate: ['Importer capability', 'Warehouse', 'After-sales'] },
- { id: 'agent', title: 'Commercial agent', how: 'Commission-based representation without stock obligation.', pros: 'Lower commitment.', risks: 'Weaker after-sales leverage.', investigate: ['Network quality', 'Who imports'] },
- { id: 'direct', title: 'Direct B2B sales', how: 'Sell to workshops, fleets or key accounts with a contracted logistics partner.', pros: 'Closer customer control.', risks: 'Higher sales cost; compliance still required.', investigate: ['Key accounts', 'Service SLA'] }
+ { id: 'distributor', titleKey: 'mi_strat_distributor_title', howKey: 'mi_strat_distributor_how', title: 'Local distributor / importer', how: `Appoint a ${dest} partner to import, stock, sell and support your parts.`, pros: 'Faster market access; local relationships.', risks: 'Margin share; brand and service control.', investigate: ['Importer capability', 'Warehouse', 'After-sales'] },
+ { id: 'agent', titleKey: 'mi_strat_agent_title', howKey: 'mi_strat_agent_how', title: 'Commercial agent', how: 'Commission-based representation without stock obligation.', pros: 'Lower commitment.', risks: 'Weaker after-sales leverage.', investigate: ['Network quality', 'Who imports'] },
+ { id: 'direct', titleKey: 'mi_strat_direct_title', howKey: 'mi_strat_direct_how', title: 'Direct B2B sales', how: 'Sell to workshops, fleets or key accounts with a contracted logistics partner.', pros: 'Closer customer control.', risks: 'Higher sales cost; compliance still required.', investigate: ['Key accounts', 'Service SLA'] }
  ];
  }
 
@@ -1292,84 +1293,129 @@
  return c;
  }
 
+ function L(key, fallback, vars) {
+  if (typeof global.lt === 'function') return global.lt(key, fallback, vars);
+  if (typeof global.t === 'function' && key) {
+   const s = global.t(key, vars);
+   return s === key ? (fallback || key) : s;
+  }
+  return fallback || key || '';
+ }
+
+ function localizePackItem(item) {
+  if (!item || typeof item !== 'object') return item;
+  const out = { ...item };
+  if (item.textKey) out.text = L(item.textKey, item.text, item.textVars);
+  if (item.titleKey) out.title = L(item.titleKey, item.title, item.titleVars);
+  if (item.howKey) out.how = L(item.howKey, item.how, item.howVars);
+  if (item.prosKey) out.pros = L(item.prosKey, item.pros, item.prosVars);
+  if (item.risksKey) out.risks = L(item.risksKey, item.risks, item.risksVars);
+  if (item.dimKey) out.dim = L(item.dimKey, item.dim, item.dimVars);
+  if (item.whyKey) out.why = L(item.whyKey, item.why, item.whyVars);
+  if (Array.isArray(item.investigateKeys)) {
+   out.investigate = item.investigateKeys.map((k, i) => L(k, (item.investigate || [])[i] || k));
+  }
+  return out;
+ }
+
+ function localizeMarketPack(pack, vars) {
+  if (!pack) return pack;
+  return {
+   ...pack,
+   overview: pack.overviewKey ? L(pack.overviewKey, pack.overview, vars) : pack.overview,
+   demandBullets: (pack.demandBullets || []).map(localizePackItem),
+   competition: (pack.competition || []).map(localizePackItem),
+   barriers: (pack.barriers || []).map(localizePackItem),
+   strategies: (pack.strategies || []).map(localizePackItem),
+   assessment: (pack.assessment || []).map(localizePackItem),
+   questions: (pack.questions || []).map(q => {
+    if (typeof q === 'string') return q;
+    if (q && q.key) return L(q.key, q.text || '', Object.assign({}, vars, q.vars || {}));
+    return q;
+   })
+  };
+ }
+
  const marketPacks = {
  'Automotive|Germany|Indonesia': {
+ overviewKey: 'mpack_de_id_overview',
  overview: 'Indonesia’s automotive industry continues to expand vehicle and component production for domestic and ASEAN markets. For a German automotive parts manufacturer seeking a qualified distributor, research should focus on OEM/Tier-1 supplier networks, aftermarket channels, importer and logistics capability, and partners who can support technical service — not only sales.',
  overviewSource: { name: 'GTAI — Indonesia automotive / industrial overview (research baseline)', url: 'https://www.gtai.de/', date: 'Sector research baseline', status: 'sourced' },
  demandBullets: [
- { text: 'Sector signal: Indonesia remains a major ASEAN vehicle production and aftermarket hub — validate component demand by product family (braking, sealing, electronics, powertrain).', source: 'GTAI / industry research', status: 'sourced' },
- { text: 'Buyer segments to validate: OEM Tier-1/2 plants, authorised aftermarket distributors, fleet/maintenance networks in Greater Jakarta and West Java.', source: 'Research task', status: 'hypothesis' },
- { text: 'Import values by HS for specific parts: Data not available in current sources — verify via Access2Markets / ITC / BPS for the exact product HS.', source: 'Access2Markets / ITC', status: 'unavailable' }
+ { textKey: 'mpack_de_id_demand_1', text: 'Sector signal: Indonesia remains a major ASEAN vehicle production and aftermarket hub — validate component demand by product family (braking, sealing, electronics, powertrain).', source: 'GTAI / industry research', status: 'sourced' },
+ { textKey: 'mpack_de_id_demand_2', text: 'Buyer segments to validate: OEM Tier-1/2 plants, authorised aftermarket distributors, fleet/maintenance networks in Greater Jakarta and West Java.', source: 'Research task', status: 'hypothesis' },
+ { textKey: 'mpack_de_id_demand_3', text: 'Import values by HS for specific parts: Data not available in current sources — verify via Access2Markets / ITC / BPS for the exact product HS.', source: 'Access2Markets / ITC', status: 'unavailable' }
  ],
  competition: [
- { title: 'International brands already present', text: 'Expect competition from Japanese, Korean, Chinese and European suppliers. Validate installed base with distributors and trade fairs (e.g. GIIAS-related networks).', status: 'hypothesis', source: 'To validate' },
- { title: 'Technical service is a buying factor', text: 'Distributors that can train workshops, stock critical spares and handle warranty claims are stronger partners than sales-only traders.', status: 'hypothesis', source: 'Common automotive channel practice — validate in meetings' },
- { title: 'Distribution models', text: 'Typical paths: exclusive/non-exclusive distributor, importer + regional dealers, or direct key-account with local logistics partner.', status: 'hypothesis', source: 'AHK market-entry patterns' }
+ { titleKey: 'mpack_de_id_comp_1_title', textKey: 'mpack_de_id_comp_1_text', title: 'International brands already present', text: 'Expect competition from Japanese, Korean, Chinese and European suppliers. Validate installed base with distributors and trade fairs (e.g. GIIAS-related networks).', status: 'hypothesis', source: 'To validate' },
+ { titleKey: 'mpack_de_id_comp_2_title', textKey: 'mpack_de_id_comp_2_text', title: 'Technical service is a buying factor', text: 'Distributors that can train workshops, stock critical spares and handle warranty claims are stronger partners than sales-only traders.', status: 'hypothesis', source: 'Common automotive channel practice — validate in meetings' },
+ { titleKey: 'mpack_de_id_comp_3_title', textKey: 'mpack_de_id_comp_3_text', title: 'Distribution models', text: 'Typical paths: exclusive/non-exclusive distributor, importer + regional dealers, or direct key-account with local logistics partner.', status: 'hypothesis', source: 'AHK market-entry patterns' }
  ],
  barriers: [
- { title: 'Import compliance & standards', text: 'Confirm Indonesian import procedures, possible licences and product standards via INSW/INTR before quoting. Do not assume automotive parts are licence-free.', source: 'INSW / DJBC', status: 'sourced-task' },
- { title: 'Partner licensing & logistics', text: 'Evaluate NIB/KBLI activities, API-U (if importing), warehouse capacity and after-sales coverage before travel.', source: 'Diligence checklist', status: 'hypothesis' },
- { title: 'CEPA preferences not yet operational', text: 'As of 2026, do not assume IEU–CEPA preferential tariffs are claimable. Track signature/ratification/EIF separately.', source: 'European Commission trade pages', status: 'sourced' }
+ { titleKey: 'mpack_de_id_bar_1_title', textKey: 'mpack_de_id_bar_1_text', title: 'Import compliance & standards', text: 'Confirm Indonesian import procedures, possible licences and product standards via INSW/INTR before quoting. Do not assume automotive parts are licence-free.', source: 'INSW / DJBC', status: 'sourced-task' },
+ { titleKey: 'mpack_de_id_bar_2_title', textKey: 'mpack_de_id_bar_2_text', title: 'Partner licensing & logistics', text: 'Evaluate NIB/KBLI activities, API-U (if importing), warehouse capacity and after-sales coverage before travel.', source: 'Diligence checklist', status: 'hypothesis' },
+ { titleKey: 'mpack_de_id_bar_3_title', textKey: 'mpack_de_id_bar_3_text', title: 'CEPA preferences not yet operational', text: 'As of 2026, do not assume IEU–CEPA preferential tariffs are claimable. Track signature/ratification/EIF separately.', source: 'European Commission trade pages', status: 'sourced' }
  ],
  strategies: [
- { id: 'distributor', title: 'Local distributor', how: 'Appoint a Jakarta/West Java partner to import, sell and support parts.', pros: 'Faster market access; local relationships.', risks: 'Margin share; brand/service control.', investigate: ['API-U / import capability', 'Warehouse & logistics', 'After-sales technicians', 'OEM/aftermarket coverage'] },
- { id: 'agent', title: 'Commercial agent', how: 'Commission-based representation without stock/import obligation.', pros: 'Lower commitment.', risks: 'Weaker after-sales; less exclusivity leverage.', investigate: ['Agent network', 'Who acts as importer of record'] },
- { id: 'direct', title: 'Direct B2B / key accounts', how: 'Sell to plants with a contracted local logistics/service partner.', pros: 'Closer customer control.', risks: 'Higher sales cost; compliance still needed.', investigate: ['Key OEM accounts', 'Service SLA partner'] },
- { id: 'presence', title: 'Local presence / JV', how: 'Later-stage option once volume justifies.', pros: 'Depth in market.', risks: 'Investment, licensing, governance.', investigate: ['BKPM / foreign investment rules'] }
+ { id: 'distributor', titleKey: 'mpack_de_id_strat_dist_title', howKey: 'mpack_de_id_strat_dist_how', prosKey: 'mpack_de_id_strat_dist_pros', risksKey: 'mpack_de_id_strat_dist_risks', title: 'Local distributor', how: 'Appoint a Jakarta/West Java partner to import, sell and support parts.', pros: 'Faster market access; local relationships.', risks: 'Margin share; brand/service control.', investigate: ['API-U / import capability', 'Warehouse & logistics', 'After-sales technicians', 'OEM/aftermarket coverage'], investigateKeys: ['mpack_de_id_inv_apiu', 'mpack_de_id_inv_wh', 'mpack_de_id_inv_as', 'mpack_de_id_inv_oem'] },
+ { id: 'agent', titleKey: 'mpack_de_id_strat_agent_title', howKey: 'mpack_de_id_strat_agent_how', prosKey: 'mpack_de_id_strat_agent_pros', risksKey: 'mpack_de_id_strat_agent_risks', title: 'Commercial agent', how: 'Commission-based representation without stock/import obligation.', pros: 'Lower commitment.', risks: 'Weaker after-sales; less exclusivity leverage.', investigate: ['Agent network', 'Who acts as importer of record'], investigateKeys: ['mpack_de_id_inv_agent', 'mpack_de_id_inv_ior'] },
+ { id: 'direct', titleKey: 'mpack_de_id_strat_direct_title', howKey: 'mpack_de_id_strat_direct_how', prosKey: 'mpack_de_id_strat_direct_pros', risksKey: 'mpack_de_id_strat_direct_risks', title: 'Direct B2B / key accounts', how: 'Sell to plants with a contracted local logistics/service partner.', pros: 'Closer customer control.', risks: 'Higher sales cost; compliance still needed.', investigate: ['Key OEM accounts', 'Service SLA partner'], investigateKeys: ['mpack_de_id_inv_oem_acc', 'mpack_de_id_inv_sla'] },
+ { id: 'presence', titleKey: 'mpack_de_id_strat_presence_title', howKey: 'mpack_de_id_strat_presence_how', prosKey: 'mpack_de_id_strat_presence_pros', risksKey: 'mpack_de_id_strat_presence_risks', title: 'Local presence / JV', how: 'Later-stage option once volume justifies.', pros: 'Depth in market.', risks: 'Investment, licensing, governance.', investigate: ['BKPM / foreign investment rules'], investigateKeys: ['mpack_de_id_inv_bkpm'] }
  ],
  assessment: [
- { dim: 'Evidence of demand', score: 'mixed', why: 'Sector momentum is documented at industry level; product-family demand must still be validated.' },
- { dim: 'Competitive intensity', score: 'challenging', why: 'Multiple international suppliers likely present — validate before pricing and exclusivity talks.' },
- { dim: 'Regulatory complexity', score: 'challenging', why: 'Import licences, standards and (future) CEPA rules require expert verification.' },
- { dim: 'Partner availability', score: 'mixed', why: 'Distributor profiles exist; real capability must be diligence-checked (NIB, API-U, warehouse, after-sales).' },
- { dim: 'Market-entry feasibility', score: 'favorable', why: 'Distributor-led entry is a common first step for automotive component SMEs.' },
- { dim: 'Data confidence', score: 'insufficient', why: 'No live HS time-series available — treat charts as indicative unless sourced.' }
+ { dimKey: 'mpack_assess_demand', whyKey: 'mpack_de_id_assess_demand_why', dim: 'Evidence of demand', score: 'mixed', why: 'Sector momentum is documented at industry level; product-family demand must still be validated.' },
+ { dimKey: 'mpack_assess_competition', whyKey: 'mpack_de_id_assess_comp_why', dim: 'Competitive intensity', score: 'challenging', why: 'Multiple international suppliers likely present — validate before pricing and exclusivity talks.' },
+ { dimKey: 'mpack_assess_regulatory', whyKey: 'mpack_de_id_assess_reg_why', dim: 'Regulatory complexity', score: 'challenging', why: 'Import licences, standards and (future) CEPA rules require expert verification.' },
+ { dimKey: 'mpack_assess_partners', whyKey: 'mpack_de_id_assess_partners_why', dim: 'Partner availability', score: 'mixed', why: 'Distributor profiles exist; real capability must be diligence-checked (NIB, API-U, warehouse, after-sales).' },
+ { dimKey: 'mpack_assess_entry', whyKey: 'mpack_de_id_assess_entry_why', dim: 'Market-entry feasibility', score: 'favorable', why: 'Distributor-led entry is a common first step for automotive component SMEs.' },
+ { dimKey: 'mpack_assess_data', whyKey: 'mpack_de_id_assess_data_why', dim: 'Data confidence', score: 'insufficient', why: 'No live HS time-series available — treat charts as indicative unless sourced.' }
  ],
  questions: [
- 'Which HS / BTKI codes apply to our automotive components?',
- 'Can the distributor act as importer of record (API-U) and clear our parts?',
- 'What warehouse, logistics and after-sales coverage exists in Greater Jakarta / West Java?',
- 'What is the current (non-preferential) duty treatment for our HS code?',
- 'Which OEM or aftermarket accounts would be first targets in the first 12 months?'
+ { key: 'mpack_de_id_q1', text: 'Which HS / BTKI codes apply to our automotive components?' },
+ { key: 'mpack_de_id_q2', text: 'Can the distributor act as importer of record (API-U) and clear our parts?' },
+ { key: 'mpack_de_id_q3', text: 'What warehouse, logistics and after-sales coverage exists in Greater Jakarta / West Java?' },
+ { key: 'mpack_de_id_q4', text: 'What is the current (non-preferential) duty treatment for our HS code?' },
+ { key: 'mpack_de_id_q5', text: 'Which OEM or aftermarket accounts would be first targets in the first 12 months?' }
  ]
  },
  'Automotive|Indonesia|Germany': {
+ overviewKey: 'mpack_id_de_overview',
  overview: 'German and wider EU aftermarket / OEM purchasing channels remain demanding on documentation quality, delivery reliability and supplier qualification. For an Indonesian replacement-parts company seeking German distributors or buyers, research should focus on buyer qualification gates, EORI/importer roles, and product-family compliance — not generic ASEAN production statistics.',
  overviewSource: { name: 'GTAI / AHK Germany–Indonesia trade context (research baseline)', url: 'https://www.gtai.de/', date: 'Sector research baseline', status: 'sourced' },
  demandBullets: [
- { text: 'Sector signal: Germany remains a major EU automotive production and aftermarket hub — validate demand by product family (filters, braking, metal parts, electrics).', source: 'GTAI / industry research', status: 'sourced' },
- { text: 'Buyer segments to validate: Tier-1 purchasing, authorised aftermarket distributors, and specialist importers in Baden-Württemberg / Bavaria / North Rhine-Westphalia.', source: 'Research task', status: 'hypothesis' },
- { text: 'Import values by HS for specific parts: Data not available in current sources — verify via Access2Markets / Destatis for the exact product HS.', source: 'Access2Markets', status: 'unavailable' }
+ { textKey: 'mpack_id_de_demand_1', text: 'Sector signal: Germany remains a major EU automotive production and aftermarket hub — validate demand by product family (filters, braking, metal parts, electrics).', source: 'GTAI / industry research', status: 'sourced' },
+ { textKey: 'mpack_id_de_demand_2', text: 'Buyer segments to validate: Tier-1 purchasing, authorised aftermarket distributors, and specialist importers in Baden-Württemberg / Bavaria / North Rhine-Westphalia.', source: 'Research task', status: 'hypothesis' },
+ { textKey: 'mpack_id_de_demand_3', text: 'Import values by HS for specific parts: Data not available in current sources — verify via Access2Markets / Destatis for the exact product HS.', source: 'Access2Markets', status: 'unavailable' }
  ],
  competition: [
- { title: 'EU and global suppliers already qualified', text: 'Expect competition from established EU, Turkish and Asian suppliers on approved-vendor lists.', status: 'hypothesis', source: 'To validate' },
- { title: 'Documentation is a buying factor', text: 'Drawings, material certificates, capacity evidence and quality-system claims matter as much as unit price.', status: 'hypothesis', source: 'Common buyer practice — validate in meetings' }
+ { titleKey: 'mpack_id_de_comp_1_title', textKey: 'mpack_id_de_comp_1_text', title: 'EU and global suppliers already qualified', text: 'Expect competition from established EU, Turkish and Asian suppliers on approved-vendor lists.', status: 'hypothesis', source: 'To validate' },
+ { titleKey: 'mpack_id_de_comp_2_title', textKey: 'mpack_id_de_comp_2_text', title: 'Documentation is a buying factor', text: 'Drawings, material certificates, capacity evidence and quality-system claims matter as much as unit price.', status: 'hypothesis', source: 'Common buyer practice — validate in meetings' }
  ],
  barriers: [
- { title: 'Supplier qualification', text: 'German buyers often require sample / PPAP-style gates before serial orders.', source: 'Buyer diligence', status: 'sourced-task' },
- { title: 'Importer of record & EORI', text: 'Clarify who clears EU customs and holds EORI before quoting landed cost.', source: 'EU customs practice', status: 'hypothesis' },
- { title: 'CEPA preferences not yet operational', text: 'As of 2026, do not assume IEU–CEPA preferential tariffs are claimable.', source: 'European Commission trade pages', status: 'sourced' }
+ { titleKey: 'mpack_id_de_bar_1_title', textKey: 'mpack_id_de_bar_1_text', title: 'Supplier qualification', text: 'German buyers often require sample / PPAP-style gates before serial orders.', source: 'Buyer diligence', status: 'sourced-task' },
+ { titleKey: 'mpack_id_de_bar_2_title', textKey: 'mpack_id_de_bar_2_text', title: 'Importer of record & EORI', text: 'Clarify who clears EU customs and holds EORI before quoting landed cost.', source: 'EU customs practice', status: 'hypothesis' },
+ { titleKey: 'mpack_id_de_bar_3_title', textKey: 'mpack_id_de_bar_3_text', title: 'CEPA preferences not yet operational', text: 'As of 2026, do not assume IEU–CEPA preferential tariffs are claimable.', source: 'European Commission trade pages', status: 'sourced' }
  ],
  strategies: [
- { id: 'distributor', title: 'German / EU distributor', how: 'Appoint a distributor or importer covering aftermarket or OEM channels.', pros: 'Faster reach; local relationships.', risks: 'Margin share; brand control.', investigate: ['Warehouse', 'Channel coverage', 'Importer role'] },
- { id: 'direct', title: 'Direct buyer / Tier-1 supply', how: 'Qualify as a supplier to a German purchasing office.', pros: 'Closer customer control.', risks: 'Long qualification; higher documentation load.', investigate: ['Sample gate', 'Quality expectations', 'EORI'] },
- { id: 'agent', title: 'Commercial agent', how: 'Commission-based introductions without stock obligation.', pros: 'Lower commitment.', risks: 'Weaker after-sales leverage.', investigate: ['Network', 'Who imports'] },
- { id: 'presence', title: 'EU logistics partner', how: 'Pair export with a contracted EU logistics/service partner.', pros: 'Service coverage.', risks: 'Coordination cost.', investigate: ['SLA', 'Spare-parts stock'] }
+ { id: 'distributor', titleKey: 'mpack_id_de_strat_dist_title', howKey: 'mpack_id_de_strat_dist_how', prosKey: 'mpack_id_de_strat_dist_pros', risksKey: 'mpack_id_de_strat_dist_risks', title: 'German / EU distributor', how: 'Appoint a distributor or importer covering aftermarket or OEM channels.', pros: 'Faster reach; local relationships.', risks: 'Margin share; brand control.', investigate: ['Warehouse', 'Channel coverage', 'Importer role'], investigateKeys: ['mpack_id_de_inv_wh', 'mpack_id_de_inv_channel', 'mpack_id_de_inv_ior'] },
+ { id: 'direct', titleKey: 'mpack_id_de_strat_direct_title', howKey: 'mpack_id_de_strat_direct_how', prosKey: 'mpack_id_de_strat_direct_pros', risksKey: 'mpack_id_de_strat_direct_risks', title: 'Direct buyer / Tier-1 supply', how: 'Qualify as a supplier to a German purchasing office.', pros: 'Closer customer control.', risks: 'Long qualification; higher documentation load.', investigate: ['Sample gate', 'Quality expectations', 'EORI'], investigateKeys: ['mpack_id_de_inv_sample', 'mpack_id_de_inv_quality', 'mpack_id_de_inv_eori'] },
+ { id: 'agent', titleKey: 'mpack_id_de_strat_agent_title', howKey: 'mpack_id_de_strat_agent_how', prosKey: 'mpack_id_de_strat_agent_pros', risksKey: 'mpack_id_de_strat_agent_risks', title: 'Commercial agent', how: 'Commission-based introductions without stock obligation.', pros: 'Lower commitment.', risks: 'Weaker after-sales leverage.', investigate: ['Network', 'Who imports'], investigateKeys: ['mpack_id_de_inv_network', 'mpack_id_de_inv_who_imports'] },
+ { id: 'presence', titleKey: 'mpack_id_de_strat_presence_title', howKey: 'mpack_id_de_strat_presence_how', prosKey: 'mpack_id_de_strat_presence_pros', risksKey: 'mpack_id_de_strat_presence_risks', title: 'EU logistics partner', how: 'Pair export with a contracted EU logistics/service partner.', pros: 'Service coverage.', risks: 'Coordination cost.', investigate: ['SLA', 'Spare-parts stock'], investigateKeys: ['mpack_id_de_inv_sla', 'mpack_id_de_inv_spares'] }
  ],
  assessment: [
- { dim: 'Evidence of demand', score: 'mixed', why: 'EU automotive demand is well documented at industry level; product-family demand still needs validation.' },
- { dim: 'Competitive intensity', score: 'challenging', why: 'Approved-supplier lists are contested.' },
- { dim: 'Regulatory complexity', score: 'challenging', why: 'Product rules and importer responsibilities must be verified per HS code.' },
- { dim: 'Partner availability', score: 'mixed', why: 'Buyer/distributor profiles exist; real capability needs diligence.' },
- { dim: 'Market-entry feasibility', score: 'favorable', why: 'Distributor or direct buyer qualification are common first steps for Indonesian exporters.' },
- { dim: 'Data confidence', score: 'insufficient', why: 'No live HS time-series available.' }
+ { dimKey: 'mpack_assess_demand', whyKey: 'mpack_id_de_assess_demand_why', dim: 'Evidence of demand', score: 'mixed', why: 'EU automotive demand is well documented at industry level; product-family demand still needs validation.' },
+ { dimKey: 'mpack_assess_competition', whyKey: 'mpack_id_de_assess_comp_why', dim: 'Competitive intensity', score: 'challenging', why: 'Approved-supplier lists are contested.' },
+ { dimKey: 'mpack_assess_regulatory', whyKey: 'mpack_id_de_assess_reg_why', dim: 'Regulatory complexity', score: 'challenging', why: 'Product rules and importer responsibilities must be verified per HS code.' },
+ { dimKey: 'mpack_assess_partners', whyKey: 'mpack_id_de_assess_partners_why', dim: 'Partner availability', score: 'mixed', why: 'Buyer/distributor profiles exist; real capability needs diligence.' },
+ { dimKey: 'mpack_assess_entry', whyKey: 'mpack_id_de_assess_entry_why', dim: 'Market-entry feasibility', score: 'favorable', why: 'Distributor or direct buyer qualification are common first steps for Indonesian exporters.' },
+ { dimKey: 'mpack_assess_data', whyKey: 'mpack_id_de_assess_data_why', dim: 'Data confidence', score: 'insufficient', why: 'No live HS time-series available.' }
  ],
  questions: [
- 'Which HS / CN codes apply to our replacement parts for EU import?',
- 'Who is the EU importer of record and do they hold an EORI?',
- 'What sample / quality documentation is required before a first order?',
- 'What is the current (non-preferential) duty treatment for our HS code?',
- 'Which German regions or channels should we prioritise in the first 12 months?'
+ { key: 'mpack_id_de_q1', text: 'Which HS / CN codes apply to our replacement parts for EU import?' },
+ { key: 'mpack_id_de_q2', text: 'Who is the EU importer of record and do they hold an EORI?' },
+ { key: 'mpack_id_de_q3', text: 'What sample / quality documentation is required before a first order?' },
+ { key: 'mpack_id_de_q4', text: 'What is the current (non-preferential) duty treatment for our HS code?' },
+ { key: 'mpack_id_de_q5', text: 'Which German regions or channels should we prioritise in the first 12 months?' }
  ]
  }
  };
@@ -1380,30 +1426,32 @@
  }
 
  function unavailableMarketPack(c) {
- const product = (c.caseProducts && c.caseProducts[0]?.label) || c.productDescription || 'selected replacement parts';
+ const product = (c.caseProducts && c.caseProducts[0]?.label) || c.productDescription || L('mpack_selected_parts', 'selected replacement parts');
  const city = c.targetCity && c.targetCity !== 'all' ? c.targetCity : c.targetCountry;
- return {
+ const vars = { product, city, origin: c.originCountry || '', dest: c.targetCountry || '' };
+ return localizeMarketPack({
  unavailable: true,
+ overviewKey: 'mpack_unavail_overview',
  overview: `Research data unavailable for ${product} in ${c.originCountry} → ${city}. TripBridge does not invent market statistics. Use Access2Markets, GTAI and national trade portals to validate demand before travel.`,
  overviewSource: { name: 'No curated pack for this corridor/product yet', url: 'https://trade.ec.europa.eu/access-to-markets/en/home', date: 'Reviewed', status: 'unavailable' },
  demandBullets: [
- { text: `Product-specific demand evidence for “${product}” is not available in this workspace.`, source: 'TripBridge research library', status: 'unavailable' },
- { text: 'Do not reuse Indonesia findings for Germany (or the reverse). Validate the destination market separately.', source: 'Research integrity rule', status: 'sourced' }
+ { textKey: 'mpack_unavail_demand_1', text: `Product-specific demand evidence for “${product}” is not available in this workspace.`, textVars: vars, source: 'TripBridge research library', status: 'unavailable' },
+ { textKey: 'mpack_integrity_rule', text: 'Do not reuse Indonesia findings for Germany (or the reverse). Validate the destination market separately.', source: 'Research integrity rule', status: 'sourced' }
  ],
  competition: [],
  barriers: [
- { title: 'Research data unavailable', text: 'Complete official source checks before quoting or travelling.', source: 'TripBridge', status: 'unavailable' }
+ { titleKey: 'mpack_unavail_bar_title', textKey: 'mpack_unavail_bar_text', title: 'Research data unavailable', text: 'Complete official source checks before quoting or travelling.', source: 'TripBridge', status: 'unavailable' }
  ],
  strategies: marketPacks['Automotive|Germany|Indonesia'].strategies,
  assessment: [
- { dim: 'Data confidence', score: 'insufficient', why: 'no curated product×corridor research pack is available yet.' }
+ { dimKey: 'mpack_assess_data', whyKey: 'mpack_unavail_assess_data_why', dim: 'Data confidence', score: 'insufficient', why: 'no curated product×corridor research pack is available yet.' }
  ],
  questions: [
- `Where can we verify aftermarket demand for ${product} in ${c.targetCountry}?`,
- 'Which HS / BTKI or CN code applies to this exact part?',
- 'Who can act as importer of record / distribution partner?'
+ { key: 'mpack_unavail_q1', text: `Where can we verify aftermarket demand for ${product} in ${c.targetCountry}?`, vars },
+ { key: 'mpack_unavail_q2', text: 'Which HS / BTKI or CN code applies to this exact part?' },
+ { key: 'mpack_unavail_q3', text: 'Who can act as importer of record / distribution partner?' }
  ]
- };
+ }, vars);
  }
 
  function isGenericProductLabel(s) {
@@ -1813,30 +1861,33 @@
  };
  }
  const key = packKey(c);
- const base = marketPacks[key] || unavailableMarketPack(c);
+ const rawBase = marketPacks[key] || null;
+ const base = rawBase ? localizeMarketPack(rawBase) : unavailableMarketPack(c);
+ const demandVars = { product: productLabel, country: intel.country || '' };
  const demandBullets = [
- { text: intel.marketDemand?.text || `Demand evidence for ${productLabel} in ${intel.country} is pending research.`, source: 'TripBridge market-data', status: intel.marketDemand?.status === 'pending_research' ? 'unavailable' : (intel.marketDemand?.status || 'hypothesis') },
- { text: `Market size: ${intel.marketSize?.value == null ? 'Data pending research' : intel.marketSize.value}`, source: 'TripBridge market-data', status: intel.marketSize?.status === 'pending_research' ? 'unavailable' : (intel.marketSize?.status || 'unavailable') },
- { text: 'Do not reuse Indonesia findings for Germany (or the reverse). Validate the destination market separately.', source: 'Research integrity rule', status: 'sourced' }
+ { text: intel.marketDemand?.text || L('mpack_demand_pending', `Demand evidence for ${productLabel} in ${intel.country} is pending research.`, demandVars), source: 'TripBridge market-data', status: intel.marketDemand?.status === 'pending_research' ? 'unavailable' : (intel.marketDemand?.status || 'hypothesis') },
+ { text: L('mpack_market_size_line', `Market size: ${intel.marketSize?.value == null ? L('mpack_data_pending', 'Data pending research') : intel.marketSize.value}`, { value: intel.marketSize?.value == null ? L('mpack_data_pending', 'Data pending research') : String(intel.marketSize.value) }), source: 'TripBridge market-data', status: intel.marketSize?.status === 'pending_research' ? 'unavailable' : (intel.marketSize?.status || 'unavailable') },
+ { text: L('mpack_integrity_rule', 'Do not reuse Indonesia findings for Germany (or the reverse). Validate the destination market separately.'), source: 'Research integrity rule', status: 'sourced' }
  ];
  const competition = (intel.competitors || []).map(comp => ({
- title: comp.name || 'Competitor research pending',
- text: comp.note || [comp.products, comp.positioning].filter(Boolean).join(' · ') || 'Validate competing brands before exclusivity talks.',
+ title: comp.name || L('mpack_comp_pending', 'Competitor research pending'),
+ text: comp.note || [comp.products, comp.positioning].filter(Boolean).join(' · ') || L('mpack_comp_validate', 'Validate competing brands before exclusivity talks.'),
  status: comp.status === 'illustrative' ? 'hypothesis' : (comp.status === 'verified' ? 'sourced' : 'hypothesis'),
  source: comp.source?.name || 'To validate'
  }));
  const barriers = (intel.risks || []).map(r => ({
- title: r.status === 'pending_research' ? 'Missing market information' : 'Market risk',
- text: r.text,
+ title: r.status === 'pending_research' ? L('mpack_missing_info', 'Missing market information') : L('mpack_market_risk', 'Market risk'),
+ text: r.textKey ? L(r.textKey, r.text, r.textVars) : r.text,
  source: r.source?.name || 'TripBridge market-data',
  status: r.status === 'verified' ? 'sourced' : (r.status === 'pending_research' ? 'unavailable' : 'hypothesis')
  }));
  const strategies = intel.viewMode === 'supplier_landscape'
  ? (intel.supplierStrategies || base.strategies)
  : (intel.strategies || base.strategies);
+ const focusSuffix = L('mpack_product_focus', ` Active case product focus: ${productLabel} (${family}).`, { product: productLabel, family: family || '' });
  return {
  ...base,
- overview: intel.overview || `${base.overview} Active case product focus: ${productLabel} (${family}).`,
+ overview: intel.overview || `${base.overview}${focusSuffix}`,
  overviewSource: (intel.sources && intel.sources[0]) || base.overviewSource,
  demandBullets,
  competition: competition.length ? competition : base.competition,
@@ -3046,6 +3097,9 @@
  global.TBCase = {
  createCase,
  ensureCaseShape,
+ citiesForCountry,
+ CITIES_BY_COUNTRY,
+ TARGET_CITY_COUNTRY,
  getMarketPack,
  getTradePreparation,
  setPrepItemStatus,

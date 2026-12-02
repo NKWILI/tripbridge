@@ -408,7 +408,7 @@
       conv.unanswered.push(question);
       touchCase(c); persist();
       renderCommsChat();
-      toast('Question added to simulated chat');
+      toast(t('toast_cm_question_added'));
     }, 50);
   };
 
@@ -1618,7 +1618,7 @@
     });
     TB.syncActionPlan(c, companyId, partnerCountry(companyId), partnerOpts(companyId));
     touchCase(c); persist();
-    toast('Status → Supplied (unverified demo reference)');
+    toast(t('toast_cm_supplied'));
     renderPartnerReadiness();
     if (typeof renderCommsChat === 'function' && currentPage === 'meetings') renderCommsChat();
   };
@@ -1665,6 +1665,11 @@
     const packQs = (c.meetingPack?.openTradeQuestions || []).filter(Boolean);
     const prepQs = [...new Set(openQs.concat(packQs))];
     const isMfr = /manufactur|supplier|technology/i.test(co?.type || '');
+    const factoryTitle = byId('factoryback')?.querySelector('h2');
+    if (factoryTitle) factoryTitle.textContent = t('factory_prep_title');
+    const factoryFooter = byId('factoryback')?.querySelectorAll('.modalfooter .btn');
+    if (factoryFooter?.[0]) factoryFooter[0].textContent = t('close');
+    if (factoryFooter?.[1]) factoryFooter[1].textContent = t('factory_save_checklist');
     byId('factoryLead').textContent = `${(co?.name || t('trip_visit_generic')).replace(' (FICTIONAL)', '')} · ${isMfr ? t('trip_visit_mfr') : t('trip_visit_dist')} · FICTIONAL`;
     byId('factoryChecklist').innerHTML = `
       <div class="formgroup"><label>${t('trip_visit_confirm_address')}</label><input id="fvAddress" value="${safe(fv.address)}"></div>

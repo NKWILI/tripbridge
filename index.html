@@ -1677,7 +1677,8 @@ if(window.TBPresentation&&!state.presentationProfileChosen&&!localStorage.getIte
   if(suggested)window.TBPresentation.setPresentationProfile(suggested,{silent:true,skipPersist:false,suggestedOnly:true});
  }
  applyStaticI18n();
- syncOnboardingPreferences();
+ // Partner filter sync already ran inside applyStaticI18n — skip duplicate here.
+ syncOnboardingPreferences({skipPartnerSync:true});
  if(currentPage==='company')renderCompanyProfile();
  else{render();if(byId('onboarding').classList.contains('show'))renderOnboarding()}
 }
@@ -1685,6 +1686,8 @@ function applyStaticI18n(){
  document.documentElement.lang=state.lang==='id'?'id':state.lang;
  document.documentElement.setAttribute('data-locale',uiLocale());
  document.querySelectorAll('.lang-btn').forEach(b=>b.classList.toggle('active',b.dataset.lang===state.lang));
+ const scrim=byId('sidebarScrim'); if(scrim) scrim.setAttribute('aria-label',t('sidebar_close_menu'));
+ if(typeof syncSidebarToggleUi==='function') syncSidebarToggleUi();
  const navIcon={dashboard:'◫',market:'◈',trade:'▤',partners:'◎',meetings:'▦',itinerary:'⌁',readiness:'✓',followup:'↺',culture:'◇',tourism:'☼'};
  document.querySelectorAll('.nav').forEach(btn=>{const p=btn.dataset.page;btn.innerHTML=`${navIcon[p]||'•'} &nbsp; ${t('nav_'+p)}`});
  const journeyLabel=document.getElementById('journeyNavLabel');
@@ -1747,6 +1750,8 @@ function applyStaticI18n(){
  if(typeof renderChecks==='function'&&typeof currentPage!=='undefined'&&currentPage==='trade')renderChecks();
  const ps=byId('partnerSector');
  if(ps){ps.innerHTML=`<option value="Automotive">${t('sec_auto')}</option>`;ps.value='Automotive';}
+ if(typeof syncPartnerFiltersFromCase==='function')syncPartnerFiltersFromCase();
+ else if(typeof fillPartnerFilterOptions==='function')fillPartnerFilterOptions(typeof ensureCase==='function'?ensureCase():null);
  if(typeof renderPartners==='function'&&typeof currentPage!=='undefined'&&currentPage==='partners')renderPartners();
  const meetSplit=byId('meetings').querySelector('.split h3');if(meetSplit)meetSplit.textContent=t('your_meetings');
  const meetBtn=byId('meetings').querySelector('.split .btn');if(meetBtn)meetBtn.textContent=t('find_partners');
@@ -1822,13 +1827,13 @@ function syncSidebarToggleUi(){
   if(btn){
     btn.setAttribute('aria-expanded',open?'true':'false');
     btn.textContent=open?'☰':'☰';
-    btn.title=open?'Close sidebar':'Open sidebar';
-    btn.setAttribute('aria-label',open?'Close sidebar':'Open sidebar');
+    btn.title=open?t('sidebar_close'):t('sidebar_open');
+    btn.setAttribute('aria-label',open?t('sidebar_close'):t('sidebar_open'));
   }
   const collapse=byId('sidebarCollapseBtn');
   if(collapse){
-    collapse.setAttribute('aria-label',open?'Close sidebar':'Open sidebar');
-    collapse.title=open?'Close sidebar':'Open sidebar';
+    collapse.setAttribute('aria-label',open?t('sidebar_close'):t('sidebar_open'));
+    collapse.title=open?t('sidebar_close'):t('sidebar_open');
     collapse.textContent=open?'«':'»';
   }
 }
@@ -2106,27 +2111,50 @@ function completeOnboarding(skipped){
  go('dashboard');
  toast(skipped?t('toast_skip'):t('toast_ready'));
 }
-function syncOnboardingPreferences(){
+function syncOnboardingPreferences(opts){
+ opts=opts||{};
  const p=state.profile||{};
  const trip=byId('tripCity');let prev=trip.value;
- const tripCities=state.role==='indonesian'?['Berlin','Hamburg','Munich','Stuttgart']:['Jakarta','Bekasi','Bandung','Surabaya'];
- trip.innerHTML=tripCities.map(city=>`<option>${city}</option>`).join('');
+ const targetCountry=state.role==='indonesian'?'Germany':'Indonesia';
+ const tripCities=(window.TBCase&&typeof TBCase.citiesForCountry==='function')
+  ?TBCase.citiesForCountry(targetCountry)
+  :(state.role==='indonesian'?['Berlin','Hamburg','Munich','Stuttgart']:['Jakarta','Bekasi','Bandung','Surabaya']);
+ trip.innerHTML=tripCities.map(city=>`<option value="${city}">${city}</option>`).join('');
  trip.value=tripCities.includes(p.targetCity)?p.targetCity:(tripCities.includes(prev)?prev:tripCities[0]);
- const pc=byId('partnerCity');
- pc.innerHTML='<option value="all">'+t('all_cities')+'</option>'+tripCities.map(city=>`<option>${city}</option>`).join('');
- pc.value=tripCities.includes(p.targetCity)?p.targetCity:'all';
+ // Partner filters: applyStaticI18n already syncs on setLang; sync here only when called alone.
+ if(!opts.skipPartnerSync){
+  if(typeof syncPartnerFiltersFromCase==='function'){
+   syncPartnerFiltersFromCase();
+  }else{
+   const partnerCountry=(byId('partnerCountry')&&byId('partnerCountry').value)||targetCountry;
+   const partnerCities=(window.TBCase&&typeof TBCase.citiesForCountry==='function')
+    ?TBCase.citiesForCountry(partnerCountry)
+    :(partnerCountry==='Germany'
+     ?['Berlin','Hamburg','Munich','Stuttgart']
+     :partnerCountry==='Indonesia'
+      ?['Jakarta','Bekasi','Bandung','Karawang','Surabaya']
+      :[]);
+   const pc=byId('partnerCity');
+   if(pc){
+    const cur=pc.value||'all';
+    pc.innerHTML='<option value="all">'+t('pd_whole_country')+'</option>'+partnerCities.map(city=>`<option value="${city}">${city}</option>`).join('');
+    pc.value=(cur==='all'||partnerCities.includes(cur))?cur:'all';
+   }
+  }
+ }
  byId('marketDirection').selectedIndex=state.role==='indonesian'?1:0;
  byId('marketSector').value='Automotive components';
  const ps=byId('partnerSector'); if(ps) ps.value='Automotive';
- const pt=byId('partnerType'); if(pt) pt.value='all';
  if(p.companyName&&!byId('pitchName').value)byId('pitchName').value=p.companyName;
  const tripStart=byId('tripStart');
  if(tripStart){
+  const prevStart=tripStart.value;
   if(state.role==='indonesian'){
-   tripStart.innerHTML='<option value="hotel_stuttgart">Hotel — Stuttgart centre</option><option value="airport_str">Stuttgart airport area</option>';
+   tripStart.innerHTML=`<option value="hotel_stuttgart">${t('trip_start_hotel_stuttgart')}</option><option value="airport_str">${t('trip_start_airport_str')}</option>`;
   }else{
-   tripStart.innerHTML='<option value="hotel">Hotel — Menteng, Jakarta</option><option value="airport">Soekarno-Hatta area</option>';
+   tripStart.innerHTML=`<option value="hotel">${t('trip_start_hotel_jakarta')}</option><option value="airport">${t('trip_start_airport_cgk')}</option>`;
   }
+  if([...tripStart.options].some(o=>o.value===prevStart)) tripStart.value=prevStart;
  }
 }
 function renderSetupContext(){
@@ -2155,7 +2183,7 @@ render=function(){
  if(currentPage==='trade')renderTradeCaseStrip();
 };
 
-byId('tripDate').min=new Date().toISOString().slice(0,10);if(window.TBPresentation)window.TBPresentation.ensurePresentationProfile();applyStaticI18n();syncOnboardingPreferences();render();if(!state.onboardingComplete)openOnboarding();
+byId('tripDate').min=new Date().toISOString().slice(0,10);if(window.TBPresentation)window.TBPresentation.ensurePresentationProfile();applyStaticI18n();syncOnboardingPreferences({skipPartnerSync:true});render();if(!state.onboardingComplete)openOnboarding();
 window.go=go;window.companies=companies;window.state=state;window.byId=byId;window.safe=safe;window.openCompany=openCompany;window.persist=persist;window.toast=toast;
 </script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>

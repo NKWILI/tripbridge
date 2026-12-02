@@ -318,21 +318,32 @@
     return { total: list.length, done, pct: list.length ? Math.round(done / list.length * 100) : 0, open };
   }
 
-  function strategyLabel(id) {
-    const map = {
-      distributor: 'Local distributor / importer',
-      agent: 'Commercial agent',
-      direct: 'Direct B2B sales',
-      direct_sourcing: 'Direct sourcing from manufacturer',
-      authorised_distribution: 'Authorized distribution partnership',
-      bulk_supply: 'Bulk supply agreement',
-      presence: 'Local presence / JV',
-      minority: 'Minority investment',
-      jv: 'Joint venture',
-      fdi: 'Direct investment',
-      acquire: 'Acquisition / strategic partnership'
-    };
-    return map[id] || id || 'Not selected';
+  function strategyLabel(id, caseObj) {
+    if (!id) return t('mi_select_strategy');
+    const c = caseObj || ensureCase();
+    if (typeof TB.isInvestmentPath === 'function' && TB.isInvestmentPath(c)) {
+      const titles = { minority: 'Minority investment', jv: 'Joint venture', fdi: 'Direct investment' };
+      return lt('mi_strat_' + id + '_title', titles[id] || id);
+    }
+    const found = TB.entryStrategiesForObjective?.(c.objective, c.targetCountry)?.find(s => s.id === id);
+    if (found) return found.titleKey ? lt(found.titleKey, found.title) : found.title;
+    return typeof strategyLabelL === 'function' ? strategyLabelL(id) : id;
+  }
+
+  function localizedCaseProduct(c) {
+    if (c?.caseProducts?.length && typeof productsDescriptionL === 'function') {
+      return productsDescriptionL(c.caseProducts);
+    }
+    const primary = TB.primaryCaseProduct?.(c);
+    if (primary && typeof productLabelL === 'function') return productLabelL(primary, c.productDescription);
+    return c?.productDescription || '';
+  }
+
+  function localizedCaseCategory(c) {
+    const primary = TB.primaryCaseProduct?.(c);
+    const catId = primary?.categoryId || TB.findProductMeta?.(primary?.id)?.categoryId;
+    const fb = TB.categoryLabelForProduct?.(primary) || '';
+    return typeof categoryLabelL === 'function' ? categoryLabelL(catId, fb) : fb;
   }
 
   function renderCaseStrip(nodeId) {
@@ -434,6 +445,7 @@
   function renderMarketCaseStrip() { renderCaseStrip('marketCaseStrip'); }
 
   function objectiveLabel(obj) {
+    if (typeof objectiveLabelL === 'function') return objectiveLabelL(obj, obj || '');
     const map = {
       find_distributor: t('mi_obj_distributor'),
       find_manufacturer: t('mi_obj_manufacturer'),
@@ -581,7 +593,7 @@
         challenges: (intel.risks || []).filter(r => r.status !== 'unavailable').slice(0, 3)
       };
     }
-    const channels = (intel.distributionChannels || []).length
+    const rawChannels = (intel.distributionChannels || []).length
       ? intel.distributionChannels
       : [
         { type: 'Importers', relevance: t('mi_ch_importers_s', { product }) },
@@ -589,9 +601,16 @@
         { type: 'Wholesalers', relevance: t('mi_ch_wholesalers_s') },
         { type: 'Automotive parts retailers', relevance: t('mi_ch_retailers_s') }
       ];
+    const channels = rawChannels.map(ch => ({
+      ...ch,
+      type: typeof channelTypeL === 'function' ? channelTypeL(ch.type) : ch.type,
+      relevance: ch.relevanceKey
+        ? lt(ch.relevanceKey, ch.relevance, ch.relevanceVars || {})
+        : ch.relevance
+    }));
     return {
       sectionTitle: t('mi_sec_distribution'),
-      lead: t('mi_dist_mfr_lead', { product, country: c.targetCountry }),
+      lead: t('mi_dist_mfr_lead', { product, country: countryLabel(c.targetCountry) }),
       channels,
       opportunities: (intel.opportunities || []).filter(o => o.status !== 'unavailable').slice(0, 3),
       challenges: (intel.risks || []).filter(r => r.status !== 'unavailable').slice(0, 3)
@@ -611,8 +630,9 @@
     const intel = TB.getMarketIntelligence(c);
     const needsProduct = !!intel.needsProductSelection || (!intel.productFocus && TB.isGenericProductLabel(c.productDescription));
     const needsCorridor = !!intel.needsCorridor || (!tradeCtx.complete && !needsProduct);
-    const product = needsProduct ? '' : (intel.productFocus || c.productDescription || '');
-    const category = needsProduct ? '' : (intel.productCategory || TB.categoryLabelForProduct(TB.primaryCaseProduct(c)) || '');
+    const productRaw = needsProduct ? '' : (intel.productFocus || c.productDescription || '');
+    const product = needsProduct ? '' : (localizedCaseProduct(c) || productRaw);
+    const category = needsProduct ? '' : (localizedCaseCategory(c) || intel.productCategory || TB.categoryLabelForProduct(TB.primaryCaseProduct(c)) || '');
     const city = c.targetCity && c.targetCity !== 'all' ? c.targetCity : null;
     const sourcing = intel.viewMode === 'supplier_landscape' || !!tradeCtx.sourcing;
     const focusCountry = tradeCtx.marketResearchCountry || tradeCtx.targetPartnerCountry || '';
@@ -683,20 +703,25 @@
       : '';
     const marketContextHtml = (!needsProduct && Array.isArray(intel.marketContext) && intel.marketContext.length)
       ? `<div style="margin-top:14px"><h4 class="mi-subhead">${t('mi_market_context')}</h4><ul class="mi-list compact">${intel.marketContext.map(n =>
-          `<li><span class="mi-dot"></span><div>${safe(n.text)}</div></li>`).join('')}</ul></div>`
+          `<li><span class="mi-dot"></span><div>${safe(intelTextL(n))}</div></li>`).join('')}</ul></div>`
       : '';
 
     const namedCompetitors = (intel.competitors || []).filter(comp =>
       comp.name && (comp.status === 'verified' || comp.status === 'research_reported'));
     const dist = distributionContent(c, intel, product || t('mi_selected_product'));
     const strategyTitle = sourcing ? t('mi_sourcing_strategy') : t('mi_entry_strategy');
+    const destLabel = countryLabel(c.targetCountry) || c.targetCountry || '';
     const strategies = TB.isInvestmentPath(c)
       ? [
-        { id: 'minority', title: 'Minority investment', how: 'Acquire a non-controlling stake.', pros: 'Lower capital.', risks: 'Limited control.', investigate: ['Cap table'] },
-        { id: 'jv', title: 'Joint venture', how: 'Create or join a shared entity.', pros: 'Shared risk.', risks: 'Governance disputes.', investigate: ['Ownership caps'] },
-        { id: 'fdi', title: 'Direct investment', how: 'Establish foreign-owned presence.', pros: 'Operational control.', risks: 'Licensing cost.', investigate: ['BKPM conditions'] }
+        { id: 'minority', title: lt('mi_strat_minority_title', 'Minority investment'), how: lt('mi_strat_minority_how', 'Acquire a non-controlling stake.') },
+        { id: 'jv', title: lt('mi_strat_jv_title', 'Joint venture'), how: lt('mi_strat_jv_how', 'Create or join a shared entity.') },
+        { id: 'fdi', title: lt('mi_strat_fdi_title', 'Direct investment'), how: lt('mi_strat_fdi_how', 'Establish foreign-owned presence.') }
       ]
-      : TB.entryStrategiesForObjective(c.objective, c.targetCountry);
+      : TB.entryStrategiesForObjective(c.objective, c.targetCountry).map(s => ({
+        ...s,
+        title: s.titleKey ? lt(s.titleKey, s.title) : s.title,
+        how: s.howKey ? lt(s.howKey, s.how, { dest: destLabel }) : s.how
+      }));
 
     if (byId('marketPageTitle')) {
       byId('marketPageTitle').textContent = needsProduct
@@ -780,11 +805,11 @@
           <div>
             <h4 class="mi-subhead">${t('mi_opportunities')}</h4>
             <ul class="mi-list compact">${dist.opportunities.length
-              ? dist.opportunities.map(o => `<li><span class="mi-dot"></span><div>${safe(o.text)}</div></li>`).join('')
+              ? dist.opportunities.map(o => `<li><span class="mi-dot"></span><div>${safe(intelTextL(o))}</div></li>`).join('')
               : `<li><span class="mi-dot muted"></span><div>${t('mi_research_pending')}</div></li>`}</ul>
             <h4 class="mi-subhead" style="margin-top:14px">${t('mi_challenges')}</h4>
             <ul class="mi-list compact">${dist.challenges.length
-              ? dist.challenges.map(r => `<li><span class="mi-dot warn"></span><div>${safe(r.text)}</div></li>`).join('')
+              ? dist.challenges.map(r => `<li><span class="mi-dot warn"></span><div>${safe(intelTextL(r))}</div></li>`).join('')
               : `<li><span class="mi-dot muted"></span><div>${t('mi_research_pending')}</div></li>`}</ul>
           </div>
         </div>`}
@@ -876,13 +901,88 @@
     return t('title_partners');
   }
 
+  function partnerCitiesForCountry(country) {
+    if (typeof TB.citiesForCountry === 'function') return TB.citiesForCountry(country);
+    if (country === 'Germany') return ['Berlin', 'Hamburg', 'Munich', 'Stuttgart'];
+    if (country === 'Indonesia') return ['Jakarta', 'Bekasi', 'Bandung', 'Karawang', 'Surabaya'];
+    return [];
+  }
+
+  function lockedPartnerCountry(c) {
+    const caseObj = c || (typeof ensureCase === 'function' ? ensureCase() : null);
+    const ctx = caseObj && TB.resolveCaseTradeContext
+      ? TB.resolveCaseTradeContext(caseObj)
+      : null;
+    return ctx?.targetPartnerCountry
+      || (window.state?.role === 'indonesian' ? 'Germany' : 'Indonesia');
+  }
+
+  function localizePartnerFilterChrome() {
+    const setLabel = (forId, key, ariaKey) => {
+      const lab = document.querySelector(`label[for="${forId}"]`);
+      if (lab) lab.textContent = t(key);
+      const el = byId(forId);
+      if (el) el.setAttribute('aria-label', t(ariaKey || key));
+    };
+    setLabel('partnerCategory', 'pd_filter_category');
+    setLabel('partnerProduct', 'pd_filter_product');
+    setLabel('partnerType', 'pd_filter_type', 'pd_filter_role');
+    setLabel('partnerCountry', 'pd_filter_country');
+    setLabel('partnerCity', 'pd_filter_city');
+
+    const typeEl = byId('partnerType');
+    if (typeEl) {
+      const cur = typeEl.value || 'all';
+      const typeOpts = [
+        ['all', 'pd_all_roles'],
+        ['Distribution partner', 'pd_type_distribution'],
+        ['Manufacturing partner', 'pd_type_manufacturing'],
+        ['Buyer', 'pd_type_buyer'],
+        ['Technology supplier', 'pd_type_technology'],
+        ['Commercial agent', 'pd_type_agent'],
+        ['Service partner', 'pd_type_service']
+      ];
+      typeEl.innerHTML = typeOpts.map(([value, key]) => `<option value="${value}">${t(key)}</option>`).join('');
+      typeEl.value = Array.from(typeEl.options).some(o => o.value === cur) ? cur : 'all';
+    }
+
+    // Country is locked to the Partnership Case target corridor — not a free directory switch.
+    const countryEl = byId('partnerCountry');
+    const partnerCountry = lockedPartnerCountry();
+    if (countryEl) {
+      const label = partnerCountry === 'Germany'
+        ? t('country_germany')
+        : partnerCountry === 'Indonesia'
+          ? t('country_indonesia')
+          : (partnerCountry || '—');
+      countryEl.innerHTML = partnerCountry
+        ? `<option value="${partnerCountry}">${label}</option>`
+        : `<option value="">—</option>`;
+      countryEl.value = partnerCountry || '';
+      countryEl.disabled = true;
+      countryEl.title = t('pd_country_locked_hint');
+      countryEl.setAttribute('aria-readonly', 'true');
+      delete countryEl.dataset.userSet;
+    }
+
+    const cityEl = byId('partnerCity');
+    if (cityEl) {
+      const cur = cityEl.value || 'all';
+      const cities = partnerCitiesForCountry(partnerCountry);
+      cityEl.innerHTML = `<option value="all">${t('pd_whole_country')}</option>` +
+        cities.map(city => `<option value="${city}">${city}</option>`).join('');
+      cityEl.value = (cur === 'all' || cities.includes(cur)) ? cur : 'all';
+    }
+  }
+
   function fillPartnerFilterOptions(c) {
+    localizePartnerFilterChrome();
     const catSel = byId('partnerCategory');
     const prodSel = byId('partnerProduct');
     if (catSel) {
       const cur = catSel.value || 'all';
       catSel.innerHTML = `<option value="all">${t('pd_all_categories')}</option>` +
-        (TB.PRODUCT_CATEGORIES || []).map(cat => `<option value="${cat.id}">${safe(cat.label)}</option>`).join('');
+        (TB.PRODUCT_CATEGORIES || []).map(cat => `<option value="${cat.id}">${safe(typeof categoryLabelL === 'function' ? categoryLabelL(cat.id, cat.label) : cat.label)}</option>`).join('');
       catSel.value = Array.from(catSel.options).some(o => o.value === cur) ? cur : 'all';
     }
     if (prodSel) {
@@ -892,7 +992,7 @@
         .filter(cat => catId === 'all' || cat.id === catId)
         .flatMap(cat => cat.products.map(p => ({ ...p, categoryId: cat.id })));
       prodSel.innerHTML = `<option value="all">${t('pd_all_products')}</option>` +
-        products.filter(p => p.id !== 'custom').map(p => `<option value="${p.id}">${safe(p.label)}</option>`).join('');
+        products.filter(p => p.id !== 'custom').map(p => `<option value="${p.id}">${safe(typeof productLabelL === 'function' ? productLabelL(p.id, p.label) : p.label)}</option>`).join('');
       prodSel.value = Array.from(prodSel.options).some(o => o.value === cur) ? cur : 'all';
     }
   }
@@ -908,14 +1008,10 @@
       if (byId('partnerFilters')) byId('partnerFilters').dataset.caseId = c.id;
       opts = { ...opts, force: true };
     }
-    fillPartnerFilterOptions(c);
     if (byId('partnerSector')) byId('partnerSector').value = 'Automotive';
-    if (byId('partnerCountry') && (opts.force || byId('partnerCountry').dataset.userSet !== '1')) {
-      const ctx = TB.resolveCaseTradeContext(c);
-      const country = ctx.targetPartnerCountry || '';
-      const el = byId('partnerCountry');
-      if (country && Array.from(el.options).some(o => o.value === country)) el.value = country;
-    }
+    // Always lock Country to case target before rebuilding city options.
+    if (byId('partnerCountry')) delete byId('partnerCountry').dataset.userSet;
+    fillPartnerFilterOptions(c);
     // City ranks results by default — whole country unless user narrowed the filter
     if (byId('partnerCity') && (opts.force || byId('partnerCity').dataset.userSet !== '1')) {
       byId('partnerCity').value = 'all';
@@ -936,7 +1032,8 @@
       const ctx = TB.resolveCaseTradeContext(c);
       const city = c.targetCity && c.targetCity !== 'all' ? c.targetCity : null;
       const typeLabel = byId('partnerType')?.selectedOptions?.[0]?.textContent || '';
-      const country = ctx.targetPartnerCountry || '—';
+      const countryRaw = ctx.targetPartnerCountry || lockedPartnerCountry(c) || '—';
+      const country = typeof countryLabel === 'function' ? countryLabel(countryRaw) : countryRaw;
       byId('partnerFilterHint').textContent = !ctx.targetPartnerCountry
         ? t('pd_corridor_incomplete')
         : (city
@@ -949,7 +1046,8 @@
     const c = ensureCase();
     const intel = TB.getMarketIntelligence(c);
     const hint = intel.potentialPartnersHint || {};
-    ['partnerCity', 'partnerType', 'partnerCategory', 'partnerProduct'].forEach(id => {
+    // Reset Country too — otherwise a manual Country override can leave the wrong corridor cities.
+    ['partnerCity', 'partnerType', 'partnerCategory', 'partnerProduct', 'partnerCountry'].forEach(id => {
       const el = byId(id); if (el) delete el.dataset.userSet;
     });
     syncPartnerFiltersFromCase({ force: true });
@@ -968,11 +1066,11 @@
   };
 
   function newPartnershipCase() {
-    const name = prompt('New case — company or label?', window.state.profile?.companyName || 'New partnership');
+    const name = prompt(t('prompt_new_case'), window.state.profile?.companyName || t('prompt_new_case_default'));
     if (name === null) return;
-    createNewCaseFromProfile({ companyName: name.trim() || 'New partnership' });
+    createNewCaseFromProfile({ companyName: name.trim() || t('prompt_new_case_default') });
     go('market');
-    toast('New Partnership Case created');
+    toast(t('toast_case_ready'));
   }
 
   function syncCaseToTradeForm() {
@@ -1030,23 +1128,23 @@
         const hasDetail = !!(item.what || item.why || item.when || item.researchNote || item.remainingQuestion);
         const openDetail = presentationGuided() && hasDetail;
         const askLine = presentationGuided() && item.remainingQuestion
-          ? `<p class="pres-contact-note"><strong>${t('pres_next_action')}:</strong> ${safe(item.remainingQuestion)}</p>`
+          ? `<p class="pres-contact-note"><strong>${t('pres_next_action')}:</strong> ${safe(reqFieldL(item, 'remainingQuestion'))}</p>`
           : '';
         const detail = hasDetail ? `<details class="tp-detail" id="${detailId}"${openDetail ? ' open' : ''}>
           <summary aria-controls="${detailId}-body">${t('tp_explain')}</summary>
           <div class="tp-detail-body" id="${detailId}-body">
-            ${item.what ? `<p><strong>${t('tp_what')}</strong> ${safe(item.what)}</p>` : ''}
-            ${item.why ? `<p><strong>${t('tp_why')}</strong> ${safe(item.why)}</p>` : ''}
-            ${item.when ? `<p><strong>${t('tp_when')}</strong> ${safe(item.when)}</p>` : ''}
-            ${item.researchNote ? `<p><strong>${t('tp_research_says')}</strong> ${safe(item.researchNote)}</p>` : ''}
-            ${item.remainingQuestion ? `<p><strong>${t('tp_still_check')}</strong> ${safe(item.remainingQuestion)}</p>` : ''}
+            ${item.what ? `<p><strong>${t('tp_what')}</strong> ${safe(reqFieldL(item, 'what'))}</p>` : ''}
+            ${item.why ? `<p><strong>${t('tp_why')}</strong> ${safe(reqFieldL(item, 'why'))}</p>` : ''}
+            ${item.when ? `<p><strong>${t('tp_when')}</strong> ${safe(reqFieldL(item, 'when'))}</p>` : ''}
+            ${item.researchNote ? `<p><strong>${t('tp_research_says')}</strong> ${safe(reqFieldL(item, 'researchNote'))}</p>` : ''}
+            ${item.remainingQuestion ? `<p><strong>${t('tp_still_check')}</strong> ${safe(reqFieldL(item, 'remainingQuestion'))}</p>` : ''}
             ${item.lastVerificationDate ? `<p class="mi-meta">${t('tp_last_verified')}: ${safe(item.lastVerificationDate)}</p>` : ''}
-            <p class="mi-meta">${t('tp_next_action')}: ${safe(item.remainingQuestion || item.note || t('tp_app_needs_verification'))}</p>
+            <p class="mi-meta">${t('tp_next_action')}: ${safe(reqFieldL(item, 'remainingQuestion') || item.note || t('tp_app_needs_verification'))}</p>
           </div>
         </details>${askLine}` : (item.note ? `<div class="mi-meta">${safe(item.note)}</div>` : '');
         return `<tr>
-          <td><strong>${abbr}${safe(item.name)}</strong>${detail}${gate}</td>
-          <td>${safe(item.responsible)}</td>
+          <td><strong>${abbr}${safe(reqFieldL(item, 'name'))}</strong>${detail}${gate}</td>
+          <td>${safe(reqFieldL(item, 'responsible'))}</td>
           <td><span class="tp-pill ${safe(item.applicability)}">${safe(applicabilityLabel(item.applicability))}</span></td>
           <td>${src}</td>
           <td><select class="tp-select" onchange="setPrepItemStatus('${item.id}', this.value)">${prepStatusOptions(item.prepStatus)}</select></td>
@@ -1224,8 +1322,8 @@
         <h3 class="mi-section-title">1. ${t('tp_sec_classification')}</h3>
         <p class="mi-section-lead">${tpGuided ? t('tp_cls_lead_guided') : t('tp_cls_lead')}</p>
         <div class="mi-metric-grid mi-metric-grid-4">
-          <div class="mi-metric-card"><span>${t('tp_product')}</span><strong>${safe(cls.productName || t('tp_product_missing'))}</strong></div>
-          <div class="mi-metric-card"><span>${t('tp_category')}</span><strong>${safe(cls.productCategory || '—')}</strong></div>
+          <div class="mi-metric-card"><span>${t('tp_product')}</span><strong>${safe(localizedCaseProduct(c) || cls.productName || t('tp_product_missing'))}</strong></div>
+          <div class="mi-metric-card"><span>${t('tp_category')}</span><strong>${safe(localizedCaseCategory(c) || cls.productCategory || '—')}</strong></div>
           <div class="mi-metric-card"><span>${t('tp_origin')}</span><strong>${safe(cls.originCountry)}</strong></div>
           <div class="mi-metric-card"><span>${t('tp_import_dest')}</span><strong>${safe(cls.importDestination)}</strong></div>
         </div>
@@ -1241,8 +1339,8 @@
             ${cls.hsCandidates.map(h => `
               <div class="tp-hs-card">
                 <div class="tp-hs-code">${safe(h.code)} <span class="tp-pill needs_verification">${t('tp_cls_research_candidate')}</span></div>
-                <strong>${safe(h.label)}</strong>
-                <p class="mi-meta">${safe(h.scope)}</p>
+                <strong>${safe(hsFieldL(h.code, 'label', h.label))}</strong>
+                <p class="mi-meta">${safe(hsFieldL(h.code, 'scope', h.scope))}</p>
                 <button type="button" class="btn small outline" onclick="applyHsCandidate('${safe(h.code)}')">${t('tp_use_candidate')}</button>
               </div>`).join('')}
           </div>` : ''}
@@ -1431,7 +1529,10 @@
       </div>${guidedBlock}`;
     }
 
-    const filterCountry = byId('partnerCountry')?.value || partnerCountry || '';
+    // Always use case corridor target — Country control is read-only.
+    // Do not fall back to role defaults when the corridor is incomplete.
+    const filterCountry = tradeCtx.targetPartnerCountry || '';
+    if (byId('partnerCountry')) byId('partnerCountry').value = filterCountry || '';
     const pType = byId('partnerType')?.value || 'all';
     const city = byId('partnerCity')?.value || 'all';
     const catFilter = byId('partnerCategory')?.value || 'all';
@@ -1627,13 +1728,13 @@
       ...criticalTradeOpen().slice(0, 3).map(o => (TB.isInvestmentPath(c) ? TB.investTaskMeta(o.id) : TB.tradeTaskMeta(o.id)).ask)
     ].filter(Boolean);
     return `<div class="meeting-pack">
-      <h4>Meeting Pack (from Partnership Case)</h4>
-      <div><strong>${safe(c.companyName || 'Your company')}</strong> ↔ <strong>${safe(company?.name || 'Partner')}</strong></div>
-      <div>Product: ${safe(c.productDescription || c.sector || 'TBD')} · Relationship: ${safe(strategyLabel(c.entryStrategy) || String(c.objective).replace(/_/g, ' '))}</div>
-      <div>Market findings saved: ${(c.marketResearch.findings || []).length} · Entry: ${safe(strategyLabel(c.entryStrategy) || 'Not selected')}</div>
-      <div style="margin-top:8px"><strong>Open questions</strong><ul>${(qs.length ? qs : ['Confirm importer capability and after-sales coverage.']).slice(0, 5).map(q => `<li>${safe(q)}</li>`).join('')}</ul></div>
-      <div><strong>Documents to prepare</strong><ul><li>Company / product one-pager</li><li>Technical specifications</li><li>Draft commercial terms (non-binding)</li>${TB.isInvestmentPath(c) ? '<li>Investment teaser / NDA</li>' : '<li>Provisional HS/BTKI research notes</li>'}</ul></div>
-      <p class="muted" style="margin:0">Meeting request ≠ confirmed appointment.</p>
+      <h4>${t('mp_from_case')}</h4>
+      <div><strong>${safe(c.companyName || t('mi_your_company'))}</strong> ↔ <strong>${safe(company?.name || t('nav_partners'))}</strong></div>
+      <div>${t('mp_product_rel', { product: safe(c.productDescription || c.sector || t('fu_none')), relationship: safe(strategyLabel(c.entryStrategy) || String(c.objective).replace(/_/g, ' ')) })}</div>
+      <div>${t('mp_findings', { n: (c.marketResearch.findings || []).length, entry: safe(strategyLabel(c.entryStrategy) || t('mi_select_strategy')) })}</div>
+      <div style="margin-top:8px"><strong>${t('mp_open_qs')}</strong><ul>${(qs.length ? qs : [t('mp_default_q')]).slice(0, 5).map(q => `<li>${safe(q)}</li>`).join('')}</ul></div>
+      <div><strong>${t('mp_docs')}</strong><ul><li>${t('mp_doc_onepager')}</li><li>${t('mp_doc_tech')}</li><li>${t('mp_doc_terms')}</li>${TB.isInvestmentPath(c) ? `<li>${t('mp_doc_invest')}</li>` : `<li>${t('mp_doc_hs')}</li>`}</ul></div>
+      <p class="muted" style="margin:0">${t('mp_request_note')}</p>
     </div>`;
   }
 
@@ -1646,15 +1747,15 @@
     pendingMeetingId = id;
     window.pendingMeetingId = id;
     const company = companies.find(x => x.id === id);
-    byId('gateTitle').textContent = 'Meeting Pack preview';
+    byId('gateTitle').textContent = t('gate_preview_title');
     byId('gateLead').textContent = open.length
-      ? `${open.length} preparation items are still open. You may continue and request a meeting anyway.`
-      : `Review the case Meeting Pack before sending a demo request to ${company?.name || 'partner'}.`;
+      ? t('gate_preview_open', { n: open.length })
+      : t('gate_preview_ready', { name: company?.name || t('nav_partners') });
     const gateList = byId('gateList');
     gateList.className = '';
     gateList.innerHTML = `${meetingPackHtml(company)}${open.length ? `<ul class="gate-list">${open.slice(0, 5).map(o => `<li><strong>${o.sev}</strong> — ${safe((TB.isInvestmentPath(c) ? TB.investTaskMeta(o.id) : TB.tradeTaskMeta(o.id)).title)}</li>`).join('')}</ul>` : ''}`;
-    byId('gateFinish').textContent = TB.isInvestmentPath(c) ? 'Open investment prep' : 'Open trade prep';
-    byId('gateAnyway').textContent = 'Continue to request';
+    byId('gateFinish').textContent = TB.isInvestmentPath(c) ? t('gate_finish_invest') : t('gate_finish_trade');
+    byId('gateAnyway').textContent = t('gate_continue_request');
     byId('gateback').classList.add('show');
   }
 
@@ -1739,7 +1840,7 @@
         ${!format && m.status === 'Confirmed' ? `<p class="mi-meta" style="margin:6px 0 0">${t('cm_meet_set_format')}</p>` : ''}
         ${m.link ? `<div style="font-size:12px;margin-top:4px"><a href="${safe(m.link)}" target="_blank" rel="noopener">${t('cm_meet_open_link')}</a></div>` : ''}
         ${m.location ? `<div style="font-size:12px;margin-top:4px">${t('cm_meet_location')}: ${safe(m.location)}</div>` : ''}
-        ${m.notes ? `<p style="font-size:12px">Notes: ${safe(m.notes)}</p>` : ''}
+        ${m.notes ? `<p style="font-size:12px">${t('notes_label')}: ${safe(m.notes)}</p>` : ''}
       </div><div style="display:grid;gap:7px">
         ${m.status === 'Draft' || m.status === 'Requested' || m.status === 'Proposed' ? `<button class="btn small" onclick="confirmMeeting(${m.id})">${t('cm_meet_confirm')}</button>` : ''}
         ${m.status === 'Confirmed' && !format ? `<button class="btn small" onclick="setMeetingFormat(${m.id},'in_person')">${t('cm_meet_set_in_person')}</button>
@@ -1769,7 +1870,7 @@
   function addNote(id) {
     const m = window.state.meetings.find(x => x.id === id);
     if (!m) return;
-    let note = prompt('Meeting notes / decisions / next steps:', m.notes || '');
+    let note = prompt(t('prompt_meeting_notes'), m.notes || '');
     if (note !== null) {
       m.notes = note.slice(0, 4000);
       const c = ensureCase();
@@ -1789,11 +1890,14 @@
 
   // —— Onboarding: User → Company → Objective (replacement parts) ——
   const stages = [
-    { id: 'first_time', label: 'First time' },
-    { id: 'some_experience', label: 'Some experience' },
-    { id: 'experienced', label: 'Experienced' },
-    { id: 'exploring', label: 'Exploring' }
+    { id: 'first_time', labelKey: 'ob_exp_first_time' },
+    { id: 'some_experience', labelKey: 'ob_exp_some_experience' },
+    { id: 'experienced', labelKey: 'ob_exp_experienced' },
+    { id: 'exploring', labelKey: 'ob_exp_exploring' }
   ];
+  function stageLabel(s) {
+    return s ? t(s.labelKey) : '';
+  }
 
   function emptyOnboardingDraft(p = {}) {
     const role = p.role || window.state.role || 'german';
@@ -1928,8 +2032,8 @@
           <div><label for="onboardCompany">${t('ob_company')}</label><input id="onboardCompany" maxlength="80" value="${safe(d.companyName)}" placeholder="${d.role === 'german' ? 'e.g. Berlin BrakeTech GmbH' : 'e.g. Bandung Filters'}" oninput="onboardingDraft.companyName=this.value"></div>
           <div><label>${t('ob_country')}</label>
             <div class="onboard-choices role-options">
-              <button type="button" class="onboard-option ${d.role === 'german' ? 'selected' : ''}" aria-pressed="${d.role === 'german'}" aria-label="Home country: Germany" onclick="onboardSetCountry('german')"><span class="symbol">🇩🇪</span><span><strong>Germany</strong><small>${t('ob_role_de_s')}</small></span></button>
-              <button type="button" class="onboard-option ${d.role === 'indonesian' ? 'selected' : ''}" aria-pressed="${d.role === 'indonesian'}" aria-label="Home country: Indonesia" onclick="onboardSetCountry('indonesian')"><span class="symbol">🇮🇩</span><span><strong>Indonesia</strong><small>${t('ob_role_id_s')}</small></span></button>
+              <button type="button" class="onboard-option ${d.role === 'german' ? 'selected' : ''}" aria-pressed="${d.role === 'german'}" aria-label="${countryLabel('Germany')}" onclick="onboardSetCountry('german')"><span class="symbol">🇩🇪</span><span><strong>${countryLabel('Germany')}</strong><small>${t('ob_role_de_s')}</small></span></button>
+              <button type="button" class="onboard-option ${d.role === 'indonesian' ? 'selected' : ''}" aria-pressed="${d.role === 'indonesian'}" aria-label="${countryLabel('Indonesia')}" onclick="onboardSetCountry('indonesian')"><span class="symbol">🇮🇩</span><span><strong>${countryLabel('Indonesia')}</strong><small>${t('ob_role_id_s')}</small></span></button>
             </div>
           </div>
           <div><label for="onboardHomeCity">${t('ob_city')}</label><input id="onboardHomeCity" maxlength="60" value="${safe(d.homeCity)}" placeholder="${d.role === 'german' ? 'e.g. Berlin' : 'e.g. Bandung'}" oninput="onboardingDraft.homeCity=this.value"></div>
@@ -1947,11 +2051,11 @@
         <div class="onboard-product-grid">
           ${(TB.listOnboardingCategories ? TB.listOnboardingCategories() : TB.PRODUCT_CATEGORIES).map(cat => `
             <article class="onboard-product-card">
-              <img src="${cat.image}" alt="${safe(cat.label)}" loading="lazy" width="320" height="140">
+              <img src="${cat.image}" alt="${safe(categoryLabelL(cat.id, cat.label))}" loading="lazy" width="320" height="140">
               <div class="onboard-product-body">
-                <strong>${safe(cat.label)}</strong>
+                <strong>${safe(categoryLabelL(cat.id, cat.label))}</strong>
                 <div class="onboard-chiprow compact">
-                  ${cat.products.map(p => `<button type="button" class="onboard-chip ${products.some(x => x.id === p.id) ? 'selected' : ''}" onclick="onboardToggleProduct('${p.id}','${cat.id}')">${safe(p.label)}</button>`).join('')}
+                  ${cat.products.map(p => `<button type="button" class="onboard-chip ${products.some(x => x.id === p.id) ? 'selected' : ''}" onclick="onboardToggleProduct('${p.id}','${cat.id}')">${safe(productLabelL(p.id, p.label))}</button>`).join('')}
                 </div>
               </div>
             </article>`).join('')}
@@ -1972,32 +2076,32 @@
         ${!(d.businessTypes || []).length ? `<div class="notice">${t('ob_need_biz_type')}</div>` : `
         <div class="onboard-choices" style="grid-template-columns:1fr">
           ${objectives.map(o => `<button type="button" class="onboard-option ${d.goal === o.id ? 'selected' : ''}" aria-pressed="${d.goal === o.id}" onclick="onboardSelectObjective('${o.id}')">
-            <span class="symbol">◎</span><span><strong>${safe(o.label)}</strong><small>${t('ob_obj_hint')}</small></span></button>`).join('') || `<div class="notice">${t('ob_need_biz_type')}</div>`}
+            <span class="symbol">◎</span><span><strong>${safe(objectiveLabel(o.id) || o.label)}</strong><small>${t('ob_obj_hint')}</small></span></button>`).join('') || `<div class="notice">${t('ob_need_biz_type')}</div>`}
         </div>`}
         <div class="onboard-inputs" style="margin-top:16px">
-          <div><label>${t('ob_target_country')}</label><input value="${targetCountry}" disabled></div>
+          <div><label>${t('ob_target_country')}</label><input value="${countryLabel(targetCountry)}" disabled></div>
           <div><label for="onboardCity">${t('ob_city_label')}</label>
             <select class="onboard-select" id="onboardCity" onchange="onboardingDraft.targetCity=this.value">${obCityChoices().map(([v, label]) => `<option value="${v}" ${d.targetCity === v ? 'selected' : ''}>${label}</option>`).join('')}</select>
           </div>
           <div><label>${t('ob_case_products')}</label>
             <div class="onboard-chiprow">
-              ${products.length ? products.map(p => `<button type="button" class="onboard-chip ${(d.caseProductIds || []).includes(p.id) ? 'selected' : ''}" onclick="onboardToggleCaseProduct('${p.id}')">${safe(p.customLabel || p.label)}</button>`).join('') : `<span class="muted">${t('ob_no_products_yet')}</span>`}
+              ${products.length ? products.map(p => `<button type="button" class="onboard-chip ${(d.caseProductIds || []).includes(p.id) ? 'selected' : ''}" onclick="onboardToggleCaseProduct('${p.id}')">${safe(p.custom ? (p.customLabel || p.label) : productLabelL(p.id, p.label))}</button>`).join('') : `<span class="muted">${t('ob_no_products_yet')}</span>`}
             </div>
             <p class="muted" style="font-size:12px;margin:8px 0 0">${t('ob_case_products_hint')}</p>
           </div>
           <div><label>${t('ob_experience')}</label>
             <select class="onboard-select" onchange="onboardingDraft.stage=this.value;onboardingDraft.marketExperience=this.value">
-              ${stages.filter(s => s.id !== 'exploring').map(s => `<option value="${s.id}" ${d.marketExperience === s.id ? 'selected' : ''}>${s.label}</option>`).join('')}
+              ${stages.filter(s => s.id !== 'exploring').map(s => `<option value="${s.id}" ${d.marketExperience === s.id ? 'selected' : ''}>${stageLabel(s)}</option>`).join('')}
             </select>
           </div>
         </div>
         <div class="onboard-summary">
           <div class="srow"><span>${t('ob_company')}</span><strong>${safe(d.companyName || '—')}</strong></div>
-          <div class="srow"><span>${t('ob_country')}</span><strong>${d.role === 'german' ? 'Germany' : 'Indonesia'} → ${targetCountry}</strong></div>
-          <div class="srow"><span>${t('ob_biz_types')}</span><strong>${safe((d.businessTypes || []).map(id => TB.BUSINESS_TYPES.find(b => b.id === id)?.label || id).join(', ') || '—')}</strong></div>
-          <div class="srow"><span>${t('ob_sum_goal')}</span><strong>${safe(objectives.find(o => o.id === d.goal)?.label || '—')}</strong></div>
-          <div class="srow"><span>${t('ob_case_products')}</span><strong>${safe(TB.productsToDescription(caseProducts) || '—')}</strong></div>
-          <div class="srow"><span>${t('ob_experience')}</span><strong>${safe(exp.label)}</strong></div>
+          <div class="srow"><span>${t('ob_country')}</span><strong>${countryLabel(d.role === 'german' ? 'Germany' : 'Indonesia')} → ${countryLabel(targetCountry)}</strong></div>
+          <div class="srow"><span>${t('ob_biz_types')}</span><strong>${safe((d.businessTypes || []).map(id => t('ob_bt_' + id)).join(', ') || '—')}</strong></div>
+          <div class="srow"><span>${t('ob_sum_goal')}</span><strong>${safe(objectiveLabel(d.goal) || '—')}</strong></div>
+          <div class="srow"><span>${t('ob_case_products')}</span><strong>${safe(productsDescriptionL(caseProducts) || '—')}</strong></div>
+          <div class="srow"><span>${t('ob_experience')}</span><strong>${safe(stageLabel(exp))}</strong></div>
         </div>`;
     }
 
@@ -2249,7 +2353,7 @@
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
         <button class="btn small outline" onclick="togglePartnerShortlist(${company.id});openCompany(${company.id})">${shortlisted ? t('pd_remove_shortlist') : t('pd_shortlist_btn')}</button>
         <button class="btn small" onclick="assessPartnerReadiness(${company.id})">${t('pd_assess')}</button>
-        <button class="btn small outline" onclick="askInChat(${company.id},'We would like to discuss distribution, licences and after-sales coverage.')">${t('pd_open_chat')}</button>
+        <button class="btn small outline" onclick="askInChat(${company.id},${safe(JSON.stringify(t('pd_ask_chat_seed')))})">${t('pd_open_chat')}</button>
         <button class="btn small outline" onclick="go('partners')">${t('pd_back_discovery')}</button>
       </div></div>`;
   };
@@ -2298,7 +2402,8 @@
     saveKeyFindings, addAllMeetingQuestions, saveMarketOverview, saveOpportunitiesAndRisks, saveMarketNotes, saveMarketStrategy,
     continueFromMarket, goToPartnerDiscovery, syncCaseToTradeForm, renderChecks, renderTradeWorkspace, tradeResult,
     renderPartners, selectPartnerForCase, assessPartnerReadiness, togglePartnerShortlist, removePartnerShortlist, setPartnerDirectoryMode,
-    syncPartnerFiltersFromCase, openCepaForPartner, openCepaFromMarket,
+    syncPartnerFiltersFromCase, fillPartnerFilterOptions, localizePartnerFilterChrome, partnerCitiesForCountry, lockedPartnerCountry,
+    openCepaForPartner, openCepaFromMarket,
     startOrOpenCase, openMeeting, goCepaFromGate, confirmMeetingAnyway, submitMeeting,
     confirmMeeting, setMeetingFormat, renderMeetings, addNote, makeTrip, markClassification, applyHsCandidate,
     setTaskStatus, setTaskNotes, setPrepItemStatus, setPrepItemNotes,
@@ -2306,7 +2411,7 @@
   });
 
   // Re-bind partner filters — mark user overrides so case sync does not wipe them
-  ['partnerSector', 'partnerCity', 'partnerType', 'partnerCountry', 'partnerCategory', 'partnerProduct'].forEach(id => {
+  ['partnerSector', 'partnerCity', 'partnerType', 'partnerCategory', 'partnerProduct'].forEach(id => {
     const el = byId(id);
     if (!el) return;
     el.onchange = () => {
@@ -2316,6 +2421,14 @@
     };
     el.oninput = el.onchange;
   });
+  // Country is locked to the case target — ignore manual changes if the control is re-enabled.
+  const partnerCountryEl = byId('partnerCountry');
+  if (partnerCountryEl) {
+    partnerCountryEl.onchange = () => {
+      syncPartnerFiltersFromCase({ force: true });
+      renderPartners();
+    };
+  }
   byId('marketSector').onchange = () => {
     const c = ensureCase();
     c.sector = 'Automotive';

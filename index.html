@@ -2050,6 +2050,21 @@ img,svg,video,canvas,iframe{max-width:100%}
 .tp-cand:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
 .tp-applies{margin:4px 0 2px;font-size:11px;color:var(--obx-sub);display:flex;flex-wrap:wrap;gap:4px;align-items:center}
 .tp-applies span{padding:1px 7px;border-radius:99px;background:#eef3f6;color:#33495a;font-weight:600}
+
+/* Item 7: dashboard Partnership Case card */
+#caseBar.case-bar{background:none;color:inherit;padding:0;border-radius:0;display:block}
+.case-card{display:flex;justify-content:space-between;align-items:center;gap:18px;flex-wrap:wrap;padding:18px 20px;border:1px solid var(--obx-line);border-radius:16px;background:#fff}
+.case-card-main{flex:1 1 420px;min-width:0;display:grid;gap:10px}
+.case-card-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.case-card-kicker{font-size:10.5px;font-weight:800;letter-spacing:1.2px;text-transform:uppercase;color:var(--teal)}
+.case-card .case-select{border:1px solid var(--obx-line);border-radius:9px;padding:7px 10px;background:#fff;color:var(--obx-ink);font:inherit;font-size:13px;max-width:100%}
+.case-card-products{display:flex;flex-wrap:wrap;gap:6px}
+.case-card-meta{margin:0;display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;font-size:12.5px;color:var(--obx-sub)}
+.case-card-meta strong{color:var(--obx-ink)}
+@media(max-width:768px){.case-card>.btn{width:100%}.case-card .case-select{flex:1 1 100%}}
+#caseBar .case-card-meta{color:var(--obx-sub);max-width:none;font-size:12.5px}
+#caseBar .case-card .btn.outline{background:#fff;color:var(--obx-ink);border:1px solid var(--obx-line)}
+#caseBar .case-card .btn.outline:hover{border-color:#9dc9c3}
 </style>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
 </head><body><div class="app"><button type="button" class="sidebar-scrim" id="sidebarScrim" aria-label="Close menu"></button><aside class="sidebar" id="sidebar" aria-label="Primary navigation">

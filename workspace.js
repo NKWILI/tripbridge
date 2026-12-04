@@ -353,6 +353,14 @@
     return typeof categoryLabelL === 'function' ? categoryLabelL(catId, fb) : fb;
   }
 
+  /** Engine next-action labels are English; the interface translates them by key. */
+  function nextActionLabelL(label) {
+    const key = 'na_' + String(label || '').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
+    const out = t(key);
+    return out === key ? label : out;
+  }
+
+  /** Item 7: the dashboard case card — translated, case products as chips, direction as a badge. */
   function renderCaseStrip(nodeId) {
     const node = byId(nodeId);
     if (!node) return;
@@ -360,24 +368,31 @@
     const partner = casePartner();
     const stats = cepaStats();
     const next = caseNextAction(c);
-    const product = c.productDescription || c.sector || 'Product TBD';
-    const city = c.targetCity && c.targetCity !== 'all' ? c.targetCity : c.targetCountry;
+    const entries = TB.caseProductEntries ? TB.caseProductEntries(c) : [];
+    const chips = entries.length
+      ? entries.map(p => `<span class="mx-badge">${safe(p.custom ? (p.customLabel || p.label) : productLabelL(p.id, p.label))}</span>`).join('')
+      : `<span class="mx-badge">${safe(c.productDescription || t('tp_product_missing'))}</span>`;
+    const code = x => (x === 'Germany' ? 'DE' : x === 'Indonesia' ? 'ID' : '');
+    const where = c.targetCity && c.targetCity !== 'all' ? c.targetCity : t('case_whole_country', { country: countryLabel(c.targetCountry) });
     const tradeLbl = TB.isInvestmentPath(c)
-      ? (stats.pct ? `Investment prep: ${stats.pct}%` : 'Investment prep: Not started')
-      : (c.tradePreparation.classificationStatus === 'unverified' ? 'Trade prep: Classification unverified' : `Trade prep: ${stats.pct}%`);
-    node.innerHTML = `<div class="case-strip">
-      <div style="flex:1;min-width:220px">
-        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:6px">
-          <span class="case-chip">Partnership Case</span>
-          <select class="case-select" onchange="setActiveCase(this.value)" aria-label="Active case">
-            ${window.state.cases.map(x => `<option value="${x.id}" ${x.id === c.id ? 'selected' : ''}>${safe(x.companyName || x.sector || x.id)} · ${safe(x.productDescription || x.sector || '')}</option>`).join('')}
+      ? (stats.pct ? t('case_invest_pct', { pct: stats.pct }) : t('case_invest_none'))
+      : (c.tradePreparation.classificationStatus === 'unverified' ? t('case_trade_unverified') : t('case_trade_pct', { pct: stats.pct }));
+    node.innerHTML = `<div class="case-card">
+      <div class="case-card-main">
+        <div class="case-card-top">
+          <span class="case-card-kicker">${t('case_label')}</span>
+          <select class="case-select" onchange="setActiveCase(this.value)" aria-label="${t('case_active_aria')}">
+            ${window.state.cases.map(x => `<option value="${x.id}" ${x.id === c.id ? 'selected' : ''}>${safe(x.companyName || x.id)} · ${safe(localizedCaseProduct(x) || x.productDescription || '')}</option>`).join('')}
           </select>
-          <button class="btn small outline" style="background:transparent;color:#fff;border-color:#ffffff55" onclick="newPartnershipCase()">+ New case</button>
+          <button class="btn small outline" onclick="newPartnershipCase()">${t('case_new_btn')}</button>
         </div>
-        <strong>${safe(product)}</strong>
-        <span class="muted"> · ${safe(c.originCountry)} → ${safe(c.targetCountry)} · ${safe(city)} · Partner: ${partner ? safe(partner.name) : 'Not selected'} · ${tradeLbl}</span>
+        <div class="case-card-products">${chips}</div>
+        <p class="case-card-meta">
+          ${code(c.originCountry) && code(c.targetCountry) ? `<span class="mx-badge solid">${code(c.originCountry)} → ${code(c.targetCountry)}</span>` : ''}
+          <span>${safe(where)}</span><span>${t('case_partner_label')}: <strong>${partner ? safe(partner.name) : t('case_partner_none')}</strong></span><span>${safe(tradeLbl)}</span>
+        </p>
       </div>
-      <button class="btn secondary" onclick="go('${next.page}')">${safe(next.label)} →</button>
+      <button class="btn" onclick="go('${next.page}')">${safe(nextActionLabelL(next.label))} <span aria-hidden="true">→</span></button>
     </div>`;
   }
 
@@ -1193,15 +1208,13 @@
       catSel.value = Array.from(catSel.options).some(o => o.value === cur) ? cur : 'all';
     }
     if (prodSel) {
+      // Item 1: only the case's own products, plus "all case products" when there are several.
       const cur = prodSel.value || 'all';
-      const catId = catSel?.value || 'all';
-      const scoped = TB.listOnboardingCategories ? TB.listOnboardingCategories() : (TB.PRODUCT_CATEGORIES || []);
-      const products = scoped
-        .filter(cat => catId === 'all' || cat.id === catId)
-        .flatMap(cat => cat.products.map(p => ({ ...p, categoryId: cat.id })));
-      prodSel.innerHTML = `<option value="all">${t('pd_all_products')}</option>` +
-        products.filter(p => p.id !== 'custom').map(p => `<option value="${p.id}">${safe(typeof productLabelL === 'function' ? productLabelL(p.id, p.label) : p.label)}</option>`).join('');
-      prodSel.value = Array.from(prodSel.options).some(o => o.value === cur) ? cur : 'all';
+      const caseProducts = (TB.caseProductEntries ? TB.caseProductEntries(c || ensureCase()) : []).filter(p => p.id && !p.custom);
+      prodSel.innerHTML = (caseProducts.length > 1 ? `<option value="case_all">${t('pd_all_case_products', { n: caseProducts.length })}</option>` : '')
+        + (caseProducts.length ? '' : `<option value="all">${t('pd_all_products')}</option>`)
+        + caseProducts.map(p => `<option value="${p.id}">${safe(typeof productLabelL === 'function' ? productLabelL(p.id, p.label) : p.label)}</option>`).join('');
+      prodSel.value = Array.from(prodSel.options).some(o => o.value === cur) ? cur : (prodSel.options[0]?.value || 'all');
     }
   }
 
@@ -1234,7 +1247,8 @@
       fillPartnerFilterOptions(c);
     }
     if (byId('partnerProduct') && (opts.force || byId('partnerProduct').dataset.userSet !== '1')) {
-      byId('partnerProduct').value = (primary && primary.id) || 'all';
+      const nCase = (TB.caseProductEntries ? TB.caseProductEntries(c) : []).filter(p => p.id && !p.custom).length;
+      byId('partnerProduct').value = nCase > 1 ? 'case_all' : ((primary && primary.id) || 'all');
     }
     if (byId('partnerFilterHint')) {
       const ctx = TB.resolveCaseTradeContext(c);
@@ -1732,10 +1746,10 @@
   }
 
   /** Localised partner-fit reasons / summary / label. The engine keeps English (tested); the UI translates by reason id. */
-  function fitReasonL(r, co, c) {
+  function fitReasonL(r, co, c, fit) {
     const country = countryLabel(co.country);
     const type = pdTypeLabel(co.type);
-    const primary = TB.primaryCaseProduct(c);
+    const primary = (fit && fit.matchedProductId && TB.caseProductEntries(c).find(p => p.id === fit.matchedProductId)) || TB.primaryCaseProduct(c);
     const product = primary ? (primary.custom ? (primary.customLabel || primary.label) : productLabelL(primary)) : t('mi_selected_product');
     const status = (/Verified$/.test(r.text) ? t('fr_verified') : t('fr_not_verified'));
     const pref = c.targetCity && c.targetCity !== 'all' ? c.targetCity : '';
@@ -1819,7 +1833,7 @@
     const tradeCtx = TB.resolveCaseTradeContext(c);
     syncPartnerFiltersFromCase();
     const primary = TB.primaryCaseProduct(c);
-    const product = primary ? (primary.custom ? (primary.customLabel || primary.label) : productLabelL(primary)) : (c.productDescription || t('tp_product_missing'));
+    const product = primary ? (localizedCaseProduct(c) || (primary.custom ? (primary.customLabel || primary.label) : productLabelL(primary))) : (c.productDescription || t('tp_product_missing'));
     const category = primary ? (localizedCaseCategory(c) || TB.categoryLabelForProduct(primary) || '') : '';
     const cityPref = c.targetCity && c.targetCity !== 'all' ? c.targetCity : null;
     const partnerCountry = tradeCtx.targetPartnerCountry || '';
@@ -1860,12 +1874,15 @@
       const fit = TB.partnerFit(co, c);
       const cats = fit.productCategories || [];
       const prods = fit.products || [];
-      if (productFilter !== 'all') {
-        const meta = TB.findProductMeta(productFilter);
+      const matchesProduct = id => {
+        const meta = TB.findProductMeta(id);
         const family = meta && meta.family;
         const catId = meta && meta.categoryId;
-        if (!prods.includes(productFilter) && !(family && cats.includes(family)) && !(catId && cats.includes(catId))) return false;
-      }
+        return prods.includes(id) || !!(family && cats.includes(family)) || !!(catId && cats.includes(catId));
+      };
+      if (productFilter === 'case_all') {
+        if (!TB.caseProductEntries(c).some(p => p.id && matchesProduct(p.id))) return false;
+      } else if (productFilter !== 'all' && !matchesProduct(productFilter)) return false;
       return true;
     });
 
@@ -1892,7 +1909,7 @@
       const selectedActive = c.selectedPartners[0] === co.id || c.selectedPartners[0] === Number(co.id);
       const dirBadge = t('src_badge');
       const reasonLis = (fit.reasons || []).slice(0, 5).map(r =>
-        `<li class="${r.ok ? 'ok' : 'no'}">${safe(fitReasonL(r, co, c))}</li>`).join('');
+        `<li class="${r.ok ? 'ok' : 'no'}">${safe(fitReasonL(r, co, c, fit))}</li>`).join('');
       return `<div class="card mi-partner-card companycard${shortlisted ? ' shortlisted' : ''}${selectedActive ? ' assessing' : ''}">
         <div class="company">
           ${typeof companyLogoHtml === 'function' ? companyLogoHtml(co) : `<div class="company-logo">${safe(co.initials)}</div>`}

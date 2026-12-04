@@ -1591,6 +1591,15 @@ assert(I18N.en.ob_industry_fixed === 'Automotive Replacement Parts', 'Phase3: ap
   legacy.tradePreparation.classificationStatus = 'user_proposed';
   TB.ensureCaseShape(legacy);
   assert(legacy.tradePreparation.byProduct.brake_pads.hsCode === '6813.81.00', 'Multi-product: a saved single-code case migrates its code onto its first product');
+  const catBefore = mp.productCategory;
+  TB.getMarketIntelligence(mp, { productId: 'shock_absorbers' });
+  assert(mp.productCategory === catBefore, 'Multi-product: looking at one product does not rewrite the case category');
+  mp.entryStrategy = 'distributor';
+  assert(TB.classificationProgress(mp).done < ids.length && TB.nextAction(mp).label === 'Start product classification', 'Multi-product: next action asks for classification while products are unclassified');
+  ids.forEach(id => TB.setProductClassification(mp, id, { hsCode: '0000.00', status: 'user_proposed' }));
+  assert(TB.classificationProgress(mp).done === ids.length && TB.nextAction(mp).label !== 'Start product classification', 'Multi-product: next action moves on once every product has a code');
+  mp.tradePreparation.hsCode = '6813.81.10';
+  assert(TB.getTradePreparation(mp).products[0].hsCode === '6813.81.10', 'Multi-product: the single-product form (legacy fields) stays authoritative for the first product');
   const shockOnly = { id: 9001, name: 'Shock Distributor', country: 'Indonesia', type: 'Distribution partner', products: ['shock_absorbers'], productCategories: ['suspension'], capabilities: [] };
   const fit = TB.partnerFit(shockOnly, mp);
   assert(fit.productMatch === 'exact' && fit.matchedProductId === 'shock_absorbers', 'Multi-product: partner fit uses the best-matching case product');

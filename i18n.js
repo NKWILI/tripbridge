@@ -1,6 +1,8 @@
 /* TripBridge UI translations: EN / ID / DE */
 window.I18N = {
 en: {
+  case_cls_progress:'HS classification {done}/{total} products',
+  mi_products_basis:'Bilateral trade value per HS group, {dir} — not market size or growth',
   case_whole_country:'anywhere in {country}',
   case_invest_none:'Investment prep not started',
   case_invest_pct:'Investment prep {pct}%',
@@ -1323,6 +1325,8 @@ en: {
   mtask_pack1:'Compare packaging standards', mtask_pack2:'Review waste and circularity regulations', mtask_pack3:'Find industrial customers and suppliers',
 },
 de: {
+  case_cls_progress:'HS-Einreihung {done}/{total} Produkte',
+  mi_products_basis:'Bilateraler Handelswert je HS-Gruppe, {dir} — keine Marktgröße und kein Marktwachstum',
   case_whole_country:'in ganz {country}',
   case_invest_none:'Investitionsvorbereitung nicht begonnen',
   case_invest_pct:'Investitionsvorbereitung {pct}%',
@@ -2642,6 +2646,8 @@ de: {
   mtask_pack1:'Verpackungsstandards vergleichen', mtask_pack2:'Abfall- und Kreislaufregeln prüfen', mtask_pack3:'Industriekunden und Lieferanten finden',
 },
 id: {
+  case_cls_progress:'Klasifikasi HS {done}/{total} produk',
+  mi_products_basis:'Nilai perdagangan bilateral per kelompok HS, {dir} — bukan ukuran atau pertumbuhan pasar',
   case_whole_country:'di seluruh {country}',
   case_invest_none:'Persiapan investasi belum dimulai',
   case_invest_pct:'Persiapan investasi {pct}%',

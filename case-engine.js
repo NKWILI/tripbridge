@@ -1310,7 +1310,9 @@
  if (!c.tradePreparation.byProduct || typeof c.tradePreparation.byProduct !== 'object') {
  // ADR 0001: classification is per product. A saved case with one code keeps it on its first product.
  c.tradePreparation.byProduct = {};
- const first = normalizeProductEntry((c.caseProducts && c.caseProducts[0]) || (c.products && c.products[0]));
+ const source = (c.caseProducts && c.caseProducts.length) ? c.caseProducts : (c.products || []);
+ const first = source.map(normalizeProductEntry).filter(Boolean)
+ .find(p => !isGenericProductLabel(p.customLabel || p.label));
  if (first && first.id && c.tradePreparation.hsCode) {
  c.tradePreparation.byProduct[first.id] = {
  hsCode: c.tradePreparation.hsCode,
@@ -1608,6 +1610,20 @@
  return groups;
  }
 
+ /** How many case products have a proposed or verified HS code (first product: legacy fields). */
+ function classificationProgress(c) {
+ const entries = caseProductEntries(c);
+ const tp = (c && c.tradePreparation) || {};
+ const by = tp.byProduct || {};
+ const open = ['unverified', 'unresolved', 'research_candidate'];
+ const done = entries.filter((p, i) => {
+ const code = i === 0 ? tp.hsCode : (by[p.id] || {}).hsCode;
+ const status = i === 0 ? tp.classificationStatus : (by[p.id] || {}).status;
+ return !!(code && String(code).trim()) && !open.includes(status || 'unresolved');
+ }).length;
+ return { done, total: entries.length };
+ }
+
  /** Store a proposed HS code / status for one product; the first product also keeps the legacy single fields in step. */
  function setProductClassification(c, productId, { hsCode, status } = {}) {
  ensureCaseShape(c);
@@ -1639,7 +1655,7 @@
  const productCategory = hasProduct
  ? (categoryLabelForProduct(product) || c.productCategory || '')
  : '';
- if (hasProduct) {
+ if (hasProduct && !chosen) {
  c.productCategory = product.categoryId || c.productCategory || '';
  if (!c.componentType) c.componentType = family;
  if (isGenericProductLabel(c.productDescription)) {
@@ -1882,8 +1898,8 @@
  family: p.family || '',
  categoryLabel: categoryLabelForProduct(p) || '',
  hsCandidates: TD && typeof TD.resolveHsCandidates === 'function' && p.id ? TD.resolveHsCandidates(p.id) : [],
- hsCode: saved.hsCode || (i === 0 ? hsCode : null) || null,
- status: normalizeCls(saved.status || (i === 0 ? rawClsStatus : 'unresolved'))
+ hsCode: (i === 0 ? hsCode : saved.hsCode) || null,
+ status: normalizeCls(i === 0 ? rawClsStatus : (saved.status || 'unresolved'))
  };
  });
  let classificationMessage = 'Select a specific product to load research HS candidates.';
@@ -2091,7 +2107,8 @@
  }
  if (!c.entryStrategy) return { page: 'market', label: 'Select market-entry strategy' };
  if (!c.tradePreparation.classificationStatus
- || ['unverified', 'unresolved', 'research_candidate'].includes(c.tradePreparation.classificationStatus)) {
+ || ['unverified', 'unresolved', 'research_candidate'].includes(c.tradePreparation.classificationStatus)
+ || classificationProgress(c).done < classificationProgress(c).total) {
  return { page: 'trade', label: 'Start product classification' };
  }
  if (!c.selectedPartners.length) {
@@ -3341,6 +3358,7 @@
  caseProductEntries,
  caseProductGroups,
  setProductClassification,
+ classificationProgress,
  meetingBelongsToCase,
  detachCasePartner,
  previousDirectionMeetings,

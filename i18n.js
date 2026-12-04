@@ -1,6 +1,9 @@
 /* TripBridge UI translations: EN / ID / DE */
 window.I18N = {
 en: {
+  tp_no_candidates:'No research candidates — needs classification by a specialist.',
+  tp_all_products:'all case products',
+  tp_applies_to:'Applies to',
   mi_details_for:'Details below for:',
   mi_products_not_summed:'each with its own trade series — not added up',
   mi_products_in_case:'Products in this case',
@@ -1295,6 +1298,9 @@ en: {
   mtask_pack1:'Compare packaging standards', mtask_pack2:'Review waste and circularity regulations', mtask_pack3:'Find industrial customers and suppliers',
 },
 de: {
+  tp_no_candidates:'Keine Recherche-Kandidaten — Einreihung durch Fachleute nötig.',
+  tp_all_products:'alle Produkte des Case',
+  tp_applies_to:'Gilt für',
   mi_details_for:'Details unten für:',
   mi_products_not_summed:'je eigene Handelsreihe — nicht addiert',
   mi_products_in_case:'Produkte in diesem Case',
@@ -2586,6 +2592,9 @@ de: {
   mtask_pack1:'Verpackungsstandards vergleichen', mtask_pack2:'Abfall- und Kreislaufregeln prüfen', mtask_pack3:'Industriekunden und Lieferanten finden',
 },
 id: {
+  tp_no_candidates:'Tidak ada kandidat riset — perlu klasifikasi oleh spesialis.',
+  tp_all_products:'semua produk case',
+  tp_applies_to:'Berlaku untuk',
   mi_details_for:'Detail di bawah untuk:',
   mi_products_not_summed:'masing-masing dengan seri perdagangannya — tidak dijumlahkan',
   mi_products_in_case:'Produk dalam case ini',

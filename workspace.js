@@ -1314,8 +1314,69 @@
     return String(m.value);
   }
 
+  let tpProductNames = new Map();
+
+  /** Item 1: HS classification per product — own candidates, proposed code and status (ADR 0001). */
+  function productClassificationHtml(prep) {
+    const statuses = ['unresolved', 'research_candidate', 'user_proposed', 'verified_with_evidence'];
+    const rows = prep.products.map(p => {
+      const name = p.custom ? p.label : productLabelL(p.id, p.label);
+      const cat = typeof categoryLabelL === 'function' ? categoryLabelL(p.categoryId, p.categoryLabel) : p.categoryLabel;
+      const cands = p.hsCandidates.length
+        ? p.hsCandidates.map(h => `<button type="button" class="tp-cand${p.hsCode && p.hsCode.startsWith(h.code) ? ' on' : ''}" onclick="setProductHs('${p.id}','${safe(h.code)}')" title="${safe(hsFieldL(h.code, 'scope', h.scope))}">
+            <b>${safe(h.code)}</b><span>${safe(hsFieldL(h.code, 'label', h.label))}</span></button>`).join('')
+        : `<span class="mi-meta">${t('tp_no_candidates')}</span>`;
+      return `<tr>
+        <th scope="row"><strong>${safe(name)}</strong><small>${safe(cat || '')}</small></th>
+        <td><div class="tp-cands">${cands}</div></td>
+        <td><label class="sr-only" for="tpHs-${p.id}">${t('tp_proposed_hs')} — ${safe(name)}</label>
+          <input id="tpHs-${p.id}" class="tp-note" value="${safe(p.hsCode || '')}" placeholder="${t('tp_hs_ph')}" onchange="setProductHsCode('${p.id}', this.value)"></td>
+        <td><label class="sr-only" for="tpSt-${p.id}">${t('tp_cls_status')} — ${safe(name)}</label>
+          <select id="tpSt-${p.id}" class="tp-select" onchange="setProductClsStatus('${p.id}', this.value)">${statuses.map(s => `<option value="${s}" ${p.status === s ? 'selected' : ''}>${t('tp_cls_' + s)}</option>`).join('')}</select></td>
+      </tr>`;
+    }).join('');
+    return `<div class="mi-metric-grid">
+        <div class="mi-metric-card"><span>${t('tp_origin')}</span><strong>${safe(prep.classification.originCountry)}</strong></div>
+        <div class="mi-metric-card"><span>${t('tp_import_dest')}</span><strong>${safe(prep.classification.importDestination)}</strong></div>
+      </div>
+      <p class="mi-meta" style="margin-top:12px">${safe(prep.classification.sixDigitNote || t('tp_hs_six_digit_note'))}</p>
+      <div class="table-scroll" role="region" aria-label="${t('tp_sec_classification')}" tabindex="0"><table class="tp-table tp-products">
+        <thead><tr><th scope="col">${t('tp_product')}</th><th scope="col">${t('tp_hs_candidates')}</th><th scope="col">${t('tp_proposed_hs')}</th><th scope="col">${t('tp_cls_status')}</th></tr></thead>
+        <tbody>${rows}</tbody></table></div>
+      <div class="formgroup" style="margin-top:12px;max-width:520px"><label for="tpProductUse">${t('tp_product_use')}</label>
+        <input id="tpProductUse" value="${safe(prep.classification.productUse || '')}" placeholder="${t('tp_use_ph')}" onchange="setTradeProductUse(this.value)"></div>`;
+  }
+
+  function saveProductClassification(productId, patch) {
+    const c = ensureCase();
+    TB.setProductClassification(c, productId, patch);
+    touchCase(c); persist(); renderTradeWorkspace();
+  }
+  window.setProductHs = function (productId, code) {
+    const cur = (ensureCase().tradePreparation.byProduct || {})[productId] || {};
+    const keep = ['user_proposed', 'verified_with_evidence'].includes(cur.status);
+    saveProductClassification(productId, { hsCode: code, status: keep ? cur.status : 'user_proposed' });
+  };
+  window.setProductHsCode = function (productId, value) {
+    const code = String(value || '').trim();
+    saveProductClassification(productId, code ? { hsCode: code } : { hsCode: null, status: 'unresolved' });
+  };
+  window.setProductClsStatus = function (productId, status) {
+    saveProductClassification(productId, { status });
+  };
+  window.setTradeProductUse = function (value) {
+    const c = ensureCase();
+    c.tradePreparation.productUse = String(value || '').slice(0, 200);
+    touchCase(c); persist();
+  };
+
   function renderPrepItemRows(items, kind) {
     if (!items.length) return `<p class="mi-empty-inline">${t('tp_none_for_case')}</p>`;
+    const appliesHtml = item => {
+      if (tpProductNames.size < 2 || !Array.isArray(item.appliesTo) || !item.appliesTo.length) return '';
+      const all = item.appliesTo.length >= tpProductNames.size;
+      return `<div class="tp-applies">${t('tp_applies_to')}: ${all ? `<span>${t('tp_all_products')}</span>` : item.appliesTo.map(id => `<span>${safe(tpProductNames.get(id) || id)}</span>`).join('')}</div>`;
+    };
     return `<div class="table-scroll" role="region" aria-label="${t('tp_col_name')}" tabindex="0"><table class="tp-table"><thead><tr>
       <th>${t('tp_col_name')}</th><th>${t('tp_col_responsible')}</th><th>${t('tp_col_applicability')}</th>
       <th>${t('tp_col_source')}</th><th>${t('tp_col_status')}</th><th>${t('tp_col_notes')}</th>
@@ -1351,7 +1412,7 @@
           </div>
         </details>${askLine}` : (item.note ? `<div class="mi-meta">${safe(item.note)}</div>` : '');
         return `<tr>
-          <td><strong>${abbr}${safe(reqFieldL(item, 'name'))}</strong>${detail}${gate}</td>
+          <td><strong>${abbr}${safe(reqFieldL(item, 'name'))}</strong>${appliesHtml(item)}${detail}${gate}</td>
           <td>${safe(reqFieldL(item, 'responsible'))}</td>
           <td><span class="tp-pill ${safe(item.applicability)}">${safe(applicabilityLabel(item.applicability))}</span></td>
           <td>${src}</td>
@@ -1483,8 +1544,9 @@
     }
 
     const prep = TB.getTradePreparation(c);
-    const product = prep.productLabel || t('tp_product_missing');
-    const category = prep.productCategory || '—';
+    // Item 2: header, product and category come from the same localised case-product source as everything else
+    const product = prep.needsProductSelection ? t('tp_product_missing') : (localizedCaseProduct(c) || prep.productLabel || t('tp_product_missing'));
+    const category = prep.needsProductSelection ? '—' : (localizedCaseCategory(c) || prep.productCategory || '—');
     const city = prep.targetCity && prep.targetCity !== 'all' ? prep.targetCity : null;
     const corridorReady = !prep.needsCorridor && prep.exportOrigin && prep.importDestination;
     const arrow = !corridorReady
@@ -1513,6 +1575,7 @@
       ? window.TBTradeData.resolveCepa()
       : cepa;
     const stageLabels = { A: t('tp_stage_a'), B: t('tp_stage_b'), C: t('tp_stage_c') };
+    tpProductNames = new Map((prep.products || []).map(p => [p.id, p.custom ? p.label : productLabelL(p.id, p.label)]));
 
     const tpGuided = presentationGuided();
     const tpIntro = (!prep.needsProductSelection && corridorReady && tpGuided)
@@ -1529,7 +1592,7 @@
       <section class="card mi-section">
         <h3 class="mi-section-title">1. ${t('tp_sec_classification')}</h3>
         <p class="mi-section-lead">${tpGuided ? t('tp_cls_lead_guided') : t('tp_cls_lead')}</p>
-        <div class="mi-metric-grid mi-metric-grid-4">
+        ${(prep.products || []).length > 1 ? productClassificationHtml(prep) : `<div class="mi-metric-grid mi-metric-grid-4">
           <div class="mi-metric-card"><span>${t('tp_product')}</span><strong>${safe(localizedCaseProduct(c) || cls.productName || t('tp_product_missing'))}</strong></div>
           <div class="mi-metric-card"><span>${t('tp_category')}</span><strong>${safe(localizedCaseCategory(c) || cls.productCategory || '—')}</strong></div>
           <div class="mi-metric-card"><span>${t('tp_origin')}</span><strong>${safe(cls.originCountry)}</strong></div>
@@ -1562,7 +1625,7 @@
             </select>
           </div>
           <button class="btn" onclick="saveTradeClassification()">${t('tp_save_cls')}</button>
-        </div>
+        </div>`}
         <p class="mi-meta" style="margin-top:8px">${t('tp_cls_verify_rule')}</p>
         <div class="tp-links">${(cls.links || []).map(l => `<a href="${safe(l.url)}" target="_blank" rel="noopener">${safe(l.name)} ↗</a>`).join('')}</div>
         ${cls.familyHints ? `<p class="mi-meta" style="margin-top:12px">${safe(cls.familyHints.productNotes)}</p>` : ''}

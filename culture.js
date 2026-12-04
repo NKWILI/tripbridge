@@ -197,7 +197,7 @@
         </table></div>
         <div class="cx-switch">
           <span class="mi-meta">${esc(fill(L.current, { view: currentView }))}</span>
-          <button type="button" class="btn small outline" onclick="TBPresentation.setPresentationProfile('${otherId}');renderCulture()">${esc(fill(L.switchTo, { view: otherView }))}</button>
+          <button type="button" class="btn small outline" onclick="setViewOverride('${otherId}')">${esc(fill(L.switchTo, { view: otherView }))}</button>
         </div>
       </section>`;
   };

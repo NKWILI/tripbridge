@@ -74,8 +74,37 @@
     return null;
   }
 
-  /** Apply Guided/Compact from home country. No-op if already matching. */
+  // An explicit view chosen by the user (top-bar toggle, Cultural Intelligence page) wins over
+  // the home-country default until it is cleared — switching back, or setup with another country.
+  const OVERRIDE_KEY = 'tripbridge-view-override';
+
+  function readViewOverride() {
+    const fromState = global.state && normalizeProfile(global.state.presentationOverride);
+    if (fromState) return fromState;
+    try { return normalizeProfile(localStorage.getItem(OVERRIDE_KEY)); } catch (e) { return null; }
+  }
+
+  function setViewOverride(profileId, opts = {}) {
+    const id = normalizeProfile(profileId);
+    if (!id) return currentProfileId();
+    if (global.state) global.state.presentationOverride = id;
+    try { localStorage.setItem(OVERRIDE_KEY, id); } catch (e) {}
+    return setPresentationProfile(id, opts);
+  }
+
+  function clearViewOverride() {
+    if (global.state) delete global.state.presentationOverride;
+    try { localStorage.removeItem(OVERRIDE_KEY); } catch (e) {}
+  }
+
+  /** Apply Guided/Compact from home country, unless the user chose a view explicitly. */
   function syncPresentationFromHomeCountry(countryOrRole, opts = {}) {
+    const override = readViewOverride();
+    if (override) {
+      if (currentProfileId() !== override) return setPresentationProfile(override, { ...opts, silent: true });
+      applyProfileToDom(override);
+      return override;
+    }
     const id = suggestProfileForHomeCountry(countryOrRole);
     if (!id) return null;
     if (currentProfileId() === id && !opts.force) {
@@ -146,7 +175,7 @@
       || global.state?.role
       || global.state?.profile?.role;
     const fromHome = suggestProfileForHomeCountry(roleOrCountry);
-    if (fromHome) id = fromHome;
+    id = readViewOverride() || fromHome || null;
     if (!id) id = readStoredProfile();
     if (!id && global.state && !global.state.presentationProfileChosen) {
       id = suggestProfileForLang(global.state.lang);
@@ -190,11 +219,20 @@
     suggestProfileForLang,
     syncPresentationFromHomeCountry,
     setPresentationProfile,
+    setViewOverride,
+    clearViewOverride,
+    readViewOverride,
     ensurePresentationProfile,
     applyProfileToDom,
     guidedBanner,
     nextActionCard,
     profileHelpNote
+  };
+  /** User-chosen view: persists across navigation and reloads; re-renders the current page. */
+  global.setViewOverride = function (id) {
+    const next = setViewOverride(id);
+    if (typeof global.updatePresentationHint === 'function') global.updatePresentationHint();
+    return next;
   };
   global.setPresentationProfile = function (id) {
     const next = setPresentationProfile(id);

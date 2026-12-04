@@ -1530,4 +1530,31 @@ assert(I18N.de.pres_label && I18N.id.pres_label, 'Phase3 DE/ID: presentation lab
 assert(I18N.en.jg_desc_trade_guided && I18N.id.jg_action_trade, 'Phase3: guided journey copy present');
 assert(I18N.en.ob_industry_fixed === 'Automotive Replacement Parts', 'Phase3: approved sector name preserved');
 
+// ——— Item 3 (lead, 4 Dec): an explicit view override beats the home-country sync ———
+{
+  const store = {};
+  const el = () => ({ setAttribute() {}, classList: { toggle() {} } });
+  const pctx = {
+    console,
+    localStorage: { getItem: k => store[k] ?? null, setItem: (k, v) => { store[k] = String(v); }, removeItem: k => { delete store[k]; } },
+    document: { documentElement: el(), body: el(), querySelectorAll: () => [], getElementById: () => null }
+  };
+  pctx.window = pctx;
+  pctx.state = { cases: [{ id: 'c1', originCountry: 'Germany' }], activeCaseId: 'c1', role: 'german' };
+  createContext(pctx);
+  runInContext(readFileSync('./presentation.js', 'utf8'), pctx);
+  const P = pctx.TBPresentation;
+  assert(typeof P.setViewOverride === 'function' && typeof P.clearViewOverride === 'function', 'View override: API present');
+  P.syncPresentationFromHomeCountry('german', { silent: true });
+  assert(P.currentProfileId() === 'de_compact', 'View override: German home country gives the German view');
+  P.setViewOverride('id_guided', { silent: true });
+  P.syncPresentationFromHomeCountry('german', { silent: true });
+  assert(P.currentProfileId() === 'id_guided', 'View override: survives the home-country sync that runs on every render');
+  P.ensurePresentationProfile();
+  assert(P.currentProfileId() === 'id_guided', 'View override: survives a reload (ensurePresentationProfile)');
+  P.clearViewOverride({ silent: true });
+  P.syncPresentationFromHomeCountry('german', { silent: true });
+  assert(P.currentProfileId() === 'de_compact', 'View override: cleared override returns to the home-country view');
+}
+
 console.log('\nAll readiness + onboarding + market intelligence + trade preparation + partner discovery + communication + trip planning + follow-up + journey guide + research integration + Phase 3 presentation acceptance checks passed.');

@@ -1,6 +1,12 @@
 /* TripBridge UI translations: EN / ID / DE */
 window.I18N = {
 en: {
+  cm_tz_wib:'Western Indonesia (WIB, UTC+7)',
+  cm_tz_germany:'Germany (CET / CEST)',
+  tp_app_legend:'Conditional: applies only in certain cases — check which apply to you. Needs verification: we could not confirm whether it applies to this exact product.',
+  view_de_full:'German view',
+  view_id_full:'Indonesian view',
+  view_label:'View',
   mi_next_short:'Trade preparation',
   mi_save_short:'Save',
   mi_unlock_strategy:'Entry strategy saved to your Partnership Case',
@@ -1281,6 +1287,12 @@ en: {
   mtask_pack1:'Compare packaging standards', mtask_pack2:'Review waste and circularity regulations', mtask_pack3:'Find industrial customers and suppliers',
 },
 de: {
+  cm_tz_wib:'Indonesien West (WIB, UTC+7)',
+  cm_tz_germany:'Deutschland (MEZ / MESZ)',
+  tp_app_legend:'Bedingt: gilt nur in bestimmten Fällen — prüfen Sie, welche auf Sie zutreffen. Zu prüfen: Wir konnten nicht bestätigen, ob es für genau dieses Produkt gilt.',
+  view_de_full:'Deutsche Ansicht',
+  view_id_full:'Indonesische Ansicht',
+  view_label:'Ansicht',
   mi_next_short:'Handelsvorbereitung',
   mi_save_short:'Speichern',
   mi_unlock_strategy:'Markteintrittsstrategie im Partnership Case',
@@ -2558,6 +2570,12 @@ de: {
   mtask_pack1:'Verpackungsstandards vergleichen', mtask_pack2:'Abfall- und Kreislaufregeln prüfen', mtask_pack3:'Industriekunden und Lieferanten finden',
 },
 id: {
+  cm_tz_wib:'Indonesia Barat (WIB, UTC+7)',
+  cm_tz_germany:'Jerman (CET / CEST)',
+  tp_app_legend:'Bersyarat: hanya berlaku dalam kondisi tertentu — periksa mana yang berlaku untuk Anda. Perlu verifikasi: kami belum dapat memastikan apakah ini berlaku untuk produk ini secara spesifik.',
+  view_de_full:'Tampilan Jerman',
+  view_id_full:'Tampilan Indonesia',
+  view_label:'Tampilan',
   mi_next_short:'Persiapan dagang',
   mi_save_short:'Simpan',
   mi_unlock_strategy:'Strategi masuk tersimpan di Partnership Case',

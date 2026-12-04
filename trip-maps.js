@@ -9,7 +9,8 @@
   let pendingScrollToMap = false;
   let nearbyCategory = 'stay'; /* stay | dining | after */
   let highlightedNearbyId = null;
-  let prepGroupOpen = null;
+  let prepOpenAreas = null; /* Set of open checklist areas; null = not opened yet this visit */
+  let nearbyOpen = false;
   let prepFilter = 'all';
   let prepShowOptional = {};
 
@@ -775,7 +776,7 @@
         </div>
       </article>`;
     }).join('');
-    return `<details class="trip-nearby" id="tripNearby">
+    return `<details class="trip-nearby" id="tripNearby"${nearbyOpen ? ' open' : ''} ontoggle="tripNearbyToggled(this.open)">
       <summary class="trip-nearby-summary">
         <span>
           <strong>${t('trip_near_title')}</strong>
@@ -1409,9 +1410,11 @@
     const nextOptional = nextRequired ? null : findNextPrepAction(plan, areas, false);
     const next = nextRequired || nextOptional;
 
-    if (prepGroupOpen == null || !areas.some(a => a.id === prepGroupOpen)) {
+    if (prepOpenAreas == null) {
+      // First visit: open the area with the next action, as before. After that the user decides.
       const firstIncomplete = stats.find(s => s.status !== 'completed');
-      prepGroupOpen = next?.areaId || firstIncomplete?.id || areas[0]?.id || null;
+      const first = next?.areaId || firstIncomplete?.id || areas[0]?.id;
+      prepOpenAreas = new Set(first ? [first] : []);
     }
 
     let nextHtml;
@@ -1452,7 +1455,7 @@
 
     const areasHtml = areas.map(area => {
       const st = stats.find(s => s.id === area.id) || areaStats(plan, area);
-      const open = prepGroupOpen === area.id;
+      const open = prepOpenAreas.has(area.id);
       const required = area.items.filter(i => i.priority === 'required');
       const optional = area.items.filter(i => i.priority !== 'required');
       const showOpt = !!prepShowOptional[area.id] || prepFilter !== 'all';
@@ -1504,11 +1507,24 @@
     </div>`;
   }
 
+  /** Toggle one checklist area; other open areas stay open so people can compare. */
   window.setPrepGroupOpen = function (id) {
-    prepGroupOpen = id;
+    if (prepOpenAreas == null) prepOpenAreas = new Set();
+    if (prepOpenAreas.has(id)) prepOpenAreas.delete(id); else prepOpenAreas.add(id);
     activeTripTab = 'prep';
     renderTripPlanning();
   };
+
+  window.tripNearbyToggled = function (open) { nearbyOpen = !!open; };
+
+  // Open/closed state belongs to one visit of Business Trip Planning.
+  const goBeforeTrip = window.go;
+  if (typeof goBeforeTrip === 'function') {
+    window.go = function (page) {
+      if (window.currentPage === 'itinerary' && page !== 'itinerary') { prepOpenAreas = null; nearbyOpen = false; }
+      return goBeforeTrip.apply(this, arguments);
+    };
+  }
 
   window.togglePrepOptional = function (areaId) {
     prepShowOptional[areaId] = !prepShowOptional[areaId];

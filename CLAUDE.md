@@ -36,12 +36,13 @@ code read**.
 3. **Translations** — every new or changed user-visible string exists in all
    three blocks of `i18n.js` (`en`, `de`, `id`). No English status name inside a
    German or Indonesian sentence.
-4. **Browser** — for any UI change: load the changed pages in Chrome through
-   Playwright (`playwright` is in `node_modules`; use `channel: 'chrome'`) at
-   **360, 768 and 1440 px**. Pass = zero `pageerror` events and
-   `document.documentElement.scrollWidth` ≤ viewport width. The two
-   `Failed to load resource … 404` console errors on load are known and
-   pre-existing. Look at a screenshot of the changed screen before reporting.
+4. **Browser** — for any UI change: `node tests/browser-gate.mjs`. Exit 0.
+   It serves the repo itself, runs setup in both directions and visits all
+   nine pages at **360, 768 and 1440 px** in EN, DE and ID; it fails on any
+   page error, horizontal overflow or raw i18n key. Needs Chrome installed
+   (`playwright` is in `node_modules`). The two `Failed to load resource … 404`
+   console errors on load are known and ignored. The gate does not judge
+   layout: look at a screenshot of the changed screen before reporting.
 5. **Claims** — no figure without source and status; bilateral trade is never
    presented as market size or growth; partner data uses the one provenance
    sentence ("Compiled from public sources, not contacted, nothing

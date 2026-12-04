@@ -1,0 +1,91 @@
+// Browser gate (CLAUDE.md gate 4).
+// Serves the repo on a local port, runs Company Setup for both trade directions and visits every
+// page at three widths in all three languages. Exits 1 on any page error, horizontal overflow or
+// raw i18n key in the visible text. Usage: node tests/browser-gate.mjs
+import { createServer } from 'node:http';
+import { readFile } from 'node:fs/promises';
+import { extname, join, normalize } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { createRequire } from 'node:module';
+import vm from 'node:vm';
+
+const ROOT = fileURLToPath(new URL('..', import.meta.url));
+const { chromium } = createRequire(join(ROOT, 'package-placeholder.js'))('playwright');
+
+const PAGES = ['dashboard', 'market', 'trade', 'partners', 'readiness', 'meetings', 'itinerary', 'followup', 'culture'];
+const WIDTHS = [360, 768, 1440];
+const LANGS = ['en', 'de', 'id'];
+const DIRECTIONS = { 'DE→ID': 'german', 'ID→DE': 'indonesian' };
+const KNOWN_CONSOLE_NOISE = /Failed to load resource/; // two pre-existing 404s, see CLAUDE.md
+
+// Every i18n key, so a key that leaks into the page is caught exactly (no prefix guessing).
+const sandbox = { window: {} };
+vm.runInNewContext(await readFile(join(ROOT, 'i18n.js'), 'utf8'), sandbox);
+const KEYS = new Set(Object.keys(sandbox.window.I18N.en).filter(k => k.includes('_')));
+
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.svg': 'image/svg+xml', '.json': 'application/json' };
+const server = createServer(async (req, res) => {
+  const path = normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname)).replace(/^([\\/])+/, '');
+  if (path.startsWith('..')) { res.writeHead(403).end(); return; }
+  try {
+    const body = await readFile(join(ROOT, path || 'index.html'));
+    res.writeHead(200, { 'content-type': TYPES[extname(path || 'index.html')] || 'application/octet-stream' }).end(body);
+  } catch { res.writeHead(404).end(); }
+});
+await new Promise(r => server.listen(0, '127.0.0.1', r));
+const BASE = `http://127.0.0.1:${server.address().port}/`;
+
+const failures = [];
+const browser = await chromium.launch({ channel: 'chrome' });
+let checks = 0;
+try {
+  for (const [direction, role] of Object.entries(DIRECTIONS)) {
+    for (const width of WIDTHS) {
+      const page = await browser.newPage({ viewport: { width, height: 800 } });
+      page.on('pageerror', e => failures.push(`${direction} ${width}px: pageerror ${e.message}`));
+      page.on('console', m => {
+        if (m.type() === 'error' && !KNOWN_CONSOLE_NOISE.test(m.text())) failures.push(`${direction} ${width}px: console ${m.text()}`);
+      });
+      // A step that throws inside the page is a gate failure, not a crash of the gate.
+      const step = async (where, fn, arg) => {
+        try { await page.evaluate(fn, arg); return true; }
+        catch (e) { failures.push(`${where}: threw ${e.message.split('\n')[0]}`); return false; }
+      };
+      await page.goto(BASE);
+      await page.waitForFunction(() => typeof window.completeOnboarding === 'function' && typeof window.renderCulture === 'function');
+      await step(`${direction} ${width}px setup`, r => {
+        onboardNext();
+        onboardingDraft.companyName = 'Gate Test GmbH';
+        onboardSetCountry(r);
+        onboardToggleProduct('brake_pads', 'braking');
+        onboardNext();
+        onboardSelectObjective('find_distributor');
+        completeOnboarding(false);
+      }, role);
+      for (const lang of LANGS) {
+        await step(`${direction} ${width}px ${lang} setLang`, l => setLang(l), lang);
+        for (const name of PAGES) {
+          if (!await step(`${direction} ${width}px ${lang} ${name}`, p => go(p), name)) continue;
+          await page.waitForTimeout(150);
+          const r = await page.evaluate(() => ({
+            scrollW: document.documentElement.scrollWidth,
+            text: document.querySelector('.page.active')?.innerText || ''
+          }));
+          checks++;
+          const where = `${direction} ${width}px ${lang} ${name}`;
+          if (r.scrollW > width) failures.push(`${where}: horizontal overflow (${r.scrollW}px)`);
+          const leaked = [...new Set((r.text.match(/\b[a-z][a-z0-9]*_[a-z0-9_]+\b/g) || []).filter(w => KEYS.has(w)))];
+          if (leaked.length) failures.push(`${where}: raw i18n keys ${leaked.join(', ')}`);
+        }
+      }
+      await page.close();
+    }
+  }
+} finally {
+  await browser.close();
+  server.close();
+}
+
+console.log(`browser gate: ${checks} page checks, ${failures.length} failure(s)`);
+for (const f of failures) console.log('  FAIL ' + f);
+process.exit(failures.length ? 1 : 0);

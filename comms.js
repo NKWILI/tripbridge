@@ -904,7 +904,7 @@
     window.state.meetings = window.state.meetings || [];
     // Prevent exact duplicates for same partner/case/slot
     const dup = window.state.meetings.find(m =>
-      m.caseId === c.id && Number(m.companyId) === Number(partner.id) &&
+      m.caseId === c.id && TB.meetingBelongsToCase(m, c.id) && Number(m.companyId) === Number(partner.id) &&
       m.date === date && m.time === time && m.format === format &&
       (m.status === 'Proposed' || m.status === 'Requested')
     );
@@ -1665,6 +1665,8 @@
       };
     }
     const fv = c.factoryVisits[meetingId];
+    const typedLocation = (m?.location || '').trim();
+    if (typedLocation && (!fv.address || fv.address === co?.address)) fv.address = typedLocation;
     fv.checks = fv.checks || {};
     ['visitorRegistration', 'securityInstructions', 'identification', 'safetyEquipment', 'nda', 'docsSamples', 'objectivesReviewed'].forEach(k => {
       if (fv[k] && fv.checks[k] == null) fv.checks[k] = true;

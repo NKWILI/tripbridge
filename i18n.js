@@ -1,6 +1,7 @@
 /* TripBridge UI translations: EN / ID / DE */
 window.I18N = {
 en: {
+  cm_meet_untitled:'Meeting',
   ob_company_required:'Enter your company name to continue',
   trip_partner_address:'Partner address',
   trip_partner_based:'Partner based in {place}',
@@ -1291,6 +1292,7 @@ en: {
   mtask_pack1:'Compare packaging standards', mtask_pack2:'Review waste and circularity regulations', mtask_pack3:'Find industrial customers and suppliers',
 },
 de: {
+  cm_meet_untitled:'Meeting',
   ob_company_required:'Firmennamen eingeben, um fortzufahren',
   trip_partner_address:'Adresse des Partners',
   trip_partner_based:'Partner mit Sitz in {place}',
@@ -2578,6 +2580,7 @@ de: {
   mtask_pack1:'Verpackungsstandards vergleichen', mtask_pack2:'Abfall- und Kreislaufregeln prüfen', mtask_pack3:'Industriekunden und Lieferanten finden',
 },
 id: {
+  cm_meet_untitled:'Pertemuan',
   ob_company_required:'Masukkan nama perusahaan untuk melanjutkan',
   trip_partner_address:'Alamat mitra',
   trip_partner_based:'Mitra berbasis di {place}',

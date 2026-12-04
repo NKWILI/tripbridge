@@ -257,7 +257,7 @@
   }
 
   /**
-   * Where the trip goes, recomputed on every render (item 5). The location typed in the meeting
+   * Where the trip goes, recomputed on every render. The location typed in the meeting
    * form is the single source; without one, the partner's city is used and labelled as such.
    */
   function destinationFromMeetings(c, meetings) {
@@ -602,9 +602,9 @@
 
     if (byId('tripPageTitle')) byId('tripPageTitle').textContent = t('itinerary_h1');
     if (byId('tripPageLead')) {
-      byId('tripPageLead').textContent = meetings.length
+      byId('tripPageLead').innerHTML = meetings.length
         ? `${safe(c.companyName || t('mi_your_company'))} → ${destLabel(dest)}`
-        : t('trip_empty_lead');
+        : safe(t('trip_empty_lead'));
     }
 
     // No duplicate case-strip hero — context lives in the pagehead + slim action row
@@ -997,8 +997,9 @@
       <p class="mi-meta" style="margin:0">${t('trip_dates_note')}</p>`;
   }
 
-  /** One label for the destination: the typed place, or the partner's city named as such. */
+  /** One label for the destination: the place exactly as typed, or the partner's city named as such. Returns escaped HTML. */
   function destLabel(dest) {
+    if (dest.typed) return safe(dest.city);
     const place = [dest.city, typeof countryLabel === 'function' ? countryLabel(dest.country) : dest.country].filter(Boolean).join(', ');
     return dest.partnerBased ? safe(t('trip_partner_based', { place })) : safe(place);
   }

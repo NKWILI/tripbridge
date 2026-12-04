@@ -1554,6 +1554,9 @@ assert(I18N.en.ob_industry_fixed === 'Automotive Replacement Parts', 'Phase3: ap
   assert(!TB.meetingBelongsToCase(meetings[0], dc.id) && TB.meetingBelongsToCase({ id: 9 }, dc.id), 'Detach: previous-direction meeting left the active case; legacy meetings without caseId still shared');
   assert(!TB.tripEligibleMeetings(meetings, dc.id).some(m => m.id === 7), 'Detach: previous-direction meeting no longer unlocks Business Trip Planning');
   assert(TB.previousDirectionMeetings(dc, meetings).map(m => m.id).join() === '7', 'Detach: previous-direction meeting still listed as history');
+  const fresh = TB.createCase({ companyName: 'Fresh GmbH', role: 'german', objective: 'find_distributor', products: [{ id: 'oil_filters' }] });
+  assert(fresh.selectedPartners.length === 0 && !fresh.tripPlan.destinationCity && !Object.keys(fresh.factoryVisits).length, 'Detach: a new case starts without a partner or trip destination');
+  assert(!TB.tripEligibleMeetings(meetings, fresh.id).some(m => m.id === 7), 'Detach: a new case does not pick up the previous-direction meeting');
 }
 
 // ——— Item 3 (lead, 4 Dec): an explicit view override beats the home-country sync ———

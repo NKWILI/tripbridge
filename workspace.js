@@ -2018,21 +2018,21 @@
     const previous = TB.previousDirectionMeetings(c, window.state.meetings);
     const previousHtml = previous.length ? `<details class="meet-previous"><summary>${t('cm_meet_previous', { n: previous.length })}</summary>
       ${previous.map(m => {
-        const co = companies.find(x => x.id === m.companyId || x.id === Number(m.companyId));
-        return `<div class="listrow"><div><strong>${safe(m.title || co?.name || 'Meeting')}</strong>
-          <small>${safe(m.date)} ${safe(m.time || '')} · ${safe(co?.name || '')}${co ? ` · ${safe(co.city)}, ${safe(countryLabel(co.country))}` : ''}</small></div>
+        const co = findCompanyById(m.companyId);
+        return `<div class="listrow"><div><strong>${safe(m.title || co?.name || t('cm_meet_untitled'))}</strong>
+          <small>${safe(m.date)} ${safe(m.time || '')}${co ? ` · ${safe(co.name)} · ${safe(t('trip_partner_based', { place: `${co.city}, ${countryLabel(co.country)}` }))}` : ''}</small></div>
           <button class="btn small outline" onclick="deleteMeeting(${m.id})">${t('remove')}</button></div>`;
       }).join('')}</details>` : '';
     list.innerHTML = (rows.length ? rows.slice().sort((a, b) => String(a.date).localeCompare(String(b.date))).map(m => {
-      let co = companies.find(x => x.id === m.companyId || x.id === Number(m.companyId));
+      const co = findCompanyById(m.companyId);
       const format = m.format || '';
       const formatLabel = format === 'online' ? t('cm_meet_online')
         : format === 'in_person' ? t('cm_meet_in_person')
           : t('cm_meet_format_unknown');
       const tripOk = TB.isTripEligibleMeeting(m);
       return `<div class="listrow"><div>
-        <strong>${safe(m.title || co?.name || 'Meeting')}</strong>
-        <small>${safe(m.date)} ${safe(m.time || '')} · ${safe(co?.city || '')} · ${formatLabel}</small>
+        <strong>${safe(m.title || co?.name || t('cm_meet_untitled'))}</strong>
+        <small>${safe(m.date)} ${safe(m.time || '')}${co ? ` · ${safe(t('trip_partner_based', { place: co.city }))}` : ''} · ${formatLabel}</small>
         ${m.zonesLabel ? `<div class="mi-meta">${safe(m.zonesLabel)}</div>` : ''}
         <div style="font-size:12px;margin-top:5px">${safe(m.agenda || m.objective || '')}</div>
         <span class="tag amber">${safe(m.status)}</span>

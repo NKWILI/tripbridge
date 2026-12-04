@@ -331,6 +331,8 @@
   }
 
   function localizedCaseProduct(c) {
+    const entries = TB.caseProductEntries ? TB.caseProductEntries(c) : [];
+    if (entries.length && typeof productsDescriptionL === 'function') return productsDescriptionL(entries);
     if (c?.caseProducts?.length && typeof productsDescriptionL === 'function') {
       return productsDescriptionL(c.caseProducts);
     }
@@ -339,13 +341,26 @@
     return c?.productDescription || '';
   }
 
+  /** Every category of the case's products, localised, in product order (item 2). */
   function localizedCaseCategory(c) {
+    const entries = TB.caseProductEntries ? TB.caseProductEntries(c) : [];
+    if (entries.length > 1 && typeof categoryLabelL === 'function') {
+      return [...new Set(entries.map(p => categoryLabelL(p.categoryId, TB.categoryLabelForProduct?.(p) || '')).filter(Boolean))].join(', ');
+    }
     const primary = TB.primaryCaseProduct?.(c);
     const catId = primary?.categoryId || TB.findProductMeta?.(primary?.id)?.categoryId;
     const fb = TB.categoryLabelForProduct?.(primary) || '';
     return typeof categoryLabelL === 'function' ? categoryLabelL(catId, fb) : fb;
   }
 
+  /** Engine next-action labels are English; the interface translates them by key. */
+  function nextActionLabelL(label) {
+    const key = 'na_' + String(label || '').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
+    const out = t(key);
+    return out === key ? label : out;
+  }
+
+  /** Item 7: the dashboard case card — translated, case products as chips, direction as a badge. */
   function renderCaseStrip(nodeId) {
     const node = byId(nodeId);
     if (!node) return;
@@ -353,24 +368,33 @@
     const partner = casePartner();
     const stats = cepaStats();
     const next = caseNextAction(c);
-    const product = c.productDescription || c.sector || 'Product TBD';
-    const city = c.targetCity && c.targetCity !== 'all' ? c.targetCity : c.targetCountry;
+    const entries = TB.caseProductEntries ? TB.caseProductEntries(c) : [];
+    const chips = entries.length
+      ? entries.map(p => `<span class="mx-badge">${safe(p.custom ? (p.customLabel || p.label) : productLabelL(p.id, p.label))}</span>`).join('')
+      : `<span class="mx-badge">${safe(c.productDescription || t('tp_product_missing'))}</span>`;
+    const code = x => (x === 'Germany' ? 'DE' : x === 'Indonesia' ? 'ID' : '');
+    const where = c.targetCity && c.targetCity !== 'all' ? c.targetCity : t('case_whole_country', { country: countryLabel(c.targetCountry) });
     const tradeLbl = TB.isInvestmentPath(c)
-      ? (stats.pct ? `Investment prep: ${stats.pct}%` : 'Investment prep: Not started')
-      : (c.tradePreparation.classificationStatus === 'unverified' ? 'Trade prep: Classification unverified' : `Trade prep: ${stats.pct}%`);
-    node.innerHTML = `<div class="case-strip">
-      <div style="flex:1;min-width:220px">
-        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:6px">
-          <span class="case-chip">Partnership Case</span>
-          <select class="case-select" onchange="setActiveCase(this.value)" aria-label="Active case">
-            ${window.state.cases.map(x => `<option value="${x.id}" ${x.id === c.id ? 'selected' : ''}>${safe(x.companyName || x.sector || x.id)} · ${safe(x.productDescription || x.sector || '')}</option>`).join('')}
+      ? (stats.pct ? t('case_invest_pct', { pct: stats.pct }) : t('case_invest_none'))
+      : (entries.length > 1
+        ? t('case_cls_progress', { done: TB.classificationProgress(c).done, total: entries.length })
+        : (c.tradePreparation.classificationStatus === 'unverified' ? t('case_trade_unverified') : t('case_trade_pct', { pct: stats.pct })));
+    node.innerHTML = `<div class="case-card">
+      <div class="case-card-main">
+        <div class="case-card-top">
+          <span class="case-card-kicker">${t('case_label')}</span>
+          <select class="case-select" onchange="setActiveCase(this.value)" aria-label="${t('case_active_aria')}">
+            ${window.state.cases.map(x => `<option value="${x.id}" ${x.id === c.id ? 'selected' : ''}>${safe(x.companyName || x.id)} · ${safe(localizedCaseProduct(x) || x.productDescription || '')}</option>`).join('')}
           </select>
-          <button class="btn small outline" style="background:transparent;color:#fff;border-color:#ffffff55" onclick="newPartnershipCase()">+ New case</button>
+          <button class="btn small outline" onclick="newPartnershipCase()">${t('case_new_btn')}</button>
         </div>
-        <strong>${safe(product)}</strong>
-        <span class="muted"> · ${safe(c.originCountry)} → ${safe(c.targetCountry)} · ${safe(city)} · Partner: ${partner ? safe(partner.name) : 'Not selected'} · ${tradeLbl}</span>
+        <div class="case-card-products">${chips}</div>
+        <p class="case-card-meta">
+          ${code(c.originCountry) && code(c.targetCountry) ? `<span class="mx-badge solid">${code(c.originCountry)} → ${code(c.targetCountry)}</span>` : ''}
+          <span>${safe(where)}</span><span>${t('case_partner_label')}: <strong>${partner ? safe(partner.name) : t('case_partner_none')}</strong></span><span>${safe(tradeLbl)}</span>
+        </p>
       </div>
-      <button class="btn secondary" onclick="go('${next.page}')">${safe(next.label)} →</button>
+      <button class="btn" onclick="go('${next.page}')">${safe(nextActionLabelL(next.label))} <span aria-hidden="true">→</span></button>
     </div>`;
   }
 
@@ -644,6 +668,41 @@
   const MX_ICONS = {"overview": "<path d=\"M4 19V9M10 19V5M16 19v-7M22 19H2\"/>", "competitors": "<circle cx=\"9\" cy=\"8\" r=\"3.2\"/><path d=\"M3.5 19c.6-3 2.9-4.8 5.5-4.8s4.9 1.8 5.5 4.8\"/><circle cx=\"17\" cy=\"9\" r=\"2.4\"/><path d=\"M15.8 14.4c2.4-.2 4.3 1.3 4.8 4\"/>", "channels": "<path d=\"M3 7h13l-3-3M21 17H8l3 3\"/>", "strategy": "<path d=\"M5 21V4M5 4h11l-2 4 2 4H5\"/>", "lock": "<rect x=\"5\" y=\"11\" width=\"14\" height=\"9\" rx=\"2\"/><path d=\"M8 11V8a4 4 0 0 1 8 0v3\"/>"};
   const mxIcon = (id, s = 16) => `<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${MX_ICONS[id] || ''}</svg>`;
   let marketTab = 'mx-overview';
+  let marketProductKey = null;
+
+  /** Item 1: every research group of the case side by side — latest value and change, never a sum. */
+  function productStripHtml(c, groups, activeGroup, corridorKey, groupLabel) {
+    const corridorLabel = corridorKey === 'germanyToIndonesia' ? `${countryLabel('Germany')} → ${countryLabel('Indonesia')}`
+      : corridorKey === 'indonesiaToGermany' ? `${countryLabel('Indonesia')} → ${countryLabel('Germany')}` : '';
+    const loc = typeof window.uiLocale === 'function' ? window.uiLocale() : 'en';
+    const cards = groups.map(g => {
+      const gi = TB.getMarketIntelligence(c, { productId: g.products[0].id });
+      const series = (corridorKey && gi.bilateralTrade && gi.bilateralTrade.directions && gi.bilateralTrade.directions[corridorKey] && gi.bilateralTrade.directions[corridorKey].series) || [];
+      const sorted = series.slice().sort((a, b) => a.year - b.year);
+      const last = sorted[sorted.length - 1];
+      const prev = sorted[sorted.length - 2];
+      const delta = last && prev && prev.valueUsd ? ((last.valueUsd - prev.valueUsd) / prev.valueUsd) * 100 : null;
+      const max = Math.max(...sorted.map(p => p.valueUsd || 0), 1);
+      const spark = sorted.map(p => `<i style="--h:${Math.max(8, Math.round((p.valueUsd / max) * 100))}%"></i>`).join('');
+      const on = g.key === activeGroup.key;
+      return `<button type="button" class="mx-pcard${on ? ' active' : ''}" aria-pressed="${on}" data-key="${safe(g.key)}" onclick="setMarketProduct(this.dataset.key)">
+        <span class="mx-pcard-name">${safe(groupLabel(g))}</span>
+        ${last ? `<span class="mx-pcard-val">${safe(formatTradeUsd(last.valueUsd))} <small>${safe(String(last.year))}</small></span>
+          <span class="mx-pcard-foot"><span class="mx-spark" aria-hidden="true">${spark}</span>${delta == null ? '' : `<span class="mx-pcard-delta ${delta >= 0 ? 'up' : 'down'}">${delta >= 0 ? '+' : '−'}${Math.abs(delta).toLocaleString(loc, { maximumFractionDigits: 1, minimumFractionDigits: 1 })}% ${safe(t('mi_vs_year', { year: prev.year }))}</span>`}</span>`
+          : `<span class="mx-pcard-val muted">${t('mi_research_pending')}</span>`}
+      </button>`;
+    }).join('');
+    return `<section class="mx-products" aria-label="${t('mi_products_in_case')}">
+      <p class="mx-products-title">${t('mi_products_in_case')} <span>${t('mi_products_not_summed')}</span></p>
+      <p class="mx-products-basis">${t('mi_products_basis', { dir: safe(corridorLabel) })} · <span class="mx-tag">${t('mi_research_reported')}</span></p>
+      <div class="mx-products-row">${cards}</div>
+      <p class="mx-detail-for">${t('mi_details_for')} <strong>${safe(groupLabel(activeGroup))}</strong></p>
+    </section>`;
+  }
+  window.setMarketProduct = function (key) {
+    marketProductKey = key;
+    renderMarket();
+  };
   // Sticky mobile tabs sit under the (sticky) top bar, whose height changes with width.
   (function trackTopbar() {
     const bar = document.querySelector('.topbar');
@@ -695,7 +754,11 @@
       byId('marketDirection').selectedIndex = tradeCtx.homeCountry === 'Indonesia' ? 1 : 0;
     }
 
-    const intel = TB.getMarketIntelligence(c);
+    const groups = TB.caseProductGroups ? TB.caseProductGroups(c) : [];
+    const activeGroup = groups.find(g => g.key === marketProductKey) || groups[0] || null;
+    marketProductKey = activeGroup ? activeGroup.key : null;
+    const intel = activeGroup ? TB.getMarketIntelligence(c, { productId: activeGroup.products[0].id }) : TB.getMarketIntelligence(c);
+    const groupLabel = g => (typeof productsDescriptionL === 'function' ? productsDescriptionL(g.products) : g.products.map(p => p.label).join(', '));
     const needsProduct = !!intel.needsProductSelection || (!intel.productFocus && TB.isGenericProductLabel(c.productDescription));
     const needsCorridor = !!intel.needsCorridor || (!tradeCtx.complete && !needsProduct);
     const productRaw = needsProduct ? '' : (intel.productFocus || c.productDescription || '');
@@ -772,7 +835,8 @@
 
     const namedCompetitors = (intel.competitors || []).filter(comp =>
       comp.name && (comp.status === 'verified' || comp.status === 'research_reported'));
-    const dist = distributionContent(c, intel, product || t('mi_selected_product'));
+    const detailProduct = activeGroup && groups.length > 1 ? groupLabel(activeGroup) : product;
+    const dist = distributionContent(c, intel, detailProduct || t('mi_selected_product'));
     const strategyTitle = sourcing ? t('mi_sourcing_strategy') : t('mi_entry_strategy');
     const destLabel = countryLabel(c.targetCountry) || c.targetCountry || '';
     const strategies = TB.isInvestmentPath(c)
@@ -880,6 +944,7 @@
       </nav>
 
       <div class="mx-main">
+      ${groups.length > 1 ? productStripHtml(c, groups, activeGroup, corridorKey, groupLabel) : ''}
       <div class="mx-tabs" role="tablist" aria-label="${t('mi_tabs_label')}" onkeydown="marketTabKey(event)">
         ${tabs.map(([id, ic, label]) => `<button type="button" role="tab" class="mx-tab" id="tab-${id}" data-mx-tab="${id}" aria-controls="${id}" aria-selected="${id === marketTab}" tabindex="${id === marketTab ? 0 : -1}" onclick="setMarketTab('${id}')">${mxIcon(ic, 15)}<span>${safe(label)}</span></button>`).join('')}
       </div>
@@ -891,7 +956,7 @@
       ${guided ? miNext : ''}
 
       <section class="mx-sec mi-section${act('mx-overview')}" id="mx-overview" aria-labelledby="tab-mx-overview" style="--i:0">
-        ${secHead(1, t('mi_sec_overview'), needsProduct ? t('mi_product_missing_meta') : `${safe(product)} · ${sourcing ? t('mi_overview_sourcing_lead', { country: focusCountry, home: c.originCountry }) : safe(city ? `${city}, ${focusCountry}` : focusCountry)}`)}
+        ${secHead(1, t('mi_sec_overview'), needsProduct ? t('mi_product_missing_meta') : `${safe(detailProduct)} · ${sourcing ? t('mi_overview_sourcing_lead', { country: focusCountry, home: c.originCountry }) : safe(city ? `${city}, ${focusCountry}` : focusCountry)}`)}
         <div class="mx-overview-grid">
           <div class="mx-panel">${!needsProduct && tradeChartHtml ? tradeChartHtml : emptyPanel(needsProduct ? t('mi_product_missing_meta') : (needsCorridor ? t('mi_corridor_missing_meta') : t('mi_research_pending')))}</div>
           <dl class="mx-metrics mi-metric-grid">${metricRows.map(r => `
@@ -1148,15 +1213,13 @@
       catSel.value = Array.from(catSel.options).some(o => o.value === cur) ? cur : 'all';
     }
     if (prodSel) {
+      // Item 1: only the case's own products, plus "all case products" when there are several.
       const cur = prodSel.value || 'all';
-      const catId = catSel?.value || 'all';
-      const scoped = TB.listOnboardingCategories ? TB.listOnboardingCategories() : (TB.PRODUCT_CATEGORIES || []);
-      const products = scoped
-        .filter(cat => catId === 'all' || cat.id === catId)
-        .flatMap(cat => cat.products.map(p => ({ ...p, categoryId: cat.id })));
-      prodSel.innerHTML = `<option value="all">${t('pd_all_products')}</option>` +
-        products.filter(p => p.id !== 'custom').map(p => `<option value="${p.id}">${safe(typeof productLabelL === 'function' ? productLabelL(p.id, p.label) : p.label)}</option>`).join('');
-      prodSel.value = Array.from(prodSel.options).some(o => o.value === cur) ? cur : 'all';
+      const caseProducts = (TB.caseProductEntries ? TB.caseProductEntries(c || ensureCase()) : []).filter(p => p.id && !p.custom);
+      prodSel.innerHTML = (caseProducts.length > 1 ? `<option value="case_all">${t('pd_all_case_products', { n: caseProducts.length })}</option>` : '')
+        + (caseProducts.length ? '' : `<option value="all">${t('pd_all_products')}</option>`)
+        + caseProducts.map(p => `<option value="${p.id}">${safe(typeof productLabelL === 'function' ? productLabelL(p.id, p.label) : p.label)}</option>`).join('');
+      prodSel.value = Array.from(prodSel.options).some(o => o.value === cur) ? cur : (prodSel.options[0]?.value || 'all');
     }
   }
 
@@ -1189,7 +1252,8 @@
       fillPartnerFilterOptions(c);
     }
     if (byId('partnerProduct') && (opts.force || byId('partnerProduct').dataset.userSet !== '1')) {
-      byId('partnerProduct').value = (primary && primary.id) || 'all';
+      const nCase = (TB.caseProductEntries ? TB.caseProductEntries(c) : []).filter(p => p.id && !p.custom).length;
+      byId('partnerProduct').value = nCase > 1 ? 'case_all' : ((primary && primary.id) || 'all');
     }
     if (byId('partnerFilterHint')) {
       const ctx = TB.resolveCaseTradeContext(c);
@@ -1269,8 +1333,69 @@
     return String(m.value);
   }
 
+  let tpProductNames = new Map();
+
+  /** Item 1: HS classification per product — own candidates, proposed code and status (ADR 0001). */
+  function productClassificationHtml(prep) {
+    const statuses = ['unresolved', 'research_candidate', 'user_proposed', 'verified_with_evidence'];
+    const rows = prep.products.map(p => {
+      const name = p.custom ? p.label : productLabelL(p.id, p.label);
+      const cat = typeof categoryLabelL === 'function' ? categoryLabelL(p.categoryId, p.categoryLabel) : p.categoryLabel;
+      const cands = p.hsCandidates.length
+        ? p.hsCandidates.map(h => `<button type="button" class="tp-cand${p.hsCode && p.hsCode.startsWith(h.code) ? ' on' : ''}" data-pid="${safe(p.id)}" data-code="${safe(h.code)}" onclick="setProductHs(this.dataset.pid, this.dataset.code)" title="${safe(hsFieldL(h.code, 'scope', h.scope))}">
+            <b>${safe(h.code)}</b><span>${safe(hsFieldL(h.code, 'label', h.label))}</span></button>`).join('')
+        : `<span class="mi-meta">${t('tp_no_candidates')}</span>`;
+      return `<tr>
+        <th scope="row"><strong>${safe(name)}</strong><small>${safe(cat || '')}</small></th>
+        <td><div class="tp-cands">${cands}</div></td>
+        <td><label class="sr-only" for="tpHs-${safe(p.id)}">${t('tp_proposed_hs')} — ${safe(name)}</label>
+          <input id="tpHs-${safe(p.id)}" class="tp-note" data-pid="${safe(p.id)}" value="${safe(p.hsCode || '')}" placeholder="${t('tp_hs_ph')}" onchange="setProductHsCode(this.dataset.pid, this.value)"></td>
+        <td><label class="sr-only" for="tpSt-${safe(p.id)}">${t('tp_cls_status')} — ${safe(name)}</label>
+          <select id="tpSt-${safe(p.id)}" class="tp-select" data-pid="${safe(p.id)}" onchange="setProductClsStatus(this.dataset.pid, this.value)">${statuses.map(s => `<option value="${s}" ${p.status === s ? 'selected' : ''}>${t('tp_cls_' + s)}</option>`).join('')}</select></td>
+      </tr>`;
+    }).join('');
+    return `<div class="mi-metric-grid">
+        <div class="mi-metric-card"><span>${t('tp_origin')}</span><strong>${safe(prep.classification.originCountry)}</strong></div>
+        <div class="mi-metric-card"><span>${t('tp_import_dest')}</span><strong>${safe(prep.classification.importDestination)}</strong></div>
+      </div>
+      <p class="mi-meta" style="margin-top:12px">${t('tp_hs_six_digit_note')}</p>
+      <div class="table-scroll" role="region" aria-label="${t('tp_sec_classification')}" tabindex="0"><table class="tp-table tp-products">
+        <thead><tr><th scope="col">${t('tp_product')}</th><th scope="col">${t('tp_hs_candidates')}</th><th scope="col">${t('tp_proposed_hs')}</th><th scope="col">${t('tp_cls_status')}</th></tr></thead>
+        <tbody>${rows}</tbody></table></div>
+      <div class="formgroup" style="margin-top:12px;max-width:520px"><label for="tpProductUse">${t('tp_product_use')}</label>
+        <input id="tpProductUse" value="${safe(prep.classification.productUse || '')}" placeholder="${t('tp_use_ph')}" onchange="setTradeProductUse(this.value)"></div>`;
+  }
+
+  function saveProductClassification(productId, patch) {
+    const c = ensureCase();
+    TB.setProductClassification(c, productId, patch);
+    touchCase(c); persist(); renderTradeWorkspace();
+  }
+  window.setProductHs = function (productId, code) {
+    const cur = (ensureCase().tradePreparation.byProduct || {})[productId] || {};
+    const keep = ['user_proposed', 'verified_with_evidence'].includes(cur.status);
+    saveProductClassification(productId, { hsCode: code, status: keep ? cur.status : 'user_proposed' });
+  };
+  window.setProductHsCode = function (productId, value) {
+    const code = String(value || '').trim();
+    saveProductClassification(productId, code ? { hsCode: code } : { hsCode: null, status: 'unresolved' });
+  };
+  window.setProductClsStatus = function (productId, status) {
+    saveProductClassification(productId, { status });
+  };
+  window.setTradeProductUse = function (value) {
+    const c = ensureCase();
+    c.tradePreparation.productUse = String(value || '').slice(0, 200);
+    touchCase(c); persist();
+  };
+
   function renderPrepItemRows(items, kind) {
     if (!items.length) return `<p class="mi-empty-inline">${t('tp_none_for_case')}</p>`;
+    const appliesHtml = item => {
+      if (tpProductNames.size < 2 || !Array.isArray(item.appliesTo) || !item.appliesTo.length) return '';
+      const all = item.appliesTo.length >= tpProductNames.size;
+      return `<div class="tp-applies">${t('tp_applies_to')}: ${all ? `<span>${t('tp_all_products')}</span>` : item.appliesTo.map(id => `<span>${safe(tpProductNames.get(id) || id)}</span>`).join('')}</div>`;
+    };
     return `<div class="table-scroll" role="region" aria-label="${t('tp_col_name')}" tabindex="0"><table class="tp-table"><thead><tr>
       <th>${t('tp_col_name')}</th><th>${t('tp_col_responsible')}</th><th>${t('tp_col_applicability')}</th>
       <th>${t('tp_col_source')}</th><th>${t('tp_col_status')}</th><th>${t('tp_col_notes')}</th>
@@ -1306,7 +1431,7 @@
           </div>
         </details>${askLine}` : (item.note ? `<div class="mi-meta">${safe(item.note)}</div>` : '');
         return `<tr>
-          <td><strong>${abbr}${safe(reqFieldL(item, 'name'))}</strong>${detail}${gate}</td>
+          <td><strong>${abbr}${safe(reqFieldL(item, 'name'))}</strong>${appliesHtml(item)}${detail}${gate}</td>
           <td>${safe(reqFieldL(item, 'responsible'))}</td>
           <td><span class="tp-pill ${safe(item.applicability)}">${safe(applicabilityLabel(item.applicability))}</span></td>
           <td>${src}</td>
@@ -1438,8 +1563,9 @@
     }
 
     const prep = TB.getTradePreparation(c);
-    const product = prep.productLabel || t('tp_product_missing');
-    const category = prep.productCategory || '—';
+    // Item 2: header, product and category come from the same localised case-product source as everything else
+    const product = prep.needsProductSelection ? t('tp_product_missing') : (localizedCaseProduct(c) || prep.productLabel || t('tp_product_missing'));
+    const category = prep.needsProductSelection ? '—' : (localizedCaseCategory(c) || prep.productCategory || '—');
     const city = prep.targetCity && prep.targetCity !== 'all' ? prep.targetCity : null;
     const corridorReady = !prep.needsCorridor && prep.exportOrigin && prep.importDestination;
     const arrow = !corridorReady
@@ -1468,6 +1594,7 @@
       ? window.TBTradeData.resolveCepa()
       : cepa;
     const stageLabels = { A: t('tp_stage_a'), B: t('tp_stage_b'), C: t('tp_stage_c') };
+    tpProductNames = new Map((prep.products || []).map(p => [p.id, p.custom ? p.label : productLabelL(p.id, p.label)]));
 
     const tpGuided = presentationGuided();
     const tpIntro = (!prep.needsProductSelection && corridorReady && tpGuided)
@@ -1484,7 +1611,7 @@
       <section class="card mi-section">
         <h3 class="mi-section-title">1. ${t('tp_sec_classification')}</h3>
         <p class="mi-section-lead">${tpGuided ? t('tp_cls_lead_guided') : t('tp_cls_lead')}</p>
-        <div class="mi-metric-grid mi-metric-grid-4">
+        ${(prep.products || []).length > 1 ? productClassificationHtml(prep) : `<div class="mi-metric-grid mi-metric-grid-4">
           <div class="mi-metric-card"><span>${t('tp_product')}</span><strong>${safe(localizedCaseProduct(c) || cls.productName || t('tp_product_missing'))}</strong></div>
           <div class="mi-metric-card"><span>${t('tp_category')}</span><strong>${safe(localizedCaseCategory(c) || cls.productCategory || '—')}</strong></div>
           <div class="mi-metric-card"><span>${t('tp_origin')}</span><strong>${safe(cls.originCountry)}</strong></div>
@@ -1517,7 +1644,7 @@
             </select>
           </div>
           <button class="btn" onclick="saveTradeClassification()">${t('tp_save_cls')}</button>
-        </div>
+        </div>`}
         <p class="mi-meta" style="margin-top:8px">${t('tp_cls_verify_rule')}</p>
         <div class="tp-links">${(cls.links || []).map(l => `<a href="${safe(l.url)}" target="_blank" rel="noopener">${safe(l.name)} ↗</a>`).join('')}</div>
         ${cls.familyHints ? `<p class="mi-meta" style="margin-top:12px">${safe(cls.familyHints.productNotes)}</p>` : ''}
@@ -1580,7 +1707,9 @@
       <div class="brief-box mi-footer-actions">
         <div>
           <h3>${t('tp_ready_next')}</h3>
-          <p class="muted" style="margin:4px 0 0;font-size:13px">${safe(product)} · ${safe(prep.exportOrigin)} → ${safe(prep.importDestination)} · ${t('tp_cls_status')}: ${safe(cls.status.replace(/_/g, ' '))}</p>
+          <p class="muted" style="margin:4px 0 0;font-size:13px">${safe(product)} · ${safe(prep.exportOrigin)} → ${safe(prep.importDestination)} · ${(prep.products || []).length > 1
+            ? safe(t('case_cls_progress', { done: TB.classificationProgress(c).done, total: prep.products.length }))
+            : `${t('tp_cls_status')}: ${safe(t('tp_cls_' + cls.status) || cls.status.replace(/_/g, ' '))}`}</p>
         </div>
         <div class="mi-brief-actions">
           <button class="btn" onclick="saveTradeProgress()">${t('tp_save_progress')}</button>
@@ -1624,10 +1753,10 @@
   }
 
   /** Localised partner-fit reasons / summary / label. The engine keeps English (tested); the UI translates by reason id. */
-  function fitReasonL(r, co, c) {
+  function fitReasonL(r, co, c, fit) {
     const country = countryLabel(co.country);
     const type = pdTypeLabel(co.type);
-    const primary = TB.primaryCaseProduct(c);
+    const primary = (fit && fit.matchedProductId && TB.caseProductEntries(c).find(p => p.id === fit.matchedProductId)) || TB.primaryCaseProduct(c);
     const product = primary ? (primary.custom ? (primary.customLabel || primary.label) : productLabelL(primary)) : t('mi_selected_product');
     const status = (/Verified$/.test(r.text) ? t('fr_verified') : t('fr_not_verified'));
     const pref = c.targetCity && c.targetCity !== 'all' ? c.targetCity : '';
@@ -1711,7 +1840,7 @@
     const tradeCtx = TB.resolveCaseTradeContext(c);
     syncPartnerFiltersFromCase();
     const primary = TB.primaryCaseProduct(c);
-    const product = primary ? (primary.custom ? (primary.customLabel || primary.label) : productLabelL(primary)) : (c.productDescription || t('tp_product_missing'));
+    const product = primary ? (localizedCaseProduct(c) || (primary.custom ? (primary.customLabel || primary.label) : productLabelL(primary))) : (c.productDescription || t('tp_product_missing'));
     const category = primary ? (localizedCaseCategory(c) || TB.categoryLabelForProduct(primary) || '') : '';
     const cityPref = c.targetCity && c.targetCity !== 'all' ? c.targetCity : null;
     const partnerCountry = tradeCtx.targetPartnerCountry || '';
@@ -1736,6 +1865,7 @@
     const filterCountry = tradeCtx.targetPartnerCountry || '';
     if (byId('partnerCountry')) byId('partnerCountry').value = filterCountry || '';
     const roleTypes = TB.partnerTypesForObjective(c.objective) || null;
+    const caseFilterProducts = TB.caseProductEntries(c).filter(p => p.id && !p.custom);
     const productFilter = byId('partnerProduct')?.value || 'all';
 
     if (!filterCountry) {
@@ -1752,12 +1882,15 @@
       const fit = TB.partnerFit(co, c);
       const cats = fit.productCategories || [];
       const prods = fit.products || [];
-      if (productFilter !== 'all') {
-        const meta = TB.findProductMeta(productFilter);
+      const matchesProduct = id => {
+        const meta = TB.findProductMeta(id);
         const family = meta && meta.family;
         const catId = meta && meta.categoryId;
-        if (!prods.includes(productFilter) && !(family && cats.includes(family)) && !(catId && cats.includes(catId))) return false;
-      }
+        return prods.includes(id) || !!(family && cats.includes(family)) || !!(catId && cats.includes(catId));
+      };
+      if (productFilter === 'case_all') {
+        if (!caseFilterProducts.some(p => matchesProduct(p.id))) return false;
+      } else if (productFilter !== 'all' && !matchesProduct(productFilter)) return false;
       return true;
     });
 
@@ -1784,7 +1917,7 @@
       const selectedActive = c.selectedPartners[0] === co.id || c.selectedPartners[0] === Number(co.id);
       const dirBadge = t('src_badge');
       const reasonLis = (fit.reasons || []).slice(0, 5).map(r =>
-        `<li class="${r.ok ? 'ok' : 'no'}">${safe(fitReasonL(r, co, c))}</li>`).join('');
+        `<li class="${r.ok ? 'ok' : 'no'}">${safe(fitReasonL(r, co, c, fit))}</li>`).join('');
       return `<div class="card mi-partner-card companycard${shortlisted ? ' shortlisted' : ''}${selectedActive ? ' assessing' : ''}">
         <div class="company">
           ${typeof companyLogoHtml === 'function' ? companyLogoHtml(co) : `<div class="company-logo">${safe(co.initials)}</div>`}

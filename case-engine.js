@@ -1307,6 +1307,19 @@
  if (!Array.isArray(c.tradePreparation.unresolvedQuestions)) c.tradePreparation.unresolvedQuestions = [];
  if (c.tradePreparation.shippingPlanned == null) c.tradePreparation.shippingPlanned = false;
  if (!c.tradePreparation.status) c.tradePreparation.status = 'not_started';
+ if (!c.tradePreparation.byProduct || typeof c.tradePreparation.byProduct !== 'object') {
+ // ADR 0001: classification is per product. A saved case with one code keeps it on its first product.
+ c.tradePreparation.byProduct = {};
+ const source = (c.caseProducts && c.caseProducts.length) ? c.caseProducts : (c.products || []);
+ const first = source.map(normalizeProductEntry).filter(Boolean)
+ .find(p => !isGenericProductLabel(p.customLabel || p.label));
+ if (first && first.id && c.tradePreparation.hsCode) {
+ c.tradePreparation.byProduct[first.id] = {
+ hsCode: c.tradePreparation.hsCode,
+ status: c.tradePreparation.classificationStatus || 'user_proposed'
+ };
+ }
+ }
  }
  c.followUpTasks = (c.followUpTasks || []).map(t => makeFollowUpTask(t));
  if (c.followUpMilestone == null) c.followUpMilestone = '';
@@ -1555,10 +1568,85 @@
  return null;
  }
 
- function getMarketIntelligence(c) {
+ function marketDataApi() {
+ return (typeof global !== 'undefined' && global.TBMarketData)
+ ? global.TBMarketData
+ : (typeof window !== 'undefined' ? window.TBMarketData : null);
+ }
+
+ /** Every specific product of the case, normalised, primary first. Falls back to the primary product. */
+ function caseProductEntries(c) {
+ if (!c) return [];
+ const source = (c.caseProducts && c.caseProducts.length) ? c.caseProducts : (c.products || []);
+ const list = source.map(normalizeProductEntry).filter(Boolean)
+ .filter(p => !isGenericProductLabel(p.customLabel || p.label))
+ .map(p => {
+ if (p.family && p.categoryId) return p;
+ const meta = findProductMeta(p.id);
+ return meta ? { ...p, family: p.family || meta.family, categoryId: p.categoryId || meta.categoryId } : p;
+ });
+ if (list.length) return list;
+ const primary = primaryCaseProduct(c);
+ return primary ? [primary] : [];
+ }
+
+ /**
+ * Case products grouped by research group (ADR 0001): pads and discs share the brake-friction
+ * series, so they are one group. Products without research data form a group of their own.
+ */
+ function caseProductGroups(c) {
+ const MD = marketDataApi();
+ const groups = [];
+ caseProductEntries(c).forEach(p => {
+ const g = MD && (MD.PRODUCT_GROUPS || []).find(x => (x.productIds || []).includes(p.id));
+ const key = g ? g.productGroup : 'product:' + p.id;
+ let entry = groups.find(x => x.key === key);
+ if (!entry) {
+ entry = { key, family: g ? g.family : (p.family || ''), researched: !!g, products: [] };
+ groups.push(entry);
+ }
+ entry.products.push(p);
+ });
+ return groups;
+ }
+
+ /** How many case products have a proposed or verified HS code (first product: legacy fields). */
+ function classificationProgress(c) {
+ const entries = caseProductEntries(c);
+ const tp = (c && c.tradePreparation) || {};
+ const by = tp.byProduct || {};
+ const open = ['unverified', 'unresolved', 'research_candidate'];
+ const done = entries.filter((p, i) => {
+ const code = i === 0 ? tp.hsCode : (by[p.id] || {}).hsCode;
+ const status = i === 0 ? tp.classificationStatus : (by[p.id] || {}).status;
+ return !!(code && String(code).trim()) && !open.includes(status || 'unresolved');
+ }).length;
+ return { done, total: entries.length };
+ }
+
+ /** Store a proposed HS code / status for one product; the first product also keeps the legacy single fields in step. */
+ function setProductClassification(c, productId, { hsCode, status } = {}) {
+ ensureCaseShape(c);
+ const tp = c.tradePreparation;
+ const cur = tp.byProduct[productId] || {};
+ const next = {
+ hsCode: hsCode !== undefined ? (hsCode || null) : (cur.hsCode || null),
+ status: status || cur.status || 'unresolved'
+ };
+ tp.byProduct[productId] = next;
+ const first = caseProductEntries(c)[0];
+ if (first && first.id === productId) {
+ tp.hsCode = next.hsCode;
+ tp.classificationStatus = next.status;
+ }
+ return next;
+ }
+
+ function getMarketIntelligence(c, opts = {}) {
  ensureCaseShape(c);
  const ctx = resolveCaseTradeContext(c);
- const product = ctx.product || primaryCaseProduct(c);
+ const chosen = opts.productId ? caseProductEntries(c).find(p => p.id === opts.productId) : null;
+ const product = chosen || ctx.product || primaryCaseProduct(c);
  const hasProduct = !!(product && !isGenericProductLabel(product.customLabel || product.label));
  const family = (product && product.family) || (!isGenericProductLabel(c.componentType) ? c.componentType : '') || '';
  const productLabel = hasProduct
@@ -1567,7 +1655,7 @@
  const productCategory = hasProduct
  ? (categoryLabelForProduct(product) || c.productCategory || '')
  : '';
- if (hasProduct) {
+ if (hasProduct && !chosen) {
  c.productCategory = product.categoryId || c.productCategory || '';
  if (!c.componentType) c.componentType = family;
  if (isGenericProductLabel(c.productDescription)) {
@@ -1727,26 +1815,44 @@
  };
  };
 
+ const caseProds = hasProduct ? caseProductEntries(c) : [];
+ const prodsForRules = caseProds.length ? caseProds : [{ id: productId, family }];
+ // One row per requirement, tagged with every case product it applies to (never duplicated per product).
+ const unionAcross = (resolveFor) => {
+ const byId = new Map();
+ prodsForRules.forEach(p => {
+ resolveFor(p).forEach(item => {
+ const existing = byId.get(item.id);
+ if (existing) {
+ if (p.id && !existing.appliesTo.includes(p.id)) existing.appliesTo.push(p.id);
+ } else {
+ byId.set(item.id, { ...item, appliesTo: p.id ? [p.id] : [] });
+ }
+ });
+ });
+ return [...byId.values()];
+ };
+
  const requirements = (corridorReady && TD && typeof TD.resolveRequirements === 'function')
- ? TD.resolveRequirements({
+ ? unionAcross(p => TD.resolveRequirements({
  importDestination,
- productId,
- family,
+ productId: p.id,
+ family: p.family || family,
  roleContext: roleContextForCase(c),
  objective: c.objective
- }).map(mergeStatus)
+ })).map(mergeStatus)
  : [];
 
  const documents = (corridorReady && TD && typeof TD.resolveDocuments === 'function')
- ? TD.resolveDocuments({
+ ? unionAcross(p => TD.resolveDocuments({
  importDestination,
  originCountry: exportOrigin,
- productId,
- family,
+ productId: p.id,
+ family: p.family || family,
  roleContext: roleContextForCase(c),
  hasPartner,
  shippingPlanned
- }).map(mergeStatus)
+ })).map(mergeStatus)
  : [];
 
  const documentsByStage = {
@@ -1780,6 +1886,22 @@
  const hsCandidates = TD && typeof TD.resolveHsCandidates === 'function' && productId
  ? TD.resolveHsCandidates(productId)
  : [];
+ const normalizeCls = s => (TD && typeof TD.normalizeClassificationStatus === 'function' ? TD.normalizeClassificationStatus(s) : s);
+ const byProduct = c.tradePreparation.byProduct || {};
+ const products = caseProds.map((p, i) => {
+ const saved = byProduct[p.id] || {};
+ return {
+ id: p.id,
+ label: p.customLabel || p.label,
+ custom: !!p.custom,
+ categoryId: p.categoryId || '',
+ family: p.family || '',
+ categoryLabel: categoryLabelForProduct(p) || '',
+ hsCandidates: TD && typeof TD.resolveHsCandidates === 'function' && p.id ? TD.resolveHsCandidates(p.id) : [],
+ hsCode: (i === 0 ? hsCode : saved.hsCode) || null,
+ status: normalizeCls(i === 0 ? rawClsStatus : (saved.status || 'unresolved'))
+ };
+ });
  let classificationMessage = 'Select a specific product to load research HS candidates.';
  if (!corridorReady) {
  classificationMessage = ctx.message || 'Complete home country, target country and objective before loading import requirements.';
@@ -1828,6 +1950,7 @@
  hsCandidates,
  sixDigitNote: 'Six-digit research HS groups are corridor indicators. Destination clearance uses a full BTKI (Indonesia) or CN/TARIC (EU) code confirmed by a specialist.'
  },
+ products,
  requirements,
  documents,
  documentsByStage,
@@ -1984,7 +2107,8 @@
  }
  if (!c.entryStrategy) return { page: 'market', label: 'Select market-entry strategy' };
  if (!c.tradePreparation.classificationStatus
- || ['unverified', 'unresolved', 'research_candidate'].includes(c.tradePreparation.classificationStatus)) {
+ || ['unverified', 'unresolved', 'research_candidate'].includes(c.tradePreparation.classificationStatus)
+ || classificationProgress(c).done < classificationProgress(c).total) {
  return { page: 'trade', label: 'Start product classification' };
  }
  if (!c.selectedPartners.length) {
@@ -2349,8 +2473,20 @@
  return status;
  }
 
- function productMatchLevel(company, c) {
- const primary = primaryCaseProduct(c);
+ /** Best product match across all case products; ties keep the earlier (primary) product. */
+ function bestProductMatch(company, c) {
+ const rank = { exact: 2, category: 1, none: 0 };
+ let best = { level: 'none', product: null };
+ const entries = caseProductEntries(c);
+ (entries.length ? entries : [null]).forEach(p => {
+ const level = productMatchLevel(company, c, p);
+ if (best.product === null && best.level === 'none' || rank[level] > rank[best.level]) best = { level, product: p };
+ });
+ return best;
+ }
+
+ function productMatchLevel(company, c, product) {
+ const primary = product === undefined ? primaryCaseProduct(c) : product;
  const productId = primary && primary.id ? primary.id : '';
  const family = (primary && primary.family) || c.componentType || detectProductFamily(c.productDescription || '');
  const coProducts = companyProducts(company);
@@ -2397,10 +2533,11 @@
  const wanted = ctx.partnerTypes || partnerTypesForObjective(c.objective) || [];
  const countryOk = company.country === targetCountry;
  const roleOk = !wanted.length || wanted.includes(company.type);
- const prodLevel = productMatchLevel(company, c);
+ const best = bestProductMatch(company, c);
+ const prodLevel = best.level;
  const cityOk = preferredCity ? company.city === preferredCity : null;
  const caps = companyCapabilityStatus(company);
- const primary = primaryCaseProduct(c);
+ const primary = best.product || primaryCaseProduct(c);
  const productLabel = primary ? (primary.customLabel || primary.label) : (c.productDescription || 'selected product');
  const categoryLabel = primary ? (categoryLabelForProduct(primary) || primary.family || '') : '';
 
@@ -2522,6 +2659,7 @@
  rank,
  eligible,
  productMatch: prodLevel,
+ matchedProductId: (best.product && best.product.id) || null,
  countryOk,
  roleOk,
  cityOk,
@@ -3217,6 +3355,10 @@
  travelDocGuidance,
  isTripEligibleMeeting,
  tripEligibleMeetings,
+ caseProductEntries,
+ caseProductGroups,
+ setProductClassification,
+ classificationProgress,
  meetingBelongsToCase,
  detachCasePartner,
  previousDirectionMeetings,

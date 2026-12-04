@@ -2010,6 +2010,63 @@ img,svg,video,canvas,iframe{max-width:100%}
 .meet-previous{margin-top:14px;border-top:1px solid var(--line);padding-top:10px}
 .meet-previous>summary{cursor:pointer;font-size:12.5px;font-weight:700;color:var(--muted)}
 .meet-previous .listrow{opacity:.75}
+
+/* Item 1: products in this case (one card per research group) */
+.mx-products{margin:0 0 18px}
+.mx-products-title{margin:0 0 8px;font-size:10.5px;font-weight:800;letter-spacing:1.2px;text-transform:uppercase;color:#7c8f9e}
+.mx-products-title span{font-weight:600;letter-spacing:0;text-transform:none;margin-left:6px}
+.mx-products-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.mx-pcard{all:unset;box-sizing:border-box;cursor:pointer;display:grid;gap:4px;padding:12px 14px;border:1px solid var(--obx-line);border-radius:12px;background:#fff;transition:border-color .2s,box-shadow .2s}
+.mx-pcard:hover{border-color:#9dc9c3}
+.mx-pcard.active{border-color:var(--teal);box-shadow:inset 0 0 0 1px var(--teal);background:#f2faf8}
+.mx-pcard:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+.mx-pcard-name{font-size:13px;font-weight:700;color:var(--obx-ink)}
+.mx-pcard-val{font-family:var(--mono);font-size:18px;font-weight:600;color:var(--obx-ink)}
+.mx-pcard-val small{font-family:'Outfit',sans-serif;font-size:11px;font-weight:500;color:var(--obx-sub)}
+.mx-pcard-val.muted{font-family:inherit;font-size:13px;color:var(--obx-sub)}
+.mx-pcard-foot{display:flex;align-items:flex-end;gap:10px}
+.mx-spark{display:inline-flex;align-items:flex-end;gap:3px;height:22px}
+.mx-spark i{width:8px;height:var(--h);border-radius:2px 2px 0 0;background:#9fcfc8}
+.mx-spark i:last-child{background:var(--teal)}
+.mx-pcard-delta{font-family:var(--mono);font-size:11px;font-weight:600}
+.mx-pcard-delta.up{color:#0a625b}.mx-pcard-delta.down{color:#9a4a12}
+.mx-detail-for{margin:10px 0 0;font-size:12.5px;color:var(--obx-sub)}
+.mx-detail-for strong{color:var(--obx-ink)}
+@media(max-width:768px){
+  .mx-products-row{display:flex;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:0 16px 4px;gap:8px}
+  .mx-pcard{flex:0 0 72%}
+}
+
+/* Item 1: per-product classification and "applies to" tags */
+.tp-products th[scope=row]{text-transform:none;letter-spacing:0;vertical-align:top}
+.tp-products th[scope=row] strong{display:block;font-size:13px;color:var(--obx-ink)}
+.tp-products th[scope=row] small{display:block;font-size:11.5px;color:var(--obx-sub);font-weight:500}
+.tp-cands{display:flex;flex-wrap:wrap;gap:6px}
+.tp-cand{all:unset;box-sizing:border-box;cursor:pointer;display:grid;gap:1px;max-width:230px;padding:6px 9px;border:1px solid var(--obx-line);border-radius:8px;background:#fff}
+.tp-cand b{font-family:var(--mono);font-size:12px;color:var(--obx-ink)}
+.tp-cand span{font-size:11px;color:var(--obx-sub);line-height:1.35}
+.tp-cand:hover{border-color:#9dc9c3}
+.tp-cand.on{border-color:var(--teal);background:#f2faf8;box-shadow:inset 0 0 0 1px var(--teal)}
+.tp-cand:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+.tp-applies{margin:4px 0 2px;font-size:11px;color:var(--obx-sub);display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.tp-applies span{padding:1px 7px;border-radius:99px;background:#eef3f6;color:#33495a;font-weight:600}
+
+/* Item 7: dashboard Partnership Case card */
+#caseBar.case-bar{background:none;color:inherit;padding:0;border-radius:0;display:block}
+.case-card{display:flex;justify-content:space-between;align-items:center;gap:18px;flex-wrap:wrap;padding:18px 20px;border:1px solid var(--obx-line);border-radius:16px;background:#fff}
+.case-card-main{flex:1 1 420px;min-width:0;display:grid;gap:10px}
+.case-card-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.case-card-kicker{font-size:10.5px;font-weight:800;letter-spacing:1.2px;text-transform:uppercase;color:var(--teal)}
+.case-card .case-select{border:1px solid var(--obx-line);border-radius:9px;padding:7px 10px;background:#fff;color:var(--obx-ink);font:inherit;font-size:13px;max-width:100%}
+.case-card-products{display:flex;flex-wrap:wrap;gap:6px}
+.case-card-meta{margin:0;display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;font-size:12.5px;color:var(--obx-sub)}
+.case-card-meta strong{color:var(--obx-ink)}
+@media(max-width:768px){.case-card>.btn{width:100%}.case-card .case-select{flex:1 1 100%}}
+#caseBar .case-card-meta{color:var(--obx-sub);max-width:none;font-size:12.5px}
+#caseBar .case-card .btn.outline{background:#fff;color:var(--obx-ink);border:1px solid var(--obx-line)}
+#caseBar .case-card .btn.outline:hover{border-color:#9dc9c3}
+
+.mx-products-basis{margin:-4px 0 8px;font-size:11.5px;color:var(--obx-sub)}
 </style>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
 </head><body><div class="app"><button type="button" class="sidebar-scrim" id="sidebarScrim" aria-label="Close menu"></button><aside class="sidebar" id="sidebar" aria-label="Primary navigation">

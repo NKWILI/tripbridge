@@ -15,7 +15,12 @@ const { chromium } = createRequire(join(ROOT, 'package-placeholder.js'))('playwr
 const PAGES = ['dashboard', 'market', 'trade', 'partners', 'readiness', 'meetings', 'itinerary', 'followup', 'culture'];
 const WIDTHS = [360, 768, 1440];
 const LANGS = ['en', 'de', 'id'];
-const DIRECTIONS = { 'DE→ID': 'german', 'ID→DE': 'indonesian' };
+// Each scenario: home-country role and the case's products (one multi-product case, ADR 0001).
+const DIRECTIONS = {
+  'DE→ID': { role: 'german', products: ['brake_pads'] },
+  'ID→DE': { role: 'indonesian', products: ['brake_pads'] },
+  'DE→ID 3 products': { role: 'german', products: ['brake_pads', 'oil_filters', 'shock_absorbers'] }
+};
 const KNOWN_CONSOLE_NOISE = /Failed to load resource/; // two pre-existing 404s, see CLAUDE.md
 
 // Every i18n key, so a key that leaks into the page is caught exactly (no prefix guessing).
@@ -39,7 +44,7 @@ const failures = [];
 const browser = await chromium.launch({ channel: 'chrome' });
 let checks = 0;
 try {
-  for (const [direction, role] of Object.entries(DIRECTIONS)) {
+  for (const [direction, scenario] of Object.entries(DIRECTIONS)) {
     for (const width of WIDTHS) {
       const page = await browser.newPage({ viewport: { width, height: 800 } });
       page.on('pageerror', e => failures.push(`${direction} ${width}px: pageerror ${e.message}`));
@@ -53,15 +58,15 @@ try {
       };
       await page.goto(BASE);
       await page.waitForFunction(() => typeof window.completeOnboarding === 'function' && typeof window.renderCulture === 'function');
-      await step(`${direction} ${width}px setup`, r => {
+      await step(`${direction} ${width}px setup`, s => {
         onboardNext();
         onboardingDraft.companyName = 'Gate Test GmbH';
-        onboardSetCountry(r);
-        onboardToggleProduct('brake_pads', 'braking');
+        onboardSetCountry(s.role);
+        s.products.forEach(id => onboardToggleProduct(id, TBCase.findProductMeta(id).categoryId));
         onboardNext();
         onboardSelectObjective('find_distributor');
         completeOnboarding(false);
-      }, role);
+      }, scenario);
       for (const lang of LANGS) {
         await step(`${direction} ${width}px ${lang} setLang`, l => setLang(l), lang);
         for (const name of PAGES) {

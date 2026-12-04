@@ -37,7 +37,8 @@ code read**.
    three blocks of `i18n.js` (`en`, `de`, `id`). No English status name inside a
    German or Indonesian sentence.
 4. **Browser** — for any UI change: `node tests/browser-gate.mjs`. Exit 0.
-   It serves the repo itself, runs setup in both directions and visits all
+   It serves the repo itself, runs setup in both directions (plus a
+   three-product case) and visits all
    nine pages at **360, 768 and 1440 px** in EN, DE and ID; it fails on any
    page error, horizontal overflow or raw i18n key. Needs Chrome installed
    (`playwright` is in `node_modules`). The two `Failed to load resource … 404`

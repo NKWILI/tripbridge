@@ -331,6 +331,8 @@
   }
 
   function localizedCaseProduct(c) {
+    const entries = TB.caseProductEntries ? TB.caseProductEntries(c) : [];
+    if (entries.length && typeof productsDescriptionL === 'function') return productsDescriptionL(entries);
     if (c?.caseProducts?.length && typeof productsDescriptionL === 'function') {
       return productsDescriptionL(c.caseProducts);
     }
@@ -339,7 +341,12 @@
     return c?.productDescription || '';
   }
 
+  /** Every category of the case's products, localised, in product order (item 2). */
   function localizedCaseCategory(c) {
+    const entries = TB.caseProductEntries ? TB.caseProductEntries(c) : [];
+    if (entries.length > 1 && typeof categoryLabelL === 'function') {
+      return [...new Set(entries.map(p => categoryLabelL(p.categoryId, TB.categoryLabelForProduct?.(p) || '')).filter(Boolean))].join(', ');
+    }
     const primary = TB.primaryCaseProduct?.(c);
     const catId = primary?.categoryId || TB.findProductMeta?.(primary?.id)?.categoryId;
     const fb = TB.categoryLabelForProduct?.(primary) || '';
@@ -644,6 +651,38 @@
   const MX_ICONS = {"overview": "<path d=\"M4 19V9M10 19V5M16 19v-7M22 19H2\"/>", "competitors": "<circle cx=\"9\" cy=\"8\" r=\"3.2\"/><path d=\"M3.5 19c.6-3 2.9-4.8 5.5-4.8s4.9 1.8 5.5 4.8\"/><circle cx=\"17\" cy=\"9\" r=\"2.4\"/><path d=\"M15.8 14.4c2.4-.2 4.3 1.3 4.8 4\"/>", "channels": "<path d=\"M3 7h13l-3-3M21 17H8l3 3\"/>", "strategy": "<path d=\"M5 21V4M5 4h11l-2 4 2 4H5\"/>", "lock": "<rect x=\"5\" y=\"11\" width=\"14\" height=\"9\" rx=\"2\"/><path d=\"M8 11V8a4 4 0 0 1 8 0v3\"/>"};
   const mxIcon = (id, s = 16) => `<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${MX_ICONS[id] || ''}</svg>`;
   let marketTab = 'mx-overview';
+  let marketProductKey = null;
+
+  /** Item 1: every research group of the case side by side — latest value and change, never a sum. */
+  function productStripHtml(c, groups, activeGroup, corridorKey, groupLabel) {
+    const loc = typeof window.uiLocale === 'function' ? window.uiLocale() : 'en';
+    const cards = groups.map(g => {
+      const gi = TB.getMarketIntelligence(c, { productId: g.products[0].id });
+      const series = (corridorKey && gi.bilateralTrade && gi.bilateralTrade.directions && gi.bilateralTrade.directions[corridorKey] && gi.bilateralTrade.directions[corridorKey].series) || [];
+      const sorted = series.slice().sort((a, b) => a.year - b.year);
+      const last = sorted[sorted.length - 1];
+      const prev = sorted[sorted.length - 2];
+      const delta = last && prev && prev.valueUsd ? ((last.valueUsd - prev.valueUsd) / prev.valueUsd) * 100 : null;
+      const max = Math.max(...sorted.map(p => p.valueUsd || 0), 1);
+      const spark = sorted.map(p => `<i style="--h:${Math.max(8, Math.round((p.valueUsd / max) * 100))}%"></i>`).join('');
+      const on = g.key === activeGroup.key;
+      return `<button type="button" class="mx-pcard${on ? ' active' : ''}" aria-pressed="${on}" onclick="setMarketProduct('${g.key}')">
+        <span class="mx-pcard-name">${safe(groupLabel(g))}</span>
+        ${last ? `<span class="mx-pcard-val">${safe(formatTradeUsd(last.valueUsd))} <small>${last.year}</small></span>
+          <span class="mx-pcard-foot"><span class="mx-spark" aria-hidden="true">${spark}</span>${delta == null ? '' : `<span class="mx-pcard-delta ${delta >= 0 ? 'up' : 'down'}">${delta >= 0 ? '+' : '−'}${Math.abs(delta).toLocaleString(loc, { maximumFractionDigits: 1, minimumFractionDigits: 1 })}% ${safe(t('mi_vs_year', { year: prev.year }))}</span>`}</span>`
+          : `<span class="mx-pcard-val muted">${t('mi_research_pending')}</span>`}
+      </button>`;
+    }).join('');
+    return `<section class="mx-products" aria-label="${t('mi_products_in_case')}">
+      <p class="mx-products-title">${t('mi_products_in_case')} <span>${t('mi_products_not_summed')}</span></p>
+      <div class="mx-products-row">${cards}</div>
+      <p class="mx-detail-for">${t('mi_details_for')} <strong>${safe(groupLabel(activeGroup))}</strong></p>
+    </section>`;
+  }
+  window.setMarketProduct = function (key) {
+    marketProductKey = key;
+    renderMarket();
+  };
   // Sticky mobile tabs sit under the (sticky) top bar, whose height changes with width.
   (function trackTopbar() {
     const bar = document.querySelector('.topbar');
@@ -695,7 +734,11 @@
       byId('marketDirection').selectedIndex = tradeCtx.homeCountry === 'Indonesia' ? 1 : 0;
     }
 
-    const intel = TB.getMarketIntelligence(c);
+    const groups = TB.caseProductGroups ? TB.caseProductGroups(c) : [];
+    const activeGroup = groups.find(g => g.key === marketProductKey) || groups[0] || null;
+    marketProductKey = activeGroup ? activeGroup.key : null;
+    const intel = activeGroup ? TB.getMarketIntelligence(c, { productId: activeGroup.products[0].id }) : TB.getMarketIntelligence(c);
+    const groupLabel = g => (typeof productsDescriptionL === 'function' ? productsDescriptionL(g.products) : g.products.map(p => p.label).join(', '));
     const needsProduct = !!intel.needsProductSelection || (!intel.productFocus && TB.isGenericProductLabel(c.productDescription));
     const needsCorridor = !!intel.needsCorridor || (!tradeCtx.complete && !needsProduct);
     const productRaw = needsProduct ? '' : (intel.productFocus || c.productDescription || '');
@@ -772,7 +815,8 @@
 
     const namedCompetitors = (intel.competitors || []).filter(comp =>
       comp.name && (comp.status === 'verified' || comp.status === 'research_reported'));
-    const dist = distributionContent(c, intel, product || t('mi_selected_product'));
+    const detailProduct = activeGroup && groups.length > 1 ? groupLabel(activeGroup) : product;
+    const dist = distributionContent(c, intel, detailProduct || t('mi_selected_product'));
     const strategyTitle = sourcing ? t('mi_sourcing_strategy') : t('mi_entry_strategy');
     const destLabel = countryLabel(c.targetCountry) || c.targetCountry || '';
     const strategies = TB.isInvestmentPath(c)
@@ -880,6 +924,7 @@
       </nav>
 
       <div class="mx-main">
+      ${groups.length > 1 ? productStripHtml(c, groups, activeGroup, corridorKey, groupLabel) : ''}
       <div class="mx-tabs" role="tablist" aria-label="${t('mi_tabs_label')}" onkeydown="marketTabKey(event)">
         ${tabs.map(([id, ic, label]) => `<button type="button" role="tab" class="mx-tab" id="tab-${id}" data-mx-tab="${id}" aria-controls="${id}" aria-selected="${id === marketTab}" tabindex="${id === marketTab ? 0 : -1}" onclick="setMarketTab('${id}')">${mxIcon(ic, 15)}<span>${safe(label)}</span></button>`).join('')}
       </div>
@@ -891,7 +936,7 @@
       ${guided ? miNext : ''}
 
       <section class="mx-sec mi-section${act('mx-overview')}" id="mx-overview" aria-labelledby="tab-mx-overview" style="--i:0">
-        ${secHead(1, t('mi_sec_overview'), needsProduct ? t('mi_product_missing_meta') : `${safe(product)} · ${sourcing ? t('mi_overview_sourcing_lead', { country: focusCountry, home: c.originCountry }) : safe(city ? `${city}, ${focusCountry}` : focusCountry)}`)}
+        ${secHead(1, t('mi_sec_overview'), needsProduct ? t('mi_product_missing_meta') : `${safe(detailProduct)} · ${sourcing ? t('mi_overview_sourcing_lead', { country: focusCountry, home: c.originCountry }) : safe(city ? `${city}, ${focusCountry}` : focusCountry)}`)}
         <div class="mx-overview-grid">
           <div class="mx-panel">${!needsProduct && tradeChartHtml ? tradeChartHtml : emptyPanel(needsProduct ? t('mi_product_missing_meta') : (needsCorridor ? t('mi_corridor_missing_meta') : t('mi_research_pending')))}</div>
           <dl class="mx-metrics mi-metric-grid">${metricRows.map(r => `

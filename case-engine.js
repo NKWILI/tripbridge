@@ -1092,10 +1092,46 @@
  };
  }
 
+ /** A meeting belongs to a case unless it was left behind by a direction change. Legacy meetings without caseId stay shared. */
+ function meetingBelongsToCase(m, caseId) {
+ if (!m || m.supersededDirection) return false;
+ return !m.caseId || !caseId || m.caseId === caseId;
+ }
+
  function tripEligibleMeetings(meetings, caseId) {
- return (meetings || []).filter(m =>
- (!m.caseId || !caseId || m.caseId === caseId) && isTripEligibleMeeting(m)
- );
+ return (meetings || []).filter(m => meetingBelongsToCase(m, caseId) && isTripEligibleMeeting(m));
+ }
+
+ /**
+ * The case's direction changed (or the case is being reused): everything tied to the old partner goes.
+ * Meetings stay as history, flagged so no filter treats them as part of the active case.
+ * Returns the number of meetings marked.
+ */
+ function detachCasePartner(c, meetings) {
+ if (!c) return 0;
+ c.selectedPartners = [];
+ c.partnerReadiness = {};
+ c.conversations = {};
+ c.documentRequests = {};
+ c.videoCalls = [];
+ c.meetingPack = emptyMeetingPack();
+ c.tripPlan = emptyTripPlan();
+ c.factoryVisits = {};
+ c.partnerFollowUp = {};
+ let marked = 0;
+ (meetings || []).forEach(m => {
+ if (m && m.caseId === c.id && !m.supersededDirection) {
+ m.supersededDirection = true;
+ m.supersededAt = new Date().toISOString();
+ marked++;
+ }
+ });
+ return marked;
+ }
+
+ function previousDirectionMeetings(c, meetings) {
+ if (!c) return [];
+ return (meetings || []).filter(m => m && m.supersededDirection && m.caseId === c.id);
  }
 
  function createCase(seed = {}) {
@@ -1982,7 +2018,7 @@
  function caseMeetingsList(c, meetings) {
  const all = Array.isArray(meetings) ? meetings : [];
  if (!c || !c.id) return all.slice();
- return all.filter(m => !m.caseId || m.caseId === c.id);
+ return all.filter(m => meetingBelongsToCase(m, c.id));
  }
 
  function hasCaseProduct(c) {
@@ -3181,6 +3217,9 @@
  travelDocGuidance,
  isTripEligibleMeeting,
  tripEligibleMeetings,
+ meetingBelongsToCase,
+ detachCasePartner,
+ previousDirectionMeetings,
  emptyTripPlan,
  normalizeTripPlan,
  TRAVEL_PREP_ITEMS,

@@ -1530,6 +1530,32 @@ assert(I18N.de.pres_label && I18N.id.pres_label, 'Phase3 DE/ID: presentation lab
 assert(I18N.en.jg_desc_trade_guided && I18N.id.jg_action_trade, 'Phase3: guided journey copy present');
 assert(I18N.en.ob_industry_fixed === 'Automotive Replacement Parts', 'Phase3: approved sector name preserved');
 
+// ——— Item 4 (lead, 4 Dec): a direction change detaches the partner; old meetings become history ———
+{
+  const dc = TB.createCase({ companyName: 'Detach GmbH', role: 'german', objective: 'find_distributor', products: [{ id: 'brake_pads' }] });
+  const partnerId = 101;
+  dc.selectedPartners = [partnerId];
+  dc.shortlistedPartners = [partnerId];
+  dc.partnerReadiness = { [partnerId]: { items: [] } };
+  dc.conversations = { [partnerId]: [{ text: 'hi' }] };
+  dc.factoryVisits = { 7: { address: 'Ennepetal' } };
+  dc.tripPlan.destinationCity = 'Ennepetal';
+  const meetings = [
+    { id: 7, caseId: dc.id, companyId: partnerId, status: 'Confirmed', format: 'in_person', date: '2027-01-15', time: '10:00' },
+    { id: 8, caseId: 'other-case', companyId: partnerId, status: 'Confirmed', format: 'in_person', date: '2027-01-16', time: '10:00' }
+  ];
+  assert(typeof TB.detachCasePartner === 'function', 'Detach: API present');
+  const superseded = TB.detachCasePartner(dc, meetings);
+  assert(dc.selectedPartners.length === 0, 'Detach: selected partner cleared');
+  assert(Object.keys(dc.partnerReadiness).length === 0 && Object.keys(dc.conversations).length === 0, 'Detach: readiness and conversations cleared');
+  assert(Object.keys(dc.factoryVisits).length === 0 && !dc.tripPlan.destinationCity, 'Detach: trip plan and factory visits reset');
+  assert(superseded === 1 && meetings[0].supersededDirection === true, 'Detach: the case meeting is marked as previous direction');
+  assert(!meetings[1].supersededDirection, 'Detach: meetings of other cases untouched');
+  assert(!TB.meetingBelongsToCase(meetings[0], dc.id) && TB.meetingBelongsToCase({ id: 9 }, dc.id), 'Detach: previous-direction meeting left the active case; legacy meetings without caseId still shared');
+  assert(!TB.tripEligibleMeetings(meetings, dc.id).some(m => m.id === 7), 'Detach: previous-direction meeting no longer unlocks Business Trip Planning');
+  assert(TB.previousDirectionMeetings(dc, meetings).map(m => m.id).join() === '7', 'Detach: previous-direction meeting still listed as history');
+}
+
 // ——— Item 3 (lead, 4 Dec): an explicit view override beats the home-country sync ———
 {
   const store = {};

@@ -125,7 +125,8 @@
     if (!c) return null;
     const existing = resolvePartner(c);
     if (existing) return existing;
-    const list = shortlistedCompanies(c);
+    const target = TB.resolveCaseTradeContext ? TB.resolveCaseTradeContext(c).targetPartnerCountry : c.targetCountry;
+    const list = shortlistedCompanies(c).filter(co => !target || co.country === target);
     if (list.length === 1) {
       const id = list[0].id;
       c.selectedPartners = [id];
@@ -1656,7 +1657,7 @@
     const catalog = TB.visitChecklistCatalog(co?.type || '');
     if (!c.factoryVisits[meetingId]) {
       c.factoryVisits[meetingId] = {
-        address: co?.address || m?.location || '',
+        address: (m?.location || '').trim() || co?.address || '',
         contactPerson: co?.contactPerson || '',
         emergencyContact: co?.contactPerson || '',
         notes: '',

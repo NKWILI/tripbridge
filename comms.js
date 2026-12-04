@@ -826,8 +826,8 @@
           <p class="field-error" id="meetWhenErr" role="alert" hidden>${t('cm_meet_when_required')}</p></div>
         <div class="formgroup"><label>${t('cm_meet_tz')}</label>
           <select id="meetTz" onchange="previewVideoZones()">
-            <option value="Europe/Berlin">Europe/Berlin</option>
-            <option value="Asia/Jakarta">Asia/Jakarta</option>
+            <option value="Europe/Berlin">${t('cm_tz_germany')}</option>
+            <option value="Asia/Jakarta">${t('cm_tz_wib')}</option>
           </select>
         </div>
       </div>

@@ -1527,6 +1527,7 @@
         <h3 class="mi-section-title">2. ${t('tp_sec_requirements')}</h3>
         <p class="mi-section-lead">${tpGuided ? t('tp_req_lead_guided', { product: product, country: prep.importDestination }) : t('tp_req_lead', { product: product, country: prep.importDestination })}</p>
         ${tpGuided ? `<p class="mi-meta">${t('tp_ask_partner_hint')}</p>` : ''}
+        <p class="tp-app-legend">${t('tp_app_legend')}</p>
         ${renderPrepItemRows(prep.requirements, 'req')}
       </section>
 
@@ -2420,6 +2421,11 @@
 
   window.completeOnboarding = function (skipped) {
     const d = { ...onboardingDraft };
+    const previousHome = activeCase()?.originCountry || '';
+    const nextHome = d.role === 'indonesian' ? 'Indonesia' : 'Germany';
+    if (previousHome && previousHome !== nextHome && window.TBPresentation?.clearViewOverride) {
+      window.TBPresentation.clearViewOverride();
+    }
     if (d.customProduct) {
       d.products = (d.products || []).map(p => p.id === 'custom' || p.custom
         ? { ...p, customLabel: d.customProduct, label: d.customProduct || p.label, custom: true }

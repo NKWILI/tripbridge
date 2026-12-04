@@ -112,7 +112,7 @@
     if (!c) return { page: 'dashboard', label: 'Open workspace' };
     TB.ensureCaseShape(c);
     const base = TB.nextAction(c);
-    const caseMeetings = (window.state.meetings || []).filter(m => !m.caseId || m.caseId === c.id);
+    const caseMeetings = (window.state.meetings || []).filter(m => TB.meetingBelongsToCase(m, c.id));
     const hasTripEligible = caseMeetings.some(m => TB.isTripEligibleMeeting(m));
     const hasCompleted = caseMeetings.some(m => m.status === 'Completed');
     if (hasCompleted && (!(c.followUpTasks || []).length || !c.followUpMilestone)) {
@@ -2014,17 +2014,25 @@
     const list = byId('meetingList');
     if (!list) return;
     const c = ensureCase();
-    const rows = window.state.meetings.filter(m => !m.caseId || m.caseId === c.id);
-    list.innerHTML = rows.length ? rows.slice().sort((a, b) => String(a.date).localeCompare(String(b.date))).map(m => {
-      let co = companies.find(x => x.id === m.companyId || x.id === Number(m.companyId));
+    const rows = window.state.meetings.filter(m => TB.meetingBelongsToCase(m, c.id));
+    const previous = TB.previousDirectionMeetings(c, window.state.meetings);
+    const previousHtml = previous.length ? `<details class="meet-previous"><summary>${t('cm_meet_previous', { n: previous.length })}</summary>
+      ${previous.map(m => {
+        const co = findCompanyById(m.companyId);
+        return `<div class="listrow"><div><strong>${safe(m.title || co?.name || t('cm_meet_untitled'))}</strong>
+          <small>${safe(m.date)} ${safe(m.time || '')}${co ? ` · ${safe(co.name)} · ${safe(t('trip_partner_based', { place: `${co.city}, ${countryLabel(co.country)}` }))}` : ''}</small></div>
+          <button class="btn small outline" onclick="deleteMeeting(${m.id})">${t('remove')}</button></div>`;
+      }).join('')}</details>` : '';
+    list.innerHTML = (rows.length ? rows.slice().sort((a, b) => String(a.date).localeCompare(String(b.date))).map(m => {
+      const co = findCompanyById(m.companyId);
       const format = m.format || '';
       const formatLabel = format === 'online' ? t('cm_meet_online')
         : format === 'in_person' ? t('cm_meet_in_person')
           : t('cm_meet_format_unknown');
       const tripOk = TB.isTripEligibleMeeting(m);
       return `<div class="listrow"><div>
-        <strong>${safe(m.title || co?.name || 'Meeting')}</strong>
-        <small>${safe(m.date)} ${safe(m.time || '')} · ${safe(co?.city || '')} · ${formatLabel}</small>
+        <strong>${safe(m.title || co?.name || t('cm_meet_untitled'))}</strong>
+        <small>${safe(m.date)} ${safe(m.time || '')}${co ? ` · ${safe(t('trip_partner_based', { place: co.city }))}` : ''} · ${formatLabel}</small>
         ${m.zonesLabel ? `<div class="mi-meta">${safe(m.zonesLabel)}</div>` : ''}
         <div style="font-size:12px;margin-top:5px">${safe(m.agenda || m.objective || '')}</div>
         <span class="tag amber">${safe(m.status)}</span>
@@ -2044,7 +2052,7 @@
         <button class="btn small outline" onclick="go('followup')">${t('follow_up')}</button>
         <button class="btn small outline" onclick="deleteMeeting(${m.id})">${t('remove')}</button>
       </div></div>`;
-    }).join('') : `<div class="empty">${t('no_meetings')}</div>`;
+    }).join('') : `<div class="empty">${t('no_meetings')}</div>`) + previousHtml;
   }
 
   function setMeetingFormat(id, format) {
@@ -2271,7 +2279,7 @@
         <h1 id="onboardingTitle">${t('ob_t_company')}</h1>
         <p id="onboardingSubtitle" class="onboard-lead">${t('ob_l_company')}</p></header>
         <div class="obx-grid2 wide-first" ${st()}>
-          <div class="obx-field"><label for="onboardCompany">${t('ob_company')}</label><input id="onboardCompany" maxlength="80" autocomplete="organization" value="${safe(d.companyName)}" placeholder="${d.role === 'german' ? 'e.g. Berlin BrakeTech GmbH' : 'e.g. Bandung Filters'}" oninput="onboardingDraft.companyName=this.value;${live}"></div>
+          <div class="obx-field"><label for="onboardCompany">${t('ob_company')}</label><input id="onboardCompany" maxlength="80" autocomplete="organization" value="${safe(d.companyName)}" placeholder="${d.role === 'german' ? 'e.g. Berlin BrakeTech GmbH' : 'e.g. Bandung Filters'}" oninput="onboardingDraft.companyName=this.value;${live};onboardSyncNext()"></div>
           <div class="obx-field"><label for="onboardHomeCity">${t('ob_city')}</label><input id="onboardHomeCity" maxlength="60" value="${safe(d.homeCity)}" placeholder="${d.role === 'german' ? 'e.g. Berlin' : 'e.g. Bandung'}" oninput="onboardingDraft.homeCity=this.value;${live}"></div>
         </div>
         <div class="obx-field" ${st()}><label id="onboardCountryLabel">${t('ob_country')}</label>
@@ -2359,14 +2367,25 @@
     renderOnboardPreview();
     byId('onboardBack').disabled = onboardingStep === 0;
     byId('onboardNext').innerHTML = (onboardingStep === 2 ? t('ob_create_case') : t('ob_continue')) + ' <span aria-hidden="true">→</span>';
+    onboardSyncNext();
+  };
+
+  /**
+   * Continue is blocked until the step meets TBCase.isSetupComplete's rules. A setup finished
+   * without a company name was treated as incomplete on the next load and reopened every time.
+   */
+  window.onboardSyncNext = function () {
+    const d = onboardingDraft;
+    const needCompany = !String(d.companyName || '').trim();
     const needBiz = !(d.businessTypes || []).length;
     const needProducts = !draftProducts().length;
     const needGoal = !d.goal;
-    const blocked = (onboardingStep === 1 && (needBiz || needProducts)) || (onboardingStep === 2 && (needGoal || !draftCaseProducts().length));
+    const blocked = (onboardingStep === 1 && (needCompany || needBiz || needProducts)) || (onboardingStep === 2 && (needGoal || !draftCaseProducts().length));
     byId('onboardNext').disabled = blocked;
     if (blocked) {
       let why = '';
-      if (onboardingStep === 1 && needBiz) why = t('ob_biz_required');
+      if (onboardingStep === 1 && needCompany) why = t('ob_company_required');
+      else if (onboardingStep === 1 && needBiz) why = t('ob_biz_required');
       else if (onboardingStep === 1 && needProducts) why = t('toast_products');
       else if (onboardingStep === 2 && needGoal) why = t('toast_goal');
       else if (onboardingStep === 2) why = t('toast_case_products');
@@ -2411,6 +2430,7 @@
   };
 
   window.onboardNext = function () {
+    if (onboardingStep === 1 && !String(onboardingDraft.companyName || '').trim()) { toast(t('ob_company_required')); byId('onboardCompany')?.focus(); return; }
     if (onboardingStep === 1 && !(onboardingDraft.businessTypes || []).length) { toast(t('toast_biz_type')); return; }
     if (onboardingStep === 1 && !draftProducts().length) { toast(t('toast_products')); return; }
     if (onboardingStep === 2 && !onboardingDraft.goal) { toast(t('toast_goal')); return; }
@@ -2500,6 +2520,8 @@
       !x.productDescription && !x.companyName && !(x.products || []).length && !(x.caseProducts || []).length);
     if (onboardingEditMode && activeCase()) {
       const cur = activeCase();
+      const directionChanged = cur.originCountry !== c.originCountry || cur.targetCountry !== c.targetCountry;
+      if (directionChanged) TB.detachCasePartner(cur, window.state.meetings);
       Object.assign(cur, {
         companyName: c.companyName,
         companyRole: c.companyRole,
@@ -2741,6 +2763,7 @@
   byId('marketDirection').onchange = () => {
     const c = ensureCase();
     const gi = byId('marketDirection').selectedIndex === 0;
+    if (c.originCountry !== (gi ? 'Germany' : 'Indonesia')) TB.detachCasePartner(c, window.state.meetings);
     c.originCountry = gi ? 'Germany' : 'Indonesia';
     c.targetCountry = gi ? 'Indonesia' : 'Germany';
     if (window.state) window.state.role = gi ? 'german' : 'indonesian';

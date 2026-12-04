@@ -256,15 +256,20 @@
     return companies.find(x => x.id === m.companyId || x.id === Number(m.companyId));
   }
 
+  /**
+   * Where the trip goes, recomputed on every render. The location typed in the meeting
+   * form is the single source; without one, the partner's city is used and labelled as such.
+   */
   function destinationFromMeetings(c, meetings) {
-    const plan = c.tripPlan || TBCase.emptyTripPlan();
-    if (plan.destinationCity && plan.destinationCountry) {
-      return { city: plan.destinationCity, country: plan.destinationCountry };
+    const typed = meetings.find(m => (m.location || '').trim());
+    if (typed) {
+      const co = meetingCompany(typed);
+      return { city: typed.location.trim(), country: co?.country || c.targetCountry || '', typed: true };
     }
     const first = meetings[0] && meetingCompany(meetings[0]);
-    if (first) return { city: first.city, country: first.country };
+    if (first) return { city: first.city, country: first.country, partnerBased: true };
     const partner = resolvePartner(c);
-    if (partner) return { city: partner.city, country: partner.country };
+    if (partner) return { city: partner.city, country: partner.country, partnerBased: true };
     return {
       city: c.targetCity && c.targetCity !== 'all' ? c.targetCity : (c.targetCountry === 'Germany' ? 'Stuttgart' : 'Jakarta'),
       country: c.targetCountry || 'Indonesia'
@@ -582,8 +587,8 @@
     const plan = syncMeetingIds(c, meetings);
     const partner = resolvePartner(c);
     const dest = destinationFromMeetings(c, meetings);
-    plan.destinationCity = plan.destinationCity || dest.city;
-    plan.destinationCountry = plan.destinationCountry || dest.country;
+    plan.destinationCity = dest.city;
+    plan.destinationCountry = dest.country;
     seedTripDatesFromMeetings(plan, meetings);
     const hostMode = isHostRole(c, dest);
     const homeCountry = homeCountryOf(c);
@@ -597,9 +602,9 @@
 
     if (byId('tripPageTitle')) byId('tripPageTitle').textContent = t('itinerary_h1');
     if (byId('tripPageLead')) {
-      byId('tripPageLead').textContent = meetings.length
-        ? `${safe(c.companyName || t('mi_your_company'))} → ${safe(dest.city)}, ${safe(dest.country)}`
-        : t('trip_empty_lead');
+      byId('tripPageLead').innerHTML = meetings.length
+        ? `${safe(c.companyName || t('mi_your_company'))} → ${destLabel(dest)}`
+        : safe(t('trip_empty_lead'));
     }
 
     // No duplicate case-strip hero — context lives in the pagehead + slim action row
@@ -629,7 +634,7 @@
         }
         strip.innerHTML = `<div class="trip-context-bar">
           <div class="trip-context-main">
-            <strong>${safe(dest.city)}, ${safe(dest.country)}</strong>
+            <strong>${destLabel(dest)}</strong>
             <span class="muted"> · ${partnerName} · ${safe(productLabel(c))}${hostMode ? ` · ${t('trip_host_badge')}` : ''}</span>
           </div>
           <div class="trip-context-actions">${cta}</div>
@@ -976,7 +981,7 @@
       ${nudge}
       <div class="insight" style="margin-bottom:12px">
         <strong>${safe(c.companyName || t('mi_your_company'))} → ${safe(displayPlaceName(partner?.name || meetingCompany(meetings[0])?.name || ''))}</strong>
-        <div class="mi-meta" style="margin-top:6px">${safe(productLabel(c))} · ${safe(dest.city)}, ${safe(dest.country)} · ${safe(partnershipLabel(c))}</div>
+        <div class="mi-meta" style="margin-top:6px">${safe(productLabel(c))} · ${destLabel(dest)} · ${safe(partnershipLabel(c))}</div>
         <div class="mi-meta">${t('trip_meeting_status')}: ${t('cm_meet_in_person')} · ${t('trip_meet_confirmed')} · ${safe(dates || '—')}</div>
       </div>
       <div class="formgroup"><label>${t('trip_purpose')}</label>
@@ -992,9 +997,18 @@
       <p class="mi-meta" style="margin:0">${t('trip_dates_note')}</p>`;
   }
 
+  /** One label for the destination: the place exactly as typed, or the partner's city named as such. Returns escaped HTML. */
+  function destLabel(dest) {
+    if (dest.typed) return safe(dest.city);
+    const place = [dest.city, typeof countryLabel === 'function' ? countryLabel(dest.country) : dest.country].filter(Boolean).join(', ');
+    return dest.partnerBased ? safe(t('trip_partner_based', { place })) : safe(place);
+  }
+
   function locationLine(m, co) {
-    const loc = (m.location || '').trim() || (co?.address || '').trim();
-    if (loc) return safe(loc);
+    const typed = (m.location || '').trim();
+    if (typed) return safe(typed);
+    const address = (co?.address || '').trim();
+    if (address) return `${t('trip_partner_address')}: ${safe(address)}`;
     return `<span class="tag amber">${t('trip_location_needed')}</span>`;
   }
 
@@ -1441,7 +1455,7 @@
           <div class="trip-prep-next-copy">
             <span class="eyebrow">${t('trip_next_action')}</span>
             <strong>${t('trip_areas_ready_all')}</strong>
-            <span class="muted">${safe(dest.city)}, ${safe(dest.country)}</span>
+            <span class="muted">${destLabel(dest)}</span>
           </div>
         </div>`;
     }

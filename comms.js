@@ -125,7 +125,8 @@
     if (!c) return null;
     const existing = resolvePartner(c);
     if (existing) return existing;
-    const list = shortlistedCompanies(c);
+    const target = TB.resolveCaseTradeContext ? TB.resolveCaseTradeContext(c).targetPartnerCountry : c.targetCountry;
+    const list = shortlistedCompanies(c).filter(co => !target || co.country === target);
     if (list.length === 1) {
       const id = list[0].id;
       c.selectedPartners = [id];
@@ -903,7 +904,7 @@
     window.state.meetings = window.state.meetings || [];
     // Prevent exact duplicates for same partner/case/slot
     const dup = window.state.meetings.find(m =>
-      m.caseId === c.id && Number(m.companyId) === Number(partner.id) &&
+      m.caseId === c.id && TB.meetingBelongsToCase(m, c.id) && Number(m.companyId) === Number(partner.id) &&
       m.date === date && m.time === time && m.format === format &&
       (m.status === 'Proposed' || m.status === 'Requested')
     );
@@ -1656,7 +1657,7 @@
     const catalog = TB.visitChecklistCatalog(co?.type || '');
     if (!c.factoryVisits[meetingId]) {
       c.factoryVisits[meetingId] = {
-        address: co?.address || m?.location || '',
+        address: (m?.location || '').trim() || co?.address || '',
         contactPerson: co?.contactPerson || '',
         emergencyContact: co?.contactPerson || '',
         notes: '',
@@ -1664,6 +1665,8 @@
       };
     }
     const fv = c.factoryVisits[meetingId];
+    const typedLocation = (m?.location || '').trim();
+    if (typedLocation && (!fv.address || fv.address === co?.address)) fv.address = typedLocation;
     fv.checks = fv.checks || {};
     ['visitorRegistration', 'securityInstructions', 'identification', 'safetyEquipment', 'nda', 'docsSamples', 'objectivesReviewed'].forEach(k => {
       if (fv[k] && fv.checks[k] == null) fv.checks[k] = true;

@@ -1,6 +1,11 @@
 /* TripBridge UI translations: EN / ID / DE */
 window.I18N = {
 en: {
+  cm_meet_untitled:'Meeting',
+  ob_company_required:'Enter your company name to continue',
+  trip_partner_address:'Partner address',
+  trip_partner_based:'Partner based in {place}',
+  cm_meet_previous:'Previous direction of this case ({n})',
   cm_tz_wib:'Western Indonesia (WIB, UTC+7)',
   cm_tz_germany:'Germany (CET / CEST)',
   tp_app_legend:'Conditional: applies only in certain cases — check which apply to you. Needs verification: we could not confirm whether it applies to this exact product.',
@@ -1287,6 +1292,11 @@ en: {
   mtask_pack1:'Compare packaging standards', mtask_pack2:'Review waste and circularity regulations', mtask_pack3:'Find industrial customers and suppliers',
 },
 de: {
+  cm_meet_untitled:'Meeting',
+  ob_company_required:'Firmennamen eingeben, um fortzufahren',
+  trip_partner_address:'Adresse des Partners',
+  trip_partner_based:'Partner mit Sitz in {place}',
+  cm_meet_previous:'Vorherige Richtung dieses Case ({n})',
   cm_tz_wib:'Indonesien West (WIB, UTC+7)',
   cm_tz_germany:'Deutschland (MEZ / MESZ)',
   tp_app_legend:'Bedingt: gilt nur in bestimmten Fällen — prüfen Sie, welche auf Sie zutreffen. Zu prüfen: Wir konnten nicht bestätigen, ob es für genau dieses Produkt gilt.',
@@ -2570,6 +2580,11 @@ de: {
   mtask_pack1:'Verpackungsstandards vergleichen', mtask_pack2:'Abfall- und Kreislaufregeln prüfen', mtask_pack3:'Industriekunden und Lieferanten finden',
 },
 id: {
+  cm_meet_untitled:'Pertemuan',
+  ob_company_required:'Masukkan nama perusahaan untuk melanjutkan',
+  trip_partner_address:'Alamat mitra',
+  trip_partner_based:'Mitra berbasis di {place}',
+  cm_meet_previous:'Arah sebelumnya dari case ini ({n})',
   cm_tz_wib:'Indonesia Barat (WIB, UTC+7)',
   cm_tz_germany:'Jerman (CET / CEST)',
   tp_app_legend:'Bersyarat: hanya berlaku dalam kondisi tertentu — periksa mana yang berlaku untuk Anda. Perlu verifikasi: kami belum dapat memastikan apakah ini berlaku untuk produk ini secara spesifik.',

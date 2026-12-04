@@ -40,7 +40,7 @@
  }
 
  function caseMeetings(c) {
- return (window.state.meetings || []).filter(m => !m.caseId || m.caseId === c.id);
+ return (window.state.meetings || []).filter(m => TBCase.meetingBelongsToCase(m, c.id));
  }
 
  function completedMeetings(c, partnerId) {

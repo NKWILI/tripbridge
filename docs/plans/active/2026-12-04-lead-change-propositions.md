@@ -97,21 +97,9 @@ node tests/browser-gate.mjs              # exit 0 (added in task E2)
 
 ---
 
-## PR D — documentation (standard)
+## PR D — documentation
 
-### Task D1: `docs/README.md` index
-**Acceptance:** every Markdown file under `docs/` and the root is listed with status (current / historical); older reports marked historical, not moved (moving is a separate approval).
-**Size:** S
-
-### Task D2: revenue model — Task 2a and 4a
-**Acceptance:** lead's model (€149/month for the entering company, free for the side found) replaces the €49 tiers; rejected options with reasons; Task 4a financial targets recalculated from €149; open values still marked **[A]**.
-**Files:** `docs/case-study/TASK_2A_…`, `TASK_4A_…`. **Size:** S
-
-### Task D3: Task 3a, 8, 9 to the lead's specification
-**Acceptance:** 3a lists the eight steps with the data each needs and the real service each would call (Access2Markets/TARIC, INSW, company register, mail/calendar) and what it replaces; 8 adds "simulated vs real" and the view-override mechanism; 9 kit unchanged except the fixed task wording. HS claims cite the US HTS check of 4 Dec and flag WCO wording as unverified.
-**Size:** S
-
-**Checkpoint D:** links resolve; PR opened; human merges.
+Dropped on 4 Dec at the user's request: Tasks 2a, 3a, 4a, 8, 9 and the `docs/README.md` index stay with the team.
 
 ---
 
@@ -156,7 +144,7 @@ node tests/browser-gate.mjs              # exit 0 (added in task E2)
 | Smoke test asserts single-product shapes (`productFocus`, `hsCode`) | Med | keep old fields populated from the first product; extend, don't rewrite, assertions |
 | HS wording not verified against WCO text | Med | show codes as "research candidates", cite US HTS, flag WCO as unverified |
 | Override vs home-country sync loops | Med | one function decides; smoke assertion on precedence |
-| Time to 14 Dec | Med | order C → B → D → A; A can ship as A1–A2 first if A3 slips |
+| Time to 14 Dec | Med | order C → B → A (D dropped); A can ship as A1–A2 first if A3 slips |
 
 ## Open questions
 

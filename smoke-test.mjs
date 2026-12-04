@@ -1559,6 +1559,43 @@ assert(I18N.en.ob_industry_fixed === 'Automotive Replacement Parts', 'Phase3: ap
   assert(!TB.tripEligibleMeetings(meetings, fresh.id).some(m => m.id === 7), 'Detach: a new case does not pick up the previous-direction meeting');
 }
 
+// ——— Item 1 (lead, 4 Dec): a case with several products answers for every product ———
+{
+  const ids = ['brake_pads', 'brake_discs', 'oil_filters', 'shock_absorbers'];
+  const mp = TB.createCase({
+    companyName: 'Multi Parts GmbH', companyRole: 'exporter', objective: 'find_distributor', sector: 'Automotive',
+    originCountry: 'Germany', targetCountry: 'Indonesia',
+    products: ids.map(id => ({ id })), caseProducts: ids.map(id => ({ id }))
+  });
+  const groups = TB.caseProductGroups(mp);
+  assert(groups.map(g => g.key).join() === 'brake_friction,filtration,shock_absorbers', 'Multi-product: one research group per family, pads and discs together');
+  assert(groups[0].products.map(p => p.id).join() === 'brake_pads,brake_discs', 'Multi-product: brake group holds pads and discs');
+  const latest = intel => {
+    const s = intel.bilateralTrade.directions.germanyToIndonesia.series;
+    return s[s.length - 1].valueUsd;
+  };
+  assert(latest(TB.getMarketIntelligence(mp)) === 3170000, 'Multi-product: default market view is still the first product (unchanged)');
+  assert(latest(TB.getMarketIntelligence(mp, { productId: 'oil_filters' })) === 11710000, 'Multi-product: oil filters show the filtration series (US$11.71m)');
+  assert(latest(TB.getMarketIntelligence(mp, { productId: 'shock_absorbers' })) === 4300000, 'Multi-product: shock absorbers show their own series (US$4.30m)');
+  const tp = TB.getTradePreparation(mp);
+  assert(tp.products.map(p => p.id).join() === ids.join(), 'Multi-product: trade preparation lists every case product');
+  const codes = id => tp.products.find(p => p.id === id).hsCandidates.map(h => h.code);
+  assert(codes('brake_pads').includes('6813.81') && codes('oil_filters').includes('8421.23') && codes('shock_absorbers').includes('8708.80'), 'Multi-product: HS candidates per product');
+  assert(tp.requirements.length && tp.requirements.every(r => Array.isArray(r.appliesTo) && r.appliesTo.length), 'Multi-product: every requirement says which products it applies to');
+  TB.setProductClassification(mp, 'oil_filters', { hsCode: '8421.23.00', status: 'user_proposed' });
+  const tp2 = TB.getTradePreparation(mp);
+  assert(tp2.products.find(p => p.id === 'oil_filters').hsCode === '8421.23.00' && !tp2.products.find(p => p.id === 'brake_pads').hsCode, 'Multi-product: HS code stored per product');
+  const legacy = TB.createCase({ companyName: 'Legacy GmbH', companyRole: 'exporter', objective: 'find_distributor', originCountry: 'Germany', targetCountry: 'Indonesia', products: [{ id: 'brake_pads' }] });
+  delete legacy.tradePreparation.byProduct;
+  legacy.tradePreparation.hsCode = '6813.81.00';
+  legacy.tradePreparation.classificationStatus = 'user_proposed';
+  TB.ensureCaseShape(legacy);
+  assert(legacy.tradePreparation.byProduct.brake_pads.hsCode === '6813.81.00', 'Multi-product: a saved single-code case migrates its code onto its first product');
+  const shockOnly = { id: 9001, name: 'Shock Distributor', country: 'Indonesia', type: 'Distribution partner', products: ['shock_absorbers'], productCategories: ['suspension'], capabilities: [] };
+  const fit = TB.partnerFit(shockOnly, mp);
+  assert(fit.productMatch === 'exact' && fit.matchedProductId === 'shock_absorbers', 'Multi-product: partner fit uses the best-matching case product');
+}
+
 // ——— Item 3 (lead, 4 Dec): an explicit view override beats the home-country sync ———
 {
   const store = {};

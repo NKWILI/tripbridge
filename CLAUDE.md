@@ -1,0 +1,65 @@
+# TripBridge
+
+Static, browser-only workspace that prepares German and Indonesian automotive-parts
+companies for a first cross-border partnership. University case study (GIWM),
+deployed on Vercel. No backend, no build step, no package.json.
+
+How work is done here: `.claude/rules/engineering-workflow.md`.
+How documents are written here: `.claude/rules/documentation.md`.
+Both apply to every change. Nothing in them relaxes the rules below.
+
+## Layout
+
+| Path | Role |
+|---|---|
+| `index.html` | shell, all CSS, legacy inline logic, page markup |
+| `case-engine.js` | domain model: Partnership Case, readiness catalogue, partner fit |
+| `workspace.js` | setup, market intelligence, trade preparation, partner discovery, company profile |
+| `comms.js` | readiness UI, communication, meeting packs |
+| `trip-maps.js`, `followup.js`, `journey-guide.js`, `culture.js`, `presentation.js` | one module per journey area; `presentation.js` holds the German / Indonesian views |
+| `market-data.js`, `trade-data.js`, `companies-data.js` | research data — every value carries a status and a source |
+| `i18n.js` | `en`, `de`, `id` string blocks; `t(key, vars)` |
+| `smoke-test.mjs` | headless acceptance checks of `case-engine.js` |
+
+Scripts load in order and attach to `window`; later modules override functions
+defined in `index.html`. Check the load order before changing a global.
+
+## Gates
+
+A change is not done until every gate that applies has been **run and its exit
+code read**.
+
+1. **Syntax** — `node --check <file>` for every changed `.js` file. Exit 0.
+2. **Smoke test** — `node smoke-test.mjs`. Exit 0. Read the exit code itself:
+   the script stops at the first failure, and piping it to `tail` or `grep`
+   reports the pipe's exit code, not the test's.
+3. **Translations** — every new or changed user-visible string exists in all
+   three blocks of `i18n.js` (`en`, `de`, `id`). No English status name inside a
+   German or Indonesian sentence.
+4. **Browser** — for any UI change: `node tests/browser-gate.mjs`. Exit 0.
+   It serves the repo itself, runs setup in both directions and visits all
+   nine pages at **360, 768 and 1440 px** in EN, DE and ID; it fails on any
+   page error, horizontal overflow or raw i18n key. Needs Chrome installed
+   (`playwright` is in `node_modules`). The two `Failed to load resource … 404`
+   console errors on load are known and ignored. The gate does not judge
+   layout: look at a screenshot of the changed screen before reporting.
+5. **Claims** — no figure without source and status; bilateral trade is never
+   presented as market size or growth; partner data uses the one provenance
+   sentence ("Compiled from public sources, not contacted, nothing
+   independently verified.").
+
+## Git
+
+- One branch per change, named for the change. Never commit to `main`.
+- Commit or push only when the user asks.
+- Open a PR with `gh`; **never merge it**. Merging to `main` is a production
+  deploy — Vercel's Git integration publishes `main` to
+  https://tripbridge.vercel.app.
+- Pushing a branch creates a Vercel **preview** deployment. That preview is
+  the staging environment.
+- No secrets in commits; `.vercel/` and `node_modules/` stay ignored.
+
+## Run locally
+
+`python -m http.server 8080 --bind 127.0.0.1` from the repo root, then open
+http://127.0.0.1:8080. Leaflet and fonts need network access.

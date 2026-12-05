@@ -2417,7 +2417,7 @@ function applyStaticI18n(){
  else{byId('crumb').textContent=pageTitle(currentPage);byId('topTitle').textContent=pageTitle(currentPage)}
  document.querySelector('.crumb').childNodes[0].textContent=t('crumb_workspace');
 }
-function go(p){if(p!=='company')activeCompanyId=null;currentPage=p;window.currentPage=p;document.querySelectorAll('.page').forEach(x=>x.classList.toggle('active',x.id===p));document.querySelectorAll('.nav').forEach(x=>x.classList.toggle('active',x.dataset.page===(p==='company'?'partners':p)));byId('crumb').textContent=p==='company'?t('crumb_profile'):pageTitle(p);byId('topTitle').textContent=p==='company'?(companies.find(c=>c.id===activeCompanyId)?.name||t('title_company')):pageTitle(p);closeSidebar();window.scrollTo({top:0,behavior:'smooth'});if(p==='trade'){ensureCase();syncCaseToTradeForm();render();} if(p==='company'){renderCompanyProfile();if(typeof window.renderJourneyGuide==='function')window.renderJourneyGuide();}else if(p!=='trade')render(); if(p==='trade'){renderTradeCaseStrip();renderChecks();} if(p==='meetings'&&typeof renderComms==='function')renderComms(); if(p==='readiness'&&typeof renderPartnerReadiness==='function')renderPartnerReadiness(); if(p==='followup'&&typeof renderFollowUp==='function')renderFollowUp(); if(p==='itinerary'){if(typeof renderTripPlanning==='function')renderTripPlanning();else if(typeof renderTripMap==='function')renderTripMap();if(typeof window.renderJourneyGuide==='function')window.renderJourneyGuide();}ensureActiveNavVisible();};
+function go(p){if(p!=='company')activeCompanyId=null;currentPage=p;window.currentPage=p;document.querySelectorAll('.page').forEach(x=>x.classList.toggle('active',x.id===p));document.querySelectorAll('.nav').forEach(x=>x.classList.toggle('active',x.dataset.page===(p==='company'?'partners':p)));byId('crumb').textContent=p==='company'?t('crumb_profile'):pageTitle(p);byId('topTitle').textContent=p==='company'?(companies.find(c=>c.id===activeCompanyId)?.name||t('title_company')):pageTitle(p);closeMobileNav();window.scrollTo({top:0,behavior:'smooth'});if(p==='trade'){ensureCase();syncCaseToTradeForm();render();} if(p==='company'){renderCompanyProfile();if(typeof window.renderJourneyGuide==='function')window.renderJourneyGuide();}else if(p!=='trade')render(); if(p==='trade'){renderTradeCaseStrip();renderChecks();} if(p==='meetings'&&typeof renderComms==='function')renderComms(); if(p==='readiness'&&typeof renderPartnerReadiness==='function')renderPartnerReadiness(); if(p==='followup'&&typeof renderFollowUp==='function')renderFollowUp(); if(p==='itinerary'){if(typeof renderTripPlanning==='function')renderTripPlanning();else if(typeof renderTripMap==='function')renderTripMap();if(typeof window.renderJourneyGuide==='function')window.renderJourneyGuide();}ensureActiveNavVisible();};
 function updateSidebarOverflowHint(){
   const scroll=document.querySelector('.sidebar-scroll');
   if(!scroll)return;
@@ -2445,6 +2445,7 @@ window.addEventListener('resize',()=>{updateSidebarOverflowHint();ensureActiveNa
 window.ensureActiveNavVisible=ensureActiveNavVisible;
 window.updateSidebarOverflowHint=updateSidebarOverflowHint;
 function isMobileNav(){return window.matchMedia('(max-width:980px)').matches}
+const SIDEBAR_KEY='tripbridge-sidebar'; /* desktop: 'expanded' | 'rail' — a per-viewer convenience */
 function syncSidebarToggleUi(){
   const mobile=isMobileNav();
   const open=mobile?!!byId('sidebar')?.classList.contains('open'):!document.body.classList.contains('sidebar-collapsed');
@@ -2488,14 +2489,19 @@ function toggleSidebar(){
     byId('sidebarScrim')?.classList.toggle('show',open);
     document.body.classList.toggle('nav-open',open);
   }else{
-    document.body.classList.toggle('sidebar-collapsed');
+    const rail=document.body.classList.toggle('sidebar-collapsed');
+    try{localStorage.setItem(SIDEBAR_KEY,rail?'rail':'expanded')}catch(e){}
   }
   syncSidebarToggleUi();
 }
+/** Navigation closes the drawer on mobile; on desktop the sidebar stays as the user left it. */
+function closeMobileNav(){if(isMobileNav())closeSidebar()}
 window.toggleSidebar=toggleSidebar;
 window.closeSidebar=closeSidebar;
+window.closeMobileNav=closeMobileNav;
 window.openSidebarNav=openSidebarNav;
 byId('mobilemenu').onclick=toggleSidebar;byId('sidebarScrim')?.addEventListener('click',closeSidebar);
+try{if(!isMobileNav()&&localStorage.getItem(SIDEBAR_KEY)==='rail')document.body.classList.add('sidebar-collapsed')}catch(e){}
 syncSidebarToggleUi();
 window.addEventListener('resize',()=>{
   if(!isMobileNav()){
@@ -2642,7 +2648,7 @@ function openOnboarding(edit=false){
   byId('onboarding').classList.add('show');
   byId('onboarding').setAttribute('aria-hidden','false');
   document.body.classList.add('onboarding-open');
-  closeSidebar();
+  closeMobileNav();
   renderOnboarding();
   byId('onboardNext').focus();
 }

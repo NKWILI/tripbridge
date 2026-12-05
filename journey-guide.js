@@ -54,7 +54,7 @@
   }
 
   function goJourneyStep(stepId) {
-    if (typeof window.closeSidebar === 'function') window.closeSidebar();
+    if (typeof window.closeMobileNav === 'function') window.closeMobileNav();
     if (stepId === 'dashboard') {
       if (typeof window.go === 'function') window.go('dashboard');
       else renderJourneyGuide();

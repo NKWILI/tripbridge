@@ -2552,7 +2552,7 @@
     byId('onboarding').classList.add('show');
     byId('onboarding').setAttribute('aria-hidden', 'false');
     document.body.classList.add('onboarding-open');
-    if (typeof closeSidebar === 'function') closeSidebar();
+    if (typeof closeMobileNav === 'function') closeMobileNav();
     else byId('sidebar')?.classList.remove('open');
     renderOnboarding();
     byId('onboardNext').focus();

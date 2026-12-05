@@ -2442,7 +2442,7 @@
       ${filled ? '' : `<p class="obx-empty">${t('ob_preview_empty')}</p>`}`;
   };
 
-  // Demo button: local copies only (decided with the product owner), never on the deployed site.
+  // Demo button: local copies only, never on the deployed site.
   const DEMO_ALLOWED = ['127.0.0.1', 'localhost'].includes(location.hostname);
   window.renderOnboarding = function () {
     const d = onboardingDraft;
@@ -2627,13 +2627,13 @@
     if (!DEMO_ALLOWED) return;
     const demo = TB.demoSetupDraft(direction);
     if (!demo) return;
-    if (window.state.onboardingComplete && !window.confirm(t('ob_demo_confirm'))) return;
+    // Ask before anything entered so far is replaced: a finished Setup, a named case, or typed answers.
+    const typed = ['contactName', 'contactEmail', 'companyName'].some(k => String((onboardingDraft || {})[k] || '').trim());
+    const hasSetup = window.state.onboardingComplete || (window.state.cases || []).some(c => c.companyName);
+    if ((hasSetup || typed) && !window.confirm(t('ob_demo_confirm'))) return;
     // Same path as a user finishing Setup; a new case is added, existing cases are kept.
     onboardingEditMode = false;
     onboardingDraft = { ...emptyOnboardingDraft({}), ...demo, preferredLanguage: window.state.lang || 'en' };
-    if (window.TBPresentation && typeof window.TBPresentation.syncPresentationFromHomeCountry === 'function') {
-      window.TBPresentation.syncPresentationFromHomeCountry(demo.role, { silent: true, skipPersist: true });
-    }
     completeOnboarding(false);
   };
 

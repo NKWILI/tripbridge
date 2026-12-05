@@ -65,7 +65,12 @@ try {
           const btn = document.querySelector(`.obx-demo button[onclick*="${s.demo}"]`);
           if (!btn) throw new Error('demo button missing on Company Setup');
           btn.click();
-          if (!state.onboardingComplete || !/Bandung|BrakeTech/.test(state.profile.companyName)) throw new Error('demo case not created');
+          const c = activeCase();
+          const ok = state.onboardingComplete && c.companyName === 'PT Bandung Precision Components'
+            && c.originCountry === 'Indonesia' && c.targetCountry === 'Germany'
+            && c.caseProducts.length === 3 && c.objective === 'find_distributor'
+            && TBPresentation.currentProfileId() === 'id_guided';
+          if (!ok) throw new Error('demo case not created as specified');
           return;
         }
         onboardNext();

@@ -1641,6 +1641,10 @@ assert(I18N.en.ob_industry_fixed === 'Automotive Replacement Parts', 'Phase3: ap
   assert(!de.contactName && !de.contactEmail, 'Demo: no personal contact data');
   const id = TB.demoSetupDraft('id_de');
   assert(id && id.role === 'indonesian' && id.companyName === 'PT Bandung Precision Components', 'Demo ID→DE: Indonesian role, fictional Bandung company');
+  assert(id.products.length === 3 && id.caseProductIds.length === 3 && id.goal === 'find_distributor', 'Demo ID→DE: three products, distributor objective');
+  assert(TB.objectivesForBusinessTypes(id.businessTypes).some(o => o.id === id.goal), 'Demo: objective is one Setup offers for its business type');
+  const fictional = (CO.DEMO_COMPANIES || []).map(x => x.name);
+  assert([de, id].every(d => fictional.includes(d.companyName + ' (FICTIONAL)')), 'Demo: both companies exist as FICTIONAL in companies-data.js');
   assert(TB.demoSetupDraft('xx') === null, 'Demo: unknown direction gives null');
   const a = TB.demoSetupDraft('de_id'); a.products.pop();
   assert(TB.demoSetupDraft('de_id').products.length === 3, 'Demo: each call returns a fresh draft');

@@ -1807,8 +1807,7 @@
         const abbr = item.abbreviation
           ? `<span class="tp-abbr">${safe(item.abbreviation)}</span>`
           : '';
-        const productScoped = !!(item.productIds && item.productIds.length) || !!(item.families && item.families.length);
-        const applies = (productScoped && Array.isArray(item.appliesTo) && item.appliesTo.length && tpProductNames.size > 1)
+        const applies = (Array.isArray(item.appliesTo) && item.appliesTo.length && tpProductNames.size > 1)
           ? `<div class="tp-row-meta">${t('tp_applies_to')}: ${item.appliesTo.length >= tpProductNames.size ? t('tp_all_products') : item.appliesTo.map(id => tpProductNames.get(id) || id).join(', ')}</div>`
           : '';
         const dep = meta.dependsOnCls && !clsReady
@@ -1837,11 +1836,16 @@
           </div>
         </button>`;
       }).join('');
+      const shockIds = ['shock_replacement_de', 'shock_modified_de', 'shock_electronic_de', 'suspension_compat'];
+      const shockNote = g.items.some(i => shockIds.includes(i.id))
+        ? `<p class="tp-group-note">${t('tp_shock_more_screens')}</p>`
+        : '';
       return `<section class="tp-group${collapsed ? ' is-collapsed' : ''}" aria-labelledby="tp-g-${g.id}">
         <button type="button" class="tp-group-head" id="tp-g-${g.id}" aria-expanded="${collapsed ? 'false' : 'true'}" onclick="toggleTpReqGroup('${g.id}')">
           <span class="tp-group-label">${tpActionIcon(g.icon, 15)}<h4>${t(g.key)}</h4></span>
           <span class="tp-group-count">${g.items.length}</span>
         </button>
+        ${shockNote}
         <div class="tp-rowlist"${collapsed ? ' hidden' : ''}>${rows}</div>
       </section>`;
     }).join('');
@@ -2004,8 +2008,7 @@
   function renderPrepItemRows(items, kind) {
     if (!items.length) return `<p class="mi-empty-inline">${t('tp_none_for_case')}</p>`;
     const appliesHtml = item => {
-      const productScoped = !!(item.productIds && item.productIds.length) || !!(item.families && item.families.length);
-      if (!productScoped || tpProductNames.size < 2 || !Array.isArray(item.appliesTo) || !item.appliesTo.length) return '';
+      if (tpProductNames.size < 2 || !Array.isArray(item.appliesTo) || !item.appliesTo.length) return '';
       const all = item.appliesTo.length >= tpProductNames.size;
       return `<div class="tp-applies">${t('tp_applies_to')}: ${all ? `<span>${t('tp_all_products')}</span>` : item.appliesTo.map(id => `<span>${safe(tpProductNames.get(id) || id)}</span>`).join('')}</div>`;
     };

@@ -1624,20 +1624,33 @@
  return { done, total: entries.length };
  }
 
+ function hasClassificationEvidence(saved) {
+ if (!saved || typeof saved !== 'object') return false;
+ return !!(String(saved.evidenceNote || '').trim() || String(saved.evidenceFileName || '').trim());
+ }
+
  /** Store a proposed HS code / status for one product; the first product also keeps the legacy single fields in step. */
- function setProductClassification(c, productId, { hsCode, status } = {}) {
+ function setProductClassification(c, productId, patch = {}) {
  ensureCaseShape(c);
  const tp = c.tradePreparation;
  const cur = tp.byProduct[productId] || {};
  const next = {
- hsCode: hsCode !== undefined ? (hsCode || null) : (cur.hsCode || null),
- status: status || cur.status || 'unresolved'
+ hsCode: patch.hsCode !== undefined ? (patch.hsCode || null) : (cur.hsCode || null),
+ status: patch.status || cur.status || 'unresolved',
+ productUse: patch.productUse !== undefined ? String(patch.productUse || '').slice(0, 200) : (cur.productUse || ''),
+ hsReason: patch.hsReason !== undefined ? String(patch.hsReason || '').slice(0, 500) : (cur.hsReason || ''),
+ evidenceNote: patch.evidenceNote !== undefined ? String(patch.evidenceNote || '').slice(0, 400) : (cur.evidenceNote || ''),
+ evidenceFileName: patch.evidenceFileName !== undefined ? String(patch.evidenceFileName || '').slice(0, 200) : (cur.evidenceFileName || '')
  };
+ if (next.status === 'verified_with_evidence' && !hasClassificationEvidence(next)) {
+ next.status = cur.status === 'verified_with_evidence' ? 'user_proposed' : (cur.status || 'user_proposed');
+ }
  tp.byProduct[productId] = next;
  const first = caseProductEntries(c)[0];
  if (first && first.id === productId) {
  tp.hsCode = next.hsCode;
  tp.classificationStatus = next.status;
+ if (next.productUse) tp.productUse = next.productUse;
  }
  return next;
  }
@@ -1888,8 +1901,15 @@
  : [];
  const normalizeCls = s => (TD && typeof TD.normalizeClassificationStatus === 'function' ? TD.normalizeClassificationStatus(s) : s);
  const byProduct = c.tradePreparation.byProduct || {};
+ // Migrate legacy global productUse onto the first product once.
+ if (caseProds[0] && caseProds[0].id && c.tradePreparation.productUse && !(byProduct[caseProds[0].id] || {}).productUse) {
+ if (!c.tradePreparation.byProduct[caseProds[0].id]) c.tradePreparation.byProduct[caseProds[0].id] = {};
+ c.tradePreparation.byProduct[caseProds[0].id].productUse = c.tradePreparation.productUse;
+ }
  const products = caseProds.map((p, i) => {
- const saved = byProduct[p.id] || {};
+ const saved = byProduct[p.id] || (c.tradePreparation.byProduct || {})[p.id] || {};
+ let status = normalizeCls(i === 0 ? rawClsStatus : (saved.status || 'unresolved'));
+ if (status === 'verified_with_evidence' && !hasClassificationEvidence(saved)) status = 'user_proposed';
  return {
  id: p.id,
  label: p.customLabel || p.label,
@@ -1899,7 +1919,12 @@
  categoryLabel: categoryLabelForProduct(p) || '',
  hsCandidates: TD && typeof TD.resolveHsCandidates === 'function' && p.id ? TD.resolveHsCandidates(p.id) : [],
  hsCode: (i === 0 ? hsCode : saved.hsCode) || null,
- status: normalizeCls(i === 0 ? rawClsStatus : (saved.status || 'unresolved'))
+ status,
+ productUse: saved.productUse || '',
+ hsReason: saved.hsReason || '',
+ evidenceNote: saved.evidenceNote || '',
+ evidenceFileName: saved.evidenceFileName || '',
+ hasEvidence: hasClassificationEvidence(saved)
  };
  });
  let classificationMessage = 'Select a specific product to load research HS candidates.';
@@ -2246,16 +2271,35 @@
  return !!(c.entryStrategy);
  }
 
+ /** Gaps that keep Trade Preparation incomplete (classification + required import items). */
+ function tradeCompletionGaps(c) {
+ if (!c) return { complete: false, gaps: ['case'] };
+ ensureCaseShape(c);
+ if (isInvestmentPath(c)) {
+ const checklist = (c.tradePreparation || {}).checklist || [];
+ const open = checklist.filter(x => !['completed', 'not_applicable', 'needs_expert'].includes(x.status));
+ return { complete: !open.length && checklist.length > 0, gaps: open.map(x => x.id) };
+ }
+ const prep = getTradePreparation(c);
+ if (prep.needsProductSelection || prep.needsCorridor) {
+ return { complete: false, gaps: ['setup'] };
+ }
+ const gaps = [];
+ const proposedOk = ['user_proposed', 'verified_with_evidence'];
+ (prep.products || []).forEach(p => {
+ if (!(p.hsCode && String(p.hsCode).trim()) || !proposedOk.includes(p.status)) {
+ gaps.push('cls:' + (p.id || p.label || 'product'));
+ }
+ });
+ (prep.requirements || []).filter(r => r.applicability === 'required').forEach(r => {
+ if (!['ready', 'needs_expert'].includes(r.prepStatus)) gaps.push('req:' + r.id);
+ });
+ return { complete: gaps.length === 0, gaps };
+ }
+
  function isTradeComplete(c) {
  if (!c) return false;
- ensureCaseShape(c);
- const tp = c.tradePreparation || {};
- if (tp.classificationStatus && !['unverified', 'unresolved', 'research_candidate'].includes(tp.classificationStatus)) return true;
- const checklist = tp.checklist || [];
- if (checklist.some(x => ['completed', 'not_applicable', 'needs_expert'].includes(x.status))) return true;
- if (tp.productUse && String(tp.productUse).trim()) return true;
- if (tp.hsCode && String(tp.hsCode).trim()) return true;
- return false;
+ return tradeCompletionGaps(c).complete;
  }
 
  function isPartnersComplete(c) {
@@ -3426,6 +3470,9 @@
  caseProductGroups,
  setProductClassification,
  classificationProgress,
+ hasClassificationEvidence,
+ tradeCompletionGaps,
+ isTradeComplete,
  meetingBelongsToCase,
  detachCasePartner,
  previousDirectionMeetings,

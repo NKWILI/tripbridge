@@ -629,12 +629,31 @@
     </div>`;
   }
 
+  function intelStatusLabel(status) {
+    if (status === 'research_reported') return t('mi_research_reported');
+    if (status === 'team_assessment') return t('mi_team_assessment');
+    if (status === 'verified') return t('mi_verified');
+    if (status === 'illustrative') return t('mi_illustrative');
+    return '';
+  }
+
+  function intelStatusPill(status) {
+    const label = intelStatusLabel(status);
+    if (!label) return '';
+    const cls = status === 'research_reported' || status === 'verified'
+      ? 'sourced'
+      : (status === 'team_assessment' || status === 'illustrative' ? 'hypothesis' : 'demo');
+    return `<span class="status-pill ${cls}">${safe(label)}</span>`;
+  }
+
   function distributionContent(c, intel, product) {
     const sourcing = ['find_manufacturer', 'find_supplier', 'find_tech_partner'].includes(c.objective);
     if (sourcing) {
       return {
         sectionTitle: c.objective === 'find_supplier' ? t('mi_sec_sourcing_bulk') : t('mi_sec_sourcing'),
         lead: t('mi_dist_sourcing_lead', { product, country: c.targetCountry, home: c.originCountry }),
+        productLead: null,
+        showCaseNotes: false,
         channels: [
           { type: t('mi_ch_foreign_suppliers'), relevance: t('mi_ch_foreign_suppliers_s', { country: c.targetCountry }) },
           { type: t('mi_ch_product_availability'), relevance: t('mi_ch_product_availability_s', { product }) },
@@ -659,9 +678,18 @@
         ? lt(ch.relevanceKey, ch.relevance, ch.relevanceVars || {})
         : ch.relevance
     }));
+    const rawLead = intel.distributionLead || null;
+    const productLead = rawLead
+      ? {
+        text: rawLead.textKey ? lt(rawLead.textKey, rawLead.text || '') : (rawLead.text || ''),
+        status: rawLead.status || 'research_reported'
+      }
+      : null;
     return {
       sectionTitle: t('mi_sec_distribution'),
       lead: t('mi_dist_mfr_lead', { product, country: countryLabel(c.targetCountry) }),
+      productLead,
+      showCaseNotes: c.targetCountry === 'Indonesia',
       channels,
       opportunities: (intel.opportunities || []).filter(o => o.status !== 'unavailable').slice(0, 3),
       challenges: (intel.risks || []).filter(r => r.status !== 'unavailable').slice(0, 3)
@@ -916,11 +944,14 @@
     const groupIntel = allMode ? groups.map(g => ({ g, gi: TB.getMarketIntelligence(c, { productId: g.products[0].id }) })) : [];
     const dist = distributionContent(c, intel, detailProduct || t('mi_selected_product'));
     if (allMode) {
-      // Opportunities and challenges across every product, each text once.
-      const merged = list => [...new Map(list.map(x => [intelTextL(x), x])).values()];
-      const dists = groupIntel.map(({ g, gi }) => distributionContent(c, gi, groupLabel(g)));
-      dist.opportunities = merged(dists.flatMap(d => d.opportunities)).slice(0, 6);
-      dist.challenges = merged(dists.flatMap(d => d.challenges)).slice(0, 6);
+      // Per-product distribution copy differs — ask for a product card, keep case-level notes.
+      dist.productLead = null;
+      dist.opportunities = [];
+      dist.challenges = [];
+      if (groupIntel.length) {
+        const anyCase = groupIntel.some(({ gi }) => distributionContent(c, gi, '').showCaseNotes);
+        dist.showCaseNotes = anyCase || dist.showCaseNotes;
+      }
     }
     const strategyTitle = sourcing ? t('mi_sourcing_strategy') : t('mi_entry_strategy');
     const destLabel = countryLabel(c.targetCountry) || c.targetCountry || '';
@@ -1052,27 +1083,44 @@
 
       <section class="mx-sec mi-section${act('mx-distribution')}" id="mx-distribution" aria-labelledby="tab-mx-distribution" style="--i:1">
         ${secHead(2, dist.sectionTitle, needsProduct ? t('mi_product_missing_meta') : safe(dist.lead))}
-        ${pager('mx-distribution')}
         ${needsProduct ? '' : `<div class="mx-dist">
           <div>
+            ${!sourcing && !allMode && dist.productLead
+              ? `<p class="mx-dist-product-lead">${intelStatusPill(dist.productLead.status)}<span>${safe(dist.productLead.text)}</span></p>`
+              : ''}
             <h4 class="mi-subhead">${sourcing ? t('mi_supplier_channels') : t('mi_channels')}</h4>
+            ${!sourcing && !allMode && dist.channels.length
+              ? `<p class="mi-meta mx-dist-status">${intelStatusPill('team_assessment')}</p>`
+              : ''}
             ${allMode ? `<p class="mx-pick-hint">${t('mi_channels_pick_product')}</p>` : `<ol class="mx-channels">${dist.channels.map(ch => `<li><strong>${safe(ch.type)}</strong><span>${safe(ch.relevance)}</span></li>`).join('')}</ol>`}
           </div>
           <div class="mx-oc">
             <div>
               <h4 class="mi-subhead">${t('mi_opportunities')}</h4>
-              <ul class="mx-points plus">${dist.opportunities.length
-                ? dist.opportunities.map(o => `<li>${safe(intelTextL(o))}</li>`).join('')
-                : `<li class="none">${pending}</li>`}</ul>
+              ${allMode
+                ? `<p class="mx-pick-hint">${t('mi_channels_pick_product')}</p>`
+                : `<ul class="mx-points plus">${dist.opportunities.length
+                  ? dist.opportunities.map(o => `<li>${intelStatusPill(o.status)}<span>${safe(intelTextL(o))}</span></li>`).join('')
+                  : `<li class="none">${pending}</li>`}</ul>`}
             </div>
             <div>
               <h4 class="mi-subhead">${t('mi_challenges')}</h4>
-              <ul class="mx-points minus">${dist.challenges.length
-                ? dist.challenges.map(r => `<li>${safe(intelTextL(r))}</li>`).join('')
-                : `<li class="none">${pending}</li>`}</ul>
+              ${allMode
+                ? `<p class="mx-pick-hint">${t('mi_channels_pick_product')}</p>`
+                : `<ul class="mx-points minus">${dist.challenges.length
+                  ? dist.challenges.map(r => `<li>${intelStatusPill(r.status)}<span>${safe(intelTextL(r))}</span></li>`).join('')
+                  : `<li class="none">${pending}</li>`}</ul>`}
             </div>
           </div>
-        </div>`}
+        </div>
+        ${!sourcing && dist.showCaseNotes ? `<aside class="mx-dist-case" aria-label="${t('mi_dist_case_title')}">
+          <h4 class="mi-subhead">${t('mi_dist_case_title')}</h4>
+          <ul class="mx-points">
+            <li><span>${safe(t('mi_dist_case_import'))}</span></li>
+            <li>${intelStatusPill('verified')}<span>${safe(t('mi_dist_case_cepa'))}</span></li>
+          </ul>
+        </aside>` : ''}`}
+        ${pager('mx-distribution')}
       </section>
 
       <section class="mx-sec mi-section${act('mx-strategy')}" id="mx-strategy" aria-labelledby="tab-mx-strategy" style="--i:2">

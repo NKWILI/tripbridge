@@ -3,7 +3,7 @@
  * record-level verification still pending. Never invent market sizes beyond curated research.
  */
 (function (global) {
- const STATUSES = ['verified', 'illustrative', 'pending_research', 'research_reported', 'unavailable'];
+ const STATUSES = ['verified', 'illustrative', 'pending_research', 'research_reported', 'team_assessment', 'unavailable'];
 
  const OFFICIAL = {
  a2m: { name: 'EU Access2Markets', url: 'https://trade.ec.europa.eu/access-to-markets/en/home', date: null, year: null, scope: 'HS / duty lookup portal', status: 'verified' },
@@ -27,8 +27,154 @@
  return { value: value == null ? null : value, status: status || 'pending_research', note: note || '' };
  }
 
- function channel(type, relevance, status) {
- return { type, relevance, status: status || 'illustrative' };
+ function channel(type, relevance, status, opts) {
+ const out = { type, relevance, status: status || 'illustrative' };
+ if (opts && opts.relevanceKey) out.relevanceKey = opts.relevanceKey;
+ if (opts && opts.relevanceVars) out.relevanceVars = opts.relevanceVars;
+ return out;
+ }
+
+ /** Indonesia destination: product lead, channel overrides, one opportunity and one challenge each. */
+ function indonesiaDistributionExtras(group) {
+ const pg = group.productGroup;
+ const product = group.primaryProduct;
+ const category = group.label;
+ const leadByGroup = {
+ brake_friction: {
+ textKey: 'mi_dist_lead_brake',
+ text: 'A safety-critical wear part: the purchase decision rests on documented performance, which makes technical documentation part of the sale. Indonesian manufacturers in this category include Akebono Brake Astra, Chemco Harapan Nusantara and Indoprima Gemilang.',
+ status: 'research_reported'
+ },
+ filtration: {
+ textKey: 'mi_dist_lead_filter',
+ text: 'High replacement frequency — every 10,000 to 15,000 km across a fleet of 24.0 million cars and 131.5 million motorcycles — makes this a volume business. The main competitor is not another importer but Indonesian production: Selamat Sempurna (Sakura Filter), Duta Nichirindo and DENSO Indonesia all manufacture locally.',
+ status: 'research_reported'
+ },
+ shock_absorbers: {
+ textKey: 'mi_dist_lead_shock',
+ text: 'Bulky and heavy, so freight and warehousing take a larger share of landed cost than for the other two products. PT Kayaba Indonesia (KYB) is the dominant local manufacturer, alongside Showa Indonesia and Dharma Polimetal. Bilateral trade fell 25.2% since 2023, the weakest of the three.',
+ status: 'research_reported'
+ }
+ };
+ const oppByGroup = {
+ brake_friction: {
+ textKey: 'mi_opp_brake',
+ text: 'Documented friction performance and test reports are a real differentiator in a category where quality varies widely.',
+ status: 'team_assessment'
+ },
+ filtration: {
+ textKey: 'mi_opp_filter',
+ text: 'Target segments where local production is weakest — commercial vehicle and specialist filtration rather than standard passenger-car lines.',
+ status: 'team_assessment'
+ },
+ shock_absorbers: {
+ textKey: 'mi_opp_shock',
+ text: 'A premium or specialist position — performance, commercial vehicle, heavier EV applications — rather than competing with KYB on volume.',
+ status: 'team_assessment'
+ }
+ };
+ const chalByGroup = {
+ brake_friction: {
+ textKey: 'mi_chal_brake',
+ text: 'Confirm whether SNI certification applies to the exact BTKI code before quoting — brake friction is a plausible candidate and must be checked on INSW.',
+ status: 'team_assessment'
+ },
+ filtration: {
+ textKey: 'mi_chal_filter',
+ text: 'You compete against domestic manufacture, not only against other imports. Unit price, not quality claims, decides most of this market.',
+ status: 'team_assessment'
+ },
+ shock_absorbers: {
+ textKey: 'mi_chal_shock',
+ text: 'Freight and warehousing weigh on margin; a partner without regional stock cannot serve workshops at acceptable lead times.',
+ status: 'team_assessment'
+ }
+ };
+ const channelOverride = {
+ brake_friction: {
+ 'Regional distributors': {
+ relevanceKey: 'mi_ch_regional_brake_s',
+ relevance: 'Distributors with technical support can carry a European brand against cheaper local friction material.'
+ },
+ 'Repair workshops': {
+ relevanceKey: 'mi_ch_workshops_brake_s',
+ relevance: 'The installer carries responsibility for the fitted part, so brand and documentation weigh more here than for filters.'
+ }
+ },
+ filtration: {
+ Wholesalers: {
+ relevanceKey: 'mi_ch_wholesalers_filter_s',
+ relevance: 'Decisive for this product. Volume and unit price drive the business; a partner without bulk logistics cannot compete with local production.'
+ },
+ 'Repair workshops': {
+ relevanceKey: 'mi_ch_workshops_filter_s',
+ relevance: 'The highest replacement frequency of the three products, so workshop demand is steady and predictable.'
+ }
+ },
+ shock_absorbers: {
+ 'Regional distributors': {
+ relevanceKey: 'mi_ch_regional_shock_s',
+ relevance: 'Local stockholding matters more than for small parts — shipping single units is uneconomic at this weight.'
+ },
+ 'Repair workshops': {
+ relevanceKey: 'mi_ch_workshops_shock_s',
+ relevance: 'Fitment data by vehicle model is the first thing a workshop asks for.'
+ },
+ Wholesalers: {
+ relevanceKey: 'mi_ch_wholesalers_shock_s',
+ relevance: 'Volume helps absorb the freight cost per unit.'
+ }
+ }
+ };
+ const defaults = [
+ {
+ type: 'Importers / API-U holders',
+ relevanceKey: 'mi_ch_importers_id_s',
+ relevance: `Relevant when foreign ${product.toLowerCase()} must be cleared and stocked before resale.`,
+ relevanceVars: { product }
+ },
+ {
+ type: 'Regional distributors',
+ relevanceKey: 'mi_ch_regional_id_s',
+ relevance: 'Cover Greater Jakarta and West Java and secondary cities; important for workshop replenishment.'
+ },
+ {
+ type: 'Wholesalers',
+ relevanceKey: 'mi_ch_wholesalers_id_s',
+ relevance: `Bulk movers of fast-moving ${category.toLowerCase()} into dealer networks.`,
+ relevanceVars: { category }
+ },
+ {
+ type: 'Automotive parts retailers',
+ relevanceKey: 'mi_ch_retailers_id_s',
+ relevance: 'Counter sales and light commercial walk-in demand.'
+ },
+ {
+ type: 'Repair workshops',
+ relevanceKey: 'mi_ch_workshops_id_s',
+ relevance: `End installers for ${product.toLowerCase()}; often buy via distributors rather than import directly.`,
+ relevanceVars: { product }
+ }
+ ];
+ const overrides = channelOverride[pg] || {};
+ const channels = defaults.map(ch => {
+ const o = overrides[ch.type];
+ return channel(
+ ch.type,
+ (o && o.relevance) || ch.relevance,
+ 'team_assessment',
+ {
+ relevanceKey: (o && o.relevanceKey) || ch.relevanceKey,
+ relevanceVars: ch.relevanceVars
+ }
+ );
+ });
+ return {
+ distributionLead: leadByGroup[pg] || null,
+ channels,
+ opportunities: oppByGroup[pg] ? [oppByGroup[pg]] : [],
+ risks: chalByGroup[pg] ? [chalByGroup[pg]] : []
+ };
  }
 
  function competitor(opts) {
@@ -282,13 +428,10 @@
  ? `Aftermarket and workshop demand for ${group.label.toLowerCase()} in Indonesia should be read alongside research-reported Germany↔Indonesia trade and local fleet dynamics — bilateral trade is not total domestic market size.`
  : `German / EU aftermarket demand for ${group.label.toLowerCase()} should be read alongside research-reported bilateral trade; domestic consumption exceeds import corridors alone.`;
 
- const channels = isId ? [
- channel('Importers / API-U holders', `Relevant when foreign ${product.toLowerCase()} must be cleared and stocked before resale.`, 'illustrative'),
- channel('Regional distributors', `Cover ${cityHint} and secondary cities; important for workshop replenishment.`, 'illustrative'),
- channel('Wholesalers', `Bulk movers of fast-moving ${group.label.toLowerCase()} into dealer networks.`, 'illustrative'),
- channel('Automotive parts retailers', 'Counter sales and light commercial walk-in demand.', 'illustrative'),
- channel('Repair workshops', `End installers for ${product.toLowerCase()}; often buy via distributors rather than import directly.`, 'illustrative')
- ] : [
+ const idDist = isId ? indonesiaDistributionExtras(group) : null;
+ const channels = idDist
+ ? idDist.channels
+ : [
  channel('Importers / EORI holders', `Relevant when ${product.toLowerCase()} enter the EU customs territory.`, 'illustrative'),
  channel('Regional distributors', `DACH aftermarket stockists covering ${cityHint}.`, 'illustrative'),
  channel('Wholesalers', `Bulk IAM supply of ${group.label.toLowerCase()}.`, 'illustrative'),
@@ -321,10 +464,13 @@
  ? metric(formatGrowthDisplay(corridorGrowth), 'research_reported', corridorGrowthNote)
  : metric(null, 'pending_research', 'No growth rate transcribed for this corridor in the research report.');
 
- const opportunities = [
+ // Indonesia: one product-specific opportunity / challenge. Shared caveats live in the case-level UI block.
+ const opportunities = idDist
+ ? idDist.opportunities
+ : [
  {
  textKey: 'mi_opp_qualify',
-          textVars: { category: group.productCategory, categoryId: group.family },
+ textVars: { category: group.productCategory, categoryId: group.family },
  text: `Qualify distributors who already stock adjacent ${group.productCategory.toLowerCase()} lines.`,
  status: 'illustrative'
  },
@@ -337,14 +483,14 @@
  { textKey: 'mi_opp_cepa', text: 'Track IEU–CEPA signature / ratification / EIF separately before any preference claim.', status: 'verified', source: OFFICIAL.ecId }
  ];
 
- const risks = [
+ const risks = idDist
+ ? idDist.risks
+ : [
  { textKey: 'mi_risk_bilateral', text: 'Bilateral trade totals ≠ addressable market size; HS headings may blend OEM and aftermarket.', status: 'research_reported' },
  { textKey: 'mi_risk_competition', text: 'Competitive intensity is expected to be high; research-named brands are not verified share data.', status: 'research_reported' },
  {
- textKey: isId ? 'mi_risk_id_import' : 'mi_risk_de_import',
- text: isId
- ? 'Import licences, standards and importer status (e.g. API-U) may apply — confirm on INSW for the exact BTKI code.'
- : 'EU importer-of-record, EORI and product rules must be confirmed per HS code.',
+ textKey: 'mi_risk_de_import',
+ text: 'EU importer-of-record, EORI and product rules must be confirmed per HS code.',
  status: 'pending_research'
  },
  { textKey: 'mi_risk_logistics', text: 'Logistics / stock depth for critical SKUs can block workshop acceptance.', status: 'illustrative' }
@@ -407,6 +553,7 @@
  status: 'research_reported'
  },
  competitors: researchCompetitors(group),
+ distributionLead: idDist ? idDist.distributionLead : null,
  distributionChannels: channels,
  opportunities,
  risks,
@@ -575,6 +722,7 @@
  hsClassification: { code: null, note: 'Classify the exact part before using any HS totals.', status: 'pending_research', scope: 'product-specific' },
  tradeTrends: { text: 'No curated bilateral trend series for this product×country pair.', status: 'unavailable' },
  competitors: [],
+ distributionLead: null,
  distributionChannels: [],
  opportunities: [],
  risks: [{ text: 'Research data unavailable — do not invent statistics.', status: 'unavailable' }],

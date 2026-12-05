@@ -2459,6 +2459,8 @@
       ${filled ? '' : `<p class="obx-empty">${t('ob_preview_empty')}</p>`}`;
   };
 
+  // Demo button: local copies only, never on the deployed site.
+  const DEMO_ALLOWED = ['127.0.0.1', 'localhost'].includes(location.hostname);
   window.renderOnboarding = function () {
     const d = onboardingDraft;
     const stepCount = 3;
@@ -2494,7 +2496,14 @@
               `<button type="button" role="radio" aria-checked="${d.preferredLanguage === code}" class="onboard-chip ${d.preferredLanguage === code ? 'selected' : ''}" onclick="onboardSetLang('${code}')"><span class="obx-code">${code.toUpperCase()}</span>${label}</button>`).join('')}
           </div>
         </div>
-        <div class="onboard-choice-note" ${st()}>${t('ob_no_account')}</div>`;
+        <div class="onboard-choice-note" ${st()}>${t('ob_no_account')}</div>
+        ${DEMO_ALLOWED ? `<section class="obx-demo" aria-labelledby="obDemoTitle" ${st()}>
+          <div><h2 id="obDemoTitle">${t('ob_demo_title')}</h2><p>${t('ob_demo_lead')}</p></div>
+          <div class="obx-demo-actions">
+            <button type="button" class="btn small outline" onclick="loadDemoCase('de_id')">${t('ob_demo_de_id')}</button>
+            <button type="button" class="btn small outline" onclick="loadDemoCase('id_de')">${t('ob_demo_id_de')}</button>
+          </div>
+        </section>` : ''}`;
     } else if (onboardingStep === 1) {
       body = `<header class="obx-head" ${st()}><div class="onboard-kicker">${t('ob_sec_b')}</div>
         <h1 id="onboardingTitle">${t('ob_t_company')}</h1>
@@ -2630,6 +2639,20 @@
       return out;
     };
   }
+
+  window.loadDemoCase = function (direction) {
+    if (!DEMO_ALLOWED) return;
+    const demo = TB.demoSetupDraft(direction);
+    if (!demo) return;
+    // Ask before anything entered so far is replaced: a finished Setup, a named case, or typed answers.
+    const typed = ['contactName', 'contactEmail', 'companyName'].some(k => String((onboardingDraft || {})[k] || '').trim());
+    const hasSetup = window.state.onboardingComplete || (window.state.cases || []).some(c => c.companyName);
+    if ((hasSetup || typed) && !window.confirm(t('ob_demo_confirm'))) return;
+    // Same path as a user finishing Setup; a new case is added, existing cases are kept.
+    onboardingEditMode = false;
+    onboardingDraft = { ...emptyOnboardingDraft({}), ...demo, preferredLanguage: window.state.lang || 'en' };
+    completeOnboarding(false);
+  };
 
   window.openOnboarding = function (edit = false) {
     onboardingEditMode = Boolean(edit && window.state.onboardingComplete);

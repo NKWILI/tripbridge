@@ -79,8 +79,10 @@
         s.profile.caseProductIds = [primary.id];
         s.profile.productDescription = active.productDescription || primary.label;
         s.profile.componentType = active.componentType || primary.family;
-        if (!s.profile.targetCity || s.profile.targetCity === 'all') {
-          s.profile.targetCity = active.targetCity || 'Jakarta';
+        if (!s.profile.targetCity) {
+          s.profile.targetCity = (active.targetCity && active.targetCity !== 'all')
+            ? active.targetCity
+            : 'all';
         }
         if (!Array.isArray(s.profile.businessTypes) || !s.profile.businessTypes.length) {
           s.profile.businessTypes = (active.businessTypes || ['manufacturer']).slice();
@@ -831,6 +833,10 @@
     setMarketTab(tabs[n].dataset.mxTab, 'tab');
   };
 
+  /** Partner Discovery: view-only bypass of objective type filter (not persisted on the case). */
+  let pdIgnoreRoleFilter = false;
+  let pdRoleFilterCaseKey = '';
+
   /** Trade Preparation steps — same shell pattern as Market Intelligence, separate tab state. */
   let tradeTab = 'tp-classification';
   const TRADE_STEPS = [
@@ -1356,10 +1362,13 @@
       const countryRaw = ctx.targetPartnerCountry || lockedPartnerCountry(c) || '—';
       const country = typeof countryLabel === 'function' ? countryLabel(countryRaw) : countryRaw;
       const roles = (TB.partnerTypesForObjective(c.objective) || []).map(pdTypeLabel).join(', ');
+      const cityHint = city
+        ? ` · ${safe(t('pd_preferred_city_sort', { city, country }))}`
+        : '';
       byId('partnerFilterHint').innerHTML = !ctx.targetPartnerCountry
         ? safe(t('pd_corridor_incomplete'))
         : `<strong class="pd-searching">${safe(t('pd_searching_in', { country }))}</strong>
-           <span class="mi-meta">${safe(t('pd_searching_roles', { roles }))}${city ? ` · ${safe(t('pd_preferred_city'))}: ${safe(city)}` : ''}</span>
+           <span class="mi-meta">${safe(t('pd_searching_roles', { roles }))}${cityHint}</span>
            <button type="button" class="linklike" onclick="openOnboarding(true)">${safe(t('pd_change_in_setup'))}</button>`;
     }
   }
@@ -2143,10 +2152,22 @@
     switch (r.id) {
       case 'country': return r.ok ? t('fr_country_ok', { country }) : t('fr_country_no', { country, target: countryLabel(TB.resolveCaseTradeContext(c).targetPartnerCountry) });
       case 'role': return t(r.ok ? 'fr_role_ok' : 'fr_role_no', { type });
-      case 'product':
+      case 'product': {
+        if (r.multi && r.caseProductTotal > 1 && Array.isArray(r.matchedProductIds) && r.matchedProductIds.length) {
+          const names = r.matchedProductIds.map(id => {
+            const entry = TB.caseProductEntries(c).find(p => p.id === id) || TB.normalizeProductEntry({ id });
+            return entry
+              ? (entry.custom ? (entry.customLabel || entry.label) : productLabelL(entry.id || id, entry.label || id))
+              : id;
+          }).join(', ');
+          const vars = { n: r.matchedProductIds.length, total: r.caseProductTotal, products: names };
+          if (r.level === 'exact') return t('fr_prod_exact_multi', vars);
+          if (r.level === 'category') return t('fr_prod_cat_multi', vars);
+        }
         if (r.level === 'exact') return t('fr_prod_exact', { product });
         if (r.level === 'category') return t('fr_prod_cat', { category: matchedCat || localizedCaseCategory(c) || '—' });
         return t('fr_prod_none', { product });
+      }
       case 'city': return pref ? t(r.ok ? 'fr_city_pref_ok' : 'fr_city_pref_no', { city: pref }) : t('fr_city', { city: co.city, country });
       case 'import': return t('fr_import', { status });
       case 'warehouse': return t('fr_warehouse', { status });
@@ -2167,17 +2188,21 @@
 
   function productLabelsForCompany(co, fit) {
     const ids = (fit && fit.products) || TB.companyProducts(co) || [];
+    let labels;
     if (!ids.length) {
       const cats = (fit && fit.productCategories) || TB.companyProductCategories(co) || [];
-      return cats.map(cid => {
+      labels = cats.map(cid => {
         const cat = (TB.PRODUCT_CATEGORIES || []).find(x => x.id === cid);
         return cat ? categoryLabelL(cat.id, cat.label) : cid;
       }).join(', ') || t('pd_products_unknown');
+    } else {
+      labels = ids.map(id => {
+        const meta = TB.findProductMeta(id);
+        return meta ? productLabelL(id, meta.label) : id.replace(/_/g, ' ');
+      }).join(', ');
     }
-    return ids.map(id => {
-      const meta = TB.findProductMeta(id);
-      return meta ? productLabelL(id, meta.label) : id.replace(/_/g, ' ');
-    }).join(', ');
+    const note = (co && co.productCoverageNote) ? String(co.productCoverageNote).trim() : '';
+    return note ? `${labels} — ${note}` : labels;
   }
 
   function renderPartnerShortlistBar(c) {
@@ -2215,21 +2240,47 @@
     bar.innerHTML = `<div class="partner-shortlist-head"><strong>${t('pd_my_shortlist')} (${ids.length})</strong></div>${rows}${hidden ? `<p class="mi-meta" style="margin:8px 0 0">${t('pd_shortlist_other_corridor', { n: hidden })}</p>` : ''}`;
   }
 
+  function pdRoleScopeKey(objective) {
+    if (objective === 'find_distributor') return 'pd_role_scope_distributor';
+    if (objective === 'find_manufacturer') return 'pd_role_scope_manufacturer';
+    if (objective === 'find_supplier' || objective === 'find_buyers') return 'pd_role_scope_both';
+    return 'pd_role_scope_both';
+  }
+
+  function pdCountryAdj(country) {
+    if (country === 'Indonesia') return t('pd_adj_indonesia');
+    if (country === 'Germany') return t('pd_adj_germany');
+    return countryLabel(country) || country || '';
+  }
+
+  window.setPdIgnoreRoleFilter = function (on) {
+    pdIgnoreRoleFilter = !!on;
+    renderPartners();
+  };
+
   function renderPartners() {
     const c = ensureCase();
     const tradeCtx = TB.resolveCaseTradeContext(c);
+    const caseKey = `${c.id || ''}|${c.objective || ''}`;
+    if (caseKey !== pdRoleFilterCaseKey) {
+      pdRoleFilterCaseKey = caseKey;
+      pdIgnoreRoleFilter = false;
+    }
     syncPartnerFiltersFromCase();
     const primary = TB.primaryCaseProduct(c);
     const product = primary ? (localizedCaseProduct(c) || (primary.custom ? (primary.customLabel || primary.label) : productLabelL(primary))) : (c.productDescription || t('tp_product_missing'));
     const category = primary ? (localizedCaseCategory(c) || TB.categoryLabelForProduct(primary) || '') : '';
     const cityPref = c.targetCity && c.targetCity !== 'all' ? c.targetCity : null;
     const partnerCountry = tradeCtx.targetPartnerCountry || '';
+    const partnerCountryLabel = partnerCountry ? countryLabel(partnerCountry) : '—';
 
     if (byId('partnersPageTitle')) byId('partnersPageTitle').textContent = partnersPageTitleForObjective();
     if (byId('partnersPageLead')) {
       const meta = `${safe(product)}${category ? ` · ${safe(category)}` : ''} · ${safe(objectiveLabel(c.objective))}`;
-      const cityLine = cityPref ? `<br>${t('pd_preferred_city')}: <strong>${safe(cityPref)}</strong>` : '';
-      byId('partnersPageLead').innerHTML = `<strong>${safe(c.companyName || t('mi_your_company'))} → ${safe(partnerCountry ? countryLabel(partnerCountry) : '—')}</strong><br>${meta}${cityLine}`;
+      const cityLine = cityPref
+        ? `<br>${safe(t('pd_preferred_city_sort', { city: cityPref, country: partnerCountryLabel }))}`
+        : '';
+      byId('partnersPageLead').innerHTML = `<strong>${safe(c.companyName || t('mi_your_company'))} → ${safe(partnerCountryLabel)}</strong><br>${meta}${cityLine}`;
     }
     const pdGuided = presentationGuided();
     const dirToggleHost = byId('partnerDirectoryToggle');
@@ -2245,10 +2296,13 @@
     const filterCountry = tradeCtx.targetPartnerCountry || '';
     if (byId('partnerCountry')) byId('partnerCountry').value = filterCountry || '';
     const roleTypes = TB.partnerTypesForObjective(c.objective) || null;
+    const applyRoleFilter = !!(roleTypes && roleTypes.length && !pdIgnoreRoleFilter);
     const caseFilterProducts = TB.caseProductEntries(c).filter(p => p.id && !p.custom);
     const productFilter = byId('partnerProduct')?.value || 'all';
 
     if (!filterCountry) {
+      const roleBanner = byId('partnerRoleBanner');
+      if (roleBanner) roleBanner.innerHTML = '';
       if (byId('companyGrid')) {
         byId('companyGrid').innerHTML = `<div class="notice">${safe(tradeCtx.message || t('pd_corridor_incomplete'))} <button class="btn small" style="margin-left:8px" onclick="openOnboarding(true)">${t('mi_complete_setup')}</button></div>`;
       }
@@ -2261,10 +2315,13 @@
       : null;
     const fitOpts = focusProductId ? { focusProductId } : undefined;
 
-    let rows = companies.filter(co => {
-      if (co.country !== filterCountry) return false;
-      if (co.fictional || co.directory === 'demo') return false;
-      if (roleTypes && !roleTypes.includes(co.type)) return false;
+    const countryPool = companies.filter(co =>
+      co.country === filterCountry && !co.fictional && co.directory !== 'demo'
+    );
+    const totalInCountry = countryPool.length;
+
+    let rows = countryPool.filter(co => {
+      if (applyRoleFilter && !roleTypes.includes(co.type)) return false;
       if (typeof TB.partnerMatchesProductFilter === 'function') {
         return TB.partnerMatchesProductFilter(co, c, productFilter);
       }
@@ -2296,6 +2353,33 @@
       });
 
     renderPartnerShortlistBar(c);
+
+    const roleBanner = byId('partnerRoleBanner');
+    if (roleBanner) {
+      if (roleTypes && roleTypes.length && totalInCountry > 0) {
+        const adj = pdCountryAdj(filterCountry);
+        const goal = objectiveLabel(c.objective);
+        if (pdIgnoreRoleFilter) {
+          roleBanner.innerHTML = `<div class="pd-role-banner-inner" role="status">
+            <span>${safe(t('pd_showing_all', { shown: rows.length, total: totalInCountry, adj }))}</span>
+            <button type="button" class="btn small outline" onclick="setPdIgnoreRoleFilter(false)">${safe(t('pd_show_filtered'))}</button>
+          </div>`;
+        } else {
+          roleBanner.innerHTML = `<div class="pd-role-banner-inner" role="status">
+            <span>${safe(t('pd_showing_filtered', {
+              shown: rows.length,
+              total: totalInCountry,
+              adj,
+              roleScope: t(pdRoleScopeKey(c.objective)),
+              goal
+            }))}</span>
+            <button type="button" class="btn small outline" onclick="setPdIgnoreRoleFilter(true)">${safe(t('pd_show_all', { total: totalInCountry }))}</button>
+          </div>`;
+        }
+      } else {
+        roleBanner.innerHTML = '';
+      }
+    }
 
     const grid = byId('companyGrid');
     if (!grid) return;

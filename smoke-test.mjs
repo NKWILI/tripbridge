@@ -666,7 +666,29 @@ assert(fitA1.rank > fitA3.rank, 'A: Exact product+role outranks unrelated manufa
 assert(TB.defaultPartnerTypeForObjective('find_distributor') === 'Distribution partner', 'Default type: Find distributor → Distributor / Importer');
 assert(TB.defaultPartnerTypeForObjective('find_manufacturer') === 'Manufacturing partner', 'Default type: Find manufacturer → Manufacturer');
 assert(TB.defaultPartnerTypeForObjective('find_supplier') === 'Manufacturing partner', 'Default type: Find supplier → Manufacturer / Supplier');
-assert(TB.defaultPartnerTypeForObjective('find_buyers') === 'Buyer', 'Default type: Find buyers → Buyer');
+assert(TB.defaultPartnerTypeForObjective('find_buyers') === 'Distribution partner', 'Default type: Find buyers → Distribution partner');
+assert(TB.partnerTypesForObjective('find_buyers').includes('Distribution partner')
+  && TB.partnerTypesForObjective('find_buyers').includes('Manufacturing partner'),
+  'Find buyers maps to Distribution + Manufacturing partners');
+{
+  const buyersCase = TB.createCase({
+    companyName: 'Bandung Filter Works',
+    businessTypes: ['manufacturer'],
+    objective: 'find_buyers',
+    caseProducts: [TB.normalizeProductEntry({ id: 'oil_filters' })],
+    originCountry: 'Indonesia',
+    targetCountry: 'Germany'
+  });
+  const roleTypes = TB.partnerTypesForObjective('find_buyers');
+  const deBuyers = CO.getActiveCompanies('research').filter(co =>
+    co.country === 'Germany' && roleTypes.includes(co.type)
+  );
+  assert(deBuyers.length > 0, 'Find buyers returns German research companies');
+  assert(deBuyers.some(c => /Ferdinand Bilstein/i.test(c.name)), 'Find buyers includes Ferdinand Bilstein');
+  assert(deBuyers.some(c => /WM SE/i.test(c.name)), 'Find buyers includes WM SE');
+  assert(deBuyers.some(c => /STAHLGRUBER/i.test(c.name)), 'Find buyers includes STAHLGRUBER');
+  void buyersCase;
+}
 
 // Category-only vs exact
 const categoryOnly = demoCo({
@@ -1291,7 +1313,7 @@ const healApply = TB.healBerlinBrakeTechDemoProducts(jNoProduct);
 assert(healApply.healed === true, 'Heal applies brake pads to empty Berlin demo case');
 assert(jNoProduct.id === demoHealId, 'Heal preserves existing Berlin demo case id');
 assert(jNoProduct.caseProducts[0].id === 'brake_pads', 'Healed product is brake_pads');
-assert(jNoProduct.targetCity === 'Jakarta', 'Healed demo prefers Jakarta');
+assert(jNoProduct.targetCity === 'all', 'Healed demo keeps targetCity all');
 assert(TB.isSetupComplete(jNoProduct, { onboardingComplete: true }), 'Setup completes after Berlin demo product heal');
 assert(TB.getMarketIntelligence(jNoProduct).importsFromGermany?.status === 'research_reported'
   || /brake/i.test(String(TB.getMarketIntelligence(jNoProduct).productGroup || '')),
@@ -1312,8 +1334,11 @@ assert(CO.RESEARCH_COMPANIES.every(c => !c.fictional && c.directory === 'researc
 assert(CO.DEMO_COMPANIES.every(c => c.fictional && c.directory === 'demo'), 'Demo companies remain fictional');
 
 const dharma = CO.RESEARCH_COMPANIES.find(c => /Dharma Polimetal/i.test(c.name));
-assert(dharma && !(dharma.products || []).includes('shock_absorbers'), 'Dharma Polimetal is not labelled exact shock-absorber manufacturer');
-assert(/chassis|suspension/i.test(dharma.productCoverageNote || dharma.desc), 'Dharma Polimetal notes suspension/chassis scope');
+assert(dharma && (dharma.products || []).includes('shock_absorbers'), 'Dharma Polimetal lists shock_absorbers for filter visibility');
+assert(/not a finished shock-absorber assembler/i.test(dharma.productCoverageNote || ''),
+  'Dharma Polimetal coverage note states unfinished-damper scope honestly');
+assert(CO.RESEARCH_COMPANIES.every(co => Array.isArray(co.products) && co.products.length > 0),
+  'No research company has an empty products array');
 
 const bilsteinMfr = CO.RESEARCH_COMPANIES.find(c => /thyssenkrupp Bilstein/i.test(c.name));
 const bilsteinDist = CO.RESEARCH_COMPANIES.find(c => /Ferdinand Bilstein/i.test(c.name));
@@ -1414,7 +1439,11 @@ const idSuppliers = CO.getActiveCompanies('research').filter(co => {
 });
 assert(idSuppliers.some(c => /Kayaba|KYB/i.test(c.name)), 'D: Kayaba among Indonesian suppliers');
 const dharmaFit = TB.partnerFit(dharma, scD);
-assert(dharmaFit.productMatch !== 'exact', 'D: Dharma Polimetal is not an exact shock-absorber match');
+assert(dharmaFit.productMatch === 'exact', 'D: Dharma Polimetal matches shock_absorbers id for filter visibility');
+assert(/assembler|chassis|suspension/i.test(dharma.productCoverageNote || ''),
+  'D: Dharma coverage note still clarifies unfinished-damper scope');
+assert(TB.partnerMatchesProductFilter(dharma, scD, 'shock_absorbers'),
+  'D: Dharma appears under Specific product Shock absorbers');
 
 // Legacy: future-scope product still loads without substitution
 const legacyClutch = TB.createCase({
@@ -1660,6 +1689,17 @@ assert(I18N.en.ob_industry_fixed === 'Automotive Replacement Parts', 'Phase3: ap
 
   assert(TB.partnerMatchesProductFilter(prapat, jane, 'brake_pads'), 'PD filter: Prapat still matches brake pads exactly');
   assert(TB.partnerMatchesProductFilter(prapat, jane, 'oil_filters'), 'PD filter: Prapat still matches oil filters exactly');
+
+  const prapatAll = TB.partnerFit(prapat, jane);
+  const prapatProdReason = (prapatAll.reasons || []).find(r => r.id === 'product');
+  assert(prapatAll.productMatch === 'exact', 'PD multi: Prapat exact under All case products');
+  assert(prapatProdReason && prapatProdReason.multi === true, 'PD multi: product reason marks multi-product case');
+  assert(prapatProdReason.matchedProductIds.includes('brake_pads')
+    && prapatProdReason.matchedProductIds.includes('oil_filters')
+    && !prapatProdReason.matchedProductIds.includes('shock_absorbers'),
+    'PD multi: Prapat match line covers brakes and filters, not shocks');
+  assert(/2 of 3 case products/i.test(prapatProdReason.text || ''),
+    'PD multi: English reason uses n of total case products');
 
   // Fit badge/reason must follow the focused product — not the best case-wide match
   const astraBest = TB.partnerFit(astra, jane);

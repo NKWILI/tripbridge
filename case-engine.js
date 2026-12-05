@@ -2502,9 +2502,17 @@
  return status;
  }
 
- /** Best product match across all case products; ties keep the earlier (primary) product. */
- function bestProductMatch(company, c) {
+ /** Best product match across all case products; ties keep the earlier (primary) product.
+ * When focusProduct is set (entry or id), evaluate that product only — used by Partner Discovery Specific product. */
+ function bestProductMatch(company, c, focusProduct) {
  const rank = { exact: 2, category: 1, none: 0 };
+ let focused = focusProduct || null;
+ if (focused && typeof focused === 'string') {
+ focused = caseProductEntries(c).find(p => p.id === focused) || normalizeProductEntry({ id: focused }) || { id: focused };
+ }
+ if (focused) {
+ return { level: productMatchLevel(company, c, focused), product: focused };
+ }
  let best = { level: 'none', product: null };
  const entries = caseProductEntries(c);
  (entries.length ? entries : [null]).forEach(p => {
@@ -2512,6 +2520,33 @@
  if (best.product === null && best.level === 'none' || rank[level] > rank[best.level]) best = { level, product: p };
  });
  return best;
+ }
+
+ /**
+ * Partner Discovery product dropdown rule.
+ * - case_all / all: exact product OR category tag may keep a company
+ * - a specific product id: exact products[] match only (category tags are not enough)
+ */
+ function partnerMatchesProductFilter(company, c, productFilter) {
+ if (!company) return false;
+ const filter = productFilter == null || productFilter === '' ? 'all' : productFilter;
+ if (filter === 'all') return true;
+ const prods = companyProducts(company);
+ const cats = companyProductCategories(company);
+ const categoryOrExact = (id) => {
+ if (!id) return false;
+ if (prods.includes(id)) return true;
+ const meta = findProductMeta(id);
+ const family = meta && meta.family;
+ const catId = meta && meta.categoryId;
+ return !!(family && cats.includes(family)) || !!(catId && cats.includes(catId));
+ };
+ if (filter === 'case_all') {
+ const entries = caseProductEntries(c).filter(p => p && p.id && !p.custom);
+ if (!entries.length) return true;
+ return entries.some(p => categoryOrExact(p.id));
+ }
+ return prods.includes(filter);
  }
 
  function productMatchLevel(company, c, product) {
@@ -2532,7 +2567,7 @@
  return 'none';
  }
 
- function partnerFit(company, c) {
+ function partnerFit(company, c, opts) {
  if (!c || !company) {
  return {
  label: 'More information required',
@@ -2544,6 +2579,7 @@
  };
  }
  ensureCaseShape(c);
+ const focusProductId = opts && opts.focusProductId ? opts.focusProductId : null;
  const ctx = resolveCaseTradeContext(c);
  const targetCountry = ctx.targetPartnerCountry;
  if (!targetCountry) {
@@ -2562,7 +2598,7 @@
  const wanted = ctx.partnerTypes || partnerTypesForObjective(c.objective) || [];
  const countryOk = company.country === targetCountry;
  const roleOk = !wanted.length || wanted.includes(company.type);
- const best = bestProductMatch(company, c);
+ const best = bestProductMatch(company, c, focusProductId);
  const prodLevel = best.level;
  const cityOk = preferredCity ? company.city === preferredCity : null;
  const caps = companyCapabilityStatus(company);
@@ -3326,6 +3362,7 @@
  demoSetupDraft,
  isTripOptionalSkipped,
  partnerFit,
+ partnerMatchesProductFilter,
  productMatchLevel,
  companyProducts,
  companyProductCategories,

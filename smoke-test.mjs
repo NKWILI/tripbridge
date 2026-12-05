@@ -1605,6 +1605,49 @@ assert(I18N.en.ob_industry_fixed === 'Automotive Replacement Parts', 'Phase3: ap
   assert(fit.productMatch === 'exact' && fit.matchedProductId === 'shock_absorbers', 'Multi-product: partner fit uses the best-matching case product');
 }
 
+// ——— Partner Discovery: Specific product filter is exact-only; fit reasons follow the filter ———
+{
+  const jane = TB.createCase({
+    companyName: 'Jane Tech',
+    businessTypes: ['manufacturer'],
+    objective: 'find_distributor',
+    originCountry: 'Germany',
+    targetCountry: 'Indonesia',
+    caseProducts: ['brake_pads', 'oil_filters', 'shock_absorbers'].map(id => TB.normalizeProductEntry({ id })),
+    products: ['brake_pads', 'oil_filters', 'shock_absorbers'].map(id => TB.normalizeProductEntry({ id }))
+  });
+  const astra = CO.RESEARCH_COMPANIES.find(c => /Astra Otoparts/i.test(c.name));
+  const prapat = CO.RESEARCH_COMPANIES.find(c => /Prapat Tunggal Cipta/i.test(c.name));
+  const dirga = CO.RESEARCH_COMPANIES.find(c => /Dirgaputra/i.test(c.name));
+  assert(astra && prapat && dirga, 'PD filter: three Indonesian distributors present');
+
+  assert(typeof TB.partnerMatchesProductFilter === 'function', 'PD filter: partnerMatchesProductFilter exported');
+
+  // All case products — category-or-exact still keeps the shared distributor set
+  const allThree = [astra, prapat, dirga].filter(co => TB.partnerMatchesProductFilter(co, jane, 'case_all'));
+  assert(allThree.length === 3, 'PD filter: All case products keeps all three distributors');
+
+  // Specific product = exact SKU only (category tags alone are not enough)
+  assert(TB.partnerMatchesProductFilter(astra, jane, 'shock_absorbers'), 'PD filter: Astra lists shock absorbers exactly');
+  assert(!TB.partnerMatchesProductFilter(prapat, jane, 'shock_absorbers'), 'PD filter: Prapat has no exact shock_absorbers — excluded when Specific product is shocks');
+  assert(!TB.partnerMatchesProductFilter(dirga, jane, 'shock_absorbers'), 'PD filter: Dirgaputra has no exact shock_absorbers — excluded');
+  assert([astra, prapat, dirga].filter(co => TB.partnerMatchesProductFilter(co, jane, 'shock_absorbers')).length === 1,
+    'PD filter: Shock absorbers Specific product shows one distributor, not three');
+
+  assert(TB.partnerMatchesProductFilter(prapat, jane, 'brake_pads'), 'PD filter: Prapat still matches brake pads exactly');
+  assert(TB.partnerMatchesProductFilter(prapat, jane, 'oil_filters'), 'PD filter: Prapat still matches oil filters exactly');
+
+  // Fit badge/reason must follow the focused product — not the best case-wide match
+  const astraBest = TB.partnerFit(astra, jane);
+  assert(astraBest.matchedProductId === 'brake_pads', 'PD filter: without focus, Astra still best-matches primary brake pads');
+  const astraShock = TB.partnerFit(astra, jane, { focusProductId: 'shock_absorbers' });
+  assert(astraShock.matchedProductId === 'shock_absorbers' && astraShock.productMatch === 'exact',
+    'PD filter: focused fit reports shock absorbers, not brake pads');
+  const prapatShock = TB.partnerFit(prapat, jane, { focusProductId: 'shock_absorbers' });
+  assert(prapatShock.productMatch !== 'exact',
+    'PD filter: focused fit does not claim exact shock match for Prapat');
+}
+
 // ——— Item 3 (lead, 4 Dec): an explicit view override beats the home-country sync ———
 {
   const store = {};

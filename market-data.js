@@ -603,6 +603,15 @@
  pack.originCountry = query.originCountry || (destination === 'Indonesia' ? 'Germany' : 'Indonesia');
  pack.objective = query.objective || 'find_distributor';
  pack.matched = !pack.unavailable;
+ // Opportunity copy names the product the case asked for, not the group's default product.
+ if (query.productId && Array.isArray(pack.opportunities)) {
+ pack.opportunities.forEach(o => {
+ if (o.textKey === 'mi_opp_warehouse') {
+ o.textVars = Object.assign({}, o.textVars, { productId: query.productId, product: query.productLabel || o.textVars?.product });
+ o.text = `Prioritise partners with warehouse and technical support for ${String(query.productLabel || o.textVars.product || '').toLowerCase()}.`;
+ }
+ });
+ }
  return pack;
  }
 

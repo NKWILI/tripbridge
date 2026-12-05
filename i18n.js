@@ -1,6 +1,13 @@
 /* TripBridge UI translations: EN / ID / DE */
 window.I18N = {
 en: {
+  mi_stat_limitations_all:'Values are research-reported bilateral HS trade per product group; one group can cover several products (see each card) and none of them is the size of the aftermarket.',
+  mi_channels_pick_product:'Channels differ per product — select a product card above to see them.',
+  mi_compare_value:'Latest trade value',
+  mi_pick_card_hint:'click a product card for its chart, channels and details',
+  mi_group_covers:'Figure covers {products} · HS {hs}',
+  mi_all_products_compare:'products side by side',
+  mi_all_products_tab:'All products',
   jg_done_of:'{done} of {total} steps done',
   side_corridor:'Germany ↔ Indonesia',
   jg_locked:'optional — unlocks with a confirmed in-person meeting',
@@ -1327,6 +1334,13 @@ en: {
   mtask_pack1:'Compare packaging standards', mtask_pack2:'Review waste and circularity regulations', mtask_pack3:'Find industrial customers and suppliers',
 },
 de: {
+  mi_stat_limitations_all:'Werte sind recherchierter bilateraler HS-Handel je Produktgruppe; eine Gruppe kann mehrere Produkte umfassen (siehe Karte) und keiner ist die Größe des Aftermarkets.',
+  mi_channels_pick_product:'Kanäle unterscheiden sich je Produkt — oben eine Produktkarte wählen.',
+  mi_compare_value:'Letzter Handelswert',
+  mi_pick_card_hint:'Produktkarte anklicken für Diagramm, Kanäle und Details',
+  mi_group_covers:'Zahl umfasst {products} · HS {hs}',
+  mi_all_products_compare:'Produkte im Vergleich',
+  mi_all_products_tab:'Alle Produkte',
   jg_done_of:'{done} von {total} Schritten erledigt',
   side_corridor:'Deutschland ↔ Indonesien',
   jg_locked:'optional — wird mit einem bestätigten Vor-Ort-Meeting freigeschaltet',
@@ -2650,6 +2664,13 @@ de: {
   mtask_pack1:'Verpackungsstandards vergleichen', mtask_pack2:'Abfall- und Kreislaufregeln prüfen', mtask_pack3:'Industriekunden und Lieferanten finden',
 },
 id: {
+  mi_stat_limitations_all:'Nilai adalah perdagangan HS bilateral hasil riset per kelompok produk; satu kelompok dapat mencakup beberapa produk (lihat kartu) dan tidak satu pun merupakan ukuran aftermarket.',
+  mi_channels_pick_product:'Saluran berbeda per produk — pilih kartu produk di atas untuk melihatnya.',
+  mi_compare_value:'Nilai perdagangan terbaru',
+  mi_pick_card_hint:'klik kartu produk untuk grafik, saluran, dan detail',
+  mi_group_covers:'Angka mencakup {products} · HS {hs}',
+  mi_all_products_compare:'produk berdampingan',
+  mi_all_products_tab:'Semua produk',
   jg_done_of:'{done} dari {total} langkah selesai',
   side_corridor:'Jerman ↔ Indonesia',
   jg_locked:'opsional — terbuka setelah ada pertemuan tatap muka terkonfirmasi',

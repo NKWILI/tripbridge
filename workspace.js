@@ -675,7 +675,19 @@
     const corridorLabel = corridorKey === 'germanyToIndonesia' ? `${countryLabel('Germany')} → ${countryLabel('Indonesia')}`
       : corridorKey === 'indonesiaToGermany' ? `${countryLabel('Indonesia')} → ${countryLabel('Germany')}` : '';
     const loc = typeof window.uiLocale === 'function' ? window.uiLocale() : 'en';
-    const cards = groups.map(g => {
+    const MD = window.TBMarketData;
+    const covers = g => {
+      const def = MD && (MD.PRODUCT_GROUPS || []).find(x => x.productGroup === g.key);
+      if (!def) return '';
+      const names = def.productIds.map(id => productLabelL(id, id)).join(' & ');
+      return t('mi_group_covers', { products: names, hs: def.hsHeadings.join(' + ') });
+    };
+    const allOn = !activeGroup;
+    const allCard = `<button type="button" class="mx-pcard mx-pcard-all${allOn ? ' active' : ''}" aria-pressed="${allOn}" data-key="all" onclick="setMarketProduct(this.dataset.key)">
+        <span class="mx-pcard-name">${t('mi_all_products_tab')}</span>
+        <span class="mx-pcard-val">${groups.length} <small>${t('mi_all_products_compare')}</small></span>
+      </button>`;
+    const cards = allCard + groups.map(g => {
       const gi = TB.getMarketIntelligence(c, { productId: g.products[0].id });
       const series = (corridorKey && gi.bilateralTrade && gi.bilateralTrade.directions && gi.bilateralTrade.directions[corridorKey] && gi.bilateralTrade.directions[corridorKey].series) || [];
       const sorted = series.slice().sort((a, b) => a.year - b.year);
@@ -684,9 +696,10 @@
       const delta = last && prev && prev.valueUsd ? ((last.valueUsd - prev.valueUsd) / prev.valueUsd) * 100 : null;
       const max = Math.max(...sorted.map(p => p.valueUsd || 0), 1);
       const spark = sorted.map(p => `<i style="--h:${Math.max(8, Math.round((p.valueUsd / max) * 100))}%"></i>`).join('');
-      const on = g.key === activeGroup.key;
+      const on = !!activeGroup && g.key === activeGroup.key;
       return `<button type="button" class="mx-pcard${on ? ' active' : ''}" aria-pressed="${on}" data-key="${safe(g.key)}" onclick="setMarketProduct(this.dataset.key)">
         <span class="mx-pcard-name">${safe(groupLabel(g))}</span>
+        ${covers(g) ? `<span class="mx-pcard-covers">${safe(covers(g))}</span>` : ''}
         ${last ? `<span class="mx-pcard-val">${safe(formatTradeUsd(last.valueUsd))} <small>${safe(String(last.year))}</small></span>
           <span class="mx-pcard-foot"><span class="mx-spark" aria-hidden="true">${spark}</span>${delta == null ? '' : `<span class="mx-pcard-delta ${delta >= 0 ? 'up' : 'down'}">${delta >= 0 ? '+' : '−'}${Math.abs(delta).toLocaleString(loc, { maximumFractionDigits: 1, minimumFractionDigits: 1 })}% ${safe(t('mi_vs_year', { year: prev.year }))}</span>`}</span>`
           : `<span class="mx-pcard-val muted">${t('mi_research_pending')}</span>`}
@@ -696,9 +709,57 @@
       <p class="mx-products-title">${t('mi_products_in_case')} <span>${t('mi_products_not_summed')}</span></p>
       <p class="mx-products-basis">${t('mi_products_basis', { dir: safe(corridorLabel) })} · <span class="mx-tag">${t('mi_research_reported')}</span></p>
       <div class="mx-products-row">${cards}</div>
-      <p class="mx-detail-for">${t('mi_details_for')} <strong>${safe(groupLabel(activeGroup))}</strong></p>
+      <p class="mx-detail-for">${t('mi_details_for')} <strong>${safe(activeGroup ? groupLabel(activeGroup) : t('mi_all_products_tab'))}</strong>${activeGroup ? '' : ` · ${t('mi_pick_card_hint')}`}</p>
     </section>`;
   }
+  function latestAndChange(gi, corridorKey) {
+    const series = (corridorKey && gi.bilateralTrade && gi.bilateralTrade.directions && gi.bilateralTrade.directions[corridorKey] && gi.bilateralTrade.directions[corridorKey].series) || [];
+    const sorted = series.slice().sort((a, b) => a.year - b.year);
+    const last = sorted[sorted.length - 1];
+    const prev = sorted[sorted.length - 2];
+    const delta = last && prev && prev.valueUsd ? ((last.valueUsd - prev.valueUsd) / prev.valueUsd) * 100 : null;
+    return { last, prev, delta };
+  }
+
+  /** "All products": one row per research group — never summed. */
+  function compareProductsHtml(groupIntel, corridorKey, groupLabel) {
+    const loc = typeof window.uiLocale === 'function' ? window.uiLocale() : 'en';
+    const MD = window.TBMarketData;
+    const rows = groupIntel.map(({ g, gi }) => {
+      const def = MD && (MD.PRODUCT_GROUPS || []).find(x => x.productGroup === g.key);
+      const { last, prev, delta } = latestAndChange(gi, corridorKey);
+      const comps = (gi.competitors || []).filter(x => x.name && (x.status === 'verified' || x.status === 'research_reported')).map(x => x.name);
+      const demand = String((gi.marketDemand && gi.marketDemand.text) || '').split(/(?<=\.)\s/)[0];
+      return `<tr>
+        <td><strong>${safe(groupLabel(g))}</strong>${def ? `<small>${safe(def.productIds.map(id => productLabelL(id, id)).join(' & '))}</small>` : ''}</td>
+        <td data-label="HS">${def ? safe(def.hsHeadings.join(' + ')) : '—'}</td>
+        <td data-label="${t('mi_compare_value')}">${last ? `${safe(formatTradeUsd(last.valueUsd))} <small>${safe(String(last.year))}</small>` : t('mi_research_pending')}</td>
+        <td data-label="${t('mi_change')}" class="${delta == null ? '' : delta >= 0 ? 'up' : 'down'}">${delta == null ? '—' : `${delta >= 0 ? '+' : '−'}${Math.abs(delta).toLocaleString(loc, { maximumFractionDigits: 1, minimumFractionDigits: 1 })}% <small>${safe(t('mi_vs_year', { year: prev.year }))}</small>`}</td>
+        <td data-label="${t('mi_sec_competitors')}">${comps.length ? safe(comps.join(', ')) : t('mi_research_pending')}</td>
+        <td data-label="${t('mi_market_demand')}">${demand ? safe(demand) : t('mi_research_pending')}</td>
+      </tr>`;
+    }).join('');
+    return `<div class="table-scroll" role="region" aria-label="${t('mi_all_products_tab')}" tabindex="0"><table class="mi-table mx-comp mx-compare">
+      <thead><tr><th scope="col">${t('tp_product')}</th><th scope="col">HS</th><th scope="col">${t('mi_compare_value')}</th><th scope="col">${t('mi_change')}</th><th scope="col">${t('mi_sec_competitors')}</th><th scope="col">${t('mi_market_demand')}</th></tr></thead>
+      <tbody>${rows}</tbody></table></div>`;
+  }
+
+  /** "All products": every product's research-named brands, with the product they compete in. */
+  function allCompetitorsHtml(groupIntel, groupLabel, initials, pending) {
+    const rows = groupIntel.flatMap(({ g, gi }) => (gi.competitors || [])
+      .filter(x => x.name && (x.status === 'verified' || x.status === 'research_reported'))
+      .map(comp => `<tr>
+        <td><div class="mx-brand"><span class="mx-mono" aria-hidden="true">${initials(comp.name)}</span><div><strong>${safe(comp.name)}</strong>${comp.status === 'research_reported' ? `<small>${t('mi_research_reported')}</small>` : ''}</div></div></td>
+        <td data-label="${t('tp_product')}">${safe(groupLabel(g))}</td>
+        <td data-label="${t('mi_positioning')}">${safe(comp.positioning || comp.note || '—')}</td>
+        <td data-label="${t('mi_pricing')}" class="${comp.pricing == null ? 'mx-pending' : ''}">${comp.pricing == null ? pending : safe(String(comp.pricing))}</td>
+      </tr>`)).join('');
+    if (!rows) return `<p class="mi-empty-inline">${t('mi_competitors_empty')}</p>`;
+    return `<div class="table-scroll" role="region" aria-label="${t('mi_sec_competitors')}" tabindex="0"><table class="mi-table mx-comp">
+      <thead><tr><th scope="col">${t('mi_brand')}</th><th scope="col">${t('tp_product')}</th><th scope="col">${t('mi_positioning')}</th><th scope="col">${t('mi_pricing')}</th></tr></thead>
+      <tbody>${rows}</tbody></table></div>`;
+  }
+
   window.setMarketProduct = function (key) {
     marketProductKey = key;
     renderMarket();
@@ -755,8 +816,10 @@
     }
 
     const groups = TB.caseProductGroups ? TB.caseProductGroups(c) : [];
-    const activeGroup = groups.find(g => g.key === marketProductKey) || groups[0] || null;
-    marketProductKey = activeGroup ? activeGroup.key : null;
+    if (groups.length > 1 && (marketProductKey == null || !groups.some(g => g.key === marketProductKey))) marketProductKey = 'all';
+    const allMode = groups.length > 1 && marketProductKey === 'all';
+    const activeGroup = allMode ? groups[0] : (groups.find(g => g.key === marketProductKey) || groups[0] || null);
+    if (!allMode) marketProductKey = activeGroup ? activeGroup.key : null;
     const intel = activeGroup ? TB.getMarketIntelligence(c, { productId: activeGroup.products[0].id }) : TB.getMarketIntelligence(c);
     const groupLabel = g => (typeof productsDescriptionL === 'function' ? productsDescriptionL(g.products) : g.products.map(p => p.label).join(', '));
     const needsProduct = !!intel.needsProductSelection || (!intel.productFocus && TB.isGenericProductLabel(c.productDescription));
@@ -835,8 +898,16 @@
 
     const namedCompetitors = (intel.competitors || []).filter(comp =>
       comp.name && (comp.status === 'verified' || comp.status === 'research_reported'));
-    const detailProduct = activeGroup && groups.length > 1 ? groupLabel(activeGroup) : product;
+    const detailProduct = allMode ? product : (activeGroup && groups.length > 1 ? groupLabel(activeGroup) : product);
+    const groupIntel = allMode ? groups.map(g => ({ g, gi: TB.getMarketIntelligence(c, { productId: g.products[0].id }) })) : [];
     const dist = distributionContent(c, intel, detailProduct || t('mi_selected_product'));
+    if (allMode) {
+      // Opportunities and challenges across every product, each text once.
+      const merged = list => [...new Map(list.map(x => [intelTextL(x), x])).values()];
+      const dists = groupIntel.map(({ g, gi }) => distributionContent(c, gi, groupLabel(g)));
+      dist.opportunities = merged(dists.flatMap(d => d.opportunities)).slice(0, 6);
+      dist.challenges = merged(dists.flatMap(d => d.challenges)).slice(0, 6);
+    }
     const strategyTitle = sourcing ? t('mi_sourcing_strategy') : t('mi_entry_strategy');
     const destLabel = countryLabel(c.targetCountry) || c.targetCountry || '';
     const strategies = TB.isInvestmentPath(c)
@@ -944,7 +1015,7 @@
       </nav>
 
       <div class="mx-main">
-      ${groups.length > 1 ? productStripHtml(c, groups, activeGroup, corridorKey, groupLabel) : ''}
+      ${groups.length > 1 ? productStripHtml(c, groups, allMode ? null : activeGroup, corridorKey, groupLabel) : ''}
       <div class="mx-tabs" role="tablist" aria-label="${t('mi_tabs_label')}" onkeydown="marketTabKey(event)">
         ${tabs.map(([id, ic, label]) => `<button type="button" role="tab" class="mx-tab" id="tab-${id}" data-mx-tab="${id}" aria-controls="${id}" aria-selected="${id === marketTab}" tabindex="${id === marketTab ? 0 : -1}" onclick="setMarketTab('${id}')">${mxIcon(ic, 15)}<span>${safe(label)}</span></button>`).join('')}
       </div>
@@ -957,7 +1028,7 @@
 
       <section class="mx-sec mi-section${act('mx-overview')}" id="mx-overview" aria-labelledby="tab-mx-overview" style="--i:0">
         ${secHead(1, t('mi_sec_overview'), needsProduct ? t('mi_product_missing_meta') : `${safe(detailProduct)} · ${sourcing ? t('mi_overview_sourcing_lead', { country: focusCountry, home: c.originCountry }) : safe(city ? `${city}, ${focusCountry}` : focusCountry)}`)}
-        <div class="mx-overview-grid">
+        ${allMode ? compareProductsHtml(groupIntel, corridorKey, groupLabel) : `<div class="mx-overview-grid">
           <div class="mx-panel">${!needsProduct && tradeChartHtml ? tradeChartHtml : emptyPanel(needsProduct ? t('mi_product_missing_meta') : (needsCorridor ? t('mi_corridor_missing_meta') : t('mi_research_pending')))}</div>
           <dl class="mx-metrics mi-metric-grid">${metricRows.map(r => `
             <div class="mx-metric mi-metric-card${r.long ? ' long' : ''}${r.muted ? ' muted' : ''}">
@@ -966,8 +1037,8 @@
               ${r.note ? `<dd class="mx-note">${safe(r.note)}</dd>` : ''}
             </div>`).join('')}
           </dl>
-        </div>
-        ${!needsProduct && tradeChartHtml ? statLimits : ''}
+        </div>`}
+        ${allMode ? `<p class="mi-meta mi-stat-limitations">${t('mi_stat_limitations')} ${t('mi_stat_limitations_all')}</p>` : (!needsProduct && tradeChartHtml ? statLimits : '')}
         ${marketContextHtml ? `<div class="mx-context">${marketContextHtml}</div>` : ''}
         ${!needsProduct && !researchMissing ? verifiedSourcesHtml(intel) : ''}
         ${!guided ? miNext : ''}
@@ -975,7 +1046,7 @@
 
       <section class="mx-sec mi-section${act('mx-competitors')}" id="mx-competitors" aria-labelledby="tab-mx-competitors" style="--i:1">
         ${secHead(2, sourcing ? t('mi_sec_competitors_supply') : t('mi_sec_competitors'), namedCompetitors.some(x => x.status === 'research_reported') ? t('mi_competitor_research_note') : '')}
-        ${needsProduct ? emptyPanel(t('mi_product_missing_meta')) : (namedCompetitors.length ? `
+        ${allMode ? allCompetitorsHtml(groupIntel, groupLabel, initials, pending) : needsProduct ? emptyPanel(t('mi_product_missing_meta')) : (namedCompetitors.length ? `
           <div class="table-scroll" role="region" aria-label="${t('mi_sec_competitors')}" tabindex="0"><table class="mi-table mx-comp">
             <thead><tr><th scope="col">${t('mi_brand')}</th><th scope="col">${t('mi_products')}</th><th scope="col">${t('mi_positioning')}</th><th scope="col">${t('mi_pricing')}</th></tr></thead>
             <tbody>
@@ -995,7 +1066,7 @@
         ${needsProduct ? '' : `<div class="mx-dist">
           <div>
             <h4 class="mi-subhead">${sourcing ? t('mi_supplier_channels') : t('mi_channels')}</h4>
-            <ol class="mx-channels">${dist.channels.map(ch => `<li><strong>${safe(ch.type)}</strong><span>${safe(ch.relevance)}</span></li>`).join('')}</ol>
+            ${allMode ? `<p class="mx-pick-hint">${t('mi_channels_pick_product')}</p>` : `<ol class="mx-channels">${dist.channels.map(ch => `<li><strong>${safe(ch.type)}</strong><span>${safe(ch.relevance)}</span></li>`).join('')}</ol>`}
           </div>
           <div class="mx-oc">
             <div>

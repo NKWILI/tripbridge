@@ -281,96 +281,69 @@
     }
   };
 
+  const ICON_CHECK = '<svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3.5 8.5 3 3 6-7"/></svg>';
+  const ICON_LOCK = '<svg viewBox="0 0 16 16" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="7" width="9" height="6.5" rx="1.5"/><path d="M5.5 7V5.5a2.5 2.5 0 0 1 5 0V7"/></svg>';
+
+  /**
+   * One line per step. German view: only the step being viewed is explained.
+   * Indonesian view: the viewed step and the recommended step are explained, with the next action.
+   */
   function renderStepButton(step, opts = {}) {
     const meta = STEP_META[step.id] || {};
     const title = tt(meta.titleKey);
-    // Indonesian view: every step explained. German view: condensed — only the current step, unless expanded.
-    const showDesc = opts.withDesc || step.isViewing || step.isProgressCurrent;
-    const desc = showDesc ? stepDesc(step) : '';
-    const action = (opts.guided && (step.isViewing || step.isProgressCurrent)) ? stepAction(step) : '';
-    const cls = [
-      'journey-step',
-      'status-' + step.status,
-      step.isViewing ? 'is-viewing' : '',
-      (step.isProgressCurrent && !step.isViewing) ? 'is-recommended' : '',
-      step.isProgressCurrent ? 'is-progress' : ''
-    ].filter(Boolean).join(' ');
-    const mark = step.status === 'completed' ? '✓'
-      : step.status === 'optional' ? '–'
-        : String(step.index);
-    const ariaCurrent = step.isViewing ? ' aria-current="step"' : '';
-    const statusText = step.isViewing
-      ? tt('jg_status_active')
-      : (step.isProgressCurrent && step.status !== 'completed'
-        ? tt('jg_status_recommended')
-        : statusLabel(step.status));
-    return `<button type="button" class="${cls}" data-journey="${step.id}" onclick="goJourneyStep('${step.id}')"${ariaCurrent}>
-      <span class="journey-mark" aria-hidden="true">${mark}</span>
-      <span class="journey-step-body">
-        <span class="journey-step-title">${escapeHtml(title)}</span>
-        ${showDesc ? `<span class="journey-step-desc">${escapeHtml(desc)}</span>` : ''}
-        ${action ? `<span class="journey-step-action">${escapeHtml(tt('pres_next_action'))}: ${escapeHtml(action)}</span>` : ''}
-        <span class="journey-step-status">${escapeHtml(statusText)}</span>
+    const locked = step.status === 'optional';
+    const recommended = step.isProgressCurrent && step.status !== 'completed';
+    const showDesc = step.isViewing || (opts.guided && recommended);
+    const desc = stepDesc(step);
+    const action = opts.guided && recommended ? stepAction(step) : '';
+    const statusText = step.isViewing ? tt('jg_status_active')
+      : (recommended ? tt('jg_status_recommended') : (locked ? tt('jg_locked') : statusLabel(step.status)));
+    const cls = ['jx-step', 'status-' + step.status, step.isViewing ? 'is-viewing' : '', recommended && !step.isViewing ? 'is-recommended' : '']
+      .filter(Boolean).join(' ');
+    const dot = step.status === 'completed' ? ICON_CHECK : (locked ? ICON_LOCK : String(step.index));
+    return `<li${step.status === 'completed' ? ' class="done-link"' : ''}><button type="button" class="${cls}" data-journey="${step.id}" onclick="goJourneyStep('${step.id}')"
+        ${step.isViewing ? 'aria-current="step"' : ''} aria-label="${escapeHtml(`${step.index}. ${title} — ${statusText}`)}" title="${escapeHtml(`${title} — ${desc}`)}">
+      <span class="jx-dot" aria-hidden="true">${dot}</span>
+      <span class="jx-text">
+        <span class="jx-title">${escapeHtml(title)}</span>
+        ${showDesc ? `<span class="jx-desc">${escapeHtml(desc)}</span>` : ''}
+        ${action ? `<span class="jx-action">${escapeHtml(tt('pres_next_action'))}: ${escapeHtml(action)}</span>` : ''}
       </span>
-    </button>`;
+    </button></li>`;
   }
 
-  function renderNextCta(cta, compact) {
-    const guided = isGuidedPresentation();
-    const hideBlurb = compact && !guided && cta.mode !== 'blocked' && cta.mode !== 'in-module';
-    const btn = cta.buttonLabel || `${tt('jg_continue')} →`;
-    const action = (guided && cta.step && cta.mode !== 'in-module') ? stepAction(cta.step) : '';
-    const labelKey = cta.mode === 'complete'
-      ? 'jg_complete_label'
-      : (cta.mode === 'in-module' ? 'jg_in_module_label' : 'jg_next_label');
-    const titleHtml = cta.mode === 'complete'
-      ? escapeHtml(tt('jg_complete_title'))
-      : (cta.mode === 'in-module'
-        ? escapeHtml(tt('jg_in_module_title', { action: cta.buttonLabel || cta.title }))
-        : escapeHtml(tt('jg_next_title', { step: cta.title })));
+  /** Sticky footer: one line of context and one short button — the only place the next action appears. */
+  function renderNextCta(cta) {
+    const label = cta.buttonLabel || tt('jg_continue_to', { step: cta.title || '' });
+    const context = cta.mode === 'complete' ? tt('jg_complete_title') : (cta.need || cta.nextBlurb || '');
     const click = cta.mode === 'in-module'
       ? `focusJourneyInModuleAction('${cta.step.id}')`
       : `goJourneyStep('${cta.step.id}')`;
-    return `<div class="journey-next">
-        <p class="journey-next-label">${escapeHtml(tt(labelKey))}</p>
-        <strong>${titleHtml}</strong>
-        ${hideBlurb ? '' : `<p class="journey-next-blurb">${escapeHtml(cta.nextBlurb || '')}</p>`}
-        ${action ? `<p class="journey-step-action">${escapeHtml(tt('pres_next_action'))}: ${escapeHtml(action)}</p>` : ''}
-        ${(cta.need && (cta.mode === 'blocked' || cta.mode === 'in-module' || !compact || guided)) ? `<p class="journey-need">${escapeHtml(cta.need)}</p>` : ''}
-        <button type="button" class="btn small ${compact && !guided ? 'secondary' : ''}" onclick="${click}">${escapeHtml(btn)}</button>
+    return `<div class="jx-next">
+        ${context ? `<p class="jx-next-ctx"><span>${escapeHtml(tt('jg_next_short'))}</span>${escapeHtml(context)}</p>` : ''}
+        <button type="button" class="btn jx-next-btn" onclick="${click}" aria-label="${escapeHtml(label)}">
+          <span class="jx-next-label">${escapeHtml(label)}</span><span aria-hidden="true">→</span></button>
       </div>`;
   }
-
-  const DENSITY_KEY = 'tripbridge-journey-expanded';
-  function journeyExpanded() {
-    try { return localStorage.getItem(DENSITY_KEY) === '1'; } catch (e) { return false; }
-  }
-  window.toggleJourneyDensity = function () {
-    try { localStorage.setItem(DENSITY_KEY, journeyExpanded() ? '0' : '1'); } catch (e) {}
-    if (typeof window.renderJourneyGuide === 'function') window.renderJourneyGuide();
-  };
 
   function renderDesktop(progress) {
     const node = document.getElementById('journeyGuide');
     if (!node) return;
     const guided = isGuidedPresentation();
     const cta = nextCta(progress);
-    const caseLabel = progress.hasCase
-      ? escapeHtml((activeCaseSafe() && activeCaseSafe().companyName) || tt('jg_active_case'))
-      : escapeHtml(tt('jg_no_case'));
+    const total = progress.totalCount || (progress.steps || []).length || 8;
+    const pct = Math.round(((progress.completedCount || 0) / total) * 100);
+    const here = (progress.steps || []).find(s => s.isProgressCurrent) || (progress.steps || [])[0] || { index: 1 };
+    const stepOf = tt('jg_step_of', { n: here.index, total });
     node.innerHTML = `
-      <div class="journey-head">
-        <div class="journey-kicker">${escapeHtml(tt('jg_title'))}</div>
-        <p class="journey-lead">${escapeHtml(tt(guided ? 'jg_lead_guided' : 'jg_lead'))}</p>
-        <div class="journey-case">${caseLabel}</div>
-        <div class="journey-progress-meta">${escapeHtml(tt('jg_progress', { done: progress.completedCount, total: progress.totalCount }))}</div>
-        ${guided ? '' : `<button type="button" class="journey-density" aria-pressed="${journeyExpanded()}" onclick="toggleJourneyDensity()">${escapeHtml(tt(journeyExpanded() ? 'jg_condense' : 'jg_expand'))}</button>`}
+      <div class="jx-head">
+        <div class="jx-bar" role="progressbar" aria-label="${escapeHtml(tt('jg_progress_aria'))}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" aria-valuetext="${escapeHtml(`${stepOf} · ${pct}%`)}"><span style="width:${pct}%"></span></div>
+        <p class="jx-bar-text">${escapeHtml(stepOf)} · ${pct}%</p>
+        <div class="jx-ring" style="--p:${pct}" aria-hidden="true"><span>${pct}%</span></div>
       </div>
-      <div class="journey-steps${guided || journeyExpanded() ? '' : ' condensed'}" role="list">
-        ${progress.steps.map(s => renderStepButton(s, { withDesc: guided || journeyExpanded(), guided })).join('')}
-      </div>`;
+      <ol class="jx-steps">${(progress.steps || []).map(s => renderStepButton(s, { guided })).join('')}</ol>`;
     const foot = document.getElementById('sidebarNext');
-    if (foot) foot.innerHTML = renderNextCta(cta, !guided);
+    if (foot) foot.innerHTML = renderNextCta(cta);
   }
 
   function renderMobile() {

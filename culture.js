@@ -49,7 +49,7 @@
       adaptTitle: 'How the design changes per country',
       adaptLead: 'Same facts and features in both views. What changes is order, density and guidance. The view follows the home country chosen in Company Setup and can be switched here.',
       adapt: [
-        ['Journey', 'All eight steps expanded with a recommended next action', 'Condensed list; descriptions on demand'],
+        ['Journey', 'The current and the recommended step explained, with the recommended next action', 'One line per step; only the current step explained'],
         ['Company profile', 'Opens with who to approach: role and seniority', 'Opens with sources, verification status and legal basis'],
         ['Market, trade, readiness', 'Short interpretation and next step before the data', 'Data, tables and sources first; explanations collapsed']
       ],
@@ -91,7 +91,7 @@
       adaptTitle: 'Wie sich das Design je Land ändert',
       adaptLead: 'Gleiche Fakten und Funktionen in beiden Ansichten. Es ändern sich Reihenfolge, Dichte und Anleitung. Die Ansicht folgt dem Heimatland aus dem Unternehmens-Setup und lässt sich hier umschalten.',
       adapt: [
-        ['Journey', 'Alle acht Schritte ausgeklappt mit empfohlener nächster Aktion', 'Kompakte Liste; Beschreibungen bei Bedarf'],
+        ['Journey', 'Aktueller und empfohlener Schritt erklärt, mit empfohlener nächster Aktion', 'Eine Zeile pro Schritt; nur der aktuelle Schritt erklärt'],
         ['Unternehmensprofil', 'Beginnt mit wen ansprechen: Rolle und Hierarchieebene', 'Beginnt mit Quellen, Prüfstatus und Rechtsgrundlage'],
         ['Markt, Handel, Readiness', 'Kurze Einordnung und nächster Schritt vor den Daten', 'Daten, Tabellen und Quellen zuerst; Erklärungen eingeklappt']
       ],
@@ -133,7 +133,7 @@
       adaptTitle: 'Bagaimana desain berubah per negara',
       adaptLead: 'Fakta dan fitur yang sama di kedua tampilan. Yang berubah adalah urutan, kepadatan, dan panduan. Tampilan mengikuti negara asal di Pengaturan Perusahaan dan dapat diganti di sini.',
       adapt: [
-        ['Perjalanan', 'Delapan langkah terbuka dengan rekomendasi langkah berikutnya', 'Daftar ringkas; deskripsi bila diperlukan'],
+        ['Perjalanan', 'Langkah saat ini dan langkah yang direkomendasikan dijelaskan, dengan tindakan berikutnya', 'Satu baris per langkah; hanya langkah saat ini yang dijelaskan'],
         ['Profil perusahaan', 'Dibuka dengan siapa yang dihubungi: peran dan senioritas', 'Dibuka dengan sumber, status verifikasi, dan dasar hukum'],
         ['Pasar, perdagangan, kesiapan', 'Interpretasi singkat dan langkah berikutnya sebelum data', 'Data, tabel, dan sumber lebih dulu; penjelasan dilipat']
       ],

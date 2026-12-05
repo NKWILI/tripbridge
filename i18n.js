@@ -1,6 +1,10 @@
 /* TripBridge UI translations: EN / ID / DE */
 window.I18N = {
 en: {
+  jg_locked:'unlocks with a confirmed in-person meeting',
+  jg_next_short:'Next',
+  jg_progress_aria:'Journey progress',
+  jg_step_of:'Step {n} of {total}',
   case_cls_progress:'HS classification {done}/{total} products',
   mi_products_basis:'Bilateral trade value per HS group, {dir} — not market size or growth',
   case_whole_country:'anywhere in {country}',
@@ -1325,6 +1329,10 @@ en: {
   mtask_pack1:'Compare packaging standards', mtask_pack2:'Review waste and circularity regulations', mtask_pack3:'Find industrial customers and suppliers',
 },
 de: {
+  jg_locked:'wird mit einem bestätigten Vor-Ort-Meeting freigeschaltet',
+  jg_next_short:'Als Nächstes',
+  jg_progress_aria:'Fortschritt der Journey',
+  jg_step_of:'Schritt {n} von {total}',
   case_cls_progress:'HS-Einreihung {done}/{total} Produkte',
   mi_products_basis:'Bilateraler Handelswert je HS-Gruppe, {dir} — keine Marktgröße und kein Marktwachstum',
   case_whole_country:'in ganz {country}',
@@ -2646,6 +2654,10 @@ de: {
   mtask_pack1:'Verpackungsstandards vergleichen', mtask_pack2:'Abfall- und Kreislaufregeln prüfen', mtask_pack3:'Industriekunden und Lieferanten finden',
 },
 id: {
+  jg_locked:'terbuka setelah ada pertemuan tatap muka terkonfirmasi',
+  jg_next_short:'Berikutnya',
+  jg_progress_aria:'Kemajuan perjalanan',
+  jg_step_of:'Langkah {n} dari {total}',
   case_cls_progress:'Klasifikasi HS {done}/{total} produk',
   mi_products_basis:'Nilai perdagangan bilateral per kelompok HS, {dir} — bukan ukuran atau pertumbuhan pasar',
   case_whole_country:'di seluruh {country}',

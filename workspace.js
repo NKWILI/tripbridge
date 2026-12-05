@@ -1664,10 +1664,11 @@
       title = item.abbreviation && String(nm).startsWith(item.abbreviation)
         ? `<span class="tp-abbr">${safe(item.abbreviation)}</span> ${safe(String(nm).replace(new RegExp('^' + item.abbreviation.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s*[—–-]\\s*'), ''))}`
         : `${abbr}${safe(nm)}`;
-      const src = item.verificationSource
+      const srcLabel = reqFieldL(item, 'verificationSource');
+      const src = srcLabel
         ? (item.sourceUrl
-          ? `<a href="${safe(item.sourceUrl)}" target="_blank" rel="noopener">${safe(item.verificationSource)} ↗</a>`
-          : safe(item.verificationSource))
+          ? `<a href="${safe(item.sourceUrl)}" target="_blank" rel="noopener">${safe(srcLabel)} ↗</a>`
+          : safe(srcLabel))
         : '—';
       body = `
         ${item.what ? `<div><h4>${t('tp_drawer_what')}</h4><p>${safe(reqFieldL(item, 'what'))}</p></div>` : ''}
@@ -1893,10 +1894,17 @@
     const shipping = `<label class="check" style="margin-bottom:12px"><input type="checkbox" ${prep.shippingPlanned ? 'checked' : ''} onchange="toggleShippingPlanned(this.checked)"> ${t('tp_shipping_planned')}</label>`;
     const stages = ['A', 'B', 'C'].map(stage => {
       const docs = prep.documentsByStage[stage] || [];
+      const counted = docs.filter(d => d.applicability !== 'not_applicable');
+      const directionNa = docs.filter(d => d.applicability === 'not_applicable' && d.dueState === 'not_applicable');
+      const visible = docs.filter(d => !(d.applicability === 'not_applicable' && d.dueState === 'not_applicable'));
       const dormant = stage !== 'A' && docs.length > 0 && docs.every(d => d.applicability === 'not_applicable' || d.dueState === 'not_due_yet' || d.dueState === 'not_applicable');
-      const done = docs.filter(d => d.prepStatus === 'ready' || d.prepStatus === 'in_progress' || d.prepStatus === 'needs_expert').length;
+      const done = counted.filter(d => d.prepStatus === 'ready' || d.prepStatus === 'in_progress' || d.prepStatus === 'needs_expert').length;
+      const total = counted.length;
       const open = stage === 'A' || !dormant ? ' open' : '';
-      const rows = docs.length ? docs.map(item => {
+      const naNote = directionNa.length
+        ? `<p class="mi-meta">${t('tp_docs_direction_na', { n: directionNa.length })}</p>`
+        : '';
+      const rows = visible.length ? visible.map(item => {
         const abbr = item.abbreviation ? `<span class="tp-abbr">${safe(item.abbreviation)}</span>` : '';
         return `<button type="button" class="tp-row" onclick="openTpDrawer('doc', '${item.id}')">
           <div><div class="tp-row-title">${abbr}<strong>${safe(reqFieldL(item, 'name'))}</strong></div>
@@ -1908,8 +1916,8 @@
       }).join('') : `<p class="mi-empty-inline">${t('tp_none_for_case')}</p>`;
       return `<details class="tp-stage-panel"${open}>
         <summary><span>${stageLabels[stage]}</span>
-          <span class="mi-meta">${docs.length} · ${t('tp_stage_progress', { done, total: docs.length })}${dormant ? ' · ' + t('tp_stage_na', { n: docs.length }) : ''}</span></summary>
-        <div class="tp-stage-body tp-rowlist">${rows}</div>
+          <span class="mi-meta">${total} · ${t('tp_stage_progress', { done, total })}${dormant ? ' · ' + t('tp_stage_na', { n: docs.length }) : ''}</span></summary>
+        <div class="tp-stage-body tp-rowlist">${naNote}${rows}</div>
       </details>`;
     }).join('');
     return shipping + stages;

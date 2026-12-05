@@ -2295,6 +2295,9 @@
  (prep.requirements || []).filter(r => r.applicability === 'required').forEach(r => {
  if (!['ready', 'needs_expert'].includes(r.prepStatus)) gaps.push('req:' + r.id);
  });
+ (prep.documents || []).filter(d => d.applicability === 'required').forEach(d => {
+ if (!['ready', 'needs_expert'].includes(d.prepStatus)) gaps.push('doc:' + d.id);
+ });
  return { complete: gaps.length === 0, gaps };
  }
 

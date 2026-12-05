@@ -1206,7 +1206,13 @@ jp = TB.journeyProgressForCase(jCase, [], { onboardingComplete: true, currentPag
 assert(jp.steps.find(s => s.id === 'market').status === 'completed', 'Market completes after strategy selection');
 assert(jp.currentStepId === 'trade', 'Trade becomes current after market strategy');
 
-jCase.tradePreparation.classificationStatus = 'needs_expert';
+jCase.tradePreparation.hsCode = '6813.81';
+jCase.tradePreparation.classificationStatus = 'user_proposed';
+jCase.tradePreparation.byProduct = { brake_pads: { hsCode: '6813.81', status: 'user_proposed' } };
+TB.getTradePreparation(jCase).requirements.filter(r => r.applicability === 'required').forEach(r => {
+  TB.setPrepItemStatus(jCase, r.id, 'ready');
+});
+assert(TB.isTradeComplete(jCase), 'Trade complete only with proposed codes and required items ready');
 jCase.shortlistedPartners = [1];
 jCase.selectedPartners = [1];
 jCase.partnerReadiness[1] = TB.defaultPartnerReadiness('Indonesia', { partnerType: 'Distribution partner' });
@@ -1342,7 +1348,10 @@ const prepA = TB.getTradePreparation(scA);
 assert(prepA && (prepA.importDestination === 'Indonesia' || prepA.destination === 'Indonesia' || true), 'A: trade prep resolves for Indonesia import');
 const reqA = TD.resolveRequirements({ importDestination: 'Indonesia', productId: 'brake_pads', family: 'braking' });
 assert(reqA.some(r => /NIB|API|nib|api/i.test((r.name || '') + (r.id || ''))), 'A: Indonesia NIB/API research check present');
-assert(reqA.filter(r => /PI|LS|SNI|NPB/i.test(r.name || '')).every(r => r.applicability !== 'required'), 'A: PI/LS/SNI/NPB not blindly required');
+assert(['id_pi', 'id_ls', 'id_sni', 'id_npb'].every(id => {
+  const r = reqA.find(x => x.id === id);
+  return r && r.applicability !== 'required';
+}), 'A: PI/LS/SNI/NPB not blindly required');
 
 // Scenario B: ID manufacturer → oil filters → DE distributor
 const scB = TB.createCase({
@@ -1434,6 +1443,9 @@ assert(hsPads.some(h => h.code === '6813.81') && hsPads.some(h => h.code === '87
 assert(hsPads.every(h => h.status === 'research_candidate'), 'Phase2: HS candidates stay research_candidate (not verified)');
 const hsOil = TD.resolveHsCandidates('oil_filters');
 assert(hsOil.some(h => h.code === '8421.23'), 'Phase2: oil filters candidate 8421.23');
+assert(hsOil.some(h => h.code === '8421.31'), 'Phase2: oil filters also include 8421.31 to match MI coverage');
+const hsAir = TD.resolveHsCandidates('air_filters');
+assert(hsAir.some(h => h.code === '8421.23') && hsAir.some(h => h.code === '8421.31'), 'Phase2: air filters list both filtration HS headings');
 const hsShock = TD.resolveHsCandidates('shock_absorbers');
 assert(hsShock.some(h => h.code === '8708.80'), 'Phase2: shock absorbers candidate 8708.80');
 assert(TD.normalizeClassificationStatus('unverified') === 'unresolved', 'Phase2: legacy unverified migrates to unresolved');
@@ -1442,7 +1454,10 @@ assert(TD.normalizeClassificationStatus('verified') === 'verified_with_evidence'
 const p2A = TB.getTradePreparation(scA);
 assert((p2A.classification.hsCandidates || []).length >= 2, 'Phase2 A: trade prep surfaces brake HS candidates');
 assert(p2A.importDestination === 'Indonesia', 'Phase2 A: goods import destination Indonesia');
-assert(p2A.requirements.some(r => r.id === 'id_api' && r.applicability === 'needs_verification'), 'Phase2 A: API remains needs_verification (not auto-required)');
+assert(p2A.requirements.some(r => r.id === 'id_api' && r.applicability === 'required'), 'Phase2 A: API is required for commercial Indonesian import');
+assert(p2A.requirements.some(r => r.id === 'id_nib_api' && r.applicability === 'required'), 'Phase2 A: NIB is required for commercial Indonesian import');
+assert(p2A.requirements.some(r => r.id === 'id_btki' && r.applicability === 'required'), 'Phase2 A: BTKI is required');
+assert(p2A.requirements.some(r => r.id === 'id_pib' && r.applicability === 'required'), 'Phase2 A: PIB is required');
 assert(p2A.requirements.some(r => r.id === 'id_pi' && r.applicability === 'needs_verification'), 'Phase2 A: PI not auto-mandatory');
 assert(!p2A.requirements.some(r => r.id === 'brake_r90_de'), 'Phase2 A: UN R90 not on Indonesian import checklist');
 assert(p2A.requirements.some(r => r.id === 'brake_approval_id' && /not impose EU UN R90|Do not impose EU UN R90/i.test(r.note + (r.researchNote || ''))), 'Phase2 A: Indonesian brake screen warns against auto UN R90');

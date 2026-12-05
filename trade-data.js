@@ -29,38 +29,46 @@
  /** Research framing — do not invent EIF dates, staging schedules, or product duty rates. */
  const CEPA = {
  agreementName: 'EU–Indonesia Comprehensive Economic Partnership Agreement (IEU–CEPA)',
+ agreementNameKey: 'tp_cepa_agreement_name',
  status: 'signed_not_in_force',
  statusLabel: 'Signed 21 Nov 2026 — not yet in force; EU and Indonesian ratification / provisional-application notifications still required',
+ statusLabelKey: 'tp_cepa_status_label',
  signatureDate: '2026-11-21',
  entryIntoForce: {
  status: 'not_in_force',
- note: 'Preferential CEPA treatment applies only after entry into force or provisional application on both sides. Early 2027 is a stated target — not guaranteed; confirm notifications on official EC/Indonesia notices before quoting EIF.'
+ note: 'Preferential CEPA treatment applies only after entry into force or provisional application on both sides. Early 2027 is a stated target — not guaranteed; confirm notifications on official EC/Indonesia notices before quoting EIF.',
+ noteKey: 'tp_cepa_eif_note'
  },
  lastVerified: '2026-12-01',
  currentImportTariff: {
  value: null,
  status: 'pending_research',
- note: 'Look up MFN/applied duty for the verified HS/BTKI or CN code on Access2Markets or INSW/INTR — TripBridge is not a duty calculator. Research context only (not verified product duty): many automotive parts in HS 8708 and 8421 often appear in typical EU MFN ranges around 2.7%–4.5%; confirm the exact code officially.'
+ note: 'Look up MFN/applied duty for the verified HS/BTKI or CN code on Access2Markets or INSW/INTR — TripBridge is not a duty calculator. Research context only (not verified product duty): many automotive parts in HS 8708 and 8421 often appear in typical EU MFN ranges around 2.7%–4.5%; confirm the exact code officially.',
+ noteKey: 'tp_cepa_current_tariff_note'
  },
  potentialCepaTariff: {
  value: null,
  status: 'pending_research',
- note: 'Preferential CEPA staging is unavailable until EIF/provisional application and product-specific eligibility are confirmed from official schedules. Do not assume 0% or quote preferential savings.'
+ note: 'Preferential CEPA staging is unavailable until EIF/provisional application and product-specific eligibility are confirmed from official schedules. Do not assume 0% or quote preferential savings.',
+ noteKey: 'tp_cepa_potential_tariff_note'
  },
  gspTransition: {
  indonesiaLeavesGsp: '2027-01-01',
  regulation: 'Commission Delegated Regulation (EU) 2025/1951',
  regulationUrl: 'https://eur-lex.europa.eu/eli/reg_del/2025/1951/oj/eng',
  status: 'verified',
- note: 'Independently checked 2026-12-01: Indonesia is removed from the EU GSP beneficiary list with application from 1 January 2027 (Reg. (EU) 2025/1951). GSP REX preferences apply only to consignments clearing EU customs through 31 Dec 2026. From 1 Jan 2027 Indonesian exports to the EU fall back to MFN unless CEPA or another preference is in force. Do not assume every product currently qualifies for GSP, and do not assume CEPA automatically replaces GSP on 1 Jan 2027.'
+ note: 'Independently checked 2026-12-01: Indonesia is removed from the EU GSP beneficiary list with application from 1 January 2027 (Reg. (EU) 2025/1951). GSP REX preferences apply only to consignments clearing EU customs through 31 Dec 2026. From 1 Jan 2027 Indonesian exports to the EU fall back to MFN unless CEPA or another preference is in force. Do not assume every product currently qualifies for GSP, and do not assume CEPA automatically replaces GSP on 1 Jan 2027.',
+ noteKey: 'tp_cepa_gsp_note'
  },
  rulesOfOrigin: {
  status: 'needs_verification',
- text: 'After EIF, CEPA preferential origin typically requires meeting product-specific rules (commonly change in tariff heading and/or regional value content — confirm in the legal text for the verified CN/BTKI code). Direct transport and non-alteration conditions apply; third-country transit or storage does not automatically invalidate preference — verify against the agreement and supporting proofs. Maintain BOM / cost records for the required retention period. REX self-certification under EU GSP does not automatically carry over to CEPA.'
+ text: 'After EIF, CEPA preferential origin typically requires meeting product-specific rules (commonly change in tariff heading and/or regional value content — confirm in the legal text for the verified CN/BTKI code). Direct transport and non-alteration conditions apply; third-country transit or storage does not automatically invalidate preference — verify against the agreement and supporting proofs. Maintain BOM / cost records for the required retention period. REX self-certification under EU GSP does not automatically carry over to CEPA.',
+ textKey: 'tp_cepa_roo_text'
  },
  businessBenefit: {
  status: 'illustrative',
- text: 'If and when CEPA enters into force for eligible products, preferential tariffs and clearer origin procedures may improve landed-cost competitiveness versus MFN — validate schedules, rules of origin, and product coverage before quoting savings or contract pricing.'
+ text: 'If and when CEPA enters into force for eligible products, preferential tariffs and clearer origin procedures may improve landed-cost competitiveness versus MFN — validate schedules, rules of origin, and product coverage before quoting savings or contract pricing.',
+ textKey: 'tp_cepa_benefit_text'
  },
  sources: [
  OFFICIAL.ecCepa,
@@ -87,9 +95,21 @@
  label: 'Oil / fuel filters for internal combustion engines',
  scope: 'Research heading used for bilateral trade of oil/fuel filter elements. May blend OEM and aftermarket; confirm exact construction.',
  status: 'research_candidate'
+ },
+ {
+ code: '8421.31',
+ label: 'Intake air filters for internal combustion engines',
+ scope: 'Research heading for air filters. Cabin filters and non-ICE filters may use different lines — confirm product use.',
+ status: 'research_candidate'
  }
  ],
  air_filters: [
+ {
+ code: '8421.23',
+ label: 'Oil / fuel filters for internal combustion engines',
+ scope: 'Research heading used for bilateral trade of oil/fuel filter elements. May blend OEM and aftermarket; confirm exact construction.',
+ status: 'research_candidate'
+ },
  {
  code: '8421.31',
  label: 'Intake air filters for internal combustion engines',
@@ -223,7 +243,7 @@
  researchNote: 'Research checklist treats NIB as a core importer registration check for DE→ID shipments; exact KBLI codes (e.g. trading vs manufacturing) must still be confirmed for the partner.',
  remainingQuestion: 'Does the selected partner’s NIB/KBLI cover importing these automotive parts for resale or own use?',
  responsible: 'Indonesian importer of record',
- applicability: 'conditional',
+ applicability: 'required',
  destinations: ['Indonesia'],
  verificationSource: 'OSS / DJBC',
  sourceUrl: OFFICIAL.oss.url,
@@ -241,7 +261,7 @@
  researchNote: 'Research separates API-U (commercial resale) from API-P (own production). TripBridge does not auto-select the type.',
  remainingQuestion: 'Is API-U or API-P required for this partner and product flow, and is it active?',
  responsible: 'Indonesian importer of record',
- applicability: 'needs_verification',
+ applicability: 'required',
  destinations: ['Indonesia'],
  verificationSource: 'OSS / DJBC',
  sourceUrl: OFFICIAL.oss.url,
@@ -259,7 +279,7 @@
  researchNote: 'Research points users to INSW/INTR for the verified BTKI after choosing a 6-digit candidate.',
  remainingQuestion: 'Which 8-digit BTKI line will the Indonesian broker use to clear this exact SKU?',
  responsible: 'Indonesian importer + customs broker',
- applicability: 'needs_verification',
+ applicability: 'required',
  destinations: ['Indonesia'],
  verificationSource: 'INSW/INTR',
  sourceUrl: OFFICIAL.insw.url,
@@ -367,7 +387,7 @@
  researchNote: 'Research checklist includes PIB procedure research for DE→ID flows; timing depends on Incoterms and broker process.',
  remainingQuestion: 'Who will file PIB and which supporting docs does the broker require for this BTKI?',
  responsible: 'Indonesian importer / customs broker',
- applicability: 'needs_verification',
+ applicability: 'required',
  destinations: ['Indonesia'],
  verificationSource: 'DJBC / authorised PPJK',
  sourceUrl: OFFICIAL.beacukai.url,
@@ -587,7 +607,7 @@
  // Product overlays — conditional / needs_verification; never auto-required
  req({
  id: 'brake_approval_id',
- name: 'Brake friction — Indonesian standards & Lartas screen',
+ name: 'Brake friction — Indonesian BTKI & Lartas screen',
  shortLabel: 'ID import measures for pads/discs (not EU UN R90)',
  what: 'Product-specific Indonesian screen for brake pads/discs covering Lartas, possible SNI and sector approvals.',
  why: 'EU UN R90 rules do not automatically apply to Indonesian imports — investigate Indonesian requirements separately.',
@@ -606,7 +626,7 @@
  }),
  req({
  id: 'filter_lartas_id',
- name: 'Filtration — BTKI & Lartas screen (Indonesia)',
+ name: 'Filtration — Indonesian BTKI & Lartas screen',
  shortLabel: 'Oil/air filter Indonesian import screen',
  what: 'Classification and Lartas screen for oil/air filter elements entering Indonesia.',
  why: 'Filter constructions can map to different BTKI lines with different measures.',
@@ -625,7 +645,7 @@
  }),
  req({
  id: 'shock_lartas_id',
- name: 'Shock absorber — BTKI & import measures screen (Indonesia)',
+ name: 'Shock absorbers — Indonesian BTKI & Lartas screen',
  shortLabel: 'Damper Indonesian import screen',
  what: 'Indonesian import-measure screen for shock absorbers / dampers.',
  why: 'Chassis brackets are not automatically the same line or measure set as complete dampers.',

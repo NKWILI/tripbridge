@@ -2105,6 +2105,36 @@ img,svg,video,canvas,iframe{max-width:100%}
 .sidebar-scroll{scrollbar-width:thin;scrollbar-color:#ffffff33 transparent}
 .sidebar-scroll::-webkit-scrollbar{width:6px}.sidebar-scroll::-webkit-scrollbar-thumb{background:#ffffff33;border-radius:6px}
 .sidebar-scroll::-webkit-scrollbar-button{display:none}
+
+/* ---------- Journey sidebar: 64 px rail (desktop, collapsed) ---------- */
+.nav .nav-ic,.setup-link .nav-ic{display:inline-block;width:18px;text-align:center;margin-right:10px}
+@media(min-width:981px){
+  .mobilemenu{display:none!important}
+  .sidebar{transition:width .22s var(--ease),transform .22s var(--ease)}
+  body.sidebar-collapsed .sidebar{transform:none;width:64px!important;min-width:64px;pointer-events:auto;padding-left:6px;padding-right:6px;overflow:visible}
+  body.sidebar-collapsed .main{margin-left:64px!important}
+  body.sidebar-collapsed .sidebar-brand{flex-direction:column;gap:10px;padding:6px 0 12px;align-items:center}
+  body.sidebar-collapsed .sidebar-brand>div:not(.logo){display:none}
+  body.sidebar-collapsed .sidebar-collapse-btn{margin:0}
+  body.sidebar-collapsed .nav-label,
+  body.sidebar-collapsed .jx-bar,body.sidebar-collapsed .jx-bar-text,
+  body.sidebar-collapsed .jx-text,
+  body.sidebar-collapsed .nav-tx,
+  body.sidebar-collapsed .jx-next-ctx,body.sidebar-collapsed .jx-next-label,
+  body.sidebar-collapsed .sidebottom{display:none}
+  body.sidebar-collapsed .jx-head{padding:0 0 10px;display:grid;place-items:center}
+  body.sidebar-collapsed .jx-ring{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;
+    background:conic-gradient(#5fd3c3 calc(var(--p) * 1%),#ffffff24 0);}
+  body.sidebar-collapsed .jx-ring span{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:#10283a;font-family:var(--mono,monospace);font-size:9.5px;font-weight:700;color:#e8f2f6}
+  body.sidebar-collapsed .jx-steps{padding:0}
+  body.sidebar-collapsed .jx-steps li:not(:last-child):after{left:25px;top:32px;bottom:-4px}
+  body.sidebar-collapsed .jx-step{grid-template-columns:1fr;justify-items:center;padding:5px 0}
+  body.sidebar-collapsed .jx-step.is-viewing{box-shadow:none;background:transparent}
+  body.sidebar-collapsed .nav,body.sidebar-collapsed .setup-link{justify-content:center;padding:10px 0;text-align:center}
+  body.sidebar-collapsed .nav .nav-ic,body.sidebar-collapsed .setup-link .nav-ic{margin:0}
+  body.sidebar-collapsed .jx-next{padding:10px 0 4px}
+  body.sidebar-collapsed .jx-next-btn{justify-content:center;padding:10px 0}
+}
 </style>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
 </head><body><div class="app"><button type="button" class="sidebar-scrim" id="sidebarScrim" aria-label="Close menu"></button><aside class="sidebar" id="sidebar" aria-label="Primary navigation">
@@ -2353,14 +2383,14 @@ function applyStaticI18n(){
  const scrim=byId('sidebarScrim'); if(scrim) scrim.setAttribute('aria-label',t('sidebar_close_menu'));
  if(typeof syncSidebarToggleUi==='function') syncSidebarToggleUi();
  const navIcon={dashboard:'◫',market:'◈',trade:'▤',partners:'◎',meetings:'▦',itinerary:'⌁',readiness:'✓',followup:'↺',culture:'◇'};
- document.querySelectorAll('.nav').forEach(btn=>{const p=btn.dataset.page;btn.innerHTML=`${navIcon[p]||'•'} &nbsp; ${t('nav_'+p)}`});
+ document.querySelectorAll('.nav').forEach(btn=>{const p=btn.dataset.page;const label=t('nav_'+p);btn.innerHTML=`<span class="nav-ic" aria-hidden="true">${navIcon[p]||'•'}</span><span class="nav-tx">${label}</span>`;btn.title=label;btn.setAttribute('aria-label',label)});
  const journeyLabel=document.getElementById('journeyNavLabel');
  if(journeyLabel)journeyLabel.textContent=t('jg_nav_label');
  const navLabels=[...document.querySelectorAll('.nav-label')].filter(el=>el.id!=='journeyNavLabel');
  if(navLabels[0])navLabels[0].textContent=t('nav_workspace');
  if(navLabels[1])navLabels[1].textContent=t('nav_prep');
  if(typeof window.renderJourneyGuide==='function')window.renderJourneyGuide();
- document.querySelector('.setup-link').innerHTML='⚙ &nbsp; '+t('edit_setup');
+ {const sl=document.querySelector('.setup-link');sl.innerHTML='<span class="nav-ic" aria-hidden="true">⚙</span><span class="nav-tx">'+t('edit_setup')+'</span>';sl.title=t('edit_setup');sl.setAttribute('aria-label',t('edit_setup'))}
  document.querySelector('.sidebottom').innerHTML=`${t('side_demo')}<br>${t('side_proto')}<br><span style="color:var(--logo-span)">${t('side_tagline')}</span>`;
  document.querySelector('.edit-setup').textContent=t('edit_setup_short');
  const role=byId('role');const rv=role.value;role.innerHTML=`<option value="german">${t('role_german')}</option><option value="indonesian">${t('role_indonesian')}</option>`;role.value=rv;

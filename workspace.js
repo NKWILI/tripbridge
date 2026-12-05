@@ -803,6 +803,53 @@
     setMarketTab(tabs[n].dataset.mxTab, 'tab');
   };
 
+  /** Trade Preparation steps — same shell pattern as Market Intelligence, separate tab state. */
+  let tradeTab = 'tp-classification';
+  const TRADE_STEPS = [
+    ['tp-classification', 'overview', 'tp_sec_classification'],
+    ['tp-requirements', 'channels', 'tp_sec_requirements'],
+    ['tp-documents', 'competitors', 'tp_sec_documents'],
+    ['tp-cepa', 'strategy', 'tp_sec_cepa']
+  ];
+  window.setTradeTab = function (id, focus) {
+    tradeTab = id;
+    const root = document.querySelector('#tradeWorkspace .mx');
+    if (!root) return;
+    root.dataset.tab = id;
+    root.querySelectorAll('.mx-tab').forEach(tab => {
+      const on = tab.dataset.mxTab === id;
+      tab.setAttribute('aria-selected', String(on));
+      tab.tabIndex = on ? 0 : -1;
+      if (on && focus === 'tab') tab.focus();
+    });
+    root.querySelectorAll('[data-mx-target]').forEach(a => {
+      const on = a.dataset.mxTarget === id;
+      a.classList.toggle('active', on);
+      if (on) a.setAttribute('aria-current', 'step'); else a.removeAttribute('aria-current');
+    });
+    root.querySelectorAll('.mx-sec').forEach(sec => sec.classList.toggle('is-active', sec.id === id));
+    const head = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--topbar-h')) || 0;
+    const main = root.querySelector('.mx-main');
+    const top = main ? main.getBoundingClientRect().top : 0;
+    if (top < head) window.scrollTo({ top: Math.max(0, top + window.scrollY - head - 8), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    if (focus === 'heading') {
+      const h = root.querySelector(`#${id} .mi-section-title`);
+      if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); }
+    }
+  };
+  window.tradeTabKey = function (e) {
+    const tabs = [...document.querySelectorAll('#tradeWorkspace .mx-tab')];
+    const i = tabs.findIndex(x => x.dataset.mxTab === tradeTab);
+    let n = null;
+    if (e.key === 'ArrowRight') n = (i + 1) % tabs.length;
+    else if (e.key === 'ArrowLeft') n = (i - 1 + tabs.length) % tabs.length;
+    else if (e.key === 'Home') n = 0;
+    else if (e.key === 'End') n = tabs.length - 1;
+    if (n == null) return;
+    e.preventDefault();
+    setTradeTab(tabs[n].dataset.mxTab, 'tab');
+  };
+
   function renderMarket() {
     const wrap = byId('marketWorkspace');
     if (!wrap) return;
@@ -1335,41 +1382,298 @@
 
   let tpProductNames = new Map();
 
-  /** Item 1: HS classification per product — own candidates, proposed code and status (ADR 0001). */
-  function productClassificationHtml(prep) {
-    const statuses = ['unresolved', 'research_candidate', 'user_proposed', 'verified_with_evidence'];
-    const rows = prep.products.map(p => {
+  /** Drawer state survives re-renders after status/note edits. */
+  let tpDrawerState = null; // { kind: 'req'|'doc'|'cls', id }
+  let tpReqFilters = { q: '', app: 'all', status: 'all' };
+
+  const TP_REQ_GROUPS = [
+    { id: 'importer', key: 'tp_grp_importer', ids: ['id_nib_api', 'id_api', 'de_eori'] },
+    { id: 'customs', key: 'tp_grp_customs', ids: ['id_btki', 'id_product_restrictions', 'id_pib', 'de_cn_taric', 'de_customs_declaration', 'de_ics2_ens', 'de_duties_vat', 'de_gsp_rex', 'de_import_restrictions'] },
+    { id: 'approvals', key: 'tp_grp_approvals', ids: ['id_pi', 'id_ls', 'id_sni', 'id_npb', 'de_product_regs', 'de_type_approval'] },
+    { id: 'product', key: 'tp_grp_product', ids: ['id_product_specs', 'brake_approval_id', 'filter_lartas_id', 'filter_specs', 'shock_lartas_id', 'suspension_compat', 'de_conformity', 'de_iatf_iso'] }
+  ];
+
+  function tpReqGroupId(item) {
+    const hit = TP_REQ_GROUPS.find(g => g.ids.includes(item.id));
+    return hit ? hit.id : 'product';
+  }
+
+  function ensureTpDrawerHost() {
+    let back = byId('tpDrawerBack');
+    if (back) return back;
+    back = document.createElement('div');
+    back.id = 'tpDrawerBack';
+    back.className = 'tp-drawer-back';
+    back.setAttribute('aria-hidden', 'true');
+    back.onclick = e => { if (e.target === back) closeTpDrawer(); };
+    document.body.appendChild(back);
+    return back;
+  }
+
+  function closeTpDrawer() {
+    tpDrawerState = null;
+    const back = byId('tpDrawerBack');
+    if (!back) return;
+    back.classList.remove('show');
+    back.setAttribute('aria-hidden', 'true');
+    back.innerHTML = '';
+  }
+
+  function openTpDrawer(kind, id) {
+    tpDrawerState = { kind, id };
+    renderTradeWorkspace();
+    paintTpDrawer();
+  }
+  window.openTpDrawer = openTpDrawer;
+  window.closeTpDrawer = closeTpDrawer;
+
+  function paintTpDrawer() {
+    if (!tpDrawerState) { closeTpDrawer(); return; }
+    const c = ensureCase();
+    const prep = TB.getTradePreparation(c);
+    const back = ensureTpDrawerHost();
+    let title = '';
+    let body = '';
+    let foot = `<button type="button" class="btn outline" onclick="closeTpDrawer()">${t('tp_close_drawer')}</button>`;
+
+    if (tpDrawerState.kind === 'req' || tpDrawerState.kind === 'doc') {
+      const pool = tpDrawerState.kind === 'req'
+        ? prep.requirements
+        : [].concat(prep.documentsByStage.A || [], prep.documentsByStage.B || [], prep.documentsByStage.C || []);
+      const item = pool.find(x => x.id === tpDrawerState.id);
+      if (!item) { closeTpDrawer(); return; }
+      const nm = reqFieldL(item, 'name');
+      const abbr = item.abbreviation && !String(nm).startsWith(item.abbreviation)
+        ? `<span class="tp-abbr">${safe(item.abbreviation)}</span> `
+        : (item.abbreviation ? `<span class="tp-abbr">${safe(item.abbreviation)}</span> ` : '');
+      title = item.abbreviation && String(nm).startsWith(item.abbreviation)
+        ? `<span class="tp-abbr">${safe(item.abbreviation)}</span> ${safe(String(nm).replace(new RegExp('^' + item.abbreviation.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s*[—–-]\\s*'), ''))}`
+        : `${abbr}${safe(nm)}`;
+      const src = item.verificationSource
+        ? (item.sourceUrl
+          ? `<a href="${safe(item.sourceUrl)}" target="_blank" rel="noopener">${safe(item.verificationSource)} ↗</a>`
+          : safe(item.verificationSource))
+        : '—';
+      body = `
+        ${item.what ? `<div><h4>${t('tp_drawer_what')}</h4><p>${safe(reqFieldL(item, 'what'))}</p></div>` : ''}
+        ${item.why ? `<div><h4>${t('tp_drawer_why')}</h4><p>${safe(reqFieldL(item, 'why'))}</p></div>` : ''}
+        ${item.when ? `<div><h4>${t('tp_drawer_when')}</h4><p>${safe(reqFieldL(item, 'when'))}</p></div>` : ''}
+        ${item.researchNote ? `<div><h4>${t('tp_drawer_research')}</h4><p>${safe(reqFieldL(item, 'researchNote'))}</p></div>` : ''}
+        ${item.remainingQuestion ? `<div><h4>${t('tp_drawer_ask')}</h4><p>${safe(reqFieldL(item, 'remainingQuestion'))}</p></div>` : ''}
+        <div><h4>${t('tp_drawer_source')}</h4><p>${src}</p>
+          ${item.lastVerificationDate ? `<p class="mi-meta">${t('tp_last_verified')}: ${safe(item.lastVerificationDate)}</p>` : ''}</div>
+        <div><h4>${t('tp_col_responsible')}</h4><p>${safe(reqFieldL(item, 'responsible'))}</p></div>
+        <div><h4>${t('tp_col_applicability')}</h4><p><span class="tp-pill ${safe(item.applicability)}">${safe(applicabilityLabel(item.applicability))}</span>
+          ${item.gateNote ? `<span class="mi-meta"> · ${item.dueState === 'not_due_yet' ? t('tp_not_due_yet') + ': ' : ''}${safe(item.gateNote)}</span>` : ''}</p></div>
+        <div><h4>${t('tp_drawer_prep')}</h4>
+          <div class="formgroup"><label for="tpDrawerStatus">${t('tp_col_status')}</label>
+            <select id="tpDrawerStatus" class="tp-select" onchange="setPrepItemStatus('${item.id}', this.value)">${prepStatusOptions(item.prepStatus)}</select></div>
+          <div class="formgroup"><label for="tpDrawerNotes">${t('tp_col_notes')}</label>
+            <input id="tpDrawerNotes" class="tp-note" value="${safe(item.notes || '')}" placeholder="${t('tp_notes_ph')}" onchange="setPrepItemNotes('${item.id}', this.value)"></div>
+        </div>`;
+    } else if (tpDrawerState.kind === 'cls') {
+      const p = (prep.products || []).find(x => x.id === tpDrawerState.id);
+      if (!p) { closeTpDrawer(); return; }
       const name = p.custom ? p.label : productLabelL(p.id, p.label);
       const cat = typeof categoryLabelL === 'function' ? categoryLabelL(p.categoryId, p.categoryLabel) : p.categoryLabel;
-      const cands = p.hsCandidates.length
-        ? p.hsCandidates.map(h => `<button type="button" class="tp-cand${p.hsCode && p.hsCode.startsWith(h.code) ? ' on' : ''}" data-pid="${safe(p.id)}" data-code="${safe(h.code)}" onclick="setProductHs(this.dataset.pid, this.dataset.code)" title="${safe(hsFieldL(h.code, 'scope', h.scope))}">
-            <b>${safe(h.code)}</b><span>${safe(hsFieldL(h.code, 'label', h.label))}</span></button>`).join('')
-        : `<span class="mi-meta">${t('tp_no_candidates')}</span>`;
-      return `<tr>
-        <th scope="row"><strong>${safe(name)}</strong><small>${safe(cat || '')}</small></th>
-        <td><div class="tp-cands">${cands}</div></td>
-        <td><label class="sr-only" for="tpHs-${safe(p.id)}">${t('tp_proposed_hs')} — ${safe(name)}</label>
-          <input id="tpHs-${safe(p.id)}" class="tp-note" data-pid="${safe(p.id)}" value="${safe(p.hsCode || '')}" placeholder="${t('tp_hs_ph')}" onchange="setProductHsCode(this.dataset.pid, this.value)"></td>
-        <td><label class="sr-only" for="tpSt-${safe(p.id)}">${t('tp_cls_status')} — ${safe(name)}</label>
-          <select id="tpSt-${safe(p.id)}" class="tp-select" data-pid="${safe(p.id)}" onchange="setProductClsStatus(this.dataset.pid, this.value)">${statuses.map(s => `<option value="${s}" ${p.status === s ? 'selected' : ''}>${t('tp_cls_' + s)}</option>`).join('')}</select></td>
-      </tr>`;
-    }).join('');
-    return `<div class="mi-metric-grid">
-        <div class="mi-metric-card"><span>${t('tp_origin')}</span><strong>${safe(prep.classification.originCountry)}</strong></div>
-        <div class="mi-metric-card"><span>${t('tp_import_dest')}</span><strong>${safe(prep.classification.importDestination)}</strong></div>
-      </div>
-      <p class="mi-meta" style="margin-top:12px">${t('tp_hs_six_digit_note')}</p>
-      <div class="table-scroll" role="region" aria-label="${t('tp_sec_classification')}" tabindex="0"><table class="tp-table tp-products">
-        <thead><tr><th scope="col">${t('tp_product')}</th><th scope="col">${t('tp_hs_candidates')}</th><th scope="col">${t('tp_proposed_hs')}</th><th scope="col">${t('tp_cls_status')}</th></tr></thead>
-        <tbody>${rows}</tbody></table></div>
-      <div class="formgroup" style="margin-top:12px;max-width:520px"><label for="tpProductUse">${t('tp_product_use')}</label>
-        <input id="tpProductUse" value="${safe(prep.classification.productUse || '')}" placeholder="${t('tp_use_ph')}" onchange="setTradeProductUse(this.value)"></div>`;
+      const statuses = ['unresolved', 'research_candidate', 'user_proposed', 'verified_with_evidence'];
+      title = safe(name);
+      const cands = (p.hsCandidates || []).map(h => `
+        <button type="button" class="tp-cand${p.hsCode && p.hsCode.startsWith(h.code) ? ' on' : ''}" data-pid="${safe(p.id)}" data-code="${safe(h.code)}" onclick="setProductHs(this.dataset.pid, this.dataset.code)">
+          <b>${safe(h.code)}</b><span>${safe(hsFieldL(h.code, 'label', h.label))}</span>
+        </button>`).join('') || `<span class="mi-meta">${t('tp_no_candidates')}</span>`;
+      body = `
+        <div><h4>${t('tp_category')}</h4><p>${safe(cat || '—')}</p></div>
+        <p class="mi-meta">${t('tp_hs_six_digit_note')}</p>
+        <div><h4>${t('tp_cand_research')}</h4><div class="tp-cands">${cands}</div></div>
+        <div class="formgroup"><label for="tpDrawerHs">${t('tp_proposed_hs')}</label>
+          <input id="tpDrawerHs" class="tp-note" value="${safe(p.hsCode || '')}" placeholder="${t('tp_hs_ph')}" onchange="setProductHsCode('${safe(p.id)}', this.value)"></div>
+        <div class="formgroup"><label for="tpDrawerCls">${t('tp_cls_status')}</label>
+          <select id="tpDrawerCls" class="tp-select" onchange="setProductClsStatus('${safe(p.id)}', this.value)">
+            ${statuses.map(s => `<option value="${s}" ${p.status === s ? 'selected' : ''}>${t('tp_cls_' + s)}</option>`).join('')}
+          </select></div>
+        <p class="mi-meta">${t('tp_cls_verify_rule')}</p>
+        <div class="tp-links">${(prep.classification.links || []).map(l => `<a href="${safe(l.url)}" target="_blank" rel="noopener">${safe(l.name)} ↗</a>`).join('')}</div>`;
+    } else {
+      closeTpDrawer();
+      return;
+    }
+
+    back.innerHTML = `<aside class="tp-drawer" role="dialog" aria-modal="true" aria-labelledby="tpDrawerTitle" onclick="event.stopPropagation()">
+      <div class="tp-drawer-head"><div><h3 id="tpDrawerTitle">${title}</h3></div>
+        <button type="button" class="btn small outline" onclick="closeTpDrawer()" aria-label="${t('tp_close_drawer')}">✕</button></div>
+      <div class="tp-drawer-body">${body}</div>
+      <div class="tp-drawer-foot">${foot}</div>
+    </aside>`;
+    back.classList.add('show');
+    back.setAttribute('aria-hidden', 'false');
   }
+
+  function renderRequirementsUi(items) {
+    const q = (tpReqFilters.q || '').trim().toLowerCase();
+    const filtered = items.filter(item => {
+      if (tpReqFilters.app !== 'all' && item.applicability !== tpReqFilters.app) return false;
+      if (tpReqFilters.status !== 'all' && item.prepStatus !== tpReqFilters.status) return false;
+      if (!q) return true;
+      const blob = `${item.name || ''} ${item.abbreviation || ''} ${item.shortLabel || ''}`.toLowerCase();
+      return blob.includes(q);
+    });
+    const toolbar = `<div class="tp-toolbar">
+      <div class="formgroup"><label for="tpReqQ">${t('tp_filter_search')}</label>
+        <input id="tpReqQ" value="${safe(tpReqFilters.q)}" placeholder="${t('tp_filter_search_ph')}" onchange="tpReqFilters.q=this.value;renderTradeWorkspace();paintTpDrawer()" onkeydown="if(event.key==='Enter'){this.blur()}"></div>
+      <div class="formgroup"><label for="tpReqApp">${t('tp_filter_app')}</label>
+        <select id="tpReqApp" onchange="tpReqFilters.app=this.value;renderTradeWorkspace();paintTpDrawer()">
+          <option value="all">${t('tp_filter_all')}</option>
+          ${['required','conditional','needs_verification','not_applicable'].map(a =>
+            `<option value="${a}" ${tpReqFilters.app === a ? 'selected' : ''}>${applicabilityLabel(a)}</option>`).join('')}
+        </select></div>
+      <div class="formgroup"><label for="tpReqSt">${t('tp_filter_status')}</label>
+        <select id="tpReqSt" onchange="tpReqFilters.status=this.value;renderTradeWorkspace();paintTpDrawer()">
+          <option value="all">${t('tp_filter_all')}</option>
+          ${['not_started','in_progress','ready','needs_expert','not_applicable'].map(s =>
+            `<option value="${s}" ${tpReqFilters.status === s ? 'selected' : ''}>${t('tp_status_' + s)}</option>`).join('')}
+        </select></div>
+    </div>`;
+    if (!filtered.length) return toolbar + `<p class="mi-empty-inline">${t('tp_none_for_case')}</p>`;
+
+    const groups = TP_REQ_GROUPS.map(g => ({
+      ...g,
+      items: filtered.filter(i => tpReqGroupId(i) === g.id)
+    })).filter(g => g.items.length);
+
+    const blocks = groups.map(g => {
+      const rows = g.items.map(item => {
+        const abbr = item.abbreviation ? `<span class="tp-abbr">${safe(item.abbreviation)}</span>` : '';
+        const applies = (Array.isArray(item.appliesTo) && item.appliesTo.length && tpProductNames.size > 1)
+          ? `<div class="tp-row-meta">${t('tp_applies_to')}: ${item.appliesTo.length >= tpProductNames.size ? t('tp_all_products') : item.appliesTo.map(id => tpProductNames.get(id) || id).join(', ')}</div>`
+          : '';
+        return `<button type="button" class="tp-row" onclick="openTpDrawer('req', '${item.id}')">
+          <div><div class="tp-row-title">${abbr}<strong>${safe(reqFieldL(item, 'name'))}</strong></div>${applies}
+            <div class="tp-row-meta">${safe(reqFieldL(item, 'responsible'))}</div></div>
+          <div><span class="tp-pill ${safe(item.applicability)}">${safe(applicabilityLabel(item.applicability))}</span></div>
+          <div><span class="tp-pill">${safe(t('tp_status_' + item.prepStatus) || item.prepStatus)}</span></div>
+          <div class="mi-meta">${t('tp_details')} →</div>
+        </button>`;
+      }).join('');
+      return `<section class="tp-group" aria-labelledby="tp-g-${g.id}">
+        <div class="tp-group-head"><h4 id="tp-g-${g.id}">${t(g.key)}</h4><span>${g.items.length}</span></div>
+        <div class="tp-rowlist">${rows}</div>
+      </section>`;
+    }).join('');
+    return toolbar + `<p class="tp-app-legend">${t('tp_app_legend')}</p>` + blocks;
+  }
+
+  /** Product classification cards (multi- and single-product). */
+  function productClassificationHtml(prep) {
+    const products = prep.products || [];
+    const prog = { done: products.filter(p => p.status === 'verified_with_evidence' || p.status === 'user_proposed').length, total: products.length };
+    const awaiting = products.filter(p => p.status === 'unresolved' || p.status === 'research_candidate').length;
+    const progress = products.length
+      ? `<div class="mi-metric-grid" style="margin-bottom:12px">
+          <div class="mi-metric-card"><span>${t('tp_cls_progress_line')}</span><strong>${prog.done}/${prog.total}</strong></div>
+          <div class="mi-metric-card"><span>${t('tp_origin')}</span><strong>${safe(prep.classification.originCountry)}</strong></div>
+          <div class="mi-metric-card"><span>${t('tp_import_dest')}</span><strong>${safe(prep.classification.importDestination)}</strong></div>
+        </div>
+        ${awaiting ? `<p class="mi-meta">${t('tp_cls_awaiting', { n: awaiting })}</p>` : ''}`
+      : '';
+    const cards = products.map(p => {
+      const name = p.custom ? p.label : productLabelL(p.id, p.label);
+      const cat = typeof categoryLabelL === 'function' ? categoryLabelL(p.categoryId, p.categoryLabel) : p.categoryLabel;
+      const chips = (p.hsCandidates || []).map(h => `<span>${safe(h.code)}</span>`).join('')
+        || `<span class="mi-meta">${t('tp_no_candidates')}</span>`;
+      return `<article class="tp-prod-card">
+        <div><h4>${safe(name)}</h4><p class="mi-meta">${safe(cat || '')}</p></div>
+        <div><div class="mi-subhead">${t('tp_cand_research')}</div><div class="tp-cand-chips">${chips}</div></div>
+        <div><span class="tp-pill">${safe(t('tp_cls_' + p.status) || p.status)}</span>
+          ${p.hsCode ? `<span class="mi-meta"> · ${safe(p.hsCode)}</span>` : ''}</div>
+        <button type="button" class="btn small" onclick="openTpDrawer('cls', '${safe(p.id)}')">${t('tp_review_product')}</button>
+      </article>`;
+    }).join('');
+    return `${progress}
+      <p class="mi-meta">${t('tp_hs_six_digit_note')}</p>
+      <div class="tp-card-grid">${cards}</div>
+      <div class="formgroup" style="margin-top:12px;max-width:520px"><label for="tpProductUse">${t('tp_product_use')}</label>
+        <input id="tpProductUse" value="${safe(prep.classification.productUse || '')}" placeholder="${t('tp_use_ph')}" onchange="setTradeProductUse(this.value)"></div>
+      <p class="mi-meta" style="margin-top:8px">${t('tp_cls_verify_rule')}</p>
+      <div class="tp-links">${(prep.classification.links || []).map(l => `<a href="${safe(l.url)}" target="_blank" rel="noopener">${safe(l.name)} ↗</a>`).join('')}</div>`;
+  }
+
+  function renderDocumentsUi(prep, stageLabels) {
+    const shipping = `<label class="check" style="margin-bottom:12px"><input type="checkbox" ${prep.shippingPlanned ? 'checked' : ''} onchange="toggleShippingPlanned(this.checked)"> ${t('tp_shipping_planned')}</label>`;
+    const stages = ['A', 'B', 'C'].map(stage => {
+      const docs = prep.documentsByStage[stage] || [];
+      const dormant = stage !== 'A' && docs.length > 0 && docs.every(d => d.applicability === 'not_applicable' || d.dueState === 'not_due_yet' || d.dueState === 'not_applicable');
+      const done = docs.filter(d => d.prepStatus === 'ready' || d.prepStatus === 'in_progress' || d.prepStatus === 'needs_expert').length;
+      const open = stage === 'A' || !dormant ? ' open' : '';
+      const rows = docs.length ? docs.map(item => {
+        const abbr = item.abbreviation ? `<span class="tp-abbr">${safe(item.abbreviation)}</span>` : '';
+        return `<button type="button" class="tp-row" onclick="openTpDrawer('doc', '${item.id}')">
+          <div><div class="tp-row-title">${abbr}<strong>${safe(reqFieldL(item, 'name'))}</strong></div>
+            <div class="tp-row-meta">${safe(reqFieldL(item, 'responsible'))}</div></div>
+          <div><span class="tp-pill ${safe(item.applicability)}">${safe(applicabilityLabel(item.applicability))}</span></div>
+          <div><span class="tp-pill">${safe(t('tp_status_' + item.prepStatus) || item.prepStatus)}</span></div>
+          <div class="mi-meta">${t('tp_details')} →</div>
+        </button>`;
+      }).join('') : `<p class="mi-empty-inline">${t('tp_none_for_case')}</p>`;
+      return `<details class="tp-stage-panel"${open}>
+        <summary><span>${stageLabels[stage]}</span>
+          <span class="mi-meta">${docs.length} · ${t('tp_stage_progress', { done, total: docs.length })}${dormant ? ' · ' + t('tp_stage_na', { n: docs.length }) : ''}</span></summary>
+        <div class="tp-stage-body tp-rowlist">${rows}</div>
+      </details>`;
+    }).join('');
+    return shipping + stages;
+  }
+
+  function renderCepaUi(cepa, cepaFull) {
+    const timeline = `<ul class="tp-cepa-timeline" aria-label="${t('tp_cepa_timeline')}">
+      <li><strong>${t('tp_cepa_signed_step')}</strong>${safe(cepaFull.signatureDate || '—')}</li>
+      <li><strong>${t('tp_cepa_ratify_step')}</strong>${safe(cepaFull.statusLabel || t('tp_tariff_pending'))}</li>
+      <li><strong>${t('tp_cepa_eif_step')}</strong>${safe(cepaFull.entryIntoForce?.note || t('tp_tariff_pending'))}</li>
+    </ul>`;
+    return `
+      <div class="mi-metric-grid mi-metric-grid-4">
+        <div class="mi-metric-card"><span>${t('tp_cepa_status')}</span><strong>${safe(cepaFull.statusLabel || cepa.statusLabel || cepa.status)}</strong></div>
+        <div class="mi-metric-card"><span>${t('tp_cepa_signed')}</span><strong>${safe(cepaFull.signatureDate || '—')}</strong></div>
+        <div class="mi-metric-card"><span>${t('tp_last_verified')}</span><strong>${safe(cepaFull.lastVerified || cepa.lastVerified || '—')}</strong></div>
+        <div class="mi-metric-card"><span>${t('tp_cepa_not_eif')}</span><strong>${safe(cepaFull.entryIntoForce?.note || cepaFull.statusLabel || '—')}</strong></div>
+      </div>
+      ${timeline}
+      <div class="tp-cepa-compare">
+        <div class="tp-cepa-card">
+          <h4>${t('tp_cepa_current')}</h4>
+          <div class="mi-metric-card" style="padding:0;border:0"><span>${t('tp_current_tariff')}</span>
+            <strong>${safe(tariffDisplay(cepaFull.currentImportTariff || cepa.currentImportTariff))}</strong>
+            <small class="mi-meta">${t('tp_tariff_lookup')}</small></div>
+        </div>
+        <div class="tp-cepa-card future">
+          <h4>${t('tp_cepa_future')}</h4>
+          <div class="mi-metric-card" style="padding:0;border:0"><span>${t('tp_cepa_tariff')}</span>
+            <strong>${safe(tariffDisplay(cepaFull.potentialCepaTariff || cepa.potentialCepaTariff))}</strong>
+            <small class="mi-meta">${t('tp_cepa_projected')}</small></div>
+        </div>
+      </div>
+      ${cepaFull.gspTransition ? `<details class="mx-more" open><summary>${t('tp_cepa_expand_gsp')}</summary>
+        <p class="mi-meta"><strong>${safe(cepaFull.gspTransition.indonesiaLeavesGsp || '—')}</strong> · ${safe(cepaFull.gspTransition.regulation || '')}</p>
+        <p style="margin:0;font-size:13px;line-height:1.5">${safe(cepaFull.gspTransition.note || '')}</p>
+        <small class="mi-meta">${cepaFull.gspTransition.status === 'verified' ? t('tp_status_verified_source') : t('tp_status_research_reported')}</small>
+      </details>` : ''}
+      <details class="mx-more"><summary>${t('tp_cepa_expand_roo')}</summary>
+        <p style="margin:0;font-size:13px;line-height:1.5">${safe(cepaFull.rulesOfOrigin?.text || cepa.rulesOfOrigin?.text || t('tp_tariff_pending'))}</p>
+      </details>
+      <details class="mx-more"><summary>${t('tp_cepa_expand_benefit')}</summary>
+        <p style="margin:0;font-size:13px;line-height:1.5">${safe(cepaFull.businessBenefit?.text || cepa.businessBenefit?.text || t('tp_tariff_pending'))}</p>
+      </details>
+      <details class="mx-more"><summary>${t('tp_cepa_expand_sources')}</summary>
+        <div class="tp-links">${(cepaFull.sources || cepa.sources || []).map(s => `<a href="${safe(s.url)}" target="_blank" rel="noopener">${safe(s.name)} ↗</a>`).join('')}</div>
+      </details>`;
+  }
+
+  window.tpReqFilters = tpReqFilters;
 
   function saveProductClassification(productId, patch) {
     const c = ensureCase();
     TB.setProductClassification(c, productId, patch);
-    touchCase(c); persist(); renderTradeWorkspace();
+    touchCase(c); persist(); renderTradeWorkspace(); paintTpDrawer();
   }
   window.setProductHs = function (productId, code) {
     const cur = (ensureCase().tradePreparation.byProduct || {})[productId] || {};
@@ -1475,13 +1779,13 @@
   function setPrepItemStatus(itemId, status) {
     const c = ensureCase();
     TB.setPrepItemStatus(c, itemId, status);
-    touchCase(c); persist(); renderChecks();
+    touchCase(c); persist(); renderChecks(); paintTpDrawer();
   }
 
   function setPrepItemNotes(itemId, notes) {
     const c = ensureCase();
     TB.setPrepItemStatus(c, itemId, null, notes);
-    touchCase(c); persist();
+    touchCase(c); persist(); paintTpDrawer();
   }
 
   function setTaskStatus(taskId, status) {
@@ -1574,6 +1878,10 @@
         ? `${safe(c.companyName || t('mi_your_company'))} → ${t('tp_arrow_sourcing', { country: prep.exportOrigin })}`
         : `${safe(c.companyName || t('mi_your_company'))} → ${safe(prep.importDestination)}`);
 
+    const clsProg = TB.classificationProgress ? TB.classificationProgress(c) : null;
+    const clsProgressLine = (!prep.needsProductSelection && corridorReady && clsProg && clsProg.total > 1)
+      ? `<br><span class="tp-progress-chip">${t('case_cls_progress', { done: clsProg.done, total: clsProg.total })}</span>`
+      : '';
     if (byId('tradePageTitle')) byId('tradePageTitle').textContent = t('trade_h1');
     if (byId('tradePageLead')) {
       const meta = prep.needsProductSelection
@@ -1585,7 +1893,7 @@
       const goodsLine = corridorReady
         ? `<br>${t('tp_goods_flow', { origin: prep.exportOrigin, dest: prep.importDestination })}`
         : '';
-      byId('tradePageLead').innerHTML = `<strong>${arrow}</strong><br>${meta}${cityLine}${goodsLine}`;
+      byId('tradePageLead').innerHTML = `<strong>${arrow}</strong><br>${meta}${cityLine}${goodsLine}${clsProgressLine}`;
     }
 
     const cls = prep.classification;
@@ -1597,43 +1905,40 @@
     tpProductNames = new Map((prep.products || []).map(p => [p.id, p.custom ? p.label : productLabelL(p.id, p.label)]));
 
     const tpGuided = presentationGuided();
-    const tpIntro = (!prep.needsProductSelection && corridorReady && tpGuided)
-      ? presentationBanner(t('tp_guided_intro', { product: safe(product) }))
-      : '';
     const tpNext = (!prep.needsProductSelection && corridorReady) ? guidedRecommendationCard() : '';
 
-    wrap.innerHTML = `
-      ${prep.needsProductSelection ? `<div class="notice mi-status-banner">${t('tp_complete_product')} <button class="btn small" style="margin-left:8px" onclick="openOnboarding(true)">${t('mi_complete_setup')}</button></div>` : ''}
-      ${prep.needsCorridor ? `<div class="notice mi-status-banner">${safe(prep.corridorMessage || t('tp_corridor_incomplete'))} <button class="btn small" style="margin-left:8px" onclick="openOnboarding(true)">${t('mi_complete_setup')}</button></div>` : ''}
-      ${tpIntro}
-      ${tpNext}
+    if (prep.needsProductSelection || prep.needsCorridor) {
+      wrap.innerHTML = `
+        ${prep.needsProductSelection ? `<div class="notice mi-status-banner">${t('tp_complete_product')} <button class="btn small" style="margin-left:8px" onclick="openOnboarding(true)">${t('mi_complete_setup')}</button></div>` : ''}
+        ${prep.needsCorridor ? `<div class="notice mi-status-banner">${safe(prep.corridorMessage || t('tp_corridor_incomplete'))} <button class="btn small" style="margin-left:8px" onclick="openOnboarding(true)">${t('mi_complete_setup')}</button></div>` : ''}`;
+      return;
+    }
 
-      <section class="card mi-section">
-        <h3 class="mi-section-title">1. ${t('tp_sec_classification')}</h3>
-        <p class="mi-section-lead">${tpGuided ? t('tp_cls_lead_guided') : t('tp_cls_lead')}</p>
-        ${(prep.products || []).length > 1 ? productClassificationHtml(prep) : `<div class="mi-metric-grid mi-metric-grid-4">
+    const secs = TRADE_STEPS.map(([id, , key]) => [id, t(key)]);
+    if (!secs.some(s => s[0] === tradeTab)) tradeTab = 'tp-classification';
+    const act = id => (id === tradeTab ? ' is-active' : '');
+    const pager = id => {
+      const i = secs.findIndex(s => s[0] === id);
+      const prev = secs[i - 1], next = secs[i + 1];
+      const btn = (s, dir) => `<button type="button" class="mx-pager-btn ${dir}" onclick="setTradeTab('${s[0]}', 'heading')">
+          ${dir === 'prev' ? '<span aria-hidden="true">←</span>' : ''}<span><small>${t(dir === 'prev' ? 'mi_pager_prev' : 'mi_pager_next')}</small><b class="mx-pager-name">${safe(s[1])}</b></span>${dir === 'next' ? '<span aria-hidden="true">→</span>' : ''}</button>`;
+      return `<div class="mx-pager">
+        ${prev ? btn(prev, 'prev') : '<span></span>'}
+        <span class="mx-pager-step">${t('mi_step_of', { n: i + 1, total: secs.length })}</span>
+        ${next ? btn(next, 'next') : '<span></span>'}
+      </div>`;
+    };
+    const secHead = (n, title, lead) => `<header class="mx-sec-head"><span class="mx-num">${String(n).padStart(2, '0')}</span><div><h3 class="mi-section-title">${safe(title)}</h3>${lead ? `<p class="mi-section-lead">${lead}</p>` : ''}</div></header>`;
+
+    const clsBody = (prep.products || []).length
+      ? productClassificationHtml(prep)
+      : `<div class="mi-metric-grid mi-metric-grid-4">
           <div class="mi-metric-card"><span>${t('tp_product')}</span><strong>${safe(localizedCaseProduct(c) || cls.productName || t('tp_product_missing'))}</strong></div>
           <div class="mi-metric-card"><span>${t('tp_category')}</span><strong>${safe(localizedCaseCategory(c) || cls.productCategory || '—')}</strong></div>
           <div class="mi-metric-card"><span>${t('tp_origin')}</span><strong>${safe(cls.originCountry)}</strong></div>
           <div class="mi-metric-card"><span>${t('tp_import_dest')}</span><strong>${safe(cls.importDestination)}</strong></div>
         </div>
-        <div class="mi-metric-grid" style="margin-top:12px">
-          <div class="mi-metric-card"><span>${t('tp_hs')}</span><strong>${safe(cls.hsCode || t('tp_hs_unassigned'))}</strong></div>
-          <div class="mi-metric-card"><span>${t('tp_cls_status')}</span><strong>${safe(t('tp_cls_' + cls.status) || cls.status.replace(/_/g, ' '))}</strong></div>
-          <div class="mi-metric-card"><span>${t('tp_cls_message')}</span><strong>${safe(cls.message)}</strong></div>
-        </div>
-        ${(cls.hsCandidates || []).length ? `
-          <h4 class="mi-subhead" style="margin-top:14px">${t('tp_hs_candidates')}</h4>
-          <p class="mi-meta">${safe(cls.sixDigitNote || t('tp_hs_six_digit_note'))}</p>
-          <div class="tp-hs-grid">
-            ${cls.hsCandidates.map(h => `
-              <div class="tp-hs-card">
-                <div class="tp-hs-code">${safe(h.code)} <span class="tp-pill needs_verification">${t('tp_cls_research_candidate')}</span></div>
-                <strong>${safe(hsFieldL(h.code, 'label', h.label))}</strong>
-                <p class="mi-meta">${safe(hsFieldL(h.code, 'scope', h.scope))}</p>
-                <button type="button" class="btn small outline" onclick="applyHsCandidate('${safe(h.code)}')">${t('tp_use_candidate')}</button>
-              </div>`).join('')}
-          </div>` : ''}
+        <p class="mi-meta" style="margin-top:12px">${t('tp_hs_six_digit_note')}</p>
         <div class="tp-form-row">
           <div class="formgroup"><label for="tpHsCode">${t('tp_proposed_hs')}</label><input id="tpHsCode" value="${safe(cls.hsCode || '')}" placeholder="${t('tp_hs_ph')}"></div>
           <div class="formgroup"><label for="tpProductUse">${t('tp_product_use')}</label><input id="tpProductUse" value="${safe(cls.productUse || '')}" placeholder="${t('tp_use_ph')}"></div>
@@ -1644,78 +1949,66 @@
             </select>
           </div>
           <button class="btn" onclick="saveTradeClassification()">${t('tp_save_cls')}</button>
-        </div>`}
-        <p class="mi-meta" style="margin-top:8px">${t('tp_cls_verify_rule')}</p>
-        <div class="tp-links">${(cls.links || []).map(l => `<a href="${safe(l.url)}" target="_blank" rel="noopener">${safe(l.name)} ↗</a>`).join('')}</div>
-        ${cls.familyHints ? `<p class="mi-meta" style="margin-top:12px">${safe(cls.familyHints.productNotes)}</p>` : ''}
+        </div>
+        <p class="mi-meta" style="margin-top:8px">${t('tp_cls_verify_rule')}</p>`;
+
+    const docsBody = renderDocumentsUi(prep, stageLabels);
+    const cepaBody = renderCepaUi(cepa, cepaFull);
+
+    const footerProgress = (prep.products || []).length > 1
+      ? safe(t('case_cls_progress', { done: TB.classificationProgress(c).done, total: prep.products.length }))
+      : `${t('tp_cls_status')}: ${safe(t('tp_cls_' + cls.status) || cls.status.replace(/_/g, ' '))}`;
+
+    wrap.innerHTML = `<div class="mx tp" data-tab="${tradeTab}">
+      <nav class="mx-rail" aria-label="${t('tp_rail_title')}">
+        <p class="mx-rail-title">${t('tp_rail_title')}</p>
+        <ol>${secs.map(([id, label], i) => `<li><a href="#${id}" data-mx-target="${id}" class="${id === tradeTab ? 'active' : ''}"${id === tradeTab ? ' aria-current="step"' : ''} onclick="event.preventDefault();setTradeTab('${id}', 'heading')"><span>${String(i + 1).padStart(2, '0')}</span>${safe(label)}</a></li>`).join('')}</ol>
+      </nav>
+
+      <div class="mx-main">
+      <div class="mx-tabs" role="tablist" aria-label="${t('tp_tabs_label')}" onkeydown="tradeTabKey(event)">
+        ${TRADE_STEPS.map(([id, ic, key]) => `<button type="button" role="tab" class="mx-tab" id="tab-${id}" data-mx-tab="${id}" aria-controls="${id}" aria-selected="${id === tradeTab}" tabindex="${id === tradeTab ? 0 : -1}" onclick="setTradeTab('${id}')">${mxIcon(ic, 15)}<span>${safe(t(key))}</span></button>`).join('')}
+      </div>
+
+      <section class="mx-sec mi-section${act('tp-classification')}" id="tp-classification" aria-labelledby="tab-tp-classification" style="--i:0">
+        ${secHead(1, t('tp_sec_classification'), tpGuided ? t('tp_cls_lead_guided') : t('tp_cls_lead'))}
+        ${pager('tp-classification')}
+        ${tpGuided ? tpNext : ''}
+        ${clsBody}
       </section>
 
-      <section class="card mi-section">
-        <h3 class="mi-section-title">2. ${t('tp_sec_requirements')}</h3>
-        <p class="mi-section-lead">${tpGuided ? t('tp_req_lead_guided', { product: product, country: prep.importDestination }) : t('tp_req_lead', { product: product, country: prep.importDestination })}</p>
+      <section class="mx-sec mi-section${act('tp-requirements')}" id="tp-requirements" aria-labelledby="tab-tp-requirements" style="--i:1">
+        ${secHead(2, t('tp_sec_requirements'), tpGuided ? t('tp_req_lead_guided', { product: product, country: prep.importDestination }) : t('tp_req_lead', { product: product, country: prep.importDestination }))}
+        ${pager('tp-requirements')}
         ${tpGuided ? `<p class="mi-meta">${t('tp_ask_partner_hint')}</p>` : ''}
-        <p class="tp-app-legend">${t('tp_app_legend')}</p>
-        ${renderPrepItemRows(prep.requirements, 'req')}
+        ${renderRequirementsUi(prep.requirements)}
       </section>
 
-      <section class="card mi-section">
-        <h3 class="mi-section-title">3. ${t('tp_sec_documents')}</h3>
-        <p class="mi-section-lead">${t('tp_docs_lead')}</p>
-        <label class="check" style="margin-bottom:12px"><input type="checkbox" ${prep.shippingPlanned ? 'checked' : ''} onchange="toggleShippingPlanned(this.checked)"> ${t('tp_shipping_planned')}</label>
-        ${['A', 'B', 'C'].map(stage => {
-          const docs = prep.documentsByStage[stage] || [];
-          const dormant = stage !== 'A' && docs.length > 0 && docs.every(d => d.applicability === 'not_applicable' || d.dueState === 'not_due_yet' || d.dueState === 'not_applicable');
-          if (!dormant) return `<div class="tp-stage">${stageLabels[stage]}</div>${renderPrepItemRows(docs, 'doc')}`;
-          return `<details class="tp-stage-fold"><summary><span class="tp-stage">${stageLabels[stage]}</span><span class="mi-meta">${t('tp_stage_na', { n: docs.length })}</span></summary>${renderPrepItemRows(docs, 'doc')}</details>`;
-        }).join('')}
+      <section class="mx-sec mi-section${act('tp-documents')}" id="tp-documents" aria-labelledby="tab-tp-documents" style="--i:2">
+        ${secHead(3, t('tp_sec_documents'), t('tp_docs_lead'))}
+        ${pager('tp-documents')}
+        ${docsBody}
       </section>
 
-      <section class="card mi-section">
-        <h3 class="mi-section-title">4. ${t('tp_sec_cepa')}</h3>
-        <p class="mi-section-lead">${safe(cepaFull.agreementName || cepa.agreementName || 'IEU–CEPA')}</p>
-        <h4 class="mi-subhead">${t('tp_cepa_current')}</h4>
-        <div class="mi-metric-grid mi-metric-grid-4">
-          <div class="mi-metric-card"><span>${t('tp_cepa_status')}</span><strong>${safe(cepaFull.statusLabel || cepa.statusLabel || cepa.status)}</strong></div>
-          <div class="mi-metric-card"><span>${t('tp_cepa_signed')}</span><strong>${safe(cepaFull.signatureDate || '—')}</strong></div>
-          <div class="mi-metric-card"><span>${t('tp_current_tariff')}</span><strong>${safe(tariffDisplay(cepaFull.currentImportTariff || cepa.currentImportTariff))}</strong><small class="mi-meta">${t('tp_tariff_lookup')}</small></div>
-          <div class="mi-metric-card"><span>${t('tp_last_verified')}</span><strong>${safe(cepaFull.lastVerified || cepa.lastVerified || '—')}</strong></div>
-        </div>
-        <p class="mi-meta" style="margin-top:12px">${t('tp_cepa_not_eif')}: ${safe(cepaFull.entryIntoForce?.note || cepaFull.statusLabel || '')}</p>
-        <h4 class="mi-subhead" style="margin-top:16px">${t('tp_cepa_future')}</h4>
-        <div class="mi-metric-grid">
-          <div class="mi-metric-card"><span>${t('tp_cepa_tariff')}</span><strong>${safe(tariffDisplay(cepaFull.potentialCepaTariff || cepa.potentialCepaTariff))}</strong><small class="mi-meta">${t('tp_cepa_projected')}</small></div>
-        </div>
-        ${cepaFull.gspTransition ? `<div style="margin-top:14px">
-          <h4 class="mi-subhead">${t('tp_gsp_transition')}</h4>
-          <p class="mi-meta" style="margin:0 0 6px"><strong>${safe(cepaFull.gspTransition.indonesiaLeavesGsp || '—')}</strong> · ${safe(cepaFull.gspTransition.regulation || '')}</p>
-          <p style="margin:0;font-size:13px;line-height:1.5">${safe(cepaFull.gspTransition.note || '')}</p>
-          <small class="mi-meta">${cepaFull.gspTransition.status === 'verified' ? t('tp_status_verified_source') : t('tp_status_research_reported')}</small>
-        </div>` : ''}
-        <div class="mi-split-cols" style="margin-top:14px">
-          <div>
-            <h4 class="mi-subhead">${t('tp_rules_origin')}</h4>
-            <p style="margin:0;font-size:13px;line-height:1.5">${safe(cepaFull.rulesOfOrigin?.text || cepa.rulesOfOrigin?.text || t('tp_tariff_pending'))}</p>
-          </div>
-          <div>
-            <h4 class="mi-subhead">${t('tp_business_benefit')}</h4>
-            <p style="margin:0;font-size:13px;line-height:1.5">${safe(cepaFull.businessBenefit?.text || cepa.businessBenefit?.text || t('tp_tariff_pending'))}</p>
-          </div>
-        </div>
-        <div class="tp-links">${(cepaFull.sources || cepa.sources || []).map(s => `<a href="${safe(s.url)}" target="_blank" rel="noopener">${safe(s.name)} ↗</a>`).join('')}</div>
+      <section class="mx-sec mi-section${act('tp-cepa')}" id="tp-cepa" aria-labelledby="tab-tp-cepa" style="--i:3">
+        ${secHead(4, t('tp_sec_cepa'), safe(cepaFull.agreementName || cepa.agreementName || 'IEU–CEPA'))}
+        ${pager('tp-cepa')}
+        ${cepaBody}
       </section>
 
-      <div class="brief-box mi-footer-actions">
+      <div class="brief-box mi-footer-actions tp-footer">
         <div>
           <h3>${t('tp_ready_next')}</h3>
-          <p class="muted" style="margin:4px 0 0;font-size:13px">${safe(product)} · ${safe(prep.exportOrigin)} → ${safe(prep.importDestination)} · ${(prep.products || []).length > 1
-            ? safe(t('case_cls_progress', { done: TB.classificationProgress(c).done, total: prep.products.length }))
-            : `${t('tp_cls_status')}: ${safe(t('tp_cls_' + cls.status) || cls.status.replace(/_/g, ' '))}`}</p>
+          <p class="muted" style="margin:4px 0 0;font-size:13px">${safe(product)} · ${safe(prep.exportOrigin)} → ${safe(prep.importDestination)} · ${footerProgress}</p>
         </div>
         <div class="mi-brief-actions">
           <button class="btn" onclick="saveTradeProgress()">${t('tp_save_progress')}</button>
           <button class="btn outline" onclick="go('partners')">${t('tp_continue_partners')} →</button>
         </div>
-      </div>`;
+      </div>
+      </div>
+    </div>`;
+    if (tpDrawerState) paintTpDrawer();
   }
 
   function renderChecks() {

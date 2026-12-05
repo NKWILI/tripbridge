@@ -1497,9 +1497,16 @@ assert(pebA && pebA.applicability === 'not_applicable', 'Phase2 A: PEB not activ
 const p2B = TB.getTradePreparation(scB);
 assert(p2B.importDestination === 'Germany', 'Phase2 B: ID manufacturer exports into Germany');
 assert(p2B.requirements.some(r => r.id === 'de_eori'), 'Phase2 B: EORI present for EU import');
+assert(p2B.requirements.some(r => r.id === 'de_eori' && r.applicability === 'required'), 'Phase2 B: EORI is required for commercial EU import');
+assert(p2B.requirements.some(r => r.id === 'de_cn_taric' && r.applicability === 'required'), 'Phase2 B: CN/TARIC is required for commercial EU import');
+assert(p2B.requirements.some(r => r.id === 'de_customs_declaration' && r.applicability === 'required'), 'Phase2 B: EU customs declaration is required');
 assert(p2B.requirements.some(r => r.id === 'de_ics2_ens'), 'Phase2 B: ICS2 ENS present');
+assert(p2B.requirements.some(r => r.id === 'de_ics2_ens' && r.applicability === 'required'), 'Phase2 B: ICS2 ENS is required for commercial EU import');
+assert(p2B.requirements.some(r => r.id === 'de_duties_vat' && r.applicability === 'required'), 'Phase2 B: duties/VAT research is required for commercial EU import');
 assert(p2B.requirements.some(r => r.id === 'de_gsp_rex' && /2025\/1951/.test(r.verificationSource + r.note + (r.researchNote || ''))), 'Phase2 B: GSP item cites 2025/1951');
+assert(p2B.requirements.some(r => r.id === 'de_gsp_rex' && r.applicability === 'conditional'), 'Phase2 B: GSP/REX stays conditional (time-bounded)');
 assert(p2B.requirements.some(r => r.id === 'filter_specs' && r.evidenceType === 'technical'), 'Phase2 B: filtration specs are technical/commercial not auto-customs');
+assert(p2B.requirements.every(r => r.applicability !== 'required' || !r.productIds), 'Phase2 B: product overlays are never auto-required');
 assert(!(p2B.classification.hsCandidates || []).some(h => h.status === 'verified_with_evidence'), 'Phase2 B: candidates not auto-verified');
 
 const p2C = TB.getTradePreparation(scC);

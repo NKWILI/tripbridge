@@ -480,6 +480,9 @@ assert(tpA.requirements.some(r => r.id === 'brake_approval_id' || /brake/i.test(
 assert(!tpA.requirements.some(r => r.id === 'de_eori'), 'DE EORI not listed as ID-destination requirement');
 assert(tpA.documentsByStage.A.some(d => d.id === 'a_hs_research'), 'Stage A includes HS research');
 assert(tpA.documentsByStage.C.every(d => d.applicability === 'not_applicable' || d.gateNote), 'Stage C gated before partner/shipment');
+assert(tpA.documentsByStage.C.length === 6, 'Stage C has six shipment rows (no country duplicates)');
+assert(tpA.documents.every(d => d.what && d.why && d.when && d.remainingQuestion && d.verificationSource), 'Documents carry what/why/when/question/source');
+assert(!tpA.documents.some(d => ['c_peb', 'c_pib', 'c_eori', 'c_nib_api_docs'].includes(d.id)), 'Duplicate country Stage C rows removed');
 assert(tpA.cepa.potentialCepaTariff.value == null, 'Trade prep CEPA tariff null');
 
 // Scenario B: ID manufacturer → oil filters → Germany
@@ -551,6 +554,8 @@ assert(idMfr.tradePreparation.prepItems.a_hs_research.notes.includes('Oil'), 'Oi
 deMfr.selectedPartners = [1];
 const tpPartner = TB.getTradePreparation(deMfr);
 assert(tpPartner.documentsByStage.B.some(d => d.applicability !== 'not_applicable'), 'Stage B applicable after partner selected');
+const importerRegs = tpPartner.documentsByStage.B.find(d => d.id === 'b_importer_regs');
+assert(importerRegs && importerRegs.applicability === 'required', 'Stage B importer registration check is required after partner');
 
 // ——— Partner Discovery matching + shortlist ———
 function demoCo(partial) {
@@ -1234,9 +1239,19 @@ jCase.tradePreparation.byProduct = { brake_pads: { hsCode: '6813.81', status: 'u
 TB.getTradePreparation(jCase).requirements.filter(r => r.applicability === 'required').forEach(r => {
   TB.setPrepItemStatus(jCase, r.id, 'ready');
 });
-assert(TB.isTradeComplete(jCase), 'Trade complete only with proposed codes and required items ready');
+assert(!TB.isTradeComplete(jCase), 'Trade incomplete while required Stage A documents remain not started');
+assert(TB.tradeCompletionGaps(jCase).gaps.some(g => String(g).startsWith('doc:')), 'Completion gaps include required documents');
+TB.getTradePreparation(jCase).documents.filter(d => d.applicability === 'required').forEach(d => {
+  TB.setPrepItemStatus(jCase, d.id, 'ready');
+});
+assert(TB.isTradeComplete(jCase), 'Trade complete only with proposed codes, required items and required documents ready');
 jCase.shortlistedPartners = [1];
 jCase.selectedPartners = [1];
+assert(!TB.isTradeComplete(jCase), 'Selecting a partner unlocks required Stage B documents');
+TB.getTradePreparation(jCase).documents.filter(d => d.applicability === 'required').forEach(d => {
+  TB.setPrepItemStatus(jCase, d.id, 'ready');
+});
+assert(TB.isTradeComplete(jCase), 'Trade complete again after required Stage B documents are Ready');
 jCase.partnerReadiness[1] = TB.defaultPartnerReadiness('Indonesia', { partnerType: 'Distribution partner' });
 TB.applyAssessmentResponse(jCase.partnerReadiness[1].items.find(i => i.id === 'api_u'), 'needs_verification');
 jp = TB.journeyProgressForCase(jCase, [], { onboardingComplete: true, currentPage: 'readiness' });
@@ -1402,7 +1417,11 @@ assert(/2025\/1951/.test(String(cepa.gspTransition.regulation || '')), 'B: GSP r
 assert(cepa.gspTransition.status === 'verified', 'B: GSP exit independently verified against EUR-Lex');
 assert(cepa.potentialCepaTariff.value == null, 'B: no invented CEPA 0% tariff');
 assert(cepa.currentImportTariff.value == null, 'B: current tariff remains pending lookup');
+assert(/2\.7%|2,7/.test(cepa.currentImportTariff.note || ''), 'B: current tariff note keeps research-context MFN range');
+assert(cepa.businessBenefit && cepa.businessBenefit.status === 'research_reported', 'B: CEPA benefit is research_reported not illustrative');
+assert(/tariff schedules|agreement text/i.test(cepa.businessBenefit.text || ''), 'B: CEPA benefit points at tariff schedules without inventing a rate');
 assert(cepa.lastVerified === '2026-12-01', 'B: CEPA panel lastVerified reflects independent check date');
+assert(typeof TD.OFFICIAL.ecCepa.url === 'string' && TD.OFFICIAL.ecCepa.url.startsWith('http'), 'B: EC CEPA source URL available for benefit link');
 
 // Scenario C: ID distributor → DE brake-pad manufacturer (goods DE→ID)
 const scC = TB.createCase({
@@ -1491,8 +1510,12 @@ assert(p2A.requirements.some(r => r.id === 'id_pi' && r.applicability === 'needs
 assert(!p2A.requirements.some(r => r.id === 'brake_r90_de'), 'Phase2 A: UN R90 not on Indonesian import checklist');
 assert(p2A.requirements.some(r => r.id === 'brake_approval_id' && /not impose EU UN R90|Do not impose EU UN R90/i.test(r.note + (r.researchNote || ''))), 'Phase2 A: Indonesian brake screen warns against auto UN R90');
 assert(p2A.requirements.every(r => r.what && r.why && r.remainingQuestion), 'Phase2 A: requirements carry what/why/remaining question');
-const pebA = p2A.documents.find(d => d.id === 'c_peb');
-assert(pebA && pebA.applicability === 'not_applicable', 'Phase2 A: PEB not active for Germany→Indonesia export path');
+assert(!p2A.documents.some(d => d.id === 'c_peb' || d.id === 'c_pib'), 'Phase2 A: separate PEB/PIB Stage C rows removed');
+const exportDeclA = p2A.documents.find(d => d.id === 'c_export_decl');
+assert(exportDeclA && /EU export|ATLAS/i.test(exportDeclA.name), 'Phase2 A: export declaration labelled for EU/Germany origin');
+const importDeclA = p2A.documents.find(d => d.id === 'c_import_decl');
+assert(importDeclA && /PIB/i.test(importDeclA.name), 'Phase2 A: import declaration labelled PIB for Indonesia');
+assert(p2A.documents.filter(d => d.stage === 'C').length === 6, 'Phase2 A: Stage C has six clean rows');
 
 const p2B = TB.getTradePreparation(scB);
 assert(p2B.importDestination === 'Germany', 'Phase2 B: ID manufacturer exports into Germany');
@@ -1522,10 +1545,10 @@ assert(p2D.importDestination === 'Germany', 'Phase2 D: wholesaler imports shocks
 assert(p2D.requirements.some(r => r.id === 'de_ics2_ens'), 'Phase2 D: ICS2 ENS for EU import');
 assert(p2D.requirements.some(r => r.id === 'shock_replacement_de' && /TÜV|ABE|type approval/i.test(r.note + (r.what || ''))), 'Phase2 D: ordinary damper screen avoids universal TÜV claim');
 assert(p2D.requirements.some(r => r.id === 'shock_modified_de'), 'Phase2 D: modification TÜV/ABE is a separate conditional screen');
-const pibD = p2D.documents.find(d => d.id === 'c_pib');
-assert(!pibD || pibD.applicability === 'not_applicable', 'Phase2 D: PIB not active for Germany import destination');
+assert(!p2D.documents.some(d => d.id === 'c_pib' || d.id === 'c_peb' || d.id === 'c_eori'), 'Phase2 D: duplicate country Stage C rows absent');
 const importDeclD = p2D.documents.find(d => d.id === 'c_import_decl');
 assert(importDeclD && /EU|ATLAS/i.test(importDeclD.name), 'Phase2 D: import declaration labelled for EU/Germany not PIB');
+assert(p2D.documents.filter(d => d.stage === 'C').length === 6, 'Phase2 D: Stage C has six clean rows');
 
 // ——— Phase 3: cultural presentation profiles ———
 const presentationSrc = readFileSync('./presentation.js', 'utf8');

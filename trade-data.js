@@ -66,8 +66,8 @@
  textKey: 'tp_cepa_roo_text'
  },
  businessBenefit: {
- status: 'illustrative',
- text: 'If and when CEPA enters into force for eligible products, preferential tariffs and clearer origin procedures may improve landed-cost competitiveness versus MFN — validate schedules, rules of origin, and product coverage before quoting savings or contract pricing.',
+ status: 'research_reported',
+ text: 'CEPA removes or phases out duties on most tariff lines once it is in force. The staging for each product is set out in the tariff schedules annexed to the agreement text — check your own code there before quoting any saving.',
  textKey: 'tp_cepa_benefit_text'
  },
  sources: [
@@ -156,14 +156,14 @@
  };
 
  const CLASSIFICATION_STATUSES = [
- 'research_candidate',
  'user_proposed',
  'verified_with_evidence',
  'unresolved',
  // legacy aliases still accepted in persistence
  'unverified',
  'needs_expert',
- 'verified'
+ 'verified',
+ 'research_candidate' // product status legacy only — HS candidates keep their own research_candidate field
  ];
 
  const APPLICABILITY = ['required', 'conditional', 'needs_verification', 'not_applicable'];
@@ -203,12 +203,14 @@
 
  function normalizeClassificationStatus(status) {
  const s = String(status || 'unresolved');
- if (s === 'unverified') return 'unresolved';
+ if (s === 'unverified' || s === 'research_candidate') return 'unresolved';
  if (s === 'needs_expert') return 'user_proposed';
  if (s === 'verified') return 'verified_with_evidence';
  if (CLASSIFICATION_STATUSES.includes(s)) return s;
  return 'unresolved';
  }
+
+ const DOC_COMMERCIAL_PRACTICE = 'Commercial practice - no official portal';
 
  function doc(opts) {
  return {
@@ -217,6 +219,10 @@
  stage: opts.stage || 'C',
  responsible: opts.responsible || 'To confirm',
  applicability: opts.applicability || 'conditional',
+ what: opts.what || '',
+ why: opts.why || '',
+ when: opts.when || '',
+ remainingQuestion: opts.remainingQuestion || '',
  verificationSource: opts.verificationSource || '',
  sourceUrl: opts.sourceUrl || '',
  productIds: opts.productIds || null,
@@ -225,7 +231,8 @@
  roles: opts.roles || null,
  note: opts.note || '',
  legalCustoms: !!opts.legalCustoms,
- technicalEvidence: !!opts.technicalEvidence
+ technicalEvidence: !!opts.technicalEvidence,
+ lastVerificationDate: opts.lastVerificationDate || null
  };
  }
 
@@ -787,6 +794,11 @@
  stage: 'A',
  responsible: 'Your company',
  applicability: 'required',
+ what: 'Part numbers, applications, drawings and key specs that identify each SKU for partner talks and classification research.',
+ why: 'Vague product identity blocks HS research and partner diligence; both sides need the same SKU reference.',
+ when: 'Before partner outreach and before proposing a tariff code.',
+ remainingQuestion: 'Which SKUs, applications and drawings will you share first?',
+ verificationSource: DOC_COMMERCIAL_PRACTICE,
  legalCustoms: false,
  technicalEvidence: true,
  note: 'Part numbers, applications, drawings/specs for partner and classification research.'
@@ -797,8 +809,13 @@
  stage: 'A',
  responsible: 'Your company (+ customs specialist)',
  applicability: 'required',
+ what: 'Working notes of candidate HS / BTKI or CN codes for each SKU, with reasons — not a verified clearance code.',
+ why: 'Duty, restrictions and document codes depend on the line that will actually be declared.',
+ when: 'During classification research, before quoting landed cost or booking shipment.',
+ remainingQuestion: 'Which proposed code will a customs specialist confirm for this exact SKU?',
  verificationSource: 'Access2Markets / INSW',
  sourceUrl: OFFICIAL.a2m.url,
+ lastVerificationDate: '2026-11-30',
  legalCustoms: true,
  note: 'Proposed codes only — mark verified after specialist confirmation.'
  }),
@@ -808,7 +825,13 @@
  stage: 'A',
  responsible: 'Your company',
  applicability: 'required',
+ what: 'A short record of which destination measures (licences, standards, bans) may apply to this product×corridor.',
+ why: 'Missing a licence screen until late creates clearance or market-entry surprises.',
+ when: 'After a candidate tariff code exists; refresh when SKUs or rules change.',
+ remainingQuestion: 'Which measures need verification for this product and destination?',
  verificationSource: 'INSW or TARIC for destination',
+ sourceUrl: OFFICIAL.insw.url,
+ lastVerificationDate: '2026-11-30',
  legalCustoms: true,
  note: 'Record which measures need verification for this product×destination.'
  }),
@@ -818,6 +841,11 @@
  stage: 'A',
  responsible: 'Manufacturer',
  applicability: 'conditional',
+ what: 'ISO/IATF claims, test reports and material certificates you can already share — not every file is a customs filing.',
+ why: 'Partners often ask for quality evidence before a first order; keep customs filings separate.',
+ when: 'As available during partner assessment; update when certifications change.',
+ remainingQuestion: 'Which conformity documents can you share under NDA before a PO?',
+ verificationSource: DOC_COMMERCIAL_PRACTICE,
  technicalEvidence: true,
  note: 'ISO/IATF claims, test reports, material certs as available — not all are customs filings.'
  }),
@@ -829,6 +857,11 @@
  applicability: 'conditional',
  productIds: ['brake_pads', 'brake_discs', 'calipers'],
  families: ['braking'],
+ what: 'Friction or performance test reports for brake pads, discs or calipers, when the manufacturer holds them.',
+ why: 'Buyers use test evidence for diligence; it is not automatically a customs declaration.',
+ when: 'When discussing technical qualification with a partner.',
+ remainingQuestion: 'Which brake test reports exist for these SKUs, and may they be shared?',
+ verificationSource: DOC_COMMERCIAL_PRACTICE,
  technicalEvidence: true,
  note: 'Technical evidence for partners — not automatically a customs declaration.'
  }),
@@ -840,6 +873,11 @@
  applicability: 'conditional',
  productIds: ['oil_filters', 'air_filters', 'fuel_filters'],
  families: ['filtration'],
+ what: 'Filter media, efficiency and fitment cross-reference documentation for oil, air or fuel filters.',
+ why: 'Partners need specs to judge interchangeability and quality before ordering.',
+ when: 'During technical exchange with a prospective distributor or buyer.',
+ remainingQuestion: 'Which filtration specs and cross-references will the partner require?',
+ verificationSource: DOC_COMMERCIAL_PRACTICE,
  technicalEvidence: true
  }),
  doc({
@@ -850,6 +888,11 @@
  applicability: 'conditional',
  productIds: ['shock_absorbers', 'control_arms', 'steering_components'],
  families: ['suspension'],
+ what: 'Fitment, load and compatibility notes for shock absorbers, arms or steering parts.',
+ why: 'Wrong fitment claims create returns and safety disputes; partners expect clear application data.',
+ when: 'Before quoting applications or shipping samples.',
+ remainingQuestion: 'Which vehicle applications and load ratings are documented for these SKUs?',
+ verificationSource: DOC_COMMERCIAL_PRACTICE,
  technicalEvidence: true
  }),
 
@@ -859,7 +902,13 @@
  name: 'Check importer’s relevant registrations',
  stage: 'B',
  responsible: 'Selected partner (importer) + your diligence',
- applicability: 'conditional',
+ applicability: 'required',
+ what: 'Confirm the selected partner holds the importer registrations needed on the destination side (NIB/API in Indonesia, or EORI/importer role in the EU).',
+ why: 'An unregistered importer of record cannot clear commercial consignments even if the goods themselves are unrestricted.',
+ when: 'After a partner is linked, before treating Stage C shipment docs as ready.',
+ remainingQuestion: 'Does this partner’s NIB/API or EORI cover importing these parts for the intended use?',
+ verificationSource: 'OSS / Zoll — confirm on Step 02 registrations',
+ lastVerificationDate: '2026-11-30',
  note: 'NIB/API (ID) or EORI/importer role (DE/EU) — after a partner is linked.'
  }),
  doc({
@@ -868,6 +917,11 @@
  stage: 'B',
  responsible: 'Both parties',
  applicability: 'required',
+ what: 'A clear split of who is importer of record, who pays duties/taxes, and who holds licences.',
+ why: 'Unclear Incoterms or importer identity delays filings and creates cost disputes.',
+ when: 'Once a partner is selected and before the first shipment plan.',
+ remainingQuestion: 'Who is importer of record, and who pays duties under which Incoterm?',
+ verificationSource: DOC_COMMERCIAL_PRACTICE,
  note: 'Who is importer of record, who pays duties/taxes, who holds licences.'
  }),
  doc({
@@ -876,6 +930,11 @@
  stage: 'B',
  responsible: 'Both parties',
  applicability: 'required',
+ what: 'A joint list separating legally required destination measures from buyer-only certificate requests.',
+ why: 'Treating every buyer ask as a legal filing wastes time; missing a real measure blocks clearance.',
+ when: 'During partner qualification, using the Step 02 requirement screen.',
+ remainingQuestion: 'Which certifications are legal for this corridor, and which are buyer preferences?',
+ verificationSource: DOC_COMMERCIAL_PRACTICE,
  note: 'Separate buyer requests from legally required measures.'
  }),
  doc({
@@ -884,16 +943,26 @@
  stage: 'B',
  responsible: 'Both parties',
  applicability: 'conditional',
+ what: 'Non-binding drafts covering territory, exclusivity, warranty, MOQ and similar commercial points.',
+ why: 'Early drafts surface deal-breakers before shipment documents and capital are committed.',
+ when: 'After partner interest is clear; before or alongside first shipment planning.',
+ remainingQuestion: 'Which territory, exclusivity and MOQ terms will both sides draft first?',
+ verificationSource: DOC_COMMERCIAL_PRACTICE,
  note: 'Non-binding drafts for territory, exclusivity, warranty, MOQ.'
  }),
 
- // Stage C — before shipping
+ // Stage C — before shipping (six rows both directions)
  doc({
  id: 'c_invoice',
  name: 'Commercial Invoice',
  stage: 'C',
  responsible: 'Exporter',
  applicability: 'required',
+ what: 'The seller’s binding statement of what is being sold, to whom, at what value and on what terms; customs uses it to assess duty.',
+ why: 'Value, description or Incoterm that disagrees with the packing list or declaration delays clearance.',
+ when: 'Issued with the shipment; drafted when terms are agreed.',
+ remainingQuestion: 'Which Incoterm and currency will the invoice state, and does the description match the declared tariff code?',
+ verificationSource: DOC_COMMERCIAL_PRACTICE,
  legalCustoms: true
  }),
  doc({
@@ -902,6 +971,11 @@
  stage: 'C',
  responsible: 'Exporter',
  applicability: 'required',
+ what: 'A line-by-line list of packages, weights, dimensions and contents that accompanies the shipment.',
+ why: 'Mismatches with the invoice or declaration trigger inspections and delays.',
+ when: 'Prepared with the shipment packing; finalised before hand-over to the carrier.',
+ remainingQuestion: 'Do package counts, net/gross weights and descriptions match the commercial invoice?',
+ verificationSource: DOC_COMMERCIAL_PRACTICE,
  legalCustoms: true
  }),
  doc({
@@ -910,6 +984,11 @@
  stage: 'C',
  responsible: 'Carrier / forwarder',
  applicability: 'required',
+ what: 'The carrier’s transport document evidencing receipt of goods and the contract of carriage (sea B/L or air AWB).',
+ why: 'Without a transport document, goods cannot move under normal commercial carriage and customs often cannot reconcile the consignment.',
+ when: 'Issued when the carrier accepts the cargo for the booked mode.',
+ remainingQuestion: 'Which mode and forwarder will issue the B/L or AWB, and who is consignee?',
+ verificationSource: DOC_COMMERCIAL_PRACTICE,
  legalCustoms: true
  }),
  doc({
@@ -919,6 +998,12 @@
  responsible: 'Exporter / customs agent',
  applicability: 'required',
  destinations: null,
+ what: 'The export customs filing that records goods leaving the origin customs territory.',
+ why: 'Missing or incorrect export filings can block exit and create compliance exposure for the exporter.',
+ when: 'When goods leave the origin country — not treated as missing before a shipment is planned.',
+ remainingQuestion: 'Who files the export declaration, and which tariff code and procedure will they use?',
+ verificationSource: 'Origin customs authority',
+ lastVerificationDate: '2026-11-30',
  legalCustoms: true,
  note: 'EU export declaration or Indonesian PEB when exporting from Indonesia.'
  }),
@@ -928,6 +1013,12 @@
  stage: 'C',
  responsible: 'Importer / customs agent',
  applicability: 'required',
+ what: 'The import customs filing that clears goods into the destination customs territory.',
+ why: 'Without a valid import declaration, goods are not released into free circulation.',
+ when: 'When the shipment is cleared — not treated as missing before shipping is planned.',
+ remainingQuestion: 'Who files the import declaration and which supporting documents does the broker require?',
+ verificationSource: 'Destination customs authority',
+ lastVerificationDate: '2026-11-30',
  legalCustoms: true,
  note: 'PIB (Indonesia) or EU import declaration (Germany/EU).'
  }),
@@ -937,49 +1028,15 @@
  stage: 'C',
  responsible: 'Exporter / importer as agreed',
  applicability: 'conditional',
+ what: 'Evidence of preferential or non-preferential origin (e.g. certificate or statement) when claimed or requested.',
+ why: 'Preferential duty claims fail without valid origin proof; buyers may also ask for commercial origin statements.',
+ when: 'When claiming preference after CEPA entry into force, under GSP/REX where still available, or when the buyer requires it.',
+ remainingQuestion: 'Will this shipment claim preferential origin, and which proof form will be used?',
+ verificationSource: 'Access2Markets / competent origin authority',
+ sourceUrl: OFFICIAL.a2m.url,
+ lastVerificationDate: '2026-11-30',
  legalCustoms: true,
  note: 'Relevant for preferential claims after CEPA EIF — or buyer/commercial requests earlier.'
- }),
- doc({
- id: 'c_eori',
- name: 'EORI (Germany/EU customs identifier)',
- stage: 'C',
- responsible: 'EU customs operator',
- applicability: 'conditional',
- destinations: ['Germany'],
- verificationSource: 'Zoll / EU EORI',
- sourceUrl: OFFICIAL.zoll.url,
- legalCustoms: true
- }),
- doc({
- id: 'c_peb',
- name: 'Pemberitahuan Ekspor Barang (PEB)',
- stage: 'C',
- responsible: 'Indonesian exporter',
- applicability: 'conditional',
- roles: ['exporter'],
- note: 'When goods are exported from Indonesia.'
- }),
- doc({
- id: 'c_pib',
- name: 'Pemberitahuan Impor Barang (PIB)',
- stage: 'C',
- responsible: 'Indonesian importer',
- applicability: 'conditional',
- destinations: ['Indonesia'],
- verificationSource: 'DJBC',
- sourceUrl: OFFICIAL.beacukai.url,
- legalCustoms: true
- }),
- doc({
- id: 'c_nib_api_docs',
- name: 'NIB and applicable API evidence (Indonesia)',
- stage: 'C',
- responsible: 'Indonesian importer',
- applicability: 'conditional',
- destinations: ['Indonesia'],
- sourceUrl: OFFICIAL.oss.url,
- legalCustoms: true
  })
  ];
 
@@ -1040,34 +1097,55 @@
  copy.applicability = copy.applicability === 'required' ? 'conditional' : copy.applicability;
  copy.gateNote = 'Prepare when a first shipment is planned.';
  }
- // PEB only when origin is Indonesia — never active for Germany→Indonesia as export declaration
- if (copy.id === 'c_peb' && query.originCountry !== 'Indonesia') {
- copy.applicability = 'not_applicable';
- copy.gateNote = 'PEB applies to Indonesian exports only — not for Germany→Indonesia as the export filing.';
+ if (copy.id === 'b_importer_regs') {
+ if (destination === 'Indonesia') {
+ copy.verificationSource = 'Indonesian OSS (NIB / API)';
+ copy.sourceUrl = OFFICIAL.oss.url;
+ copy.lastVerificationDate = '2026-11-30';
+ } else if (destination === 'Germany') {
+ copy.verificationSource = 'German Customs / EU EORI';
+ copy.sourceUrl = OFFICIAL.zoll.url;
+ copy.lastVerificationDate = '2026-12-01';
  }
- if (copy.id === 'c_pib' && destination !== 'Indonesia') {
- copy.applicability = 'not_applicable';
- copy.gateNote = 'PIB is the Indonesian import declaration — not used when Germany/EU is the import destination.';
- }
- if (copy.id === 'c_eori' && destination !== 'Germany' && query.originCountry !== 'Germany') {
- copy.applicability = 'not_applicable';
  }
  if (copy.id === 'c_export_decl') {
  if (query.originCountry === 'Indonesia') {
  copy.name = 'Export Customs Declaration (PEB / Indonesian export filing)';
  copy.note = 'Indonesian PEB (or applicable export filing) when goods leave Indonesia.';
+ copy.what = 'Indonesian PEB (Pemberitahuan Ekspor Barang) or the applicable export filing when goods leave Indonesia.';
+ copy.when = 'When goods leave Indonesia — not treated as missing before a shipment is planned.';
+ copy.verificationSource = 'DJBC / authorised PPJK';
+ copy.sourceUrl = OFFICIAL.beacukai.url;
+ copy.lastVerificationDate = '2026-11-30';
  } else if (query.originCountry === 'Germany') {
  copy.name = 'Export Customs Declaration (EU export / ATLAS export MRN)';
  copy.note = 'EU export declaration when goods leave Germany/EU — not an Indonesian PEB.';
+ copy.what = 'EU export declaration (e.g. ATLAS export / MRN) when goods leave Germany/EU.';
+ copy.when = 'When goods leave the EU customs territory — not treated as missing before a shipment is planned.';
+ copy.verificationSource = 'German Customs (Zoll) / EU CDS';
+ copy.sourceUrl = OFFICIAL.zoll.url;
+ copy.lastVerificationDate = '2026-11-30';
  }
  }
  if (copy.id === 'c_import_decl') {
  if (destination === 'Indonesia') {
  copy.name = 'Import Customs Declaration (PIB)';
  copy.note = 'Indonesian PIB when goods enter Indonesia.';
+ copy.what = 'Indonesian PIB (Pemberitahuan Impor Barang) filed to clear goods into free circulation (or another regime).';
+ copy.when = 'When a shipment is cleared into Indonesia — not treated as missing before shipping is planned.';
+ copy.verificationSource = 'DJBC / authorised PPJK';
+ copy.sourceUrl = OFFICIAL.beacukai.url;
+ copy.lastVerificationDate = '2026-11-30';
+ copy.remainingQuestion = 'Who will file PIB and which supporting docs does the broker require for this BTKI?';
  } else if (destination === 'Germany') {
  copy.name = 'Import Customs Declaration (EU / ATLAS import)';
  copy.note = 'EU import declaration when goods enter Germany/EU — not an Indonesian PIB.';
+ copy.what = 'The electronic import declaration (e.g. ATLAS) that clears goods into the EU/Germany.';
+ copy.when = 'When the shipment is cleared into the EU — not treated as missing before shipping is planned.';
+ copy.verificationSource = 'German Customs (Zoll) / EU CDS';
+ copy.sourceUrl = OFFICIAL.zoll.url;
+ copy.lastVerificationDate = '2026-11-30';
+ copy.remainingQuestion = 'Who files the import declaration and under which procedure?';
  }
  }
  // Distinguish not-due-yet from true not-applicable for stage gating notes

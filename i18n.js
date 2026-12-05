@@ -1,6 +1,7 @@
 /* TripBridge UI translations: EN / ID / DE */
 window.I18N = {
 en: {
+  side_corridor:'Germany ↔ Indonesia',
   jg_locked:'unlocks with a confirmed in-person meeting',
   jg_next_short:'Next',
   jg_progress_aria:'Journey progress',
@@ -1329,6 +1330,7 @@ en: {
   mtask_pack1:'Compare packaging standards', mtask_pack2:'Review waste and circularity regulations', mtask_pack3:'Find industrial customers and suppliers',
 },
 de: {
+  side_corridor:'Deutschland ↔ Indonesien',
   jg_locked:'wird mit einem bestätigten Vor-Ort-Meeting freigeschaltet',
   jg_next_short:'Als Nächstes',
   jg_progress_aria:'Fortschritt der Journey',
@@ -2654,6 +2656,7 @@ de: {
   mtask_pack1:'Verpackungsstandards vergleichen', mtask_pack2:'Abfall- und Kreislaufregeln prüfen', mtask_pack3:'Industriekunden und Lieferanten finden',
 },
 id: {
+  side_corridor:'Jerman ↔ Indonesia',
   jg_locked:'terbuka setelah ada pertemuan tatap muka terkonfirmasi',
   jg_next_short:'Berikutnya',
   jg_progress_aria:'Kemajuan perjalanan',

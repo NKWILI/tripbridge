@@ -360,8 +360,20 @@
     });
   }
 
+  /** Sidebar header: the active case (company · direction), or the corridor when there is none yet. */
+  function renderSidebarCase() {
+    const node = document.getElementById('sidebarCase');
+    if (!node) return;
+    const c = activeCaseSafe();
+    const code = x => (x === 'Germany' ? 'DE' : x === 'Indonesia' ? 'ID' : '');
+    const dir = c && code(c.originCountry) && code(c.targetCountry) ? `${code(c.originCountry)} → ${code(c.targetCountry)}` : '';
+    node.textContent = c && c.companyName ? [c.companyName, dir].filter(Boolean).join(' · ') : tt('side_corridor');
+    node.title = node.textContent;
+  }
+
   function renderJourneyGuide() {
     const progress = buildProgress();
+    renderSidebarCase();
     renderDesktop(progress);
     renderMobile();
     syncLegacyNav(progress);

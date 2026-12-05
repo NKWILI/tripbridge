@@ -156,14 +156,14 @@
  };
 
  const CLASSIFICATION_STATUSES = [
- 'research_candidate',
  'user_proposed',
  'verified_with_evidence',
  'unresolved',
  // legacy aliases still accepted in persistence
  'unverified',
  'needs_expert',
- 'verified'
+ 'verified',
+ 'research_candidate' // product status legacy only — HS candidates keep their own research_candidate field
  ];
 
  const APPLICABILITY = ['required', 'conditional', 'needs_verification', 'not_applicable'];
@@ -203,7 +203,7 @@
 
  function normalizeClassificationStatus(status) {
  const s = String(status || 'unresolved');
- if (s === 'unverified') return 'unresolved';
+ if (s === 'unverified' || s === 'research_candidate') return 'unresolved';
  if (s === 'needs_expert') return 'user_proposed';
  if (s === 'verified') return 'verified_with_evidence';
  if (CLASSIFICATION_STATUSES.includes(s)) return s;

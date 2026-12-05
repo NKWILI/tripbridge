@@ -584,7 +584,7 @@
       <tbody>${series.map(p => { const d = vsBaseline(p); return `<tr><td>${p.year}</td><td>${safe(formatTradeUsd(p.valueUsd))}</td><td class="${d == null ? '' : d >= 0 ? 'up' : 'down'}">${fmtPct(d)}${d == null ? '' : ` <small>${vsLabel}</small>`}</td></tr>`; }).join('')}</tbody></table>`;
     return `<div class="mx-chart-block mi-trade-chart-block">
       <div class="mx-chart-head">
-        <div><h4 class="mi-subhead">${safe(title)}</h4>
+        <div><h4 class="mi-subhead">${safe(title)} ${intelStatusPill('research_reported')}</h4>
           <div class="mx-hero"><strong>${safe(formatTradeUsd(latest.valueUsd))}</strong><span>${t('mi_latest')} · ${latest.year}</span></div></div>
         ${latestDelta == null ? '' : `<span class="mx-delta ${latestDelta >= 0 ? 'up' : 'down'}">${latestDelta >= 0 ? '▲' : '▼'} ${fmtPct(latestDelta)} <small>${vsLabel}</small></span>`}
       </div>
@@ -730,6 +730,7 @@
         <span class="mx-pcard-name">${safe(groupLabel(g))}</span>
         ${covers(g) ? `<span class="mx-pcard-covers">${safe(covers(g))}</span>` : ''}
         ${last ? `<span class="mx-pcard-val">${safe(formatTradeUsd(last.valueUsd))} <small>${safe(String(last.year))}</small></span>
+          <span class="mx-pcard-prov">${intelStatusPill('research_reported')}</span>
           <span class="mx-pcard-foot"><span class="mx-spark" aria-hidden="true">${spark}</span>${delta == null ? '' : `<span class="mx-pcard-delta ${delta >= 0 ? 'up' : 'down'}">${delta >= 0 ? '+' : '−'}${Math.abs(delta).toLocaleString(loc, { maximumFractionDigits: 1, minimumFractionDigits: 1 })}% ${safe(t('mi_vs_year', { year: baseline.year }))}</span>`}</span>`
           : `<span class="mx-pcard-val muted">${t('mi_research_pending')}</span>`}
       </button>`;
@@ -762,7 +763,7 @@
       return `<tr>
         <td><strong>${safe(groupLabel(g))}</strong>${def ? `<small>${safe(def.productIds.map(id => productLabelL(id, id)).join(' & '))}</small>` : ''}</td>
         <td data-label="HS">${def ? safe(def.hsHeadings.join(' + ')) : '—'}</td>
-        <td data-label="${t('mi_compare_value')}">${last ? `${safe(formatTradeUsd(last.valueUsd))} <small>${safe(String(last.year))}</small>` : t('mi_research_pending')}</td>
+        <td data-label="${t('mi_compare_value')}">${last ? `${safe(formatTradeUsd(last.valueUsd))} <small>${safe(String(last.year))}</small> ${intelStatusPill('research_reported')}` : t('mi_research_pending')}</td>
         <td data-label="${t('mi_change')}" class="${delta == null ? '' : delta >= 0 ? 'up' : 'down'}">${delta == null ? '—' : `${delta >= 0 ? '+' : '−'}${Math.abs(delta).toLocaleString(loc, { maximumFractionDigits: 1, minimumFractionDigits: 1 })}% <small>${safe(t('mi_vs_year', { year: baseline.year }))}</small>`}</td>
         <td data-label="${t('mi_sec_competitors')}">${comps.length ? safe(comps.join(', ')) : t('mi_research_pending')}</td>
       </tr>`;
@@ -1077,6 +1078,7 @@
 
       <section class="mx-sec mi-section${act('mx-overview')}" id="mx-overview" aria-labelledby="tab-mx-overview" style="--i:0">
         ${secHead(1, t('mi_sec_overview'), needsProduct ? t('mi_product_missing_meta') : '')}
+        ${!needsProduct ? `<p class="mi-provenance-legend">${t('mi_provenance_legend')}</p>` : ''}
         ${pager('mx-overview')}
         ${miGuidedIntro}
         ${guided ? miNext : ''}
@@ -1089,6 +1091,7 @@
 
       <section class="mx-sec mi-section${act('mx-distribution')}" id="mx-distribution" aria-labelledby="tab-mx-distribution" style="--i:1">
         ${secHead(2, dist.sectionTitle, needsProduct ? t('mi_product_missing_meta') : safe(dist.lead))}
+        ${!needsProduct ? `<p class="mi-provenance-legend">${t('mi_provenance_legend')}</p>` : ''}
         ${needsProduct ? '' : `<div class="mx-dist">
           <div>
             ${!sourcing && !allMode && dist.productLead
@@ -1459,36 +1462,36 @@
   ];
 
   const TP_ACTION_META = {
-    id_nib_api: { category: 'partner', primary: 'ask_partner' },
-    id_api: { category: 'partner', primary: 'ask_partner' },
-    id_btki: { category: 'specialist', primary: 'view_checklist', dependsOnCls: true },
-    id_pi: { category: 'official', primary: 'open_source', dependsOnCls: true },
-    id_ls: { category: 'official', primary: 'open_source', dependsOnCls: true },
-    id_sni: { category: 'official', primary: 'open_source', dependsOnCls: true },
-    id_npb: { category: 'official', primary: 'open_source' },
-    id_product_restrictions: { category: 'official', primary: 'open_source', dependsOnCls: true },
-    id_pib: { category: 'shipment', primary: 'view_shipment' },
-    id_product_specs: { category: 'docs', primary: 'update_prep' },
-    de_eori: { category: 'partner', primary: 'ask_partner' },
-    de_cn_taric: { category: 'specialist', primary: 'view_checklist', dependsOnCls: true },
-    de_customs_declaration: { category: 'shipment', primary: 'view_shipment' },
-    de_ics2_ens: { category: 'shipment', primary: 'view_shipment' },
-    de_duties_vat: { category: 'official', primary: 'open_source', dependsOnCls: true },
-    de_gsp_rex: { category: 'official', primary: 'open_source' },
-    de_product_regs: { category: 'official', primary: 'open_source' },
-    de_type_approval: { category: 'official', primary: 'open_source' },
-    de_import_restrictions: { category: 'official', primary: 'open_source', dependsOnCls: true },
-    de_conformity: { category: 'docs', primary: 'update_prep' },
-    de_iatf_iso: { category: 'partner', primary: 'ask_partner' },
-    brake_approval_id: { category: 'official', primary: 'open_source', dependsOnCls: true },
-    filter_lartas_id: { category: 'official', primary: 'open_source', dependsOnCls: true },
-    shock_lartas_id: { category: 'official', primary: 'open_source', dependsOnCls: true },
-    brake_r90_de: { category: 'official', primary: 'open_source' },
-    filter_specs: { category: 'docs', primary: 'update_prep' },
-    shock_replacement_de: { category: 'official', primary: 'open_source' },
-    shock_modified_de: { category: 'official', primary: 'open_source' },
-    shock_electronic_de: { category: 'official', primary: 'open_source' },
-    suspension_compat: { category: 'docs', primary: 'update_prep' }
+    id_nib_api: { category: 'partner', primary: 'ask_partner', askWhom: 'partner' },
+    id_api: { category: 'partner', primary: 'ask_partner', askWhom: 'partner' },
+    id_btki: { category: 'specialist', primary: 'view_checklist', dependsOnCls: true, askWhom: 'broker' },
+    id_pi: { category: 'official', primary: 'open_source', dependsOnCls: true, askWhom: 'adviser' },
+    id_ls: { category: 'official', primary: 'open_source', dependsOnCls: true, askWhom: 'adviser' },
+    id_sni: { category: 'official', primary: 'open_source', dependsOnCls: true, askWhom: 'adviser' },
+    id_npb: { category: 'official', primary: 'open_source', askWhom: 'adviser' },
+    id_product_restrictions: { category: 'official', primary: 'open_source', dependsOnCls: true, askWhom: 'adviser' },
+    id_pib: { category: 'shipment', primary: 'view_shipment', askWhom: 'broker' },
+    id_product_specs: { category: 'docs', primary: 'update_prep', askWhom: 'partner' },
+    de_eori: { category: 'partner', primary: 'ask_partner', askWhom: 'partner' },
+    de_cn_taric: { category: 'specialist', primary: 'view_checklist', dependsOnCls: true, askWhom: 'broker' },
+    de_customs_declaration: { category: 'shipment', primary: 'view_shipment', askWhom: 'broker' },
+    de_ics2_ens: { category: 'shipment', primary: 'view_shipment', askWhom: 'broker' },
+    de_duties_vat: { category: 'official', primary: 'open_source', dependsOnCls: true, askWhom: 'adviser' },
+    de_gsp_rex: { category: 'official', primary: 'open_source', askWhom: 'adviser' },
+    de_product_regs: { category: 'official', primary: 'open_source', askWhom: 'adviser' },
+    de_type_approval: { category: 'official', primary: 'open_source', askWhom: 'adviser' },
+    de_import_restrictions: { category: 'official', primary: 'open_source', dependsOnCls: true, askWhom: 'adviser' },
+    de_conformity: { category: 'docs', primary: 'update_prep', askWhom: 'adviser' },
+    de_iatf_iso: { category: 'partner', primary: 'ask_partner', askWhom: 'buyer' },
+    brake_approval_id: { category: 'official', primary: 'open_source', dependsOnCls: true, askWhom: 'adviser' },
+    filter_lartas_id: { category: 'official', primary: 'open_source', dependsOnCls: true, askWhom: 'adviser' },
+    shock_lartas_id: { category: 'official', primary: 'open_source', dependsOnCls: true, askWhom: 'adviser' },
+    brake_r90_de: { category: 'official', primary: 'open_source', askWhom: 'adviser' },
+    filter_specs: { category: 'docs', primary: 'update_prep', askWhom: 'buyer' },
+    shock_replacement_de: { category: 'official', primary: 'open_source', askWhom: 'adviser' },
+    shock_modified_de: { category: 'official', primary: 'open_source', askWhom: 'adviser' },
+    shock_electronic_de: { category: 'official', primary: 'open_source', askWhom: 'adviser' },
+    suspension_compat: { category: 'docs', primary: 'update_prep', askWhom: 'buyer' }
   };
 
   const TP_ACTION_ICONS = {
@@ -1628,7 +1631,7 @@
           <div class="tp-drawer-cta">${recommendedCta}</div>
           ${clsGap ? `<p class="tp-dep-note">${t('tp_dep_cls')}</p>` : ''}
         </div>
-        ${item.remainingQuestion ? `<div><h4>${t('tp_drawer_establish')}</h4><p>${safe(reqFieldL(item, 'remainingQuestion'))}</p>
+        ${item.remainingQuestion ? `<div><h4>${t('tp_drawer_open_q')}${meta.askWhom ? ` <span class="tp-ask-tag">${safe(t('tp_ask_' + meta.askWhom))}</span>` : ''}</h4><p>${safe(reqFieldL(item, 'remainingQuestion'))}</p>
           <button type="button" class="btn small outline" onclick="copyTpQuestion('${item.id}')">${t('tp_cta_copy_question')}</button></div>` : ''}
         ${item.why ? `<div><h4>${t('tp_drawer_why')}</h4><p>${safe(reqFieldL(item, 'why'))}</p></div>` : ''}
         ${item.when ? `<div><h4>${t('tp_drawer_when')}</h4><p>${safe(reqFieldL(item, 'when'))}</p></div>` : ''}
@@ -1688,8 +1691,8 @@
       if (!p) { closeTpDrawer(); return; }
       const name = p.custom ? p.label : productLabelL(p.id, p.label);
       const cat = typeof categoryLabelL === 'function' ? categoryLabelL(p.categoryId, p.categoryLabel) : p.categoryLabel;
-      const statuses = ['unresolved', 'research_candidate', 'user_proposed', 'verified_with_evidence'];
       const canVerify = !!p.hasEvidence;
+      const verified = p.status === 'verified_with_evidence';
       title = safe(name);
       const dualNote = (p.hsCandidates || []).length > 1
         ? `<p class="mi-meta">${safe((p.hsCandidates.find(h => /fall under either|do not pick from the label/i.test(h.scope || '')) || p.hsCandidates[p.hsCandidates.length - 1]).scope || '')}</p>`
@@ -1709,18 +1712,19 @@
           <input id="tpDrawerUse" class="tp-note" value="${safe(p.productUse || '')}" placeholder="${t('tp_use_ph')}" onchange="setProductClsField('${safe(p.id)}', 'productUse', this.value)"></div>
         <div class="formgroup"><label for="tpDrawerReason">${t('tp_hs_reason')}</label>
           <textarea id="tpDrawerReason" class="tp-note" rows="3" placeholder="${t('tp_hs_reason_ph')}" onchange="setProductClsField('${safe(p.id)}', 'hsReason', this.value)">${safe(p.hsReason || '')}</textarea></div>
-        <div class="formgroup"><label for="tpDrawerEvidence">${t('tp_cls_evidence')}</label>
-          <input id="tpDrawerEvidence" class="tp-note" value="${safe(p.evidenceNote || '')}" placeholder="${t('tp_cls_evidence_ph')}" onchange="setProductClsField('${safe(p.id)}', 'evidenceNote', this.value)"></div>
-        <div class="formgroup"><label for="tpDrawerFile">${t('tp_cls_evidence_file')}</label>
-          <input id="tpDrawerFile" type="file" onchange="setProductClsFile('${safe(p.id)}', this)">
-          ${p.evidenceFileName ? `<p class="mi-meta">${t('tp_cls_evidence_attached')}: ${safe(p.evidenceFileName)}</p>` : ''}</div>
-        <div class="formgroup"><label for="tpDrawerCls">${t('tp_cls_who')}</label>
-          <select id="tpDrawerCls" class="tp-select" onchange="setProductClsStatus('${safe(p.id)}', this.value)">
-            ${statuses.map(s => {
-              const disabled = s === 'verified_with_evidence' && !canVerify ? ' disabled' : '';
-              return `<option value="${s}" ${p.status === s ? 'selected' : ''}${disabled}>${t('tp_cls_' + s)}</option>`;
-            }).join('')}
-          </select></div>
+        <div class="formgroup tp-evidence-row">
+          <label for="tpDrawerEvidence">${t('tp_cls_evidence')}</label>
+          <div class="tp-evidence-fields">
+            <input id="tpDrawerEvidence" class="tp-note" value="${safe(p.evidenceNote || '')}" placeholder="${t('tp_cls_evidence_ph')}" onchange="setProductClsField('${safe(p.id)}', 'evidenceNote', this.value)">
+            <input id="tpDrawerFile" type="file" aria-label="${t('tp_cls_evidence_file')}" onchange="setProductClsFile('${safe(p.id)}', this)">
+          </div>
+          ${p.evidenceFileName ? `<p class="mi-meta">${t('tp_cls_evidence_attached')}: ${safe(p.evidenceFileName)}</p>` : ''}
+        </div>
+        <label class="tp-verify-check">
+          <input type="checkbox" id="tpDrawerVerified" ${verified ? 'checked' : ''} ${canVerify ? '' : 'disabled'}
+            onchange="setProductClsVerified('${safe(p.id)}', this.checked)">
+          <span>${t('tp_cls_specialist_check')}</span>
+        </label>
         <p class="mi-meta">${t('tp_cls_binding_note')}</p>
         ${!canVerify ? `<p class="mi-meta">${t('tp_cls_evidence_required')}</p>` : ''}
         <div class="tp-links">${(prep.classification.links || []).map(l => `<a href="${safe(l.url)}" target="_blank" rel="noopener">${safe(l.name)} ↗</a>`).join('')}</div>`;
@@ -1988,6 +1992,20 @@
     }
     saveProductClassification(productId, { status });
   };
+  window.setProductClsVerified = function (productId, checked) {
+    const cur = (ensureCase().tradePreparation.byProduct || {})[productId] || {};
+    if (checked) {
+      if (!(TB.hasClassificationEvidence && TB.hasClassificationEvidence(cur))) {
+        toast(t('tp_cls_evidence_required'));
+        paintTpDrawer();
+        return;
+      }
+      saveProductClassification(productId, { status: 'verified_with_evidence' });
+      return;
+    }
+    const code = String(cur.hsCode || '').trim();
+    saveProductClassification(productId, { status: code ? 'user_proposed' : 'unresolved' });
+  };
   window.setProductClsField = function (productId, field, value) {
     const patch = {};
     patch[field] = value;
@@ -2237,12 +2255,6 @@
         <div class="tp-form-row">
           <div class="formgroup"><label for="tpHsCode">${t('tp_proposed_hs')}</label><input id="tpHsCode" value="${safe(cls.hsCode || '')}" placeholder="${t('tp_hs_ph')}"></div>
           <div class="formgroup"><label for="tpProductUse">${t('tp_product_use')}</label><input id="tpProductUse" value="${safe(cls.productUse || '')}" placeholder="${t('tp_use_ph')}"></div>
-          <div class="formgroup"><label>${t('tp_cls_who')}</label>
-            <select id="tpClsStatus" class="field" onchange="markClassification(this.value)">
-              ${['unresolved','research_candidate','user_proposed','verified_with_evidence'].map(s =>
-                `<option value="${s}" ${cls.status === s ? 'selected' : ''}>${t('tp_cls_' + s)}</option>`).join('')}
-            </select>
-          </div>
           <button class="btn" onclick="saveTradeClassification()">${t('tp_save_cls')}</button>
         </div>
         <p class="mi-meta" style="margin-top:8px">${t('tp_cls_binding_note')}</p>`;
@@ -2253,7 +2265,7 @@
     const openLine = gaps.complete ? t('tp_complete_rule_met') : t('tp_still_open', { detail: t('tp_complete_rule') });
     const footerProgress = (prep.products || []).length > 1
       ? safe(t('case_cls_progress', { done: TB.classificationProgress(c).done, total: prep.products.length }))
-      : `${t('tp_cls_who')}: ${safe(t('tp_cls_' + cls.status) || cls.status.replace(/_/g, ' '))}`;
+      : `${t('tp_cls_status')}: ${safe(t('tp_cls_' + cls.status) || cls.status.replace(/_/g, ' '))}`;
     const cepaTitle = (typeof lt === 'function')
       ? lt(cepaFull.agreementNameKey || 'tp_cepa_agreement_name', cepaFull.agreementName || cepa.agreementName || 'IEU–CEPA')
       : (cepaFull.agreementName || cepa.agreementName || 'IEU–CEPA');
@@ -2278,6 +2290,7 @@
 
       <section class="mx-sec mi-section${act('tp-requirements')}" id="tp-requirements" aria-labelledby="tab-tp-requirements" style="--i:1">
         ${secHead(2, t('tp_sec_requirements'), tpGuided ? t('tp_req_lead_guided', { product: product, country: countryLabel(prep.importDestination) || prep.importDestination }) : t('tp_req_lead', { product: product, country: countryLabel(prep.importDestination) || prep.importDestination }))}
+        <p class="tp-req-honesty">${t('tp_req_honesty')}</p>
         ${pager('tp-requirements')}
         ${tpGuided ? `<p class="mi-meta">${t('tp_ask_partner_hint')}</p>` : ''}
         ${renderRequirementsUi(prep)}

@@ -1844,8 +1844,15 @@
   function fitReasonL(r, co, c, fit) {
     const country = countryLabel(co.country);
     const type = pdTypeLabel(co.type);
-    const primary = (fit && fit.matchedProductId && TB.caseProductEntries(c).find(p => p.id === fit.matchedProductId)) || TB.primaryCaseProduct(c);
+    const primary = (fit && fit.matchedProductId && TB.caseProductEntries(c).find(p => p.id === fit.matchedProductId))
+      || (fit && fit.matchedProductId && TB.normalizeProductEntry({ id: fit.matchedProductId }))
+      || TB.primaryCaseProduct(c);
     const product = primary ? (primary.custom ? (primary.customLabel || primary.label) : productLabelL(primary)) : t('mi_selected_product');
+    const matchedCat = primary
+      ? (typeof categoryLabelL === 'function'
+        ? categoryLabelL(primary.categoryId || primary.family, TB.categoryLabelForProduct?.(primary) || '')
+        : (TB.categoryLabelForProduct?.(primary) || ''))
+      : '';
     const status = (/Verified$/.test(r.text) ? t('fr_verified') : t('fr_not_verified'));
     const pref = c.targetCity && c.targetCity !== 'all' ? c.targetCity : '';
     switch (r.id) {
@@ -1853,7 +1860,7 @@
       case 'role': return t(r.ok ? 'fr_role_ok' : 'fr_role_no', { type });
       case 'product':
         if (r.level === 'exact') return t('fr_prod_exact', { product });
-        if (r.level === 'category') return t('fr_prod_cat', { category: localizedCaseCategory(c) || '—' });
+        if (r.level === 'category') return t('fr_prod_cat', { category: matchedCat || localizedCaseCategory(c) || '—' });
         return t('fr_prod_none', { product });
       case 'city': return pref ? t(r.ok ? 'fr_city_pref_ok' : 'fr_city_pref_no', { city: pref }) : t('fr_city', { city: co.city, country });
       case 'import': return t('fr_import', { status });
@@ -1963,26 +1970,35 @@
       return;
     }
 
+    // Specific product id → exact products[] only. case_all / all → exact or category.
+    const focusProductId = (productFilter && productFilter !== 'all' && productFilter !== 'case_all')
+      ? productFilter
+      : null;
+    const fitOpts = focusProductId ? { focusProductId } : undefined;
+
     let rows = companies.filter(co => {
       if (co.country !== filterCountry) return false;
       if (co.fictional || co.directory === 'demo') return false;
       if (roleTypes && !roleTypes.includes(co.type)) return false;
-      const fit = TB.partnerFit(co, c);
-      const cats = fit.productCategories || [];
-      const prods = fit.products || [];
-      const matchesProduct = id => {
-        const meta = TB.findProductMeta(id);
-        const family = meta && meta.family;
-        const catId = meta && meta.categoryId;
-        return prods.includes(id) || !!(family && cats.includes(family)) || !!(catId && cats.includes(catId));
-      };
+      if (typeof TB.partnerMatchesProductFilter === 'function') {
+        return TB.partnerMatchesProductFilter(co, c, productFilter);
+      }
+      // Fallback if an older case-engine build is cached without the helper
+      const prods = TB.companyProducts(co) || [];
+      if (focusProductId) return prods.includes(focusProductId);
       if (productFilter === 'case_all') {
-        if (!caseFilterProducts.some(p => matchesProduct(p.id))) return false;
-      } else if (productFilter !== 'all' && !matchesProduct(productFilter)) return false;
+        return caseFilterProducts.some(p => {
+          const cats = TB.companyProductCategories(co) || [];
+          const meta = TB.findProductMeta(p.id);
+          return prods.includes(p.id)
+            || !!(meta && meta.family && cats.includes(meta.family))
+            || !!(meta && meta.categoryId && cats.includes(meta.categoryId));
+        });
+      }
       return true;
     });
 
-    rows = rows.map(co => ({ co, fit: TB.partnerFit(co, c) }))
+    rows = rows.map(co => ({ co, fit: TB.partnerFit(co, c, fitOpts) }))
       .sort((a, b) => {
         // Exact product > category; preferred city boost; then rank
         const pa = a.fit.productMatch === 'exact' ? 2 : a.fit.productMatch === 'category' ? 1 : 0;

@@ -779,9 +779,9 @@
   /**
    * Section switch at every width (shadcn Tabs pattern): no re-render, roving tabindex,
    * one panel shown by class. The rail (desktop) and the tab bar (mobile) are two views
-   * of the same state. focusTab: keyboard on the tab bar; focusHeading: previous / next.
+   * of the same state. focus: 'tab' (arrow keys on the tab bar) or 'heading' (rail, previous / next).
    */
-  window.setMarketTab = function (id, focusTab, focusHeading) {
+  window.setMarketTab = function (id, focus) {
     marketTab = id;
     const root = document.querySelector('#marketWorkspace .mx');
     if (!root) return;
@@ -790,7 +790,7 @@
       const on = tab.dataset.mxTab === id;
       tab.setAttribute('aria-selected', String(on));
       tab.tabIndex = on ? 0 : -1;
-      if (on && focusTab) tab.focus();
+      if (on && focus === 'tab') tab.focus();
     });
     root.querySelectorAll('[data-mx-target]').forEach(a => {
       const on = a.dataset.mxTarget === id;
@@ -800,10 +800,10 @@
     root.querySelectorAll('.mx-sec').forEach(sec => sec.classList.toggle('is-active', sec.id === id));
     const head = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--topbar-h')) || 0;
     const main = root.querySelector('.mx-main');
-    const top = main.getBoundingClientRect().top;
+    const top = main ? main.getBoundingClientRect().top : 0;
     // Bring the new section's top into view only when it starts above the viewport.
     if (top < head) window.scrollTo({ top: Math.max(0, top + window.scrollY - head - 8), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
-    if (focusHeading) {
+    if (focus === 'heading') {
       const h = root.querySelector(`#${id} .mi-section-title`);
       if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); }
     }
@@ -818,7 +818,7 @@
     else if (e.key === 'End') n = tabs.length - 1;
     if (n == null) return;
     e.preventDefault();
-    setMarketTab(tabs[n].dataset.mxTab, true);
+    setMarketTab(tabs[n].dataset.mxTab, 'tab');
   };
 
   function renderMarket() {
@@ -907,9 +907,10 @@
     const statLimits = (!needsProduct && bt)
       ? `<p class="mi-meta mi-stat-limitations">${t('mi_stat_limitations')}${bt.scopeNote ? ` ${safe(bt.scopeNote)}` : ''}${bt.source && bt.source.url ? ` <a href="${safe(bt.source.url)}" target="_blank" rel="noopener">${safe(bt.source.name || bt.source.document || 'Source')}</a>` : ''}</p>`
       : '';
+    // Background reading, collapsed. The official sources below it stay visible (claims gate).
     const marketContextHtml = (!needsProduct && Array.isArray(intel.marketContext) && intel.marketContext.length)
-      ? `<div style="margin-top:14px"><h4 class="mi-subhead">${t('mi_market_context')}</h4><ul class="mi-list compact">${intel.marketContext.map(n =>
-          `<li><span class="mi-dot"></span><div>${safe(intelTextL(n))}</div></li>`).join('')}</ul></div>`
+      ? `<details class="mx-more"><summary>${t('mi_market_context')}</summary><div class="mx-context"><ul class="mi-list compact">${intel.marketContext.map(n =>
+          `<li><span class="mi-dot"></span><div>${safe(intelTextL(n))}</div></li>`).join('')}</ul></div></details>`
       : '';
 
     const namedCompetitors = (intel.competitors || []).filter(comp =>
@@ -1019,21 +1020,22 @@
     if (!tabs.some(x => x[0] === marketTab)) marketTab = 'mx-overview';
     const act = id => (id === marketTab ? ' is-active' : '');
     // One section per page: each ends with a step counter and previous / next.
-    const pager = i => {
+    const pager = id => {
+      const i = secs.findIndex(s => s[0] === id);
       const prev = secs[i - 1], next = secs[i + 1];
-      const btn = (s, dir) => `<button type="button" class="mx-pager-btn ${dir}" onclick="setMarketTab('${s[0]}', false, true)">
+      const btn = (s, dir) => `<button type="button" class="mx-pager-btn ${dir}" onclick="setMarketTab('${s[0]}', 'heading')">
           ${dir === 'prev' ? '<span aria-hidden="true">←</span>' : ''}<span><small>${t(dir === 'prev' ? 'mi_pager_prev' : 'mi_pager_next')}</small><b class="mx-pager-name">${safe(s[1])}</b></span>${dir === 'next' ? '<span aria-hidden="true">→</span>' : ''}</button>`;
-      return `<nav class="mx-pager" aria-label="${t('mi_rail_title')}">
+      return `<div class="mx-pager">
         ${prev ? btn(prev, 'prev') : '<span></span>'}
         <span class="mx-pager-step">${t('mi_step_of', { n: i + 1, total: secs.length })}</span>
         ${next ? btn(next, 'next') : '<span></span>'}
-      </nav>`;
+      </div>`;
     };
 
     wrap.innerHTML = `<div class="mx" data-tab="${marketTab}">
       <nav class="mx-rail" aria-label="${t('mi_rail_title')}">
         <p class="mx-rail-title">${t('mi_rail_title')}</p>
-        <ol>${secs.map(([id, label], i) => `<li><a href="#${id}" data-mx-target="${id}" class="${id === marketTab ? 'active' : ''}"${id === marketTab ? ' aria-current="step"' : ''} onclick="event.preventDefault();setMarketTab('${id}')"><span>${String(i + 1).padStart(2, '0')}</span>${safe(label)}</a></li>`).join('')}</ol>
+        <ol>${secs.map(([id, label], i) => `<li><a href="#${id}" data-mx-target="${id}" class="${id === marketTab ? 'active' : ''}"${id === marketTab ? ' aria-current="step"' : ''} onclick="event.preventDefault();setMarketTab('${id}', 'heading')"><span>${String(i + 1).padStart(2, '0')}</span>${safe(label)}</a></li>`).join('')}</ol>
         <div class="mx-rail-status">
           <span>${t('mi_selected_strategy')}</span>
           <strong class="${c.entryStrategy ? '' : 'none'}">${c.entryStrategy ? safe(strategyLabel(c.entryStrategy)) : t('mi_select_strategy')}</strong>
@@ -1065,12 +1067,10 @@
           </dl>
         </div>`}
         ${allMode ? `<p class="mi-meta mi-stat-limitations">${t('mi_stat_limitations')} ${t('mi_stat_limitations_all')}</p>` : (!needsProduct && tradeChartHtml ? statLimits : '')}
-        ${(() => {
-          const more = `${marketContextHtml ? `<div class="mx-context">${marketContextHtml}</div>` : ''}${!needsProduct && !researchMissing ? verifiedSourcesHtml(intel) : ''}`;
-          return more ? `<details class="mx-more"><summary>${t('mi_more_context')}</summary>${more}</details>` : '';
-        })()}
+        ${marketContextHtml}
+        ${!needsProduct && !researchMissing ? verifiedSourcesHtml(intel) : ''}
         ${!guided ? miNext : ''}
-        ${pager(0)}
+        ${pager('mx-overview')}
       </section>
 
       <section class="mx-sec mi-section${act('mx-competitors')}" id="mx-competitors" aria-labelledby="tab-mx-competitors" style="--i:1">
@@ -1088,7 +1088,7 @@
                 </tr>`).join('')}
             </tbody>
           </table></div>` : emptyPanel(t('mi_competitors_empty')))}
-        ${pager(1)}
+        ${pager('mx-competitors')}
       </section>
 
       <section class="mx-sec mi-section${act('mx-distribution')}" id="mx-distribution" aria-labelledby="tab-mx-distribution" style="--i:2">
@@ -1113,7 +1113,7 @@
             </div>
           </div>
         </div>`}
-        ${pager(2)}
+        ${pager('mx-distribution')}
       </section>
 
       <section class="mx-sec mi-section${act('mx-strategy')}" id="mx-strategy" aria-labelledby="tab-mx-strategy" style="--i:3">
@@ -1130,7 +1130,7 @@
               </button>`).join('')}
           </div>
         </div>
-        ${pager(3)}
+        ${pager('mx-strategy')}
       </section>
 
       <div class="mx-next brief-box mi-footer-actions">

@@ -2101,7 +2101,7 @@ img,svg,video,canvas,iframe{max-width:100%}
 .jx-next-btn{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;border-radius:10px;padding:11px 14px;background:#2bb3a2;color:#06231f;font-weight:800;text-align:left}
 .jx-next-btn:hover{background:#5fd3c3}
 .jx-next-label{min-width:0;white-space:normal;line-height:1.3}
-.sidebar-next .btn.jx-next-btn{margin-top:0;font-size:13px;justify-content:space-between}
+.sidebar-next .btn.jx-next-btn{margin-top:0;font-size:13px}
 .sidebar-scroll{scrollbar-width:thin;scrollbar-color:#ffffff33 transparent}
 .sidebar-scroll::-webkit-scrollbar{width:6px}.sidebar-scroll::-webkit-scrollbar-thumb{background:#ffffff33;border-radius:6px}
 .sidebar-scroll::-webkit-scrollbar-button{display:none}
@@ -2121,7 +2121,6 @@ img,svg,video,canvas,iframe{max-width:100%}
   body.sidebar-collapsed .jx-text,
   body.sidebar-collapsed .nav-tx,
   body.sidebar-collapsed .jx-next-ctx,body.sidebar-collapsed .jx-next-label,
-  body.sidebar-collapsed .sidebottom{display:none}
   body.sidebar-collapsed .jx-head{padding:0 0 10px;display:grid;place-items:center}
   body.sidebar-collapsed .jx-ring{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;
     background:conic-gradient(#5fd3c3 calc(var(--p) * 1%),#ffffff24 0);}
@@ -2512,7 +2511,7 @@ function ensureActiveNavVisible(){
 }
 document.querySelectorAll('.nav').forEach(b=>b.onclick=()=>go(b.dataset.page));
 document.querySelector('.sidebar-scroll')?.addEventListener('scroll',updateSidebarOverflowHint,{passive:true});
-window.addEventListener('resize',()=>{updateSidebarOverflowHint();ensureActiveNavVisible();},{passive:true});
+window.addEventListener('resize',()=>{updateSidebarOverflowHint();ensureActiveNavVisible();if(!isMobileNav()){try{document.body.classList.toggle('sidebar-collapsed',localStorage.getItem(SIDEBAR_KEY)==='rail')}catch(e){}if(typeof syncSidebarToggleUi==='function')syncSidebarToggleUi()}},{passive:true});
 window.ensureActiveNavVisible=ensureActiveNavVisible;
 window.updateSidebarOverflowHint=updateSidebarOverflowHint;
 function isMobileNav(){return window.matchMedia('(max-width:980px)').matches}

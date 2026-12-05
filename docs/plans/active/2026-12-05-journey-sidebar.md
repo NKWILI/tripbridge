@@ -1,6 +1,6 @@
 # Plan: journey sidebar redesign (5 Dec 2026)
 
-**Status:** draft — awaiting plan approval. Temporary: delete when the PR merges.
+**Status:** approved 5 Dec 2026; tasks 1–4 implemented on `feat/journey-sidebar`. Temporary: delete when the PR merges.
 
 Design approved in conversation on 5 Dec 2026: rail instead of hiding (Q1), compact
 stepper in both views with the Indonesian view showing the current **and** recommended

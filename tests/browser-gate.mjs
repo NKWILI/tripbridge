@@ -83,6 +83,10 @@ try {
           if (leaked.length) failures.push(`${where}: raw i18n keys ${leaked.join(', ')}`);
         }
       }
+      if (width > 980) {
+        const collapsed = await page.evaluate(() => document.body.classList.contains('sidebar-collapsed'));
+        if (collapsed) failures.push(`${direction} ${width}px: desktop sidebar collapsed itself while navigating`);
+      }
       await page.close();
     }
   }

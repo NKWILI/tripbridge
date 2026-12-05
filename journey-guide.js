@@ -295,7 +295,7 @@
     const recommended = step.isProgressCurrent && step.status !== 'completed';
     const showDesc = step.isViewing || (opts.guided && recommended);
     const desc = stepDesc(step);
-    const action = opts.guided && recommended ? stepAction(step) : '';
+    const action = opts.guided && recommended && !step.isViewing ? stepAction(step) : '';
     const statusText = step.isViewing ? tt('jg_status_active')
       : (recommended ? tt('jg_status_recommended') : (locked ? tt('jg_locked') : statusLabel(step.status)));
     const cls = ['jx-step', 'status-' + step.status, step.isViewing ? 'is-viewing' : '', recommended && !step.isViewing ? 'is-recommended' : '']
@@ -320,8 +320,8 @@
       ? `focusJourneyInModuleAction('${cta.step.id}')`
       : `goJourneyStep('${cta.step.id}')`;
     return `<div class="jx-next">
-        ${context ? `<p class="jx-next-ctx"><span>${escapeHtml(tt('jg_next_short'))}</span>${escapeHtml(context)}</p>` : ''}
-        <button type="button" class="btn jx-next-btn" onclick="${click}" aria-label="${escapeHtml(label)}">
+        ${context ? `<p class="jx-next-ctx" title="${escapeHtml(context)}"><span>${escapeHtml(tt('jg_next_short'))}</span>${escapeHtml(context)}</p>` : ''}
+        <button type="button" class="btn jx-next-btn" onclick="${click}" title="${escapeHtml(label)}">
           <span class="jx-next-label">${escapeHtml(label)}</span><span aria-hidden="true">→</span></button>
       </div>`;
   }
@@ -333,13 +333,12 @@
     const cta = nextCta(progress);
     const total = progress.totalCount || (progress.steps || []).length || 8;
     const pct = Math.round(((progress.completedCount || 0) / total) * 100);
-    const here = (progress.steps || []).find(s => s.isProgressCurrent) || (progress.steps || [])[0] || { index: 1 };
-    const stepOf = tt('jg_step_of', { n: here.index, total });
+    const stepOf = tt('jg_done_of', { done: progress.completedCount || 0, total });
     node.innerHTML = `
       <div class="jx-head">
         <div class="jx-bar" role="progressbar" aria-label="${escapeHtml(tt('jg_progress_aria'))}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" aria-valuetext="${escapeHtml(`${stepOf} · ${pct}%`)}"><span style="width:${pct}%"></span></div>
         <p class="jx-bar-text">${escapeHtml(stepOf)} · ${pct}%</p>
-        <div class="jx-ring" style="--p:${pct}" aria-hidden="true"><span>${pct}%</span></div>
+        <div class="jx-ring" style="--p:${pct}" role="img" aria-label="${escapeHtml(`${stepOf} · ${pct}%`)}" title="${escapeHtml(`${stepOf} · ${pct}%`)}"><span aria-hidden="true">${pct}%</span></div>
       </div>
       <ol class="jx-steps">${(progress.steps || []).map(s => renderStepButton(s, { guided })).join('')}</ol>`;
     const foot = document.getElementById('sidebarNext');

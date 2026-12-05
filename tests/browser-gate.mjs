@@ -1,5 +1,5 @@
 // Browser gate (CLAUDE.md gate 4).
-// Serves the repo on a local port, runs Company Setup for both trade directions and visits every
+// Serves the repo on a local port, runs Company Setup for both trade directions (and the demo button) and visits every
 // page at three widths in all three languages. Exits 1 on any page error, horizontal overflow or
 // raw i18n key in the visible text. Usage: node tests/browser-gate.mjs
 import { createServer } from 'node:http';
@@ -19,7 +19,9 @@ const LANGS = ['en', 'de', 'id'];
 const DIRECTIONS = {
   'DE→ID': { role: 'german', products: ['brake_pads'] },
   'ID→DE': { role: 'indonesian', products: ['brake_pads'] },
-  'DE→ID 3 products': { role: 'german', products: ['brake_pads', 'oil_filters', 'shock_absorbers'] }
+  'DE→ID 3 products': { role: 'german', products: ['brake_pads', 'oil_filters', 'shock_absorbers'] },
+  // The local-only "Demo case" button on Company Setup (served from 127.0.0.1, so it is shown).
+  'Demo button ID→DE': { demo: 'id_de' }
 };
 const KNOWN_CONSOLE_NOISE = /Failed to load resource/; // two pre-existing 404s, see CLAUDE.md
 
@@ -59,6 +61,13 @@ try {
       await page.goto(BASE);
       await page.waitForFunction(() => typeof window.completeOnboarding === 'function' && typeof window.renderCulture === 'function');
       await step(`${direction} ${width}px setup`, s => {
+        if (s.demo) {
+          const btn = document.querySelector(`.obx-demo button[onclick*="${s.demo}"]`);
+          if (!btn) throw new Error('demo button missing on Company Setup');
+          btn.click();
+          if (!state.onboardingComplete || !/Bandung|BrakeTech/.test(state.profile.companyName)) throw new Error('demo case not created');
+          return;
+        }
         onboardNext();
         onboardingDraft.companyName = 'Gate Test GmbH';
         onboardSetCountry(s.role);

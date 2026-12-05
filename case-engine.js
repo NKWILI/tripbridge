@@ -2179,6 +2179,35 @@
  }
 
  /**
+ * Company Setup answers for the local-only demo button. Fictional companies only
+ * (both appear as FICTIONAL in companies-data.js), no contact person. Market figures
+ * still come from the research data, nothing here invents one.
+ * direction: 'de_id' | 'id_de'. Returns a fresh object, or null for anything else.
+ */
+ function demoSetupDraft(direction) {
+ const DEMO = {
+ de_id: { role: 'german', companyName: 'Berlin BrakeTech GmbH', homeCity: 'Berlin' },
+ id_de: { role: 'indonesian', companyName: 'PT Bandung Precision Components', homeCity: 'Bandung' }
+ };
+ const base = DEMO[direction];
+ if (!base) return null;
+ const products = ['brake_pads', 'oil_filters', 'shock_absorbers']
+ .map(id => normalizeProductEntry({ id }))
+ .filter(Boolean);
+ return {
+ ...base,
+ businessTypes: ['manufacturer'],
+ products,
+ caseProductIds: products.map(p => p.id),
+ goal: 'find_distributor',
+ stage: 'first_time',
+ marketExperience: 'first_time',
+ contactName: '',
+ contactEmail: ''
+ };
+ }
+
+ /**
  * One-time product heal for the persisted Berlin BrakeTech case when products
  * were never saved. Does not invent products for arbitrary incomplete cases —
  * callers must invoke this explicitly (e.g. localStorage migrate), never from
@@ -3294,6 +3323,7 @@
  isSetupComplete,
  isBerlinBrakeTechDemoCase,
  healBerlinBrakeTechDemoProducts,
+ demoSetupDraft,
  isTripOptionalSkipped,
  partnerFit,
  productMatchLevel,

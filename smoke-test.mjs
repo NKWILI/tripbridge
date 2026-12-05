@@ -1632,4 +1632,20 @@ assert(I18N.en.ob_industry_fixed === 'Automotive Replacement Parts', 'Phase3: ap
   assert(P.currentProfileId() === 'de_compact', 'View override: cleared override returns to the home-country view');
 }
 
+// ——— Demo case (local-only button on Company Setup) ———
+{
+  const de = TB.demoSetupDraft('de_id');
+  assert(de && de.role === 'german' && de.companyName === 'Berlin BrakeTech GmbH', 'Demo DE→ID: German role, fictional Berlin BrakeTech');
+  assert(de.products.map(p => p.id).join() === 'brake_pads,oil_filters,shock_absorbers', 'Demo DE→ID: three catalogue products');
+  assert(de.caseProductIds.length === 3 && de.goal === 'find_distributor', 'Demo DE→ID: all three in the case, distributor objective');
+  assert(!de.contactName && !de.contactEmail, 'Demo: no personal contact data');
+  const id = TB.demoSetupDraft('id_de');
+  assert(id && id.role === 'indonesian' && id.companyName === 'PT Bandung Precision Components', 'Demo ID→DE: Indonesian role, fictional Bandung company');
+  assert(TB.demoSetupDraft('xx') === null, 'Demo: unknown direction gives null');
+  const a = TB.demoSetupDraft('de_id'); a.products.pop();
+  assert(TB.demoSetupDraft('de_id').products.length === 3, 'Demo: each call returns a fresh draft');
+  const dc = TB.createCase({ companyName: de.companyName, objective: 'find_distributor', originCountry: 'Germany', targetCountry: 'Indonesia', products: de.products, caseProducts: de.products });
+  assert(TB.isBerlinBrakeTechDemoCase(dc), 'Demo DE→ID: recognised as the existing Berlin BrakeTech demo case');
+}
+
 console.log('\nAll readiness + onboarding + market intelligence + trade preparation + partner discovery + communication + trip planning + follow-up + journey guide + research integration + Phase 3 presentation acceptance checks passed.');

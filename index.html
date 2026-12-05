@@ -2067,12 +2067,83 @@ img,svg,video,canvas,iframe{max-width:100%}
 #caseBar .case-card .btn.outline:hover{border-color:#9dc9c3}
 
 .mx-products-basis{margin:-4px 0 8px;font-size:11.5px;color:var(--obx-sub)}
+
+/* ---------- Journey sidebar (5 Dec): compact stepper, single next action ---------- */
+.jx-head{padding:2px 10px 12px}
+.jx-bar{height:6px;border-radius:99px;background:#ffffff1f;overflow:hidden}
+.jx-bar span{display:block;height:100%;border-radius:99px;background:#5fd3c3;transition:width .4s var(--ease-out,ease)}
+.jx-bar-text{margin:7px 0 0;font-size:12px;font-weight:600;color:#cfe1e8}
+.jx-ring{display:none}
+.jx-steps{list-style:none;margin:0;padding:0 4px;position:relative}
+.jx-steps li{position:relative}
+/* connecting line between the dots */
+.jx-steps li:not(:last-child):after{content:'';position:absolute;left:21px;top:34px;bottom:-6px;width:2px;border-radius:2px;background:#ffffff1c}
+.jx-steps li.done-link:not(:last-child):after{background:#5fd3c399}
+.jx-step{all:unset;box-sizing:border-box;cursor:pointer;width:100%;display:grid;grid-template-columns:28px 1fr;gap:10px;align-items:start;padding:7px 8px;border-radius:10px;color:#e8f2f6;transition:background .2s}
+.jx-step:hover{background:#ffffff0f}
+.jx-step:focus-visible{outline:2px solid #5fd3c3;outline-offset:1px}
+.jx-step.is-viewing{background:#ffffff14;box-shadow:inset 3px 0 0 #5fd3c3}
+.jx-dot{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-family:var(--mono,ui-monospace,monospace);font-size:11.5px;font-weight:700;color:#cfe1e8;border:1.5px solid #ffffff4d;background:#10283a;position:relative;z-index:1}
+.jx-step.status-completed .jx-dot{background:#2bb3a2;border-color:#2bb3a2;color:#06231f}
+.jx-step.is-viewing .jx-dot{background:#5fd3c3;border-color:#5fd3c3;color:#06231f;box-shadow:0 0 0 4px #5fd3c32e}
+.jx-step.is-recommended .jx-dot{border-color:#5fd3c3;color:#e8fbf7}
+.jx-step.status-optional .jx-dot{color:#cfe1e8;border-style:dashed}
+.jx-text{display:grid;gap:3px;min-width:0;padding-top:3px}
+.jx-title{font-size:13.5px;font-weight:700;line-height:1.3;color:#f3f8fa}
+.jx-step.status-pending:not(.is-viewing):not(.is-recommended) .jx-title,.jx-step.status-optional .jx-title{color:#d3e2e9;font-weight:600}
+.jx-desc{font-size:13px;line-height:1.45;color:#d0e1e8}
+.jx-action{font-size:12.5px;line-height:1.4;font-weight:700;color:#9ef0e2}
+/* sticky footer: the only place the next action appears */
+.sidebar-next{position:sticky;bottom:0}
+.jx-next{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;padding:12px 10px 4px}
+.jx-next-ctx{margin:0;font-size:12.5px;line-height:1.45;color:#d0e1e8;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.jx-next-ctx span{display:block;font-size:10.5px;font-weight:800;letter-spacing:1.2px;text-transform:uppercase;color:#9ef0e2;margin-bottom:2px}
+.jx-next-btn{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;border-radius:10px;padding:11px 14px;background:#2bb3a2;color:#06231f;font-weight:800;text-align:left}
+.jx-next-btn:hover{background:#5fd3c3}
+.jx-next-label{min-width:0;white-space:normal;line-height:1.3}
+.sidebar-next .btn.jx-next-btn{margin-top:0;font-size:13px}
+.sidebar-scroll{scrollbar-width:thin;scrollbar-color:#ffffff33 transparent}
+.sidebar-scroll::-webkit-scrollbar{width:6px}.sidebar-scroll::-webkit-scrollbar-thumb{background:#ffffff33;border-radius:6px}
+.sidebar-scroll::-webkit-scrollbar-button{display:none}
+
+/* ---------- Journey sidebar: 64 px rail (desktop, collapsed) ---------- */
+.nav .nav-ic,.setup-link .nav-ic{display:inline-block;width:18px;text-align:center;margin-right:10px}
+@media(min-width:981px){
+  .mobilemenu{display:none!important}
+  .sidebar{transition:width .22s var(--ease),transform .22s var(--ease)}
+  body.sidebar-collapsed .sidebar{transform:none;width:64px!important;min-width:64px;pointer-events:auto;padding-left:6px;padding-right:6px;overflow:visible}
+  body.sidebar-collapsed .main{margin-left:64px!important}
+  body.sidebar-collapsed .sidebar-brand{flex-direction:column;gap:10px;padding:6px 0 12px;align-items:center}
+  body.sidebar-collapsed .sidebar-brand>div:not(.logo){display:none}
+  body.sidebar-collapsed .sidebar-collapse-btn{margin:0}
+  body.sidebar-collapsed .nav-label,
+  body.sidebar-collapsed .jx-bar,body.sidebar-collapsed .jx-bar-text,
+  body.sidebar-collapsed .jx-text,
+  body.sidebar-collapsed .nav-tx,
+  body.sidebar-collapsed .jx-next-ctx,body.sidebar-collapsed .jx-next-label{display:none}
+  body.sidebar-collapsed .jx-head{padding:0 0 10px;display:grid;place-items:center}
+  body.sidebar-collapsed .jx-ring{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;
+    background:conic-gradient(#5fd3c3 calc(var(--p) * 1%),#ffffff24 0);}
+  body.sidebar-collapsed .jx-ring span{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:#10283a;font-family:var(--mono,monospace);font-size:9.5px;font-weight:700;color:#e8f2f6}
+  body.sidebar-collapsed .jx-steps{padding:0}
+  body.sidebar-collapsed .jx-steps li:not(:last-child):after{left:25px;top:32px;bottom:-4px}
+  body.sidebar-collapsed .jx-step{grid-template-columns:1fr;justify-items:center;padding:5px 0}
+  body.sidebar-collapsed .jx-step.is-viewing{box-shadow:none;background:transparent}
+  body.sidebar-collapsed .nav,body.sidebar-collapsed .setup-link{justify-content:center;padding:10px 0;text-align:center}
+  body.sidebar-collapsed .nav .nav-ic,body.sidebar-collapsed .setup-link .nav-ic{margin:0}
+  body.sidebar-collapsed .jx-next{padding:10px 0 4px}
+  body.sidebar-collapsed .jx-next-btn{justify-content:center;padding:10px 0}
+}
+
+/* ---------- Journey sidebar: header shows the active case; readable small text ---------- */
+.sidebar-brand small#sidebarCase{display:block;max-width:170px;margin-top:2px;font-size:11.5px;font-weight:600;letter-spacing:0;text-transform:none;color:#cfe1e8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sidebar .nav-label{color:#b8ccd7}
 </style>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
 </head><body><div class="app"><button type="button" class="sidebar-scrim" id="sidebarScrim" aria-label="Close menu"></button><aside class="sidebar" id="sidebar" aria-label="Primary navigation">
   <div class="sidebar-brand brand">
     <div class="logo" aria-hidden="true"><svg class="logo-mark" viewBox="0 0 32 32" width="22" height="22" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M7 23V15.5M25 23V15.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M7 15.5C11.8 9.2 20.2 9.2 25 15.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle class="span" cx="7" cy="15.5" r="2.3"/><circle class="span" cx="25" cy="15.5" r="2.3"/></svg></div>
-    <div>TripBridge<small>AUTOMOTIVE · DE ↔ ID</small></div>
+    <div>TripBridge<small id="sidebarCase">Germany ↔ Indonesia</small></div>
     <button type="button" class="sidebar-collapse-btn" id="sidebarCollapseBtn" onclick="toggleSidebar()" aria-label="Close sidebar" title="Close sidebar">«</button>
   </div>
   <div class="sidebar-scroll">
@@ -2095,7 +2166,6 @@ img,svg,video,canvas,iframe{max-width:100%}
   </div>
   <div class="sidebar-foot">
     <div class="sidebar-next" id="sidebarNext"></div>
-    <div class="sidebottom">Automotive demo · Germany ↔ Indonesia<br><span style="color:var(--logo-span)">Arrive prepared for distributor meetings.</span></div>
   </div>
 </aside><div class="main"><header class="topbar"><div style="display:flex;align-items:center;gap:12px"><button type="button" class="pill mobilemenu" id="mobilemenu" aria-label="Open or close sidebar" aria-controls="sidebar" aria-expanded="true" title="Open / close sidebar">☰</button><div><div class="crumb">Workspace / <span id="crumb">Overview</span></div><strong id="topTitle">Automotive dashboard</strong></div></div><div class="topright"><div class="lang-switch" role="group" aria-label="Language"><button type="button" class="lang-btn active" data-lang="en" onclick="setLang('en')">EN</button><button type="button" class="lang-btn" data-lang="id" onclick="setLang('id')">ID</button><button type="button" class="lang-btn" data-lang="de" onclick="setLang('de')">DE</button></div><div class="view-switch" role="group" id="viewSwitch" aria-label="View"><span class="view-switch-label" id="viewSwitchLabel">View</span><button type="button" class="view-btn" data-pres-option="id_guided" aria-pressed="false" onclick="setViewOverride('id_guided')">ID</button><button type="button" class="view-btn" data-pres-option="de_compact" aria-pressed="false" onclick="setViewOverride('de_compact')">DE</button></div><div id="casePersona" class="pill case-persona" aria-live="polite">Complete company setup</div><select id="role" class="pill" hidden aria-hidden="true" tabindex="-1"><option value="german">🇩🇪 German automotive SME</option><option value="indonesian">🇮🇩 Indonesian automotive SME</option></select><button class="pill edit-setup" onclick="openOnboarding(true)" title="Edit workspace preferences">Edit setup</button><div class="avatar">TB</div></div></header><main class="content">
 <section class="page active" id="dashboard"><div class="hero"><div><div class="eyebrow">AUTOMOTIVE COMPONENTS WORKSPACE</div><h1 id="heroTitle">Find Indonesian distributors before you fly.</h1><p id="heroDesc">Prepare market, trade and partner readiness for automotive components — then plan factory visits with fewer unknowns.</p><button class="btn secondary" onclick="go('partners')">Find automotive distributors →</button></div></div><section id="valueProp" class="vp" aria-labelledby="vpTitle"></section><div id="setupContext" class="setup-context" style="display:none"></div><div id="caseBar" class="case-bar" style="display:none"></div><div class="stats"><div class="card"><div class="stat-label">Demo partner profiles</div><div class="stat-value" id="countProfiles">6</div><div class="stat-note">Sample directory</div></div><div class="card"><div class="stat-label">Saved partners</div><div class="stat-value" id="countSaved">0</div><div class="stat-note">Your shortlist</div></div><div class="card"><div class="stat-label">Meeting requests</div><div class="stat-value" id="countMeetings">0</div><div class="stat-note">Your requests</div></div><div class="card"><div class="stat-label">Preparation completed</div><div class="stat-value" id="countReady">0%</div><div class="stat-note">Readiness checklist</div></div></div><div class="sectiontitle dash-journey-title"><h2>Your automotive journey</h2><span class="section-sub">Use the sidebar steps — one Partnership Case from setup to follow-up</span></div><div class="steps dash-journey-steps" aria-hidden="true"><div class="step" onclick="goJourneyStep('setup')"><div class="circle">1</div><strong>Setup</strong><small>Company & objective</small></div><div class="step" onclick="go('market')"><div class="circle">2</div><strong>Market</strong><small>Research demand</small></div><div class="step" onclick="go('trade')"><div class="circle">3</div><strong>Trade</strong><small>CEPA & requirements</small></div><div class="step" onclick="go('partners')"><div class="circle">4</div><strong>Partners</strong><small>Find & shortlist</small></div><div class="step" onclick="go('readiness')"><div class="circle">5</div><strong>Readiness</strong><small>Assess gaps</small></div><div class="step" onclick="go('meetings')"><div class="circle">6</div><strong>Communicate</strong><small>Docs & meetings</small></div><div class="step" onclick="go('itinerary')"><div class="circle">7</div><strong>Trip</strong><small>Optional visits</small></div><div class="step" onclick="go('followup')"><div class="circle">8</div><strong>Follow-up</strong><small>Negotiate</small></div></div><div class="grid2" style="margin-top:20px"><div class="card"><div class="split"><h3 style="margin:0">Suggested business partners</h3><button class="btn small outline" onclick="go('partners')">View all</button></div><div id="suggested"></div></div><div class="card"><h3 style="margin:0 0 10px">Preparation checklist</h3><p class="muted" style="font-size:12px">Get ready for a meaningful first meeting.</p><div id="dashchecks"></div><button class="btn small outline" style="margin-top:15px" onclick="go('readiness')">Open full checklist →</button></div></div></section>
@@ -2315,15 +2385,15 @@ function applyStaticI18n(){
  const scrim=byId('sidebarScrim'); if(scrim) scrim.setAttribute('aria-label',t('sidebar_close_menu'));
  if(typeof syncSidebarToggleUi==='function') syncSidebarToggleUi();
  const navIcon={dashboard:'◫',market:'◈',trade:'▤',partners:'◎',meetings:'▦',itinerary:'⌁',readiness:'✓',followup:'↺',culture:'◇'};
- document.querySelectorAll('.nav').forEach(btn=>{const p=btn.dataset.page;btn.innerHTML=`${navIcon[p]||'•'} &nbsp; ${t('nav_'+p)}`});
+ document.querySelectorAll('.nav').forEach(btn=>{const p=btn.dataset.page;const label=t('nav_'+p);btn.innerHTML=`<span class="nav-ic" aria-hidden="true">${navIcon[p]||'•'}</span><span class="nav-tx">${label}</span>`;btn.title=label;btn.setAttribute('aria-label',label)});
  const journeyLabel=document.getElementById('journeyNavLabel');
  if(journeyLabel)journeyLabel.textContent=t('jg_nav_label');
  const navLabels=[...document.querySelectorAll('.nav-label')].filter(el=>el.id!=='journeyNavLabel');
  if(navLabels[0])navLabels[0].textContent=t('nav_workspace');
  if(navLabels[1])navLabels[1].textContent=t('nav_prep');
  if(typeof window.renderJourneyGuide==='function')window.renderJourneyGuide();
- document.querySelector('.setup-link').innerHTML='⚙ &nbsp; '+t('edit_setup');
- document.querySelector('.sidebottom').innerHTML=`${t('side_demo')}<br>${t('side_proto')}<br><span style="color:var(--logo-span)">${t('side_tagline')}</span>`;
+ {const sl=document.querySelector('.setup-link');sl.innerHTML='<span class="nav-ic" aria-hidden="true">⚙</span><span class="nav-tx">'+t('edit_setup')+'</span>';sl.title=t('edit_setup');sl.setAttribute('aria-label',t('edit_setup'))}
+
  document.querySelector('.edit-setup').textContent=t('edit_setup_short');
  const role=byId('role');const rv=role.value;role.innerHTML=`<option value="german">${t('role_german')}</option><option value="indonesian">${t('role_indonesian')}</option>`;role.value=rv;
  const presLabel=byId('presentationLabel');
@@ -2417,7 +2487,7 @@ function applyStaticI18n(){
  else{byId('crumb').textContent=pageTitle(currentPage);byId('topTitle').textContent=pageTitle(currentPage)}
  document.querySelector('.crumb').childNodes[0].textContent=t('crumb_workspace');
 }
-function go(p){if(p!=='company')activeCompanyId=null;currentPage=p;window.currentPage=p;document.querySelectorAll('.page').forEach(x=>x.classList.toggle('active',x.id===p));document.querySelectorAll('.nav').forEach(x=>x.classList.toggle('active',x.dataset.page===(p==='company'?'partners':p)));byId('crumb').textContent=p==='company'?t('crumb_profile'):pageTitle(p);byId('topTitle').textContent=p==='company'?(companies.find(c=>c.id===activeCompanyId)?.name||t('title_company')):pageTitle(p);closeSidebar();window.scrollTo({top:0,behavior:'smooth'});if(p==='trade'){ensureCase();syncCaseToTradeForm();render();} if(p==='company'){renderCompanyProfile();if(typeof window.renderJourneyGuide==='function')window.renderJourneyGuide();}else if(p!=='trade')render(); if(p==='trade'){renderTradeCaseStrip();renderChecks();} if(p==='meetings'&&typeof renderComms==='function')renderComms(); if(p==='readiness'&&typeof renderPartnerReadiness==='function')renderPartnerReadiness(); if(p==='followup'&&typeof renderFollowUp==='function')renderFollowUp(); if(p==='itinerary'){if(typeof renderTripPlanning==='function')renderTripPlanning();else if(typeof renderTripMap==='function')renderTripMap();if(typeof window.renderJourneyGuide==='function')window.renderJourneyGuide();}ensureActiveNavVisible();};
+function go(p){if(p!=='company')activeCompanyId=null;currentPage=p;window.currentPage=p;document.querySelectorAll('.page').forEach(x=>x.classList.toggle('active',x.id===p));document.querySelectorAll('.nav').forEach(x=>x.classList.toggle('active',x.dataset.page===(p==='company'?'partners':p)));byId('crumb').textContent=p==='company'?t('crumb_profile'):pageTitle(p);byId('topTitle').textContent=p==='company'?(companies.find(c=>c.id===activeCompanyId)?.name||t('title_company')):pageTitle(p);closeMobileNav();window.scrollTo({top:0,behavior:'smooth'});if(p==='trade'){ensureCase();syncCaseToTradeForm();render();} if(p==='company'){renderCompanyProfile();if(typeof window.renderJourneyGuide==='function')window.renderJourneyGuide();}else if(p!=='trade')render(); if(p==='trade'){renderTradeCaseStrip();renderChecks();} if(p==='meetings'&&typeof renderComms==='function')renderComms(); if(p==='readiness'&&typeof renderPartnerReadiness==='function')renderPartnerReadiness(); if(p==='followup'&&typeof renderFollowUp==='function')renderFollowUp(); if(p==='itinerary'){if(typeof renderTripPlanning==='function')renderTripPlanning();else if(typeof renderTripMap==='function')renderTripMap();if(typeof window.renderJourneyGuide==='function')window.renderJourneyGuide();}ensureActiveNavVisible();};
 function updateSidebarOverflowHint(){
   const scroll=document.querySelector('.sidebar-scroll');
   if(!scroll)return;
@@ -2441,10 +2511,11 @@ function ensureActiveNavVisible(){
 }
 document.querySelectorAll('.nav').forEach(b=>b.onclick=()=>go(b.dataset.page));
 document.querySelector('.sidebar-scroll')?.addEventListener('scroll',updateSidebarOverflowHint,{passive:true});
-window.addEventListener('resize',()=>{updateSidebarOverflowHint();ensureActiveNavVisible();},{passive:true});
+window.addEventListener('resize',()=>{updateSidebarOverflowHint();ensureActiveNavVisible();if(!isMobileNav()){try{document.body.classList.toggle('sidebar-collapsed',localStorage.getItem(SIDEBAR_KEY)==='rail')}catch(e){}if(typeof syncSidebarToggleUi==='function')syncSidebarToggleUi()}},{passive:true});
 window.ensureActiveNavVisible=ensureActiveNavVisible;
 window.updateSidebarOverflowHint=updateSidebarOverflowHint;
 function isMobileNav(){return window.matchMedia('(max-width:980px)').matches}
+const SIDEBAR_KEY='tripbridge-sidebar'; /* desktop: 'expanded' | 'rail' — a per-viewer convenience */
 function syncSidebarToggleUi(){
   const mobile=isMobileNav();
   const open=mobile?!!byId('sidebar')?.classList.contains('open'):!document.body.classList.contains('sidebar-collapsed');
@@ -2488,14 +2559,19 @@ function toggleSidebar(){
     byId('sidebarScrim')?.classList.toggle('show',open);
     document.body.classList.toggle('nav-open',open);
   }else{
-    document.body.classList.toggle('sidebar-collapsed');
+    const rail=document.body.classList.toggle('sidebar-collapsed');
+    try{localStorage.setItem(SIDEBAR_KEY,rail?'rail':'expanded')}catch(e){}
   }
   syncSidebarToggleUi();
 }
+/** Navigation closes the drawer on mobile; on desktop the sidebar stays as the user left it. */
+function closeMobileNav(){if(isMobileNav())closeSidebar()}
 window.toggleSidebar=toggleSidebar;
 window.closeSidebar=closeSidebar;
+window.closeMobileNav=closeMobileNav;
 window.openSidebarNav=openSidebarNav;
 byId('mobilemenu').onclick=toggleSidebar;byId('sidebarScrim')?.addEventListener('click',closeSidebar);
+try{if(!isMobileNav()&&localStorage.getItem(SIDEBAR_KEY)==='rail')document.body.classList.add('sidebar-collapsed')}catch(e){}
 syncSidebarToggleUi();
 window.addEventListener('resize',()=>{
   if(!isMobileNav()){
@@ -2642,7 +2718,7 @@ function openOnboarding(edit=false){
   byId('onboarding').classList.add('show');
   byId('onboarding').setAttribute('aria-hidden','false');
   document.body.classList.add('onboarding-open');
-  closeSidebar();
+  closeMobileNav();
   renderOnboarding();
   byId('onboardNext').focus();
 }

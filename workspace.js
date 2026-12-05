@@ -1923,6 +1923,12 @@
     return shipping + stages;
   }
 
+  function gspRexDaysRemaining(asOf = new Date()) {
+    const end = Date.UTC(2026, 11, 31);
+    const today = Date.UTC(asOf.getFullYear(), asOf.getMonth(), asOf.getDate());
+    return Math.floor((end - today) / 86400000) + 1;
+  }
+
   function renderCepaUi(cepa, cepaFull, prep) {
     const L = (key, fallback) => (typeof lt === 'function' ? lt(key, fallback || '') : (fallback || ''));
     const statusText = L(cepaFull.statusLabelKey || 'tp_cepa_status_label', cepaFull.statusLabel || cepa.statusLabel || cepa.status);
@@ -1930,13 +1936,36 @@
     const gspNote = cepaFull.gspTransition
       ? L(cepaFull.gspTransition.noteKey || 'tp_cepa_gsp_note', cepaFull.gspTransition.note || '')
       : '';
-    const rooText = L(cepaFull.rulesOfOrigin?.textKey || 'tp_cepa_roo_text', cepaFull.rulesOfOrigin?.text || cepa.rulesOfOrigin?.text || t('tp_tariff_pending'));
     const benefitText = L(cepaFull.businessBenefit?.textKey || 'tp_cepa_benefit_text', cepaFull.businessBenefit?.text || cepa.businessBenefit?.text || t('tp_tariff_pending'));
+    const rooText = L(cepaFull.rulesOfOrigin?.textKey || 'tp_cepa_roo_text', cepaFull.rulesOfOrigin?.text || cepa.rulesOfOrigin?.text || t('tp_tariff_pending'));
     const importDest = prep && prep.importDestination;
     const gspOpen = importDest === 'Germany' ? ' open' : '';
-    const gspIntro = importDest === 'Indonesia'
-      ? `<p class="mi-meta">${t('tp_gsp_direction_note')}</p>`
+    const gspSummary = importDest === 'Indonesia'
+      ? t('tp_cepa_expand_gsp_supplier')
+      : t('tp_cepa_expand_gsp');
+    const curTariff = cepaFull.currentImportTariff || cepa.currentImportTariff || {};
+    const curNote = L(curTariff.noteKey || 'tp_cepa_current_tariff_note', curTariff.note || '');
+    const researchPill = `<span class="status-pill hypothesis">${safe(t('tp_status_research_reported'))}</span>`;
+    const clsProg = (typeof TB !== 'undefined' && TB.classificationProgress)
+      ? TB.classificationProgress(ensureCase())
+      : { done: 0, total: 0 };
+    const pendingCls = clsProg.total > 0 && clsProg.done < clsProg.total
+      ? `<p class="mi-meta">${safe(t('tp_cepa_pending_cls', { done: clsProg.done, total: clsProg.total }))}
+          <button type="button" class="linklike" onclick="setTradeTab('tp-classification', 'heading')">${safe(t('tp_cepa_finish_step01'))}</button></p>`
       : '';
+    const gspDays = gspRexDaysRemaining();
+    const gspDeadline = importDest === 'Germany'
+      ? `<p style="margin:0 0 8px;font-size:13px;line-height:1.5"><strong>${safe(t('tp_cepa_gsp_deadline'))}</strong>${
+          gspDays > 0 ? ` <span class="mi-meta">${safe(t('tp_cepa_gsp_days', { n: gspDays }))}</span>` : ''
+        }</p>`
+      : '';
+    const ecSrc = (window.TBTradeData && window.TBTradeData.OFFICIAL && window.TBTradeData.OFFICIAL.ecCepa)
+      || (cepaFull.sources || cepa.sources || []).find(s => /European Commission|IEU–CEPA|EU–Indonesia/i.test(s.name || ''))
+      || null;
+    const benefitLink = ecSrc && ecSrc.url
+      ? `<p class="tp-links"><a href="${safe(ecSrc.url)}" target="_blank" rel="noopener">${safe(t('tp_cepa_benefit_ec_link'))} ↗</a></p>`
+      : '';
+    const benefitStatus = (cepaFull.businessBenefit && cepaFull.businessBenefit.status) || 'research_reported';
     return `
       <div class="mi-metric-grid mi-metric-grid-4">
         <div class="mi-metric-card"><span>${t('tp_cepa_status')}</span><strong>${safe(statusText)}</strong></div>
@@ -1948,18 +1977,23 @@
         <div class="tp-cepa-card">
           <h4>${t('tp_cepa_current')}</h4>
           <div class="mi-metric-card" style="padding:0;border:0"><span>${t('tp_current_tariff')}</span>
-            <strong>${safe(tariffDisplay(cepaFull.currentImportTariff || cepa.currentImportTariff))}</strong>
-            <small class="mi-meta">${t('tp_tariff_lookup')}</small></div>
+            <strong>${safe(tariffDisplay(curTariff))}</strong>
+            <small class="mi-meta">${t('tp_tariff_lookup')}</small>
+            ${pendingCls}
+            ${curNote ? `<p class="mi-meta" style="margin-top:8px">${researchPill} <span>${safe(curNote)}</span></p>` : ''}
+          </div>
         </div>
         <div class="tp-cepa-card future">
           <h4>${t('tp_cepa_future')}</h4>
           <div class="mi-metric-card" style="padding:0;border:0"><span>${t('tp_cepa_tariff')}</span>
             <strong>${safe(tariffDisplay(cepaFull.potentialCepaTariff || cepa.potentialCepaTariff))}</strong>
-            <small class="mi-meta">${t('tp_cepa_projected')}</small></div>
+            <small class="mi-meta">${t('tp_cepa_projected')}</small>
+            ${pendingCls}
+          </div>
         </div>
       </div>
-      ${cepaFull.gspTransition ? `<details class="mx-more"${gspOpen}><summary>${t('tp_cepa_expand_gsp')}</summary>
-        ${gspIntro}
+      ${cepaFull.gspTransition ? `<details class="mx-more"${gspOpen}><summary>${safe(gspSummary)}</summary>
+        ${gspDeadline}
         <p class="mi-meta"><strong>${safe(cepaFull.gspTransition.indonesiaLeavesGsp || '—')}</strong> · ${safe(cepaFull.gspTransition.regulation || '')}</p>
         <p style="margin:0;font-size:13px;line-height:1.5">${safe(gspNote)}</p>
         <small class="mi-meta">${cepaFull.gspTransition.status === 'verified' ? t('tp_status_verified_source') : t('tp_status_research_reported')}</small>
@@ -1969,6 +2003,8 @@
       </details>
       <details class="mx-more"><summary>${t('tp_cepa_expand_benefit')}</summary>
         <p style="margin:0;font-size:13px;line-height:1.5">${safe(benefitText)}</p>
+        ${benefitLink}
+        <small class="mi-meta">${benefitStatus === 'verified' ? t('tp_status_verified_source') : t('tp_status_research_reported')}</small>
       </details>
       <details class="mx-more"><summary>${t('tp_cepa_expand_sources')}</summary>
         <div class="tp-links">${(cepaFull.sources || cepa.sources || []).map(s => `<a href="${safe(s.url)}" target="_blank" rel="noopener">${safe(s.name)} ↗</a>`).join('')}</div>

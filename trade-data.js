@@ -66,8 +66,8 @@
  textKey: 'tp_cepa_roo_text'
  },
  businessBenefit: {
- status: 'illustrative',
- text: 'If and when CEPA enters into force for eligible products, preferential tariffs and clearer origin procedures may improve landed-cost competitiveness versus MFN — validate schedules, rules of origin, and product coverage before quoting savings or contract pricing.',
+ status: 'research_reported',
+ text: 'CEPA removes or phases out duties on most tariff lines once it is in force. The staging for each product is set out in the tariff schedules annexed to the agreement text — check your own code there before quoting any saving.',
  textKey: 'tp_cepa_benefit_text'
  },
  sources: [

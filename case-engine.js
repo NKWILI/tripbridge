@@ -1883,7 +1883,7 @@
  currentImportTariff: { value: null, status: 'pending_research' },
  potentialCepaTariff: { value: null, status: 'unavailable' },
  rulesOfOrigin: { status: 'needs_verification', text: '' },
- businessBenefit: { status: 'illustrative', text: '' },
+ businessBenefit: { status: 'research_reported', text: '' },
  sources: []
  };
 

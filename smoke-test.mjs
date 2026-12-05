@@ -1417,7 +1417,11 @@ assert(/2025\/1951/.test(String(cepa.gspTransition.regulation || '')), 'B: GSP r
 assert(cepa.gspTransition.status === 'verified', 'B: GSP exit independently verified against EUR-Lex');
 assert(cepa.potentialCepaTariff.value == null, 'B: no invented CEPA 0% tariff');
 assert(cepa.currentImportTariff.value == null, 'B: current tariff remains pending lookup');
+assert(/2\.7%|2,7/.test(cepa.currentImportTariff.note || ''), 'B: current tariff note keeps research-context MFN range');
+assert(cepa.businessBenefit && cepa.businessBenefit.status === 'research_reported', 'B: CEPA benefit is research_reported not illustrative');
+assert(/tariff schedules|agreement text/i.test(cepa.businessBenefit.text || ''), 'B: CEPA benefit points at tariff schedules without inventing a rate');
 assert(cepa.lastVerified === '2026-12-01', 'B: CEPA panel lastVerified reflects independent check date');
+assert(typeof TD.OFFICIAL.ecCepa.url === 'string' && TD.OFFICIAL.ecCepa.url.startsWith('http'), 'B: EC CEPA source URL available for benefit link');
 
 // Scenario C: ID distributor → DE brake-pad manufacturer (goods DE→ID)
 const scC = TB.createCase({

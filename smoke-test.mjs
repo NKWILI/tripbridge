@@ -1577,6 +1577,15 @@ assert(I18N.en.ob_industry_fixed === 'Automotive Replacement Parts', 'Phase3: ap
   assert(latest(TB.getMarketIntelligence(mp)) === 3170000, 'Multi-product: default market view is still the first product (unchanged)');
   assert(latest(TB.getMarketIntelligence(mp, { productId: 'oil_filters' })) === 11710000, 'Multi-product: oil filters show the filtration series (US$11.71m)');
   assert(latest(TB.getMarketIntelligence(mp, { productId: 'shock_absorbers' })) === 4300000, 'Multi-product: shock absorbers show their own series (US$4.30m)');
+  // Change vs earliest year in each series (same baseline rule as Market Intelligence cards/table)
+  const pctVsEarliest = intel => {
+    const s = intel.bilateralTrade.directions.germanyToIndonesia.series.slice().sort((a, b) => a.year - b.year);
+    return ((s[s.length - 1].valueUsd - s[0].valueUsd) / s[0].valueUsd) * 100;
+  };
+  const round1 = n => Math.round(n * 10) / 10;
+  assert(round1(pctVsEarliest(TB.getMarketIntelligence(mp, { productId: 'brake_pads' }))) === -1.6, 'Multi-product: brake pads change vs 2023 baseline (−1.6%)');
+  assert(round1(pctVsEarliest(TB.getMarketIntelligence(mp, { productId: 'shock_absorbers' }))) === -25.2, 'Multi-product: shock absorbers change vs 2023 baseline (−25.2%)');
+  assert(round1(pctVsEarliest(TB.getMarketIntelligence(mp, { productId: 'oil_filters' }))) === 9.6, 'Multi-product: oil filters change vs 2023 baseline (+9.6%)');
   const tp = TB.getTradePreparation(mp);
   assert(tp.products.map(p => p.id).join() === ids.join(), 'Multi-product: trade preparation lists every case product');
   const codes = id => tp.products.find(p => p.id === id).hsCandidates.map(h => h.code);

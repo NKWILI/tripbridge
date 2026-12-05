@@ -2,6 +2,7 @@
 window.I18N = {
 en: {
   mi_stat_limitations_all:'Values are research-reported bilateral HS trade per product group; one group can cover several products (see each card) and none of them is the size of the aftermarket.',
+  mi_page_context:'{company} · {from} → {to} · Goal: {goal}',
   mi_channels_pick_product:'Channels differ per product — select a product card above to see them.',
   mi_compare_value:'Latest trade value',
   mi_pick_card_hint:'click a product card for its chart, channels and details',
@@ -1286,7 +1287,7 @@ en: {
   mi_growth_see_series_note:'Use the year-by-year trade values below',
   mi_metric_see_research:'See research below',
   mi_data_unavailable:'Data unavailable',
-  mi_official_sources:'Official sources', mi_continue_trade:'Continue to Trade Preparation',
+  mi_official_sources:'Further reading', mi_continue_trade:'Continue to Trade Preparation',
   mi_sec_overview:'Market overview', mi_market_size:'Market size', mi_market_growth:'Market growth', mi_market_demand:'Market demand',
   ob_rail_1:'You', ob_rail_2:'Company', ob_rail_3:'Objective', ob_preview_title:'Partnership Case preview', ob_preview_empty:'Fills in as you answer', ob_contact:'Contact', ob_corridor:'Corridor', mi_rail_title:'Sections', mi_yoy:'vs prior year', mi_latest:'Latest reported', mi_year:'Year', mi_value:'Value', mi_provenance:'Data provenance', mi_strategy_pick:'Pick one entry route', mi_verified:'Verified',
   mi_supply_signal:'Supply landscape', mi_trade_trends:'Bilateral trade',
@@ -1337,6 +1338,7 @@ en: {
 },
 de: {
   mi_stat_limitations_all:'Werte sind recherchierter bilateraler HS-Handel je Produktgruppe; eine Gruppe kann mehrere Produkte umfassen (siehe Karte) und keiner ist die Größe des Aftermarkets.',
+  mi_page_context:'{company} · {from} → {to} · Ziel: {goal}',
   mi_channels_pick_product:'Kanäle unterscheiden sich je Produkt — oben eine Produktkarte wählen.',
   mi_compare_value:'Letzter Handelswert',
   mi_pick_card_hint:'Produktkarte anklicken für Diagramm, Kanäle und Details',
@@ -2618,7 +2620,7 @@ de: {
   mi_growth_see_series_note:'Nutzen Sie die jährlichen Handelswerte unten',
   mi_metric_see_research:'Siehe Recherche unten',
   mi_data_unavailable:'Daten nicht verfügbar',
-  mi_official_sources:'Offizielle Quellen', mi_continue_trade:'Weiter zur Handelsvorbereitung',
+  mi_official_sources:'Weiterführende Portale', mi_continue_trade:'Weiter zur Handelsvorbereitung',
   mi_sec_overview:'Marktüberblick', mi_market_size:'Marktgröße', mi_market_growth:'Marktwachstum', mi_market_demand:'Marktnachfrage',
   ob_rail_1:'Sie', ob_rail_2:'Unternehmen', ob_rail_3:'Ziel', ob_preview_title:'Vorschau Partnership Case', ob_preview_empty:'Füllt sich beim Ausfüllen', ob_contact:'Kontakt', ob_corridor:'Korridor', mi_rail_title:'Abschnitte', mi_yoy:'ggü. Vorjahr', mi_latest:'Zuletzt gemeldet', mi_year:'Jahr', mi_value:'Wert', mi_provenance:'Datenherkunft', mi_strategy_pick:'Einen Markteintritt wählen', mi_verified:'Verifiziert',
   mi_supply_signal:'Angebotslandschaft', mi_trade_trends:'Bilateraler Handel',
@@ -2669,6 +2671,7 @@ de: {
 },
 id: {
   mi_stat_limitations_all:'Nilai adalah perdagangan HS bilateral hasil riset per kelompok produk; satu kelompok dapat mencakup beberapa produk (lihat kartu) dan tidak satu pun merupakan ukuran aftermarket.',
+  mi_page_context:'{company} · {from} → {to} · Tujuan: {goal}',
   mi_channels_pick_product:'Saluran berbeda per produk — pilih kartu produk di atas untuk melihatnya.',
   mi_compare_value:'Nilai perdagangan terbaru',
   mi_pick_card_hint:'klik kartu produk untuk grafik, saluran, dan detail',
@@ -3950,7 +3953,7 @@ id: {
   mi_growth_see_series_note:'Gunakan nilai perdagangan per tahun di bawah',
   mi_metric_see_research:'Lihat riset di bawah',
   mi_data_unavailable:'Data tidak tersedia',
-  mi_official_sources:'Sumber resmi', mi_continue_trade:'Lanjut ke Persiapan perdagangan',
+  mi_official_sources:'Portal lanjutan', mi_continue_trade:'Lanjut ke Persiapan perdagangan',
   mi_sec_overview:'Ikhtisar pasar', mi_market_size:'Ukuran pasar', mi_market_growth:'Pertumbuhan pasar', mi_market_demand:'Permintaan pasar',
   ob_rail_1:'Anda', ob_rail_2:'Perusahaan', ob_rail_3:'Tujuan', ob_preview_title:'Pratinjau Partnership Case', ob_preview_empty:'Terisi saat Anda menjawab', ob_contact:'Kontak', ob_corridor:'Koridor', mi_rail_title:'Bagian', mi_yoy:'vs tahun sebelumnya', mi_latest:'Terbaru dilaporkan', mi_year:'Tahun', mi_value:'Nilai', mi_provenance:'Sumber data', mi_strategy_pick:'Pilih satu jalur masuk', mi_verified:'Terverifikasi',
   mi_supply_signal:'Lanskap pasokan', mi_trade_trends:'Perdagangan bilateral',

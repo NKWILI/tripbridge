@@ -1442,18 +1442,124 @@
   /** Drawer state survives re-renders after status/note edits. */
   let tpDrawerState = null; // { kind: 'req'|'doc'|'cls', id }
   let tpReqFilters = { q: '', app: 'all', status: 'all' };
+  let tpReqCollapse = {}; // action-group id → true when collapsed
 
-  const TP_REQ_GROUPS = [
-    { id: 'importer', key: 'tp_grp_importer', ids: ['id_nib_api', 'id_api', 'de_eori'] },
-    { id: 'customs', key: 'tp_grp_customs', ids: ['id_btki', 'id_product_restrictions', 'id_pib', 'de_cn_taric', 'de_customs_declaration', 'de_ics2_ens', 'de_duties_vat', 'de_gsp_rex', 'de_import_restrictions'] },
-    { id: 'approvals', key: 'tp_grp_approvals', ids: ['id_pi', 'id_ls', 'id_sni', 'id_npb', 'de_product_regs', 'de_type_approval'] },
-    { id: 'product', key: 'tp_grp_product', ids: ['id_product_specs', 'brake_approval_id', 'filter_lartas_id', 'filter_specs', 'shock_lartas_id', 'suspension_compat', 'de_conformity', 'de_iatf_iso'] }
+  /**
+   * Presentation-only action metadata for Import Requirements.
+   * Does not change applicability enums or invent legal conclusions.
+   * category: official | partner | specialist | docs | shipment
+   * primary: open_source | ask_partner | view_checklist | update_prep | view_shipment | review_details
+   */
+  const TP_ACTION_GROUPS = [
+    { id: 'official', key: 'tp_act_grp_official', icon: 'external' },
+    { id: 'partner', key: 'tp_act_grp_partner', icon: 'users' },
+    { id: 'specialist', key: 'tp_act_grp_specialist', icon: 'search' },
+    { id: 'docs', key: 'tp_act_grp_docs', icon: 'file' },
+    { id: 'shipment', key: 'tp_act_grp_shipment', icon: 'truck' }
   ];
 
-  function tpReqGroupId(item) {
-    const hit = TP_REQ_GROUPS.find(g => g.ids.includes(item.id));
-    return hit ? hit.id : 'product';
+  const TP_ACTION_META = {
+    id_nib_api: { category: 'partner', primary: 'ask_partner' },
+    id_api: { category: 'partner', primary: 'ask_partner' },
+    id_btki: { category: 'specialist', primary: 'view_checklist', dependsOnCls: true },
+    id_pi: { category: 'official', primary: 'open_source', dependsOnCls: true },
+    id_ls: { category: 'official', primary: 'open_source', dependsOnCls: true },
+    id_sni: { category: 'official', primary: 'open_source', dependsOnCls: true },
+    id_npb: { category: 'official', primary: 'open_source' },
+    id_product_restrictions: { category: 'official', primary: 'open_source', dependsOnCls: true },
+    id_pib: { category: 'shipment', primary: 'view_shipment' },
+    id_product_specs: { category: 'docs', primary: 'update_prep' },
+    de_eori: { category: 'partner', primary: 'ask_partner' },
+    de_cn_taric: { category: 'specialist', primary: 'view_checklist', dependsOnCls: true },
+    de_customs_declaration: { category: 'shipment', primary: 'view_shipment' },
+    de_ics2_ens: { category: 'shipment', primary: 'view_shipment' },
+    de_duties_vat: { category: 'official', primary: 'open_source', dependsOnCls: true },
+    de_gsp_rex: { category: 'official', primary: 'open_source' },
+    de_product_regs: { category: 'official', primary: 'open_source' },
+    de_type_approval: { category: 'official', primary: 'open_source' },
+    de_import_restrictions: { category: 'official', primary: 'open_source', dependsOnCls: true },
+    de_conformity: { category: 'docs', primary: 'update_prep' },
+    de_iatf_iso: { category: 'partner', primary: 'ask_partner' },
+    brake_approval_id: { category: 'official', primary: 'open_source', dependsOnCls: true },
+    filter_lartas_id: { category: 'official', primary: 'open_source', dependsOnCls: true },
+    shock_lartas_id: { category: 'official', primary: 'open_source', dependsOnCls: true },
+    brake_r90_de: { category: 'official', primary: 'open_source' },
+    filter_specs: { category: 'docs', primary: 'update_prep' },
+    shock_replacement_de: { category: 'official', primary: 'open_source' },
+    shock_modified_de: { category: 'official', primary: 'open_source' },
+    shock_electronic_de: { category: 'official', primary: 'open_source' },
+    suspension_compat: { category: 'docs', primary: 'update_prep' }
+  };
+
+  const TP_ACTION_ICONS = {
+    external: '<path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>',
+    users: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
+    search: '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
+    file: '<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/>',
+    truck: '<path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/>'
+  };
+
+  function tpActionIcon(id, size = 16) {
+    const paths = TP_ACTION_ICONS[id] || TP_ACTION_ICONS.search;
+    return `<svg class="tp-act-icon" viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
   }
+
+  function tpActionMeta(item) {
+    return TP_ACTION_META[item.id] || { category: 'official', primary: 'review_details' };
+  }
+
+  function tpActionTitle(item) {
+    const key = 'tp_act_' + item.id;
+    const translated = t(key);
+    if (translated && translated !== key) return translated;
+    return reqFieldL(item, 'shortLabel') || reqFieldL(item, 'name');
+  }
+
+  function tpActionCategoryId(item) {
+    return tpActionMeta(item).category || 'official';
+  }
+
+  function tpPrimaryActionLabel(primary) {
+    const map = {
+      open_source: t('tp_cta_check_official'),
+      ask_partner: t('tp_cta_ask_partner'),
+      view_checklist: t('tp_cta_view_checklist'),
+      update_prep: t('tp_cta_update_prep'),
+      view_shipment: t('tp_cta_view_shipment'),
+      review_details: t('tp_cta_review_details')
+    };
+    return map[primary] || map.review_details;
+  }
+
+  function tpClassificationReady(prep) {
+    const products = (prep && prep.products) || [];
+    if (!products.length) return false;
+    return products.every(p => p.status === 'user_proposed' || p.status === 'verified_with_evidence');
+  }
+
+  function toggleTpReqGroup(id) {
+    tpReqCollapse[id] = !tpReqCollapse[id];
+    renderTradeWorkspace();
+    paintTpDrawer();
+  }
+  window.toggleTpReqGroup = toggleTpReqGroup;
+
+  function copyTpQuestion(id) {
+    const c = ensureCase();
+    const prep = TB.getTradePreparation(c);
+    const item = (prep.requirements || []).find(x => x.id === id);
+    const q = item ? reqFieldL(item, 'remainingQuestion') : '';
+    if (!q) {
+      toast(t('toast_clip'));
+      return;
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(q).then(() => toast(t('toast_tp_question_copied'))).catch(() => toast(t('toast_clip')));
+    } else {
+      toast(t('toast_clip'));
+    }
+  }
+  window.copyTpQuestion = copyTpQuestion;
 
   function ensureTpDrawerHost() {
     let back = byId('tpDrawerBack');
@@ -1493,10 +1599,59 @@
     let body = '';
     let foot = `<button type="button" class="btn outline" onclick="closeTpDrawer()">${t('tp_close_drawer')}</button>`;
 
-    if (tpDrawerState.kind === 'req' || tpDrawerState.kind === 'doc') {
-      const pool = tpDrawerState.kind === 'req'
-        ? prep.requirements
-        : [].concat(prep.documentsByStage.A || [], prep.documentsByStage.B || [], prep.documentsByStage.C || []);
+    if (tpDrawerState.kind === 'req') {
+      const item = (prep.requirements || []).find(x => x.id === tpDrawerState.id);
+      if (!item) { closeTpDrawer(); return; }
+      const meta = tpActionMeta(item);
+      const actTitle = tpActionTitle(item);
+      const abbr = item.abbreviation ? `<span class="tp-abbr">${safe(item.abbreviation)}</span> ` : '';
+      title = `${abbr}${safe(actTitle)}`;
+      const src = item.verificationSource
+        ? (item.sourceUrl
+          ? `<a href="${safe(item.sourceUrl)}" target="_blank" rel="noopener">${safe(item.verificationSource)} ↗</a>`
+          : safe(item.verificationSource))
+        : '—';
+      const primary = meta.primary || 'review_details';
+      let recommendedCta = '';
+      if (primary === 'open_source' && item.sourceUrl) {
+        recommendedCta = `<a class="btn small" href="${safe(item.sourceUrl)}" target="_blank" rel="noopener">${safe(tpPrimaryActionLabel(primary))} ↗</a>`;
+      } else if (primary === 'ask_partner' && item.remainingQuestion) {
+        recommendedCta = `<button type="button" class="btn small" onclick="copyTpQuestion('${item.id}')">${t('tp_cta_copy_question')}</button>`;
+      } else {
+        recommendedCta = `<p class="mi-meta">${safe(tpPrimaryActionLabel(primary))}</p>`;
+      }
+      const clsGap = meta.dependsOnCls && !tpClassificationReady(prep);
+      body = `
+        <div class="tp-drawer-action">
+          <h4>${t('tp_drawer_recommended')}</h4>
+          <p>${safe(actTitle)}</p>
+          <div class="tp-drawer-cta">${recommendedCta}</div>
+          ${clsGap ? `<p class="tp-dep-note">${t('tp_dep_cls')}</p>` : ''}
+        </div>
+        ${item.remainingQuestion ? `<div><h4>${t('tp_drawer_establish')}</h4><p>${safe(reqFieldL(item, 'remainingQuestion'))}</p>
+          <button type="button" class="btn small outline" onclick="copyTpQuestion('${item.id}')">${t('tp_cta_copy_question')}</button></div>` : ''}
+        ${item.why ? `<div><h4>${t('tp_drawer_why')}</h4><p>${safe(reqFieldL(item, 'why'))}</p></div>` : ''}
+        ${item.when ? `<div><h4>${t('tp_drawer_when')}</h4><p>${safe(reqFieldL(item, 'when'))}</p></div>` : ''}
+        <div><h4>${t('tp_col_responsible')}</h4><p>${safe(reqFieldL(item, 'responsible'))}</p></div>
+        ${item.what ? `<div><h4>${t('tp_drawer_what')}</h4><p>${safe(reqFieldL(item, 'what'))}</p></div>` : ''}
+        ${item.researchNote ? `<div><h4>${t('tp_drawer_research')}</h4><p>${safe(reqFieldL(item, 'researchNote'))}</p></div>` : ''}
+        <div><h4>${t('tp_drawer_source')}</h4><p>${src}</p>
+          ${item.lastVerificationDate ? `<p class="mi-meta">${t('tp_research_reviewed')}: ${safe(item.lastVerificationDate)}</p>` : ''}
+          <p class="mi-meta">${t('tp_research_date_note')}</p></div>
+        <div><h4>${t('tp_col_applicability')}</h4>
+          <p class="tp-app-muted">${safe(applicabilityLabel(item.applicability))}</p>
+          ${item.gateNote ? `<p class="mi-meta">${item.dueState === 'not_due_yet' ? t('tp_not_due_yet') + ': ' : ''}${safe(item.gateNote)}</p>` : ''}
+          ${(() => { const ek = 'tp_app_explain_' + item.applicability; const ev = t(ek); return ev && ev !== ek ? `<p class="mi-meta">${safe(ev)}</p>` : ''; })()}
+        </div>
+        <div><h4>${t('tp_drawer_prep')}</h4>
+          <p class="mi-meta">${t('tp_prep_not_legal')}</p>
+          <div class="formgroup"><label for="tpDrawerStatus">${t('tp_col_status')}</label>
+            <select id="tpDrawerStatus" class="tp-select" onchange="setPrepItemStatus('${item.id}', this.value)">${prepStatusOptions(item.prepStatus)}</select></div>
+          <div class="formgroup"><label for="tpDrawerNotes">${t('tp_col_notes')}</label>
+            <input id="tpDrawerNotes" class="tp-note" value="${safe(item.notes || '')}" placeholder="${t('tp_notes_ph')}" onchange="setPrepItemNotes('${item.id}', this.value)"></div>
+        </div>`;
+    } else if (tpDrawerState.kind === 'doc') {
+      const pool = [].concat(prep.documentsByStage.A || [], prep.documentsByStage.B || [], prep.documentsByStage.C || []);
       const item = pool.find(x => x.id === tpDrawerState.id);
       if (!item) { closeTpDrawer(); return; }
       const nm = reqFieldL(item, 'name');
@@ -1584,15 +1739,42 @@
     back.setAttribute('aria-hidden', 'false');
   }
 
-  function renderRequirementsUi(items) {
+  function renderRequirementsUi(prep) {
+    const items = prep.requirements || [];
     const q = (tpReqFilters.q || '').trim().toLowerCase();
     const filtered = items.filter(item => {
       if (tpReqFilters.app !== 'all' && item.applicability !== tpReqFilters.app) return false;
       if (tpReqFilters.status !== 'all' && item.prepStatus !== tpReqFilters.status) return false;
       if (!q) return true;
-      const blob = `${item.name || ''} ${item.abbreviation || ''} ${item.shortLabel || ''}`.toLowerCase();
+      const act = tpActionTitle(item).toLowerCase();
+      const blob = `${item.name || ''} ${item.abbreviation || ''} ${item.shortLabel || ''} ${act}`.toLowerCase();
       return blob.includes(q);
     });
+
+    const counts = {};
+    TP_ACTION_GROUPS.forEach(g => { counts[g.id] = 0; });
+    items.forEach(item => {
+      const cat = tpActionCategoryId(item);
+      counts[cat] = (counts[cat] || 0) + 1;
+    });
+
+    const clsReady = tpClassificationReady(prep);
+    const planLines = TP_ACTION_GROUPS
+      .filter(g => counts[g.id] > 0)
+      .map(g => `<li>${tpActionIcon(g.icon, 14)}<span>${t(g.key)}</span><em>${counts[g.id]}</em></li>`)
+      .join('');
+
+    const summary = `<div class="tp-plan-card">
+      <h3>${t('tp_plan_title')}</h3>
+      <ul class="tp-plan-list">${planLines}</ul>
+      ${!clsReady ? `<div class="tp-plan-rec">
+        <strong>${t('tp_plan_cls_title')}</strong>
+        <p>${t('tp_plan_cls_body')}</p>
+        <button type="button" class="btn small" onclick="setTradeTab('tp-classification')">${t('tp_plan_cls_cta')}</button>
+      </div>` : ''}
+      <p class="mi-meta">${t('tp_plan_prep_note')}</p>
+    </div>`;
+
     const toolbar = `<div class="tp-toolbar">
       <div class="formgroup"><label for="tpReqQ">${t('tp_filter_search')}</label>
         <input id="tpReqQ" value="${safe(tpReqFilters.q)}" placeholder="${t('tp_filter_search_ph')}" onchange="tpReqFilters.q=this.value;renderTradeWorkspace();paintTpDrawer()" onkeydown="if(event.key==='Enter'){this.blur()}"></div>
@@ -1609,34 +1791,61 @@
             `<option value="${s}" ${tpReqFilters.status === s ? 'selected' : ''}>${t('tp_status_' + s)}</option>`).join('')}
         </select></div>
     </div>`;
-    if (!filtered.length) return toolbar + `<p class="mi-empty-inline">${t('tp_none_for_case')}</p>`;
 
-    const groups = TP_REQ_GROUPS.map(g => ({
+    if (!filtered.length) return summary + toolbar + `<p class="mi-empty-inline">${t('tp_none_for_case')}</p>`;
+
+    const groups = TP_ACTION_GROUPS.map(g => ({
       ...g,
-      items: filtered.filter(i => tpReqGroupId(i) === g.id)
+      items: filtered.filter(i => tpActionCategoryId(i) === g.id)
     })).filter(g => g.items.length);
 
     const blocks = groups.map(g => {
+      const collapsed = !!tpReqCollapse[g.id];
       const rows = g.items.map(item => {
-        const abbr = item.abbreviation ? `<span class="tp-abbr">${safe(item.abbreviation)}</span>` : '';
+        const meta = tpActionMeta(item);
+        const primary = meta.primary || 'review_details';
+        const abbr = item.abbreviation
+          ? `<span class="tp-abbr">${safe(item.abbreviation)}</span>`
+          : '';
         const productScoped = !!(item.productIds && item.productIds.length) || !!(item.families && item.families.length);
         const applies = (productScoped && Array.isArray(item.appliesTo) && item.appliesTo.length && tpProductNames.size > 1)
           ? `<div class="tp-row-meta">${t('tp_applies_to')}: ${item.appliesTo.length >= tpProductNames.size ? t('tp_all_products') : item.appliesTo.map(id => tpProductNames.get(id) || id).join(', ')}</div>`
           : '';
-        return `<button type="button" class="tp-row" onclick="openTpDrawer('req', '${item.id}')">
-          <div><div class="tp-row-title">${abbr}<strong>${safe(reqFieldL(item, 'name'))}</strong></div>${applies}
-            <div class="tp-row-meta">${safe(reqFieldL(item, 'responsible'))}</div></div>
-          <div><span class="tp-pill ${safe(item.applicability)}">${safe(applicabilityLabel(item.applicability))}</span></div>
-          <div><span class="tp-pill">${safe(t('tp_status_' + item.prepStatus) || item.prepStatus)}</span></div>
-          <div class="mi-meta">${t('tp_details')} →</div>
+        const dep = meta.dependsOnCls && !clsReady
+          ? `<div class="tp-row-dep">${t('tp_dep_cls_short')}</div>`
+          : '';
+        let cta = '';
+        if (primary === 'open_source' && item.sourceUrl) {
+          cta = `<a class="tp-row-cta" href="${safe(item.sourceUrl)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">${safe(tpPrimaryActionLabel(primary))} ↗</a>`;
+        } else if (primary === 'ask_partner') {
+          cta = `<span class="tp-row-cta muted">${safe(tpPrimaryActionLabel(primary))}</span>`;
+        } else {
+          cta = `<span class="tp-row-cta muted">${safe(tpPrimaryActionLabel(primary))}</span>`;
+        }
+        const prepReady = item.prepStatus === 'ready' ? ' ready' : '';
+        return `<button type="button" class="tp-row tp-row-action${prepReady}" onclick="openTpDrawer('req', '${item.id}')">
+          <div class="tp-row-main">
+            <div class="tp-row-title"><strong>${safe(tpActionTitle(item))}</strong>${abbr}</div>
+            <div class="tp-row-meta">${safe(reqFieldL(item, 'responsible'))}</div>
+            ${applies}${dep}
+            <div class="tp-app-muted">${safe(applicabilityLabel(item.applicability))}</div>
+          </div>
+          <div class="tp-row-side">
+            <span class="tp-prep-chip">${safe(t('tp_status_' + item.prepStatus) || item.prepStatus)}</span>
+            ${cta}
+            <span class="mi-meta">${t('tp_details')} →</span>
+          </div>
         </button>`;
       }).join('');
-      return `<section class="tp-group" aria-labelledby="tp-g-${g.id}">
-        <div class="tp-group-head"><h4 id="tp-g-${g.id}">${t(g.key)}</h4><span>${g.items.length}</span></div>
-        <div class="tp-rowlist">${rows}</div>
+      return `<section class="tp-group${collapsed ? ' is-collapsed' : ''}" aria-labelledby="tp-g-${g.id}">
+        <button type="button" class="tp-group-head" id="tp-g-${g.id}" aria-expanded="${collapsed ? 'false' : 'true'}" onclick="toggleTpReqGroup('${g.id}')">
+          <span class="tp-group-label">${tpActionIcon(g.icon, 15)}<h4>${t(g.key)}</h4></span>
+          <span class="tp-group-count">${g.items.length}</span>
+        </button>
+        <div class="tp-rowlist"${collapsed ? ' hidden' : ''}>${rows}</div>
       </section>`;
     }).join('');
-    return toolbar + `<p class="tp-app-legend">${t('tp_app_legend')}</p>` + blocks;
+    return summary + toolbar + `<p class="tp-app-legend">${t('tp_app_legend')}</p>` + blocks;
   }
 
   /** Product classification cards (multi- and single-product). */
@@ -2068,7 +2277,7 @@
         ${secHead(2, t('tp_sec_requirements'), tpGuided ? t('tp_req_lead_guided', { product: product, country: countryLabel(prep.importDestination) || prep.importDestination }) : t('tp_req_lead', { product: product, country: countryLabel(prep.importDestination) || prep.importDestination }))}
         ${pager('tp-requirements')}
         ${tpGuided ? `<p class="mi-meta">${t('tp_ask_partner_hint')}</p>` : ''}
-        ${renderRequirementsUi(prep.requirements)}
+        ${renderRequirementsUi(prep)}
       </section>
 
       <section class="mx-sec mi-section${act('tp-documents')}" id="tp-documents" aria-labelledby="tab-tp-documents" style="--i:2">

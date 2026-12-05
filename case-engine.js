@@ -813,7 +813,7 @@
  if (objective === 'find_distributor') return ['Distribution partner', 'Commercial agent', 'Service partner'];
  if (objective === 'find_manufacturer') return ['Manufacturing partner', 'Technology supplier'];
  if (objective === 'find_supplier') return ['Manufacturing partner', 'Technology supplier', 'Distribution partner'];
- if (objective === 'find_buyers') return ['Buyer', 'Technology supplier'];
+ if (objective === 'find_buyers') return ['Distribution partner', 'Manufacturing partner'];
  return null; // no hard filter
  }
 
@@ -823,7 +823,7 @@
  if (objective === 'find_distributor') return 'Distribution partner';
  if (objective === 'find_manufacturer') return 'Manufacturing partner';
  if (objective === 'find_supplier') return 'Manufacturing partner';
- if (objective === 'find_buyers') return 'Buyer';
+ if (objective === 'find_buyers') return 'Distribution partner';
  return wanted[0] || 'all';
  }
 
@@ -2254,7 +2254,8 @@
  c.componentType = pad.family || 'braking';
  if (!c.originCountry) c.originCountry = 'Germany';
  if (!c.targetCountry) c.targetCountry = 'Indonesia';
- if (!c.targetCity || c.targetCity === 'all') c.targetCity = 'Jakarta';
+ // Keep targetCity 'all' — consumers (trip UI, preferred-city sort) handle it.
+ if (!c.targetCity) c.targetCity = 'all';
  if (!c.objective) c.objective = 'find_distributor';
  if (!Array.isArray(c.businessTypes) || !c.businessTypes.length) {
  c.businessTypes = ['manufacturer'];
@@ -2547,7 +2548,8 @@
  }
 
  /** Best product match across all case products; ties keep the earlier (primary) product.
- * When focusProduct is set (entry or id), evaluate that product only — used by Partner Discovery Specific product. */
+ * When focusProduct is set (entry or id), evaluate that product only — used by Partner Discovery Specific product.
+ * Without focus, also returns matchedProducts: every case product at the best level. */
  function bestProductMatch(company, c, focusProduct) {
  const rank = { exact: 2, category: 1, none: 0 };
  let focused = focusProduct || null;
@@ -2555,15 +2557,23 @@
  focused = caseProductEntries(c).find(p => p.id === focused) || normalizeProductEntry({ id: focused }) || { id: focused };
  }
  if (focused) {
- return { level: productMatchLevel(company, c, focused), product: focused };
+ return { level: productMatchLevel(company, c, focused), product: focused, matchedProducts: [focused] };
  }
  let best = { level: 'none', product: null };
- const entries = caseProductEntries(c);
- (entries.length ? entries : [null]).forEach(p => {
- const level = productMatchLevel(company, c, p);
- if (best.product === null && best.level === 'none' || rank[level] > rank[best.level]) best = { level, product: p };
+ const entries = caseProductEntries(c).filter(p => p && p.id && !p.custom);
+ const scored = (entries.length ? entries : [null]).map(p => ({
+ product: p,
+ level: productMatchLevel(company, c, p)
+ }));
+ scored.forEach(row => {
+ if (best.product === null && best.level === 'none' || rank[row.level] > rank[best.level]) {
+ best = { level: row.level, product: row.product };
+ }
  });
- return best;
+ const matchedProducts = best.level === 'none'
+ ? []
+ : scored.filter(row => row.level === best.level && row.product).map(row => row.product);
+ return { ...best, matchedProducts };
  }
 
  /**
@@ -2666,27 +2676,51 @@
  : `Business type: ${company.type} — differs from objective`
  });
  const isDemoProfile = !!(company.fictional || company.directory === 'demo');
+ const caseCatalogue = caseProductEntries(c).filter(p => p && p.id && !p.custom);
+ const matchedProducts = !focusProductId && Array.isArray(best.matchedProducts)
+ ? best.matchedProducts.filter(p => p && p.id)
+ : [];
+ const multiMatch = !focusProductId && caseCatalogue.length > 1 && matchedProducts.length > 0;
+ const matchedLabels = (multiMatch ? matchedProducts : (best.product ? [best.product] : []))
+ .map(p => p.customLabel || p.label || p.id)
+ .filter(Boolean);
+ const productReasonLabels = matchedLabels.length ? matchedLabels.join(', ') : productLabel;
  if (prodLevel === 'exact') {
  reasons.push({
  id: 'product',
  ok: true,
  level: 'exact',
+ matchedProductIds: matchedProducts.map(p => p.id),
+ caseProductTotal: caseCatalogue.length,
+ multi: multiMatch,
  text: isDemoProfile
- ? `Product: ${productLabel} — exact match in profile`
- : `Product: ${productLabel} — exact product match (public sources)`
+ ? (multiMatch
+ ? `Product: ${matchedProducts.length} of ${caseCatalogue.length} case products (${productReasonLabels}) — exact match in profile`
+ : `Product: ${productLabel} — exact match in profile`)
+ : (multiMatch
+ ? `Product: ${matchedProducts.length} of ${caseCatalogue.length} case products (${productReasonLabels}) — exact product match (public sources)`
+ : `Product: ${productLabel} — exact product match (public sources)`)
  });
  } else if (prodLevel === 'category') {
  reasons.push({
  id: 'product',
  ok: true,
  level: 'category',
- text: `Product category: ${categoryLabel || 'related family'} — category match (exact product not listed)`
+ matchedProductIds: matchedProducts.map(p => p.id),
+ caseProductTotal: caseCatalogue.length,
+ multi: multiMatch,
+ text: multiMatch
+ ? `Product: ${matchedProducts.length} of ${caseCatalogue.length} case products (${productReasonLabels}) — category match (exact product not listed)`
+ : `Product category: ${categoryLabel || 'related family'} — category match (exact product not listed)`
  });
  } else {
  reasons.push({
  id: 'product',
  ok: false,
  level: 'none',
+ matchedProductIds: [],
+ caseProductTotal: caseCatalogue.length,
+ multi: false,
  text: isDemoProfile
  ? `Product: ${productLabel} — not confirmed in profile`
  : `Product: ${productLabel} — product coverage not confirmed in research profile`
@@ -2769,6 +2803,8 @@
  eligible,
  productMatch: prodLevel,
  matchedProductId: (best.product && best.product.id) || null,
+ matchedProductIds: matchedProducts.map(p => p.id),
+ caseProductTotal: caseCatalogue.length,
  countryOk,
  roleOk,
  cityOk,

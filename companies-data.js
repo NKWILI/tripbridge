@@ -1103,8 +1103,10 @@
     "productCategories": [
       "suspension"
     ],
-    "products": [],
-    "productCoverageNote": "Documented for suspension/chassis components — not automatically an exact shock-absorber manufacturer.",
+    "products": [
+      "shock_absorbers"
+    ],
+    "productCoverageNote": "Suspension and chassis components (HS 8708.80); not a finished shock-absorber assembler",
     "capabilityStatus": {},
     "desc": "Indonesian manufacturer identified in research for suspension/chassis components. Product coverage for complete shock absorbers is not confirmed — treat as category-level suspension/chassis activity only.",
     "initials": "DP",

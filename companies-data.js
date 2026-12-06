@@ -3,41 +3,26 @@
  * Never invent NIB/EORI, certificates, contacts or partnership willingness.
  */
 (function (global) {
-  const RESEARCH_COMPANIES = [
-  {
+  const RESEARCH_COMPANIES = [{
     "id": 101,
     "name": "MANN+HUMMEL GmbH",
     "city": "Ludwigsburg",
     "country": "Germany",
     "sector": "Automotive",
     "type": "Manufacturing partner",
-    "businessTypes": [
-      "manufacturer"
-    ],
-    "productCategories": [
-      "filtration"
-    ],
-    "products": [
-      "oil_filters",
-      "air_filters"
-    ],
+    "businessTypes": ["manufacturer"],
+    "productCategories": ["filtration"],
+    "products": ["oil_filters",
+      "air_filters"],
     "productCoverageNote": "",
     "capabilityStatus": {},
     "desc": "German filtration group identified in research as a manufacturer of automotive filter systems including oil and air filters.",
     "initials": "MH",
     "website": "https://www.mannhummel.com",
-    "languages": [
-      "German",
-      "English"
-    ],
-    "markets": [
-      "Ludwigsburg"
-    ],
-    "capabilities": [
-      "manufacturing",
+    "markets": ["Ludwigsburg"],
+    "capabilities": ["manufacturing",
       "filtration",
-      "export"
-    ],
+      "export"],
     "fictional": false,
     "directory": "research",
     "evidence": {
@@ -48,20 +33,17 @@
       "importExportAuthChecked": false,
       "notes": "Identified in TripBridge public research. Product activity is research-supported where listed; registration, certificates and authorisations are not independently verified in this POC."
     },
-    "sources": [
-      {
+    "sources": [{
         "name": "Company website / public research listing",
         "url": "https://www.mannhummel.com",
         "status": "research_reported"
-      }
-    ],
+      }],
     "lat": 48.897,
     "lng": 9.192,
     "address": "Ludwigsburg, Germany",
     "founded": null,
     "employees": null,
     "readiness": null,
-    "lookingFor": "Distribution partners in destination markets",
     "valueProp": "German filtration group identified in research as a manufacturer of automotive filter systems including oil and air filters.",
     "cepaFocus": "",
     "certs": [],
@@ -76,32 +58,18 @@
     "country": "Germany",
     "sector": "Automotive",
     "type": "Manufacturing partner",
-    "businessTypes": [
-      "manufacturer"
-    ],
-    "productCategories": [
-      "filtration"
-    ],
-    "products": [
-      "oil_filters",
-      "air_filters"
-    ],
+    "businessTypes": ["manufacturer"],
+    "productCategories": ["filtration"],
+    "products": ["oil_filters",
+      "air_filters"],
     "productCoverageNote": "",
     "capabilityStatus": {},
     "desc": "German automotive supplier identified in research for filtration products among a broader powertrain/thermal portfolio.",
     "initials": "MA",
     "website": "https://www.mahle.com",
-    "languages": [
-      "German",
-      "English"
-    ],
-    "markets": [
-      "Stuttgart"
-    ],
-    "capabilities": [
-      "manufacturing",
-      "filtration"
-    ],
+    "markets": ["Stuttgart"],
+    "capabilities": ["manufacturing",
+      "filtration"],
     "fictional": false,
     "directory": "research",
     "evidence": {
@@ -112,20 +80,17 @@
       "importExportAuthChecked": false,
       "notes": "Identified in TripBridge public research. Product activity is research-supported where listed; registration, certificates and authorisations are not independently verified in this POC."
     },
-    "sources": [
-      {
+    "sources": [{
         "name": "Company website / public research listing",
         "url": "https://www.mahle.com",
         "status": "research_reported"
-      }
-    ],
+      }],
     "lat": 48.7758,
     "lng": 9.1829,
     "address": "Stuttgart, Germany",
     "founded": null,
     "employees": null,
     "readiness": null,
-    "lookingFor": "International distribution and aftermarket partners",
     "valueProp": "German automotive supplier identified in research for filtration products among a broader powertrain/thermal portfolio.",
     "cepaFocus": "",
     "certs": [],
@@ -140,32 +105,18 @@
     "country": "Germany",
     "sector": "Automotive",
     "type": "Manufacturing partner",
-    "businessTypes": [
-      "manufacturer"
-    ],
-    "productCategories": [
-      "filtration"
-    ],
-    "products": [
-      "oil_filters",
-      "air_filters"
-    ],
+    "businessTypes": ["manufacturer"],
+    "productCategories": ["filtration"],
+    "products": ["oil_filters",
+      "air_filters"],
     "productCoverageNote": "",
     "capabilityStatus": {},
     "desc": "German filtration specialist identified in research for oil and air filtration products.",
     "initials": "HE",
     "website": "https://www.hengst.com",
-    "languages": [
-      "German",
-      "English"
-    ],
-    "markets": [
-      "Münster"
-    ],
-    "capabilities": [
-      "manufacturing",
-      "filtration"
-    ],
+    "markets": ["Münster"],
+    "capabilities": ["manufacturing",
+      "filtration"],
     "fictional": false,
     "directory": "research",
     "evidence": {
@@ -176,20 +127,17 @@
       "importExportAuthChecked": false,
       "notes": "Identified in TripBridge public research. Product activity is research-supported where listed; registration, certificates and authorisations are not independently verified in this POC."
     },
-    "sources": [
-      {
+    "sources": [{
         "name": "Company website / public research listing",
         "url": "https://www.hengst.com",
         "status": "research_reported"
-      }
-    ],
+      }],
     "lat": 51.9607,
     "lng": 7.6261,
     "address": "Münster, Germany",
     "founded": null,
     "employees": null,
     "readiness": null,
-    "lookingFor": "Distributors and importers",
     "valueProp": "German filtration specialist identified in research for oil and air filtration products.",
     "cepaFocus": "",
     "certs": [],
@@ -204,34 +152,20 @@
     "country": "Indonesia",
     "sector": "Automotive",
     "type": "Manufacturing partner",
-    "businessTypes": [
-      "manufacturer"
-    ],
-    "productCategories": [
-      "filtration"
-    ],
-    "products": [
-      "oil_filters",
-      "air_filters"
-    ],
+    "businessTypes": ["manufacturer"],
+    "productCategories": ["filtration"],
+    "products": ["oil_filters",
+      "air_filters"],
     "productCoverageNote": "",
     "capabilityStatus": {},
     "desc": "Indonesian filtration manufacturer (research-listed) associated with filter brands including Sakura Filter.",
     "initials": "SS",
     "website": "https://www.smsm.co.id",
-    "languages": [
-      "Bahasa Indonesia",
-      "English"
-    ],
-    "markets": [
-      "Jakarta",
-      "Tangerang"
-    ],
-    "capabilities": [
-      "manufacturing",
+    "markets": ["Jakarta",
+      "Tangerang"],
+    "capabilities": ["manufacturing",
       "filtration",
-      "export"
-    ],
+      "export"],
     "fictional": false,
     "directory": "research",
     "evidence": {
@@ -242,20 +176,17 @@
       "importExportAuthChecked": false,
       "notes": "Identified in TripBridge public research. Product activity is research-supported where listed; registration, certificates and authorisations are not independently verified in this POC."
     },
-    "sources": [
-      {
+    "sources": [{
         "name": "Company website / public research listing",
         "url": "https://www.smsm.co.id",
         "status": "research_reported"
-      }
-    ],
+      }],
     "lat": -6.2,
     "lng": 106.8,
     "address": "Jakarta, Indonesia",
     "founded": null,
     "employees": null,
     "readiness": null,
-    "lookingFor": "Export partners and foreign principals",
     "valueProp": "Indonesian filtration manufacturer (research-listed) associated with filter brands including Sakura Filter.",
     "cepaFocus": "",
     "certs": [],
@@ -270,32 +201,18 @@
     "country": "Indonesia",
     "sector": "Automotive",
     "type": "Manufacturing partner",
-    "businessTypes": [
-      "manufacturer"
-    ],
-    "productCategories": [
-      "filtration"
-    ],
-    "products": [
-      "oil_filters",
-      "air_filters"
-    ],
+    "businessTypes": ["manufacturer"],
+    "productCategories": ["filtration"],
+    "products": ["oil_filters",
+      "air_filters"],
     "productCoverageNote": "",
     "capabilityStatus": {},
     "desc": "Indonesian filter manufacturer identified in research for automotive filtration products.",
     "initials": "DN",
     "website": "https://www.dnpindonesia.com",
-    "languages": [
-      "Bahasa Indonesia",
-      "English"
-    ],
-    "markets": [
-      "Tangerang"
-    ],
-    "capabilities": [
-      "manufacturing",
-      "filtration"
-    ],
+    "markets": ["Tangerang"],
+    "capabilities": ["manufacturing",
+      "filtration"],
     "fictional": false,
     "directory": "research",
     "evidence": {
@@ -306,20 +223,17 @@
       "importExportAuthChecked": false,
       "notes": "Identified in TripBridge public research. Product activity is research-supported where listed; registration, certificates and authorisations are not independently verified in this POC."
     },
-    "sources": [
-      {
+    "sources": [{
         "name": "Company website / public research listing",
         "url": "https://www.dnpindonesia.com",
         "status": "research_reported"
-      }
-    ],
+      }],
     "lat": -6.178,
     "lng": 106.63,
     "address": "Tangerang, Indonesia",
     "founded": null,
     "employees": null,
     "readiness": null,
-    "lookingFor": "Export and distribution partners",
     "valueProp": "Indonesian filter manufacturer identified in research for automotive filtration products.",
     "cepaFocus": "",
     "certs": [],
@@ -334,33 +248,19 @@
     "country": "Indonesia",
     "sector": "Automotive",
     "type": "Manufacturing partner",
-    "businessTypes": [
-      "manufacturer"
-    ],
-    "productCategories": [
-      "filtration"
-    ],
-    "products": [
-      "oil_filters",
-      "air_filters"
-    ],
+    "businessTypes": ["manufacturer"],
+    "productCategories": ["filtration"],
+    "products": ["oil_filters",
+      "air_filters"],
     "productCoverageNote": "",
     "capabilityStatus": {},
     "desc": "Indonesian DENSO entity identified in research with filtration among broader automotive component activities (Jakarta/Cikarang area).",
     "initials": "DI",
     "website": "https://www.denso.com",
-    "languages": [
-      "Bahasa Indonesia",
-      "English"
-    ],
-    "markets": [
-      "Jakarta",
-      "Cikarang"
-    ],
-    "capabilities": [
-      "manufacturing",
-      "filtration"
-    ],
+    "markets": ["Jakarta",
+      "Cikarang"],
+    "capabilities": ["manufacturing",
+      "filtration"],
     "fictional": false,
     "directory": "research",
     "evidence": {
@@ -371,20 +271,17 @@
       "importExportAuthChecked": false,
       "notes": "Identified in TripBridge public research. Product activity is research-supported where listed; registration, certificates and authorisations are not independently verified in this POC."
     },
-    "sources": [
-      {
+    "sources": [{
         "name": "Company website / public research listing",
         "url": "https://www.denso.com",
         "status": "research_reported"
-      }
-    ],
+      }],
     "lat": -6.3,
     "lng": 107.15,
     "address": "Jakarta, Indonesia",
     "founded": null,
     "employees": null,
     "readiness": null,
-    "lookingFor": "Supply-chain partners",
     "valueProp": "Indonesian DENSO entity identified in research with filtration among broader automotive component activities (Jakarta/Cikarang area).",
     "cepaFocus": "",
     "certs": [],
@@ -399,31 +296,17 @@
     "country": "Germany",
     "sector": "Automotive",
     "type": "Manufacturing partner",
-    "businessTypes": [
-      "manufacturer"
-    ],
-    "productCategories": [
-      "braking"
-    ],
-    "products": [
-      "brake_pads"
-    ],
+    "businessTypes": ["manufacturer"],
+    "productCategories": ["braking"],
+    "products": ["brake_pads"],
     "productCoverageNote": "",
     "capabilityStatus": {},
     "desc": "German friction specialist identified in research for brake pads / friction materials (brands such as Textar referenced in research context).",
     "initials": "TM",
     "website": "https://www.tmdfriction.com",
-    "languages": [
-      "German",
-      "English"
-    ],
-    "markets": [
-      "Leverkusen"
-    ],
-    "capabilities": [
-      "manufacturing",
-      "braking"
-    ],
+    "markets": ["Leverkusen"],
+    "capabilities": ["manufacturing",
+      "braking"],
     "fictional": false,
     "directory": "research",
     "evidence": {
@@ -434,20 +317,17 @@
       "importExportAuthChecked": false,
       "notes": "Identified in TripBridge public research. Product activity is research-supported where listed; registration, certificates and authorisations are not independently verified in this POC."
     },
-    "sources": [
-      {
+    "sources": [{
         "name": "Company website / public research listing",
         "url": "https://www.tmdfriction.com",
         "status": "research_reported"
-      }
-    ],
+      }],
     "lat": 51.03,
     "lng": 6.98,
     "address": "Leverkusen, Germany",
     "founded": null,
     "employees": null,
     "readiness": null,
-    "lookingFor": "Distributors and OE/aftermarket partners",
     "valueProp": "German friction specialist identified in research for brake pads / friction materials (brands such as Textar referenced in research context).",
     "cepaFocus": "",
     "certs": [],
@@ -462,32 +342,18 @@
     "country": "Germany",
     "sector": "Automotive",
     "type": "Manufacturing partner",
-    "businessTypes": [
-      "manufacturer"
-    ],
-    "productCategories": [
-      "braking"
-    ],
-    "products": [
-      "brake_discs",
-      "brake_pads"
-    ],
+    "businessTypes": ["manufacturer"],
+    "productCategories": ["braking"],
+    "products": ["brake_discs",
+      "brake_pads"],
     "productCoverageNote": "",
     "capabilityStatus": {},
     "desc": "German braking-components manufacturer identified in research for brake discs and related products.",
     "initials": "OZ",
     "website": "https://www.ottozimmermann.de",
-    "languages": [
-      "German",
-      "English"
-    ],
-    "markets": [
-      "Sinsheim"
-    ],
-    "capabilities": [
-      "manufacturing",
-      "braking"
-    ],
+    "markets": ["Sinsheim"],
+    "capabilities": ["manufacturing",
+      "braking"],
     "fictional": false,
     "directory": "research",
     "evidence": {
@@ -498,20 +364,17 @@
       "importExportAuthChecked": false,
       "notes": "Identified in TripBridge public research. Product activity is research-supported where listed; registration, certificates and authorisations are not independently verified in this POC."
     },
-    "sources": [
-      {
+    "sources": [{
         "name": "Company website / public research listing",
         "url": "https://www.ottozimmermann.de",
         "status": "research_reported"
-      }
-    ],
+      }],
     "lat": 49.25,
     "lng": 8.88,
     "address": "Sinsheim, Germany",
     "founded": null,
     "employees": null,
     "readiness": null,
-    "lookingFor": "International distributors",
     "valueProp": "German braking-components manufacturer identified in research for brake discs and related products.",
     "cepaFocus": "",
     "certs": [],
@@ -526,32 +389,18 @@
     "country": "Germany",
     "sector": "Automotive",
     "type": "Manufacturing partner",
-    "businessTypes": [
-      "manufacturer"
-    ],
-    "productCategories": [
-      "braking"
-    ],
-    "products": [
-      "brake_pads",
-      "brake_discs"
-    ],
+    "businessTypes": ["manufacturer"],
+    "productCategories": ["braking"],
+    "products": ["brake_pads",
+      "brake_discs"],
     "productCoverageNote": "",
     "capabilityStatus": {},
     "desc": "German automotive parts manufacturer identified in research with braking-related product activity.",
     "initials": "PE",
     "website": "https://www.pe.de",
-    "languages": [
-      "German",
-      "English"
-    ],
-    "markets": [
-      "Wuppertal"
-    ],
-    "capabilities": [
-      "manufacturing",
-      "braking"
-    ],
+    "markets": ["Wuppertal"],
+    "capabilities": ["manufacturing",
+      "braking"],
     "fictional": false,
     "directory": "research",
     "evidence": {
@@ -562,20 +411,17 @@
       "importExportAuthChecked": false,
       "notes": "Identified in TripBridge public research. Product activity is research-supported where listed; registration, certificates and authorisations are not independently verified in this POC."
     },
-    "sources": [
-      {
+    "sources": [{
         "name": "Company website / public research listing",
         "url": "https://www.pe.de",
         "status": "research_reported"
-      }
-    ],
+      }],
     "lat": 51.256,
     "lng": 7.15,
     "address": "Wuppertal, Germany",
     "founded": null,
     "employees": null,
     "readiness": null,
-    "lookingFor": "Distribution partners",
     "valueProp": "German automotive parts manufacturer identified in research with braking-related product activity.",
     "cepaFocus": "",
     "certs": [],
@@ -590,31 +436,17 @@
     "country": "Indonesia",
     "sector": "Automotive",
     "type": "Manufacturing partner",
-    "businessTypes": [
-      "manufacturer"
-    ],
-    "productCategories": [
-      "braking"
-    ],
-    "products": [
-      "brake_pads"
-    ],
+    "businessTypes": ["manufacturer"],
+    "productCategories": ["braking"],
+    "products": ["brake_pads"],
     "productCoverageNote": "",
     "capabilityStatus": {},
     "desc": "Indonesian brake manufacturer identified in research (Akebono / Astra group context) for brake pads and friction products.",
     "initials": "AK",
     "website": "https://www.akebonoastra.co.id",
-    "languages": [
-      "Bahasa Indonesia",
-      "English"
-    ],
-    "markets": [
-      "Jakarta"
-    ],
-    "capabilities": [
-      "manufacturing",
-      "braking"
-    ],
+    "markets": ["Jakarta"],
+    "capabilities": ["manufacturing",
+      "braking"],
     "fictional": false,
     "directory": "research",
     "evidence": {
@@ -625,20 +457,17 @@
       "importExportAuthChecked": false,
       "notes": "Identified in TripBridge public research. Product activity is research-supported where listed; registration, certificates and authorisations are not independently verified in this POC."
     },
-    "sources": [
-      {
+    "sources": [{
         "name": "Company website / public research listing",
         "url": "https://www.akebonoastra.co.id",
         "status": "research_reported"
-      }
-    ],
+      }],
     "lat": -6.2,
     "lng": 106.85,
     "address": "Jakarta, Indonesia",
     "founded": null,
     "employees": null,
     "readiness": null,
-    "lookingFor": "Export and commercial partners",
     "valueProp": "Indonesian brake manufacturer identified in research (Akebono / Astra group context) for brake pads and friction products.",
     "cepaFocus": "",
     "certs": [],
@@ -653,33 +482,19 @@
     "country": "Indonesia",
     "sector": "Automotive",
     "type": "Manufacturing partner",
-    "businessTypes": [
-      "manufacturer"
-    ],
-    "productCategories": [
-      "braking"
-    ],
-    "products": [
-      "brake_pads",
-      "brake_discs"
-    ],
+    "businessTypes": ["manufacturer"],
+    "productCategories": ["braking"],
+    "products": ["brake_pads",
+      "brake_discs"],
     "productCoverageNote": "",
     "capabilityStatus": {},
     "desc": "Indonesian braking-components manufacturer identified in research (Cikarang/Karawang area).",
     "initials": "CH",
     "website": "https://www.chemco.co.id",
-    "languages": [
-      "Bahasa Indonesia",
-      "English"
-    ],
-    "markets": [
-      "Cikarang",
-      "Karawang"
-    ],
-    "capabilities": [
-      "manufacturing",
-      "braking"
-    ],
+    "markets": ["Cikarang",
+      "Karawang"],
+    "capabilities": ["manufacturing",
+      "braking"],
     "fictional": false,
     "directory": "research",
     "evidence": {
@@ -690,20 +505,17 @@
       "importExportAuthChecked": false,
       "notes": "Identified in TripBridge public research. Product activity is research-supported where listed; registration, certificates and authorisations are not independently verified in this POC."
     },
-    "sources": [
-      {
+    "sources": [{
         "name": "Company website / public research listing",
         "url": "https://www.chemco.co.id",
         "status": "research_reported"
-      }
-    ],
+      }],
     "lat": -6.32,
     "lng": 107.15,
     "address": "Cikarang, Indonesia",
     "founded": null,
     "employees": null,
     "readiness": null,
-    "lookingFor": "Partners for braking components",
     "valueProp": "Indonesian braking-components manufacturer identified in research (Cikarang/Karawang area).",
     "cepaFocus": "",
     "certs": [],
@@ -718,32 +530,18 @@
     "country": "Indonesia",
     "sector": "Automotive",
     "type": "Manufacturing partner",
-    "businessTypes": [
-      "manufacturer"
-    ],
-    "productCategories": [
-      "braking"
-    ],
-    "products": [
-      "brake_pads",
-      "brake_discs"
-    ],
+    "businessTypes": ["manufacturer"],
+    "productCategories": ["braking"],
+    "products": ["brake_pads",
+      "brake_discs"],
     "productCoverageNote": "",
     "capabilityStatus": {},
     "desc": "Indonesian manufacturer identified in research for braking components.",
     "initials": "IG",
     "website": "https://www.indoprimagemilang.com",
-    "languages": [
-      "Bahasa Indonesia",
-      "English"
-    ],
-    "markets": [
-      "Surabaya"
-    ],
-    "capabilities": [
-      "manufacturing",
-      "braking"
-    ],
+    "markets": ["Surabaya"],
+    "capabilities": ["manufacturing",
+      "braking"],
     "fictional": false,
     "directory": "research",
     "evidence": {
@@ -754,20 +552,17 @@
       "importExportAuthChecked": false,
       "notes": "Identified in TripBridge public research. Product activity is research-supported where listed; registration, certificates and authorisations are not independently verified in this POC."
     },
-    "sources": [
-      {
+    "sources": [{
         "name": "Company website / public research listing",
         "url": "https://www.indoprimagemilang.com",
         "status": "research_reported"
-      }
-    ],
+      }],
     "lat": -7.25,
     "lng": 112.75,
     "address": "Surabaya, Indonesia",
     "founded": null,
     "employees": null,
     "readiness": null,
-    "lookingFor": "Domestic and export partners",
     "valueProp": "Indonesian manufacturer identified in research for braking components.",
     "cepaFocus": "",
     "certs": [],
@@ -782,31 +577,17 @@
     "country": "Germany",
     "sector": "Automotive",
     "type": "Manufacturing partner",
-    "businessTypes": [
-      "manufacturer"
-    ],
-    "productCategories": [
-      "suspension"
-    ],
-    "products": [
-      "shock_absorbers"
-    ],
+    "businessTypes": ["manufacturer"],
+    "productCategories": ["suspension"],
+    "products": ["shock_absorbers"],
     "productCoverageNote": "",
     "capabilityStatus": {},
     "desc": "German suspension manufacturer (BILSTEIN) identified in research for shock absorbers. Distinct legal entity from Ferdinand Bilstein GmbH + Co. KG.",
     "initials": "TB",
     "website": "https://www.bilstein.com",
-    "languages": [
-      "German",
-      "English"
-    ],
-    "markets": [
-      "Ennepetal"
-    ],
-    "capabilities": [
-      "manufacturing",
-      "suspension"
-    ],
+    "markets": ["Ennepetal"],
+    "capabilities": ["manufacturing",
+      "suspension"],
     "fictional": false,
     "directory": "research",
     "evidence": {
@@ -817,20 +598,17 @@
       "importExportAuthChecked": false,
       "notes": "Do not confuse with Ferdinand Bilstein GmbH + Co. KG (Bilstein Group / febi distributor)."
     },
-    "sources": [
-      {
+    "sources": [{
         "name": "Company website / public research listing",
         "url": "https://www.bilstein.com",
         "status": "research_reported"
-      }
-    ],
+      }],
     "lat": 51.3,
     "lng": 7.34,
     "address": "Ennepetal, Germany",
     "founded": null,
     "employees": null,
     "readiness": null,
-    "lookingFor": "Distribution partners",
     "valueProp": "German suspension manufacturer (BILSTEIN) identified in research for shock absorbers. Distinct legal entity from Ferdinand Bilstein GmbH + Co. KG.",
     "cepaFocus": "",
     "certs": [],
@@ -845,31 +623,17 @@
     "country": "Germany",
     "sector": "Automotive",
     "type": "Manufacturing partner",
-    "businessTypes": [
-      "manufacturer"
-    ],
-    "productCategories": [
-      "suspension"
-    ],
-    "products": [
-      "shock_absorbers"
-    ],
+    "businessTypes": ["manufacturer"],
+    "productCategories": ["suspension"],
+    "products": ["shock_absorbers"],
     "productCoverageNote": "",
     "capabilityStatus": {},
     "desc": "German automotive supplier identified in research for SACHS suspension / shock-absorber products among a broader portfolio.",
     "initials": "ZF",
     "website": "https://www.zf.com",
-    "languages": [
-      "German",
-      "English"
-    ],
-    "markets": [
-      "Friedrichshafen"
-    ],
-    "capabilities": [
-      "manufacturing",
-      "suspension"
-    ],
+    "markets": ["Friedrichshafen"],
+    "capabilities": ["manufacturing",
+      "suspension"],
     "fictional": false,
     "directory": "research",
     "evidence": {
@@ -880,20 +644,17 @@
       "importExportAuthChecked": false,
       "notes": "Identified in TripBridge public research. Product activity is research-supported where listed; registration, certificates and authorisations are not independently verified in this POC."
     },
-    "sources": [
-      {
+    "sources": [{
         "name": "Company website / public research listing",
         "url": "https://www.zf.com",
         "status": "research_reported"
-      }
-    ],
+      }],
     "lat": 47.65,
     "lng": 9.48,
     "address": "Friedrichshafen, Germany",
     "founded": null,
     "employees": null,
     "readiness": null,
-    "lookingFor": "Aftermarket and OE partners",
     "valueProp": "German automotive supplier identified in research for SACHS suspension / shock-absorber products among a broader portfolio.",
     "cepaFocus": "",
     "certs": [],
@@ -908,31 +669,17 @@
     "country": "Germany",
     "sector": "Automotive",
     "type": "Manufacturing partner",
-    "businessTypes": [
-      "manufacturer"
-    ],
-    "productCategories": [
-      "suspension"
-    ],
-    "products": [
-      "shock_absorbers"
-    ],
+    "businessTypes": ["manufacturer"],
+    "productCategories": ["suspension"],
+    "products": ["shock_absorbers"],
     "productCoverageNote": "",
     "capabilityStatus": {},
     "desc": "German suspension specialist identified in research for performance and aftermarket shock absorbers / coilovers.",
     "initials": "KW",
     "website": "https://www.kwautomotive.de",
-    "languages": [
-      "German",
-      "English"
-    ],
-    "markets": [
-      "Fichtenberg"
-    ],
-    "capabilities": [
-      "manufacturing",
-      "suspension"
-    ],
+    "markets": ["Fichtenberg"],
+    "capabilities": ["manufacturing",
+      "suspension"],
     "fictional": false,
     "directory": "research",
     "evidence": {
@@ -943,20 +690,17 @@
       "importExportAuthChecked": false,
       "notes": "Identified in TripBridge public research. Product activity is research-supported where listed; registration, certificates and authorisations are not independently verified in this POC."
     },
-    "sources": [
-      {
+    "sources": [{
         "name": "Company website / public research listing",
         "url": "https://www.kwautomotive.de",
         "status": "research_reported"
-      }
-    ],
+      }],
     "lat": 49.05,
     "lng": 9.65,
     "address": "Fichtenberg, Germany",
     "founded": null,
     "employees": null,
     "readiness": null,
-    "lookingFor": "Distributors",
     "valueProp": "German suspension specialist identified in research for performance and aftermarket shock absorbers / coilovers.",
     "cepaFocus": "",
     "certs": [],
@@ -971,31 +715,17 @@
     "country": "Indonesia",
     "sector": "Automotive",
     "type": "Manufacturing partner",
-    "businessTypes": [
-      "manufacturer"
-    ],
-    "productCategories": [
-      "suspension"
-    ],
-    "products": [
-      "shock_absorbers"
-    ],
+    "businessTypes": ["manufacturer"],
+    "productCategories": ["suspension"],
+    "products": ["shock_absorbers"],
     "productCoverageNote": "",
     "capabilityStatus": {},
     "desc": "Indonesian KYB-related manufacturer identified in research for shock absorbers (KYB/Astra context).",
     "initials": "KY",
     "website": "https://www.kybastra.com",
-    "languages": [
-      "Bahasa Indonesia",
-      "English"
-    ],
-    "markets": [
-      "Bekasi"
-    ],
-    "capabilities": [
-      "manufacturing",
-      "suspension"
-    ],
+    "markets": ["Bekasi"],
+    "capabilities": ["manufacturing",
+      "suspension"],
     "fictional": false,
     "directory": "research",
     "evidence": {
@@ -1006,20 +736,17 @@
       "importExportAuthChecked": false,
       "notes": "Identified in TripBridge public research. Product activity is research-supported where listed; registration, certificates and authorisations are not independently verified in this POC."
     },
-    "sources": [
-      {
+    "sources": [{
         "name": "Company website / public research listing",
         "url": "https://www.kybastra.com",
         "status": "research_reported"
-      }
-    ],
+      }],
     "lat": -6.24,
     "lng": 107,
     "address": "Bekasi, Indonesia",
     "founded": null,
     "employees": null,
     "readiness": null,
-    "lookingFor": "Commercial partners",
     "valueProp": "Indonesian KYB-related manufacturer identified in research for shock absorbers (KYB/Astra context).",
     "cepaFocus": "",
     "certs": [],
@@ -1034,31 +761,17 @@
     "country": "Indonesia",
     "sector": "Automotive",
     "type": "Manufacturing partner",
-    "businessTypes": [
-      "manufacturer"
-    ],
-    "productCategories": [
-      "suspension"
-    ],
-    "products": [
-      "shock_absorbers"
-    ],
+    "businessTypes": ["manufacturer"],
+    "productCategories": ["suspension"],
+    "products": ["shock_absorbers"],
     "productCoverageNote": "Exact shock-absorber SKU coverage should be confirmed with the company.",
     "capabilityStatus": {},
     "desc": "Research-listed Indonesian Showa group manufacturing entity in Cikarang associated with suspension components. Confirm exact shock-absorber product scope before assuming coverage.",
     "initials": "SH",
     "website": "",
-    "languages": [
-      "Bahasa Indonesia",
-      "English"
-    ],
-    "markets": [
-      "Cikarang"
-    ],
-    "capabilities": [
-      "manufacturing",
-      "suspension"
-    ],
+    "markets": ["Cikarang"],
+    "capabilities": ["manufacturing",
+      "suspension"],
     "fictional": false,
     "directory": "research",
     "evidence": {
@@ -1069,20 +782,17 @@
       "importExportAuthChecked": false,
       "notes": "Identified in TripBridge public research. Product activity is research-supported where listed; registration, certificates and authorisations are not independently verified in this POC."
     },
-    "sources": [
-      {
+    "sources": [{
         "name": "Company website / public research listing",
         "url": null,
         "status": "research_reported"
-      }
-    ],
+      }],
     "lat": -6.3,
     "lng": 107.15,
     "address": "Cikarang, Indonesia",
     "founded": null,
     "employees": null,
     "readiness": null,
-    "lookingFor": "Supply-chain partners",
     "valueProp": "Research-listed Indonesian Showa group manufacturing entity in Cikarang associated with suspension components. Confirm exact shock-absorber product scope before assuming coverage.",
     "cepaFocus": "",
     "certs": [],
@@ -1097,31 +807,17 @@
     "country": "Indonesia",
     "sector": "Automotive",
     "type": "Manufacturing partner",
-    "businessTypes": [
-      "manufacturer"
-    ],
-    "productCategories": [
-      "suspension"
-    ],
-    "products": [
-      "shock_absorbers"
-    ],
-    "productCoverageNote": "Suspension and chassis components (HS 8708.80); not a finished shock-absorber assembler",
+    "businessTypes": ["manufacturer"],
+    "productCategories": ["suspension"],
+    "products": ["shock_absorbers"],
+    "productCoverageNote": "Suspension and chassis components (HS 8708.80); not a finished shock-absorber assembler; its shock-absorber components are mainly two-wheeler parts.",
     "capabilityStatus": {},
     "desc": "Indonesian manufacturer identified in research for suspension/chassis components. Product coverage for complete shock absorbers is not confirmed — treat as category-level suspension/chassis activity only.",
     "initials": "DP",
     "website": "https://www.dharmap.com",
-    "languages": [
-      "Bahasa Indonesia",
-      "English"
-    ],
-    "markets": [
-      "Cikarang"
-    ],
-    "capabilities": [
-      "manufacturing",
-      "suspension"
-    ],
+    "markets": ["Cikarang"],
+    "capabilities": ["manufacturing",
+      "suspension"],
     "fictional": false,
     "directory": "research",
     "evidence": {
@@ -1132,20 +828,17 @@
       "importExportAuthChecked": false,
       "notes": "Do not label as exact shock-absorber manufacturer without further confirmation."
     },
-    "sources": [
-      {
+    "sources": [{
         "name": "Company website / public research listing",
         "url": "https://www.dharmap.com",
         "status": "research_reported"
-      }
-    ],
+      }],
     "lat": -6.3,
     "lng": 107.15,
     "address": "Cikarang, Indonesia",
     "founded": null,
     "employees": null,
     "readiness": null,
-    "lookingFor": "Partners for suspension/chassis components",
     "valueProp": "Indonesian manufacturer identified in research for suspension/chassis components. Product coverage for complete shock absorbers is not confirmed — treat as category-level suspension/chassis activity only.",
     "cepaFocus": "",
     "certs": [],
@@ -1160,40 +853,26 @@
     "country": "Germany",
     "sector": "Automotive",
     "type": "Distribution partner",
-    "businessTypes": [
-      "distributor",
-      "wholesaler"
-    ],
-    "productCategories": [
-      "filtration",
+    "businessTypes": ["distributor",
+      "wholesaler"],
+    "productCategories": ["filtration",
       "braking",
-      "suspension"
-    ],
-    "products": [
-      "oil_filters",
+      "suspension"],
+    "products": ["oil_filters",
       "air_filters",
       "brake_pads",
       "brake_discs",
-      "shock_absorbers"
-    ],
+      "shock_absorbers"],
     "productCoverageNote": "",
     "capabilityStatus": {},
     "desc": "German aftermarket parts distributor/importer (Bilstein Group / febi etc.) identified in research. Distinct from thyssenkrupp Bilstein GmbH.",
     "initials": "FB",
     "website": "https://www.bilsteingroup.com",
     "logoDomain": "febi.com",
-    "languages": [
-      "German",
-      "English"
-    ],
-    "markets": [
-      "Ennepetal"
-    ],
-    "capabilities": [
-      "distribution",
+    "markets": ["Ennepetal"],
+    "capabilities": ["distribution",
       "warehouse",
-      "import"
-    ],
+      "import"],
     "fictional": false,
     "directory": "research",
     "evidence": {
@@ -1204,20 +883,17 @@
       "importExportAuthChecked": false,
       "notes": "Distinct legal entity from thyssenkrupp Bilstein GmbH."
     },
-    "sources": [
-      {
+    "sources": [{
         "name": "Company website / public research listing",
         "url": "https://www.bilsteingroup.com",
         "status": "research_reported"
-      }
-    ],
+      }],
     "lat": 51.3,
     "lng": 7.34,
     "address": "Ennepetal, Germany",
     "founded": null,
     "employees": null,
     "readiness": null,
-    "lookingFor": "Manufacturers seeking EU aftermarket distribution",
     "valueProp": "German aftermarket parts distributor/importer (Bilstein Group / febi etc.) identified in research. Distinct from thyssenkrupp Bilstein GmbH.",
     "cepaFocus": "",
     "certs": [],
@@ -1232,39 +908,25 @@
     "country": "Germany",
     "sector": "Automotive",
     "type": "Distribution partner",
-    "businessTypes": [
-      "distributor",
-      "wholesaler"
-    ],
-    "productCategories": [
-      "filtration",
+    "businessTypes": ["distributor",
+      "wholesaler"],
+    "productCategories": ["filtration",
       "braking",
-      "suspension"
-    ],
-    "products": [
-      "oil_filters",
+      "suspension"],
+    "products": ["oil_filters",
       "air_filters",
       "brake_pads",
       "brake_discs",
-      "shock_absorbers"
-    ],
+      "shock_absorbers"],
     "productCoverageNote": "",
     "capabilityStatus": {},
     "desc": "German automotive parts distributor/wholesaler identified in research for multi-category aftermarket coverage including filters, braking and suspension lines (confirm exact SKU coverage).",
     "initials": "WM",
     "website": "https://www.wm.de",
-    "languages": [
-      "German",
-      "English"
-    ],
-    "markets": [
-      "Osnabrück"
-    ],
-    "capabilities": [
-      "distribution",
+    "markets": ["Osnabrück"],
+    "capabilities": ["distribution",
       "warehouse",
-      "import"
-    ],
+      "import"],
     "fictional": false,
     "directory": "research",
     "evidence": {
@@ -1275,20 +937,17 @@
       "importExportAuthChecked": false,
       "notes": "Identified in TripBridge public research. Product activity is research-supported where listed; registration, certificates and authorisations are not independently verified in this POC."
     },
-    "sources": [
-      {
+    "sources": [{
         "name": "Company website / public research listing",
         "url": "https://www.wm.de",
         "status": "research_reported"
-      }
-    ],
+      }],
     "lat": 52.28,
     "lng": 8.05,
     "address": "Osnabrück, Germany",
     "founded": null,
     "employees": null,
     "readiness": null,
-    "lookingFor": "Manufacturers for DACH distribution",
     "valueProp": "German automotive parts distributor/wholesaler identified in research for multi-category aftermarket coverage including filters, braking and suspension lines (confirm exact SKU coverage).",
     "cepaFocus": "",
     "certs": [],
@@ -1303,39 +962,25 @@
     "country": "Germany",
     "sector": "Automotive",
     "type": "Distribution partner",
-    "businessTypes": [
-      "distributor",
-      "wholesaler"
-    ],
-    "productCategories": [
-      "filtration",
+    "businessTypes": ["distributor",
+      "wholesaler"],
+    "productCategories": ["filtration",
       "braking",
-      "suspension"
-    ],
-    "products": [
-      "oil_filters",
+      "suspension"],
+    "products": ["oil_filters",
       "air_filters",
       "brake_pads",
       "brake_discs",
-      "shock_absorbers"
-    ],
+      "shock_absorbers"],
     "productCoverageNote": "",
     "capabilityStatus": {},
     "desc": "German automotive parts distributor identified in research for aftermarket parts distribution across multiple product families.",
     "initials": "SG",
     "website": "https://www.stahlgruber.de",
-    "languages": [
-      "German",
-      "English"
-    ],
-    "markets": [
-      "Poing"
-    ],
-    "capabilities": [
-      "distribution",
+    "markets": ["Poing"],
+    "capabilities": ["distribution",
       "warehouse",
-      "import"
-    ],
+      "import"],
     "fictional": false,
     "directory": "research",
     "evidence": {
@@ -1346,20 +991,17 @@
       "importExportAuthChecked": false,
       "notes": "Identified in TripBridge public research. Product activity is research-supported where listed; registration, certificates and authorisations are not independently verified in this POC."
     },
-    "sources": [
-      {
+    "sources": [{
         "name": "Company website / public research listing",
         "url": "https://www.stahlgruber.de",
         "status": "research_reported"
-      }
-    ],
+      }],
     "lat": 48.17,
     "lng": 11.82,
     "address": "Poing, Germany",
     "founded": null,
     "employees": null,
     "readiness": null,
-    "lookingFor": "Manufacturers seeking German distribution",
     "valueProp": "German automotive parts distributor identified in research for aftermarket parts distribution across multiple product families.",
     "cepaFocus": "",
     "certs": [],
@@ -1373,41 +1015,28 @@
     "city": "Jakarta",
     "country": "Indonesia",
     "sector": "Automotive",
-    "type": "Distribution partner",
-    "businessTypes": [
+    "type": "Manufacturing partner",
+    "businessTypes": ["manufacturer",
       "distributor",
-      "wholesaler"
-    ],
-    "productCategories": [
-      "filtration",
+      "wholesaler"],
+    "productCategories": ["filtration",
       "braking",
-      "suspension"
-    ],
-    "products": [
-      "oil_filters",
+      "suspension"],
+    "products": ["oil_filters",
       "air_filters",
       "brake_pads",
       "brake_discs",
-      "shock_absorbers"
-    ],
-    "productCoverageNote": "",
+      "shock_absorbers"],
+    "productCoverageNote": "Group manufactures through subsidiaries (OEM JVs) and distributes nationwide; trading division and manufacturing both in scope.",
     "capabilityStatus": {},
     "desc": "Indonesian automotive components group / distribution network identified in research. Exact product-line coverage should be confirmed per category.",
     "initials": "AO",
     "website": "https://www.astra-otoparts.com",
     "logoDomain": "astra-otoparts.com",
-    "languages": [
-      "Bahasa Indonesia",
-      "English"
-    ],
-    "markets": [
-      "Jakarta"
-    ],
-    "capabilities": [
-      "distribution",
+    "markets": ["Jakarta"],
+    "capabilities": ["distribution",
       "warehouse",
-      "import"
-    ],
+      "import"],
     "fictional": false,
     "directory": "research",
     "evidence": {
@@ -1418,20 +1047,17 @@
       "importExportAuthChecked": false,
       "notes": "Identified in TripBridge public research. Product activity is research-supported where listed; registration, certificates and authorisations are not independently verified in this POC."
     },
-    "sources": [
-      {
+    "sources": [{
         "name": "Company website / public research listing",
         "url": "https://www.astra-otoparts.com",
         "status": "research_reported"
-      }
-    ],
+      }],
     "lat": -6.2,
     "lng": 106.85,
     "address": "Jakarta, Indonesia",
     "founded": null,
     "employees": null,
     "readiness": null,
-    "lookingFor": "Foreign principals for Indonesian distribution",
     "valueProp": "Indonesian automotive components group / distribution network identified in research. Exact product-line coverage should be confirmed per category.",
     "cepaFocus": "",
     "certs": [],
@@ -1446,36 +1072,22 @@
     "country": "Indonesia",
     "sector": "Automotive",
     "type": "Distribution partner",
-    "businessTypes": [
-      "distributor"
-    ],
-    "productCategories": [
-      "filtration",
+    "businessTypes": ["distributor"],
+    "productCategories": ["filtration",
       "braking",
-      "suspension"
-    ],
-    "products": [
-      "oil_filters",
+      "suspension"],
+    "products": ["oil_filters",
       "air_filters",
       "brake_pads",
-      "brake_discs"
-    ],
+      "brake_discs"],
     "productCoverageNote": "",
     "capabilityStatus": {},
     "desc": "Indonesian automotive parts distributor/importer identified in research.",
     "initials": "PT",
     "website": "https://www.ptptc.com",
-    "languages": [
-      "Bahasa Indonesia",
-      "English"
-    ],
-    "markets": [
-      "Jakarta"
-    ],
-    "capabilities": [
-      "distribution",
-      "import"
-    ],
+    "markets": ["Jakarta"],
+    "capabilities": ["distribution",
+      "import"],
     "fictional": false,
     "directory": "research",
     "evidence": {
@@ -1486,20 +1098,17 @@
       "importExportAuthChecked": false,
       "notes": "Identified in TripBridge public research. Product activity is research-supported where listed; registration, certificates and authorisations are not independently verified in this POC."
     },
-    "sources": [
-      {
+    "sources": [{
         "name": "Company website / public research listing",
         "url": "https://www.ptptc.com",
         "status": "research_reported"
-      }
-    ],
+      }],
     "lat": -6.2,
     "lng": 106.85,
     "address": "Jakarta, Indonesia",
     "founded": null,
     "employees": null,
     "readiness": null,
-    "lookingFor": "Foreign manufacturers",
     "valueProp": "Indonesian automotive parts distributor/importer identified in research.",
     "cepaFocus": "",
     "certs": [],
@@ -1514,38 +1123,24 @@
     "country": "Indonesia",
     "sector": "Automotive",
     "type": "Distribution partner",
-    "businessTypes": [
-      "distributor",
-      "wholesaler"
-    ],
-    "productCategories": [
-      "braking",
+    "businessTypes": ["distributor",
+      "wholesaler"],
+    "productCategories": ["braking",
       "filtration",
-      "suspension"
-    ],
-    "products": [
-      "brake_pads",
+      "suspension"],
+    "products": ["brake_pads",
       "brake_discs",
       "oil_filters",
-      "air_filters"
-    ],
+      "air_filters"],
     "productCoverageNote": "",
     "capabilityStatus": {},
     "desc": "Indonesian automotive parts distributor identified in research, relevant for braking and related aftermarket lines subject to confirmed coverage.",
     "initials": "DE",
     "website": "https://www.dirgaputra.co.id",
-    "languages": [
-      "Bahasa Indonesia",
-      "English"
-    ],
-    "markets": [
-      "Jakarta"
-    ],
-    "capabilities": [
-      "distribution",
+    "markets": ["Jakarta"],
+    "capabilities": ["distribution",
       "warehouse",
-      "import"
-    ],
+      "import"],
     "fictional": false,
     "directory": "research",
     "evidence": {
@@ -1556,46 +1151,36 @@
       "importExportAuthChecked": false,
       "notes": "Identified in TripBridge public research. Product activity is research-supported where listed; registration, certificates and authorisations are not independently verified in this POC."
     },
-    "sources": [
-      {
+    "sources": [{
         "name": "Company website / public research listing",
         "url": "https://www.dirgaputra.co.id",
         "status": "research_reported"
-      }
-    ],
+      }],
     "lat": -6.2,
     "lng": 106.82,
     "address": "Jakarta, Indonesia",
     "founded": null,
     "employees": null,
     "readiness": null,
-    "lookingFor": "Foreign braking and filtration principals",
     "valueProp": "Indonesian automotive parts distributor identified in research, relevant for braking and related aftermarket lines subject to confirmed coverage.",
     "cepaFocus": "",
     "certs": [],
     "contactPerson": null,
     "warehouse": null,
     "afterSales": null
-  }
-];
-  const DEMO_COMPANIES = [
-  {
+  }];
+
+const DEMO_COMPANIES = [{
     "id": 1,
     "name": "PT Jakarta Auto Distribution (FICTIONAL)",
     "city": "Jakarta",
     "country": "Indonesia",
     "sector": "Automotive",
     "type": "Distribution partner",
-    "businessTypes": [
-      "distributor"
-    ],
-    "productCategories": [
-      "braking"
-    ],
-    "products": [
-      "brake_pads",
-      "brake_discs"
-    ],
+    "businessTypes": ["distributor"],
+    "productCategories": ["braking"],
+    "products": ["brake_pads",
+      "brake_discs"],
     "capabilityStatus": {
       "import": "unverified",
       "warehouse": "unverified",
@@ -1605,34 +1190,22 @@
     "initials": "JA",
     "founded": 2010,
     "employees": "60–90",
-    "languages": [
-      "Bahasa Indonesia",
-      "English"
-    ],
     "exportYears": 8,
     "readiness": 74,
     "cepaFocus": "Importer-of-record, API-U and brake-parts standards",
-    "lookingFor": "German brake-parts principals seeking Indonesia distribution",
     "valueProp": "Brake aftermarket sales plus warehouse stock and workshop training (demo claims).",
     "problem": "Foreign brake manufacturers need a partner who can import, stock and support technical parts.",
     "audience": "Workshops, fleets, Tier-2 buyers",
-    "markets": [
-      "Greater Jakarta",
-      "West Java"
-    ],
-    "channels": [
-      "Trade shows",
+    "markets": ["Greater Jakarta",
+      "West Java"],
+    "channels": ["Trade shows",
       "AHK referrals",
-      "Fleet RFQs"
-    ],
-    "certs": [
-      "ISO 9001 (claimed)",
-      "Parts traceability templates"
-    ],
+      "Fleet RFQs"],
+    "certs": ["ISO 9001 (claimed)",
+      "Parts traceability templates"],
     "capacity": "Central warehouse · demo brake-parts stock",
     "response": "2–4 business days",
-    "activity": [
-      40,
+    "activity": [40,
       44,
       48,
       52,
@@ -1643,17 +1216,14 @@
       68,
       70,
       73,
-      77
-    ],
+      77],
     "activityLabel": "Distributor interest index",
     "activityDelta": "+14%",
-    "capabilities": [
-      "import",
+    "capabilities": ["import",
       "warehouse",
       "after-sales",
       "training",
-      "braking"
-    ],
+      "braking"],
     "fictional": true,
     "address": "FICTIONAL demo — Kawasan Industri Pulogadung area, East Jakarta",
     "lat": -6.1944,
@@ -1670,13 +1240,11 @@
       "importExportAuthChecked": false,
       "notes": "Fictional demo profile for POC scenarios only — not a real company."
     },
-    "sources": [
-      {
+    "sources": [{
         "name": "TripBridge fictional demo directory",
         "url": null,
         "status": "illustrative"
-      }
-    ]
+      }]
   },
   {
     "id": 2,
@@ -1685,16 +1253,10 @@
     "country": "Indonesia",
     "sector": "Automotive",
     "type": "Distribution partner",
-    "businessTypes": [
-      "distributor",
-      "wholesaler"
-    ],
-    "productCategories": [
-      "braking"
-    ],
-    "products": [
-      "brake_pads"
-    ],
+    "businessTypes": ["distributor",
+      "wholesaler"],
+    "productCategories": ["braking"],
+    "products": ["brake_pads"],
     "capabilityStatus": {
       "warehouse": "unverified",
       "distribution": "unverified"
@@ -1703,33 +1265,21 @@
     "initials": "BM",
     "founded": 2013,
     "employees": "40–65",
-    "languages": [
-      "Bahasa Indonesia",
-      "English"
-    ],
     "exportYears": 6,
     "readiness": 71,
     "cepaFocus": "BTKI classification & import licences for brake/seal parts",
-    "lookingFor": "European braking and sealing component brands",
     "valueProp": "Regional wholesale plus light assembly/kitting for aftermarket kits (demo).",
     "problem": "Need reliable EU quality parts with local logistics.",
     "audience": "Authorised workshops and regional dealers",
-    "markets": [
-      "Bekasi",
+    "markets": ["Bekasi",
       "Karawang",
-      "Jakarta"
-    ],
-    "channels": [
-      "Dealer network",
-      "Factory visits"
-    ],
-    "certs": [
-      "ISO 9001 (claimed)"
-    ],
+      "Jakarta"],
+    "channels": ["Dealer network",
+      "Factory visits"],
+    "certs": ["ISO 9001 (claimed)"],
     "capacity": "Regional DC · kitting line (demo)",
     "response": "2–5 business days",
-    "activity": [
-      35,
+    "activity": [35,
       38,
       42,
       46,
@@ -1740,16 +1290,13 @@
       63,
       66,
       69,
-      72
-    ],
+      72],
     "activityLabel": "Channel fit score",
     "activityDelta": "+12%",
-    "capabilities": [
-      "warehouse",
+    "capabilities": ["warehouse",
       "kitting",
       "distribution",
-      "braking"
-    ],
+      "braking"],
     "fictional": true,
     "address": "FICTIONAL demo — MM2100 industrial corridor, Bekasi",
     "lat": -6.275,
@@ -1766,13 +1313,11 @@
       "importExportAuthChecked": false,
       "notes": "Fictional demo profile for POC scenarios only — not a real company."
     },
-    "sources": [
-      {
+    "sources": [{
         "name": "TripBridge fictional demo directory",
         "url": null,
         "status": "illustrative"
-      }
-    ]
+      }]
   },
   {
     "id": 3,
@@ -1781,12 +1326,8 @@
     "country": "Indonesia",
     "sector": "Automotive",
     "type": "Manufacturing partner",
-    "businessTypes": [
-      "manufacturer"
-    ],
-    "productCategories": [
-      "metal_stamp"
-    ],
+    "businessTypes": ["manufacturer"],
+    "productCategories": ["metal_stamp"],
     "products": [],
     "capabilityStatus": {
       "manufacturing": "unverified",
@@ -1796,34 +1337,22 @@
     "initials": "BP",
     "founded": 2009,
     "employees": "120–180",
-    "languages": [
-      "Bahasa Indonesia",
-      "English"
-    ],
     "exportYears": 10,
     "readiness": 80,
     "cepaFocus": "OEM quality docs & material certificates for EU buyers",
-    "lookingFor": "German automotive buyers and Tier-1 sourcing partners",
     "valueProp": "Precision stamped brackets with PPAP-style documentation discipline (demo narrative).",
     "problem": "Need EU buyers who can qualify Indonesian metal-component suppliers.",
     "audience": "German Tier-1 / OEM purchasing",
-    "markets": [
-      "Bandung",
-      "West Java"
-    ],
-    "channels": [
-      "OEM RFQs",
+    "markets": ["Bandung",
+      "West Java"],
+    "channels": ["OEM RFQs",
       "AHK",
-      "Export missions"
-    ],
-    "certs": [
-      "IATF-related claims (unverified demo)",
-      "ISO 9001 (claimed)"
-    ],
+      "Export missions"],
+    "certs": ["IATF-related claims (unverified demo)",
+      "ISO 9001 (claimed)"],
     "capacity": "Stamping + CNC cells (demo)",
     "response": "3–5 business days",
-    "activity": [
-      50,
+    "activity": [50,
       52,
       55,
       58,
@@ -1834,15 +1363,12 @@
       71,
       74,
       76,
-      80
-    ],
+      80],
     "activityLabel": "OEM enquiry index",
     "activityDelta": "+10%",
-    "capabilities": [
-      "manufacturing",
+    "capabilities": ["manufacturing",
       "quality-docs",
-      "metal_stamp"
-    ],
+      "metal_stamp"],
     "fictional": true,
     "address": "FICTIONAL demo — Bandung industrial park area",
     "lat": -6.9175,
@@ -1859,13 +1385,11 @@
       "importExportAuthChecked": false,
       "notes": "Fictional demo profile for POC scenarios only — not a real company."
     },
-    "sources": [
-      {
+    "sources": [{
         "name": "TripBridge fictional demo directory",
         "url": null,
         "status": "illustrative"
-      }
-    ]
+      }]
   },
   {
     "id": 4,
@@ -1874,13 +1398,9 @@
     "country": "Indonesia",
     "sector": "Automotive",
     "type": "Distribution partner",
-    "businessTypes": [
-      "distributor"
-    ],
-    "productCategories": [
-      "braking",
-      "filtration"
-    ],
+    "businessTypes": ["distributor"],
+    "productCategories": ["braking",
+      "filtration"],
     "products": [],
     "capabilityStatus": {
       "warehouse": "unverified",
@@ -1890,32 +1410,20 @@
     "initials": "SA",
     "founded": 2011,
     "employees": "55–80",
-    "languages": [
-      "Bahasa Indonesia",
-      "English"
-    ],
     "exportYears": 7,
     "readiness": 69,
     "cepaFocus": "Inter-island logistics & import clearance partners",
-    "lookingFor": "German principals needing East Java coverage",
     "valueProp": "Port-adjacent warehousing and dealer replenishment (demo).",
     "problem": "Coverage beyond Greater Jakarta is thin for many EU brands.",
     "audience": "East Java dealers and fleets",
-    "markets": [
-      "Surabaya",
-      "East Java"
-    ],
-    "channels": [
-      "Dealer network",
-      "Port logistics"
-    ],
-    "certs": [
-      "ISO 9001 (claimed)"
-    ],
+    "markets": ["Surabaya",
+      "East Java"],
+    "channels": ["Dealer network",
+      "Port logistics"],
+    "certs": ["ISO 9001 (claimed)"],
     "capacity": "Port-adjacent DC (demo)",
     "response": "Same week",
-    "activity": [
-      30,
+    "activity": [30,
       34,
       38,
       40,
@@ -1926,15 +1434,12 @@
       58,
       61,
       64,
-      68
-    ],
+      68],
     "activityLabel": "Coverage score",
     "activityDelta": "+11%",
-    "capabilities": [
-      "warehouse",
+    "capabilities": ["warehouse",
       "logistics",
-      "distribution"
-    ],
+      "distribution"],
     "fictional": true,
     "address": "FICTIONAL demo — Rungkut industrial area, Surabaya",
     "lat": -7.325,
@@ -1951,13 +1456,11 @@
       "importExportAuthChecked": false,
       "notes": "Fictional demo profile for POC scenarios only — not a real company."
     },
-    "sources": [
-      {
+    "sources": [{
         "name": "TripBridge fictional demo directory",
         "url": null,
         "status": "illustrative"
-      }
-    ]
+      }]
   },
   {
     "id": 5,
@@ -1966,16 +1469,10 @@
     "country": "Germany",
     "sector": "Automotive",
     "type": "Technology supplier",
-    "businessTypes": [
-      "manufacturer"
-    ],
-    "productCategories": [
-      "braking"
-    ],
-    "products": [
-      "brake_pads",
-      "brake_discs"
-    ],
+    "businessTypes": ["manufacturer"],
+    "productCategories": ["braking"],
+    "products": ["brake_pads",
+      "brake_discs"],
     "capabilityStatus": {
       "manufacturing": "unverified",
       "export": "unverified"
@@ -1984,36 +1481,24 @@
     "initials": "BB",
     "founded": 1998,
     "employees": "90–130",
-    "languages": [
-      "German",
-      "English"
-    ],
     "exportYears": 20,
     "readiness": 88,
     "cepaFocus": "HS classification, origin evidence & importer duties for brake parts",
-    "lookingFor": "Indonesian distributors with import, warehouse and after-sales capacity for braking components",
     "valueProp": "Brake pads / friction kits with OEM and aftermarket programmes (demo).",
     "problem": "Need a qualified Indonesian distributor before committing to travel and exclusivity talks.",
     "audience": "OEM Tier suppliers and aftermarket chains",
-    "markets": [
-      "EU",
+    "markets": ["EU",
       "Turkey",
-      "Exploring Indonesia"
-    ],
-    "channels": [
-      "Automechanika",
+      "Exploring Indonesia"],
+    "channels": ["Automechanika",
       "Distributor search",
-      "EKONID"
-    ],
-    "certs": [
-      "IATF-related claims (demo)",
+      "EKONID"],
+    "certs": ["IATF-related claims (demo)",
       "ISO 9001",
-      "UN R90 applicability TBD"
-    ],
+      "UN R90 applicability TBD"],
     "capacity": "Series production · friction lab (demo)",
     "response": "1–2 business days",
-    "activity": [
-      60,
+    "activity": [60,
       62,
       65,
       68,
@@ -2024,16 +1509,13 @@
       78,
       80,
       82,
-      85
-    ],
+      85],
     "activityLabel": "Export pipeline score",
     "activityDelta": "+9%",
-    "capabilities": [
-      "manufacturing",
+    "capabilities": ["manufacturing",
       "training",
       "spare-parts",
-      "braking"
-    ],
+      "braking"],
     "fictional": true,
     "address": "FICTIONAL demo — Berlin industrial district",
     "lat": 52.52,
@@ -2050,13 +1532,11 @@
       "importExportAuthChecked": false,
       "notes": "Fictional demo profile for POC scenarios only — not a real company."
     },
-    "sources": [
-      {
+    "sources": [{
         "name": "TripBridge fictional demo directory",
         "url": null,
         "status": "illustrative"
-      }
-    ]
+      }]
   },
   {
     "id": 6,
@@ -2065,12 +1545,8 @@
     "country": "Germany",
     "sector": "Automotive",
     "type": "Buyer",
-    "businessTypes": [
-      "distributor"
-    ],
-    "productCategories": [
-      "metal_stamp"
-    ],
+    "businessTypes": ["distributor"],
+    "productCategories": ["metal_stamp"],
     "products": [],
     "capabilityStatus": {
       "import": "unverified"
@@ -2079,34 +1555,22 @@
     "initials": "RB",
     "founded": 2004,
     "employees": "70–110",
-    "languages": [
-      "German",
-      "English"
-    ],
     "exportYears": 15,
     "readiness": 84,
     "cepaFocus": "Supplier qualification, EORI/importer roles & quality docs",
-    "lookingFor": "Indonesian precision metal-component manufacturers for sampling and series supply",
     "valueProp": "Structured supplier qualification with sample / prototype gates (demo).",
     "problem": "Need reliable Indonesian metal suppliers who can meet EU documentation expectations.",
     "audience": "Approved-supplier list for chassis / mounting parts",
-    "markets": [
-      "DACH",
-      "Central Europe"
-    ],
-    "channels": [
-      "Supplier days",
+    "markets": ["DACH",
+      "Central Europe"],
+    "channels": ["Supplier days",
       "AHK Indonesia",
-      "RFQs"
-    ],
-    "certs": [
-      "ISO 9001 required of suppliers",
-      "IATF preferred (demo)"
-    ],
+      "RFQs"],
+    "certs": ["ISO 9001 required of suppliers",
+      "IATF preferred (demo)"],
     "capacity": "Incoming inspection · prototype lab (demo)",
     "response": "2–3 business days",
-    "activity": [
-      48,
+    "activity": [48,
       50,
       53,
       55,
@@ -2117,15 +1581,12 @@
       70,
       73,
       75,
-      79
-    ],
+      79],
     "activityLabel": "Sourcing fit index",
     "activityDelta": "+13%",
-    "capabilities": [
-      "procurement",
+    "capabilities": ["procurement",
       "quality-docs",
-      "buyer"
-    ],
+      "buyer"],
     "fictional": true,
     "address": "FICTIONAL demo — Stuttgart purchasing campus",
     "lat": 48.7758,
@@ -2142,13 +1603,11 @@
       "importExportAuthChecked": false,
       "notes": "Fictional demo profile for POC scenarios only — not a real company."
     },
-    "sources": [
-      {
+    "sources": [{
         "name": "TripBridge fictional demo directory",
         "url": null,
         "status": "illustrative"
-      }
-    ]
+      }]
   },
   {
     "id": 7,
@@ -2157,44 +1616,27 @@
     "country": "Indonesia",
     "sector": "Automotive",
     "type": "Commercial agent",
-    "businessTypes": [
-      "distributor"
-    ],
-    "productCategories": [
-      "braking"
-    ],
+    "businessTypes": ["distributor"],
+    "productCategories": ["braking"],
     "products": [],
     "capabilityStatus": {},
     "desc": "Fictional commercial agent introducing European automotive suppliers to Indonesian OEM purchasing teams.",
     "initials": "JO",
     "founded": 2015,
     "employees": "12–20",
-    "languages": [
-      "Bahasa Indonesia",
-      "English",
-      "German"
-    ],
     "exportYears": 4,
     "readiness": 66,
     "cepaFocus": "Who acts as importer of record",
-    "lookingFor": "German principals needing OEM introductions without full distribution yet",
     "valueProp": "Purchasing introductions and meeting facilitation (demo).",
     "problem": "Early-stage market entry often needs introductions before appointing a full distributor.",
     "audience": "OEM purchasing and Tier-1 Sourcing",
-    "markets": [
-      "Greater Jakarta"
-    ],
-    "channels": [
-      "Network introductions",
-      "AHK events"
-    ],
-    "certs": [
-      "Agency templates (demo)"
-    ],
+    "markets": ["Greater Jakarta"],
+    "channels": ["Network introductions",
+      "AHK events"],
+    "certs": ["Agency templates (demo)"],
     "capacity": "Project-based representation (demo)",
     "response": "1–3 business days",
-    "activity": [
-      28,
+    "activity": [28,
       31,
       35,
       40,
@@ -2205,14 +1647,11 @@
       53,
       56,
       59,
-      63
-    ],
+      63],
     "activityLabel": "Intro pipeline",
     "activityDelta": "+8%",
-    "capabilities": [
-      "agency",
-      "oem-intros"
-    ],
+    "capabilities": ["agency",
+      "oem-intros"],
     "fictional": true,
     "address": "FICTIONAL demo — SCBD area meeting rooms, Jakarta",
     "lat": -6.227,
@@ -2229,13 +1668,11 @@
       "importExportAuthChecked": false,
       "notes": "Fictional demo profile for POC scenarios only — not a real company."
     },
-    "sources": [
-      {
+    "sources": [{
         "name": "TripBridge fictional demo directory",
         "url": null,
         "status": "illustrative"
-      }
-    ]
+      }]
   },
   {
     "id": 8,
@@ -2244,12 +1681,8 @@
     "country": "Indonesia",
     "sector": "Automotive",
     "type": "Service partner",
-    "businessTypes": [
-      "distributor"
-    ],
-    "productCategories": [
-      "braking"
-    ],
+    "businessTypes": ["distributor"],
+    "productCategories": ["braking"],
     "products": [],
     "capabilityStatus": {
       "after-sales": "unverified"
@@ -2258,33 +1691,21 @@
     "initials": "WS",
     "founded": 2012,
     "employees": "35–50",
-    "languages": [
-      "Bahasa Indonesia",
-      "English"
-    ],
     "exportYears": 5,
     "readiness": 72,
     "cepaFocus": "Service SLAs & spare-parts logistics",
-    "lookingFor": "German brands needing technical service coverage beside a distributor",
     "valueProp": "Field service, training and warranty triage (demo).",
     "problem": "Sales-only distributors struggle without technicians.",
     "audience": "Distributors and workshops",
-    "markets": [
-      "Bekasi",
+    "markets": ["Bekasi",
       "Karawang",
-      "Jakarta"
-    ],
-    "channels": [
-      "Service contracts",
-      "Distributor partnerships"
-    ],
-    "certs": [
-      "Training records (demo)"
-    ],
+      "Jakarta"],
+    "channels": ["Service contracts",
+      "Distributor partnerships"],
+    "certs": ["Training records (demo)"],
     "capacity": "Mobile tech teams (demo)",
     "response": "Same week",
-    "activity": [
-      33,
+    "activity": [33,
       36,
       40,
       43,
@@ -2295,15 +1716,12 @@
       60,
       64,
       67,
-      70
-    ],
+      70],
     "activityLabel": "Service coverage",
     "activityDelta": "+15%",
-    "capabilities": [
-      "after-sales",
+    "capabilities": ["after-sales",
       "training",
-      "warranty"
-    ],
+      "warranty"],
     "fictional": true,
     "address": "FICTIONAL demo — Bekasi service depot",
     "lat": -6.238,
@@ -2320,13 +1738,11 @@
       "importExportAuthChecked": false,
       "notes": "Fictional demo profile for POC scenarios only — not a real company."
     },
-    "sources": [
-      {
+    "sources": [{
         "name": "TripBridge fictional demo directory",
         "url": null,
         "status": "illustrative"
-      }
-    ]
+      }]
   },
   {
     "id": 9,
@@ -2335,17 +1751,11 @@
     "country": "Germany",
     "sector": "Automotive",
     "type": "Distribution partner",
-    "businessTypes": [
-      "distributor"
-    ],
-    "productCategories": [
-      "filtration",
-      "braking"
-    ],
-    "products": [
-      "oil_filters",
-      "brake_pads"
-    ],
+    "businessTypes": ["distributor"],
+    "productCategories": ["filtration",
+      "braking"],
+    "products": ["oil_filters",
+      "brake_pads"],
     "capabilityStatus": {
       "import": "unverified",
       "warehouse": "unverified",
@@ -2355,33 +1765,21 @@
     "initials": "HP",
     "founded": 2001,
     "employees": "45–70",
-    "languages": [
-      "German",
-      "English"
-    ],
     "exportYears": 12,
     "readiness": 78,
     "cepaFocus": "EORI, EU importer roles & aftermarket channel docs",
-    "lookingFor": "Indonesian filtration and braking manufacturers ready for EU aftermarket trials",
     "valueProp": "DACH aftermarket wholesale with workshop kits (demo).",
     "problem": "ASEAN manufacturers need a EU stockist before hiring a full sales force.",
     "audience": "Independent workshops and regional wholesalers",
-    "markets": [
-      "Hamburg",
+    "markets": ["Hamburg",
       "Northern Germany",
-      "DACH"
-    ],
-    "channels": [
-      "Automechanika",
-      "Wholesaler networks"
-    ],
-    "certs": [
-      "ISO 9001 (claimed)"
-    ],
+      "DACH"],
+    "channels": ["Automechanika",
+      "Wholesaler networks"],
+    "certs": ["ISO 9001 (claimed)"],
     "capacity": "Northern DE DC (demo)",
     "response": "2–4 business days",
-    "activity": [
-      42,
+    "activity": [42,
       45,
       48,
       52,
@@ -2392,16 +1790,13 @@
       67,
       70,
       73,
-      76
-    ],
+      76],
     "activityLabel": "Channel interest",
     "activityDelta": "+10%",
-    "capabilities": [
-      "distribution",
+    "capabilities": ["distribution",
       "warehouse",
       "filtration",
-      "braking"
-    ],
+      "braking"],
     "fictional": true,
     "address": "FICTIONAL demo — Hamburg logistics park",
     "lat": 53.5511,
@@ -2418,13 +1813,11 @@
       "importExportAuthChecked": false,
       "notes": "Fictional demo profile for POC scenarios only — not a real company."
     },
-    "sources": [
-      {
+    "sources": [{
         "name": "TripBridge fictional demo directory",
         "url": null,
         "status": "illustrative"
-      }
-    ]
+      }]
   },
   {
     "id": 10,
@@ -2433,16 +1826,10 @@
     "country": "Germany",
     "sector": "Automotive",
     "type": "Manufacturing partner",
-    "businessTypes": [
-      "manufacturer"
-    ],
-    "productCategories": [
-      "filtration"
-    ],
-    "products": [
-      "oil_filters",
-      "air_filters"
-    ],
+    "businessTypes": ["manufacturer"],
+    "productCategories": ["filtration"],
+    "products": ["oil_filters",
+      "air_filters"],
     "capabilityStatus": {
       "manufacturing": "unverified",
       "export": "unverified"
@@ -2451,33 +1838,21 @@
     "initials": "MF",
     "founded": 1995,
     "employees": "110–160",
-    "languages": [
-      "German",
-      "English"
-    ],
     "exportYears": 18,
     "readiness": 86,
     "cepaFocus": "Origin evidence & EU export docs for filter media",
-    "lookingFor": "Indonesian distributors/importers for filtration lines",
     "valueProp": "Oil / air filter programmes with OE and IAM packaging (demo).",
     "problem": "Need qualified ASEAN importers before exclusivity talks.",
     "audience": "ASEAN aftermarket importers",
-    "markets": [
-      "EU",
-      "ASEAN exploration"
-    ],
-    "channels": [
-      "Trade fairs",
-      "Distributor RFQs"
-    ],
-    "certs": [
-      "ISO 9001",
-      "IATF-related claims (demo)"
-    ],
+    "markets": ["EU",
+      "ASEAN exploration"],
+    "channels": ["Trade fairs",
+      "Distributor RFQs"],
+    "certs": ["ISO 9001",
+      "IATF-related claims (demo)"],
     "capacity": "Filter media lines (demo)",
     "response": "1–3 business days",
-    "activity": [
-      55,
+    "activity": [55,
       58,
       60,
       63,
@@ -2488,15 +1863,12 @@
       77,
       80,
       82,
-      85
-    ],
+      85],
     "activityLabel": "Export readiness",
     "activityDelta": "+8%",
-    "capabilities": [
-      "manufacturing",
+    "capabilities": ["manufacturing",
       "filtration",
-      "export"
-    ],
+      "export"],
     "fictional": true,
     "address": "FICTIONAL demo — Munich industrial south",
     "lat": 48.1351,
@@ -2513,13 +1885,11 @@
       "importExportAuthChecked": false,
       "notes": "Fictional demo profile for POC scenarios only — not a real company."
     },
-    "sources": [
-      {
+    "sources": [{
         "name": "TripBridge fictional demo directory",
         "url": null,
         "status": "illustrative"
-      }
-    ]
+      }]
   },
   {
     "id": 11,
@@ -2528,16 +1898,10 @@
     "country": "Indonesia",
     "sector": "Automotive",
     "type": "Manufacturing partner",
-    "businessTypes": [
-      "manufacturer"
-    ],
-    "productCategories": [
-      "suspension"
-    ],
-    "products": [
-      "shock_absorbers",
-      "control_arms"
-    ],
+    "businessTypes": ["manufacturer"],
+    "productCategories": ["suspension"],
+    "products": ["shock_absorbers",
+      "control_arms"],
     "capabilityStatus": {
       "manufacturing": "unverified",
       "export": "unverified"
@@ -2546,34 +1910,22 @@
     "initials": "KS",
     "founded": 2008,
     "employees": "80–120",
-    "languages": [
-      "Bahasa Indonesia",
-      "English"
-    ],
     "exportYears": 9,
     "readiness": 76,
     "cepaFocus": "Export docs and suspension performance evidence for EU buyers",
-    "lookingFor": "German wholesalers and distributors sourcing ASEAN suspension parts",
     "valueProp": "Shock absorbers and control arms with application catalogues (demo).",
     "problem": "European wholesalers need documented suspension suppliers before bulk trials.",
     "audience": "EU aftermarket wholesalers",
-    "markets": [
-      "Karawang",
+    "markets": ["Karawang",
       "West Java",
-      "ASEAN"
-    ],
-    "channels": [
-      "Export missions",
+      "ASEAN"],
+    "channels": ["Export missions",
       "AHK",
-      "Distributor RFQs"
-    ],
-    "certs": [
-      "ISO 9001 (claimed)"
-    ],
+      "Distributor RFQs"],
+    "certs": ["ISO 9001 (claimed)"],
     "capacity": "Damper line · QC bench (demo)",
     "response": "2–4 business days",
-    "activity": [
-      36,
+    "activity": [36,
       40,
       44,
       48,
@@ -2584,15 +1936,12 @@
       65,
       68,
       72,
-      75
-    ],
+      75],
     "activityLabel": "Supplier readiness",
     "activityDelta": "+12%",
-    "capabilities": [
-      "manufacturing",
+    "capabilities": ["manufacturing",
       "suspension",
-      "export"
-    ],
+      "export"],
     "fictional": true,
     "address": "FICTIONAL demo — Karawang industrial estate",
     "lat": -6.308,
@@ -2609,13 +1958,11 @@
       "importExportAuthChecked": false,
       "notes": "Fictional demo profile for POC scenarios only — not a real company."
     },
-    "sources": [
-      {
+    "sources": [{
         "name": "TripBridge fictional demo directory",
         "url": null,
         "status": "illustrative"
-      }
-    ]
+      }]
   },
   {
     "id": 12,
@@ -2624,16 +1971,10 @@
     "country": "Germany",
     "sector": "Automotive",
     "type": "Distribution partner",
-    "businessTypes": [
-      "distributor"
-    ],
-    "productCategories": [
-      "filtration"
-    ],
-    "products": [
-      "oil_filters",
-      "fuel_filters"
-    ],
+    "businessTypes": ["distributor"],
+    "productCategories": ["filtration"],
+    "products": ["oil_filters",
+      "fuel_filters"],
     "capabilityStatus": {
       "import": "unverified",
       "warehouse": "unverified",
@@ -2643,33 +1984,21 @@
     "initials": "SO",
     "founded": 2003,
     "employees": "35–55",
-    "languages": [
-      "German",
-      "English"
-    ],
     "exportYears": 11,
     "readiness": 80,
     "cepaFocus": "EORI and filter-line quality documentation",
-    "lookingFor": "Indonesian filter manufacturers ready for DACH distribution trials",
     "valueProp": "Oil filter programmes with regional workshop coverage (demo).",
     "problem": "ASEAN filter makers need a focused DACH stockist.",
     "audience": "Independent workshops",
-    "markets": [
-      "Stuttgart",
+    "markets": ["Stuttgart",
       "Baden-Württemberg",
-      "DACH"
-    ],
-    "channels": [
-      "Workshop networks",
-      "Trade fairs"
-    ],
-    "certs": [
-      "ISO 9001 (claimed)"
-    ],
+      "DACH"],
+    "channels": ["Workshop networks",
+      "Trade fairs"],
+    "certs": ["ISO 9001 (claimed)"],
     "capacity": "Regional filter DC (demo)",
     "response": "2–3 business days",
-    "activity": [
-      45,
+    "activity": [45,
       48,
       52,
       55,
@@ -2680,15 +2009,12 @@
       70,
       73,
       76,
-      79
-    ],
+      79],
     "activityLabel": "Channel fit",
     "activityDelta": "+11%",
-    "capabilities": [
-      "distribution",
+    "capabilities": ["distribution",
       "warehouse",
-      "filtration"
-    ],
+      "filtration"],
     "fictional": true,
     "address": "FICTIONAL demo — Stuttgart logistics park",
     "lat": 48.778,
@@ -2705,15 +2031,12 @@
       "importExportAuthChecked": false,
       "notes": "Fictional demo profile for POC scenarios only — not a real company."
     },
-    "sources": [
-      {
+    "sources": [{
         "name": "TripBridge fictional demo directory",
         "url": null,
         "status": "illustrative"
-      }
-    ]
-  }
-];
+      }]
+  }];
 
   function normalizeId(id) {
     if (id == null || id === '') return null;

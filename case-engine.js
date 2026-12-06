@@ -817,6 +817,24 @@
  return null; // no hard filter
  }
 
+ /** Business-type tags that satisfy an objective when company.type label differs (e.g. dual-role groups). */
+ function partnerBusinessTypesForObjective(objective) {
+ if (objective === 'find_distributor') return ['distributor', 'wholesaler'];
+ if (objective === 'find_manufacturer') return ['manufacturer'];
+ if (objective === 'find_supplier') return ['manufacturer', 'distributor', 'wholesaler'];
+ if (objective === 'find_buyers') return ['distributor', 'manufacturer', 'wholesaler'];
+ return [];
+ }
+
+ function companyMatchesPartnerRole(company, objective) {
+ const wanted = partnerTypesForObjective(objective);
+ if (!wanted || !wanted.length) return true;
+ if (wanted.includes(company.type)) return true;
+ const bt = companyBusinessTypes(company);
+ const wantedBt = partnerBusinessTypesForObjective(objective);
+ return wantedBt.some(w => bt.includes(w));
+ }
+
  /** Default partner-type filter value for a case objective (dropdown option value). */
  function defaultPartnerTypeForObjective(objective) {
  const wanted = partnerTypesForObjective(objective) || [];
@@ -2654,7 +2672,7 @@
  const preferredCity = c.targetCity && c.targetCity !== 'all' ? c.targetCity : null;
  const wanted = ctx.partnerTypes || partnerTypesForObjective(c.objective) || [];
  const countryOk = company.country === targetCountry;
- const roleOk = !wanted.length || wanted.includes(company.type);
+ const roleOk = companyMatchesPartnerRole(company, c.objective);
  const best = bestProductMatch(company, c, focusProductId);
  const prodLevel = best.level;
  const cityOk = preferredCity ? company.city === preferredCity : null;
@@ -3455,6 +3473,7 @@
  removeShortlistedPartner,
  isShortlisted,
  partnerTypesForObjective,
+ companyMatchesPartnerRole,
  defaultPartnerTypeForObjective,
  entryStrategiesForObjective,
  defaultTradeTasks,

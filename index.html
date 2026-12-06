@@ -2772,11 +2772,9 @@ function renderCompanyProfile(){
  const saved=state.saved.includes(c.id)||state.saved.includes(Number(c.id));
  const isResearch=c.directory==='research'||c.fictional===false;
  const pending=t('cp_not_reported');
- const langs=Array.isArray(c.languages)?c.languages:[];
  const markets=Array.isArray(c.markets)?c.markets:[];
  const channels=Array.isArray(c.channels)?c.channels:[];
  const certs=Array.isArray(c.certs)?c.certs:[];
- const caps=Array.isArray(c.capabilities)?c.capabilities:[];
  const w=920,h=210,pad=18;
  const paths=chartPath(c.activity,w,h,pad);
  const chartHtml=paths?`<div class="card cp-chart">
@@ -2797,22 +2795,23 @@ function renderCompanyProfile(){
  if(c.audience&&!markets.includes(c.audience))insightCards.push(`<div class="card"><div class="feature-icon" aria-hidden="true">AU</div><h3>${t('audience')}</h3><p>${safe(c.audience)}</p></div>`);
  if(channels.length)insightCards.push(`<div class="card"><div class="feature-icon" aria-hidden="true">CH</div><h3>${t('markets_ch')}</h3><div class="cp-stack"><div><small>${t('channels')}</small><div class="cp-pills">${channels.map(m=>`<span class="cp-pill">${safe(m)}</span>`).join('')}</div></div></div></div>`);
  if(certs.length)insightCards.push(`<div class="card"><div class="feature-icon" aria-hidden="true">QA</div><h3>${t('quality')}</h3><p>${t('quality_p')}</p><div class="cp-pills">${certs.map(m=>`<span class="cp-pill">${safe(m)}</span>`).join('')}</div></div>`);
- if(langs.length||c.capacity||c.response||caps.length)insightCards.push(`<div class="card"><div class="feature-icon" aria-hidden="true">+</div><h3>${t('additional')}</h3><p>${langs.length?`<strong>${t('languages')}</strong> ${langs.map(safe).join(', ')}<br>`:''}${c.capacity?`<strong>${t('capacity')}</strong> ${safe(c.capacity)}<br>`:''}${c.response?`<strong>${t('response')}</strong> ${safe(c.response)}<br>`:''}${caps.length?`<strong>${t('pd_sec_capabilities')}</strong> ${caps.map(safe).join(', ')}`:''}</p></div>`);
- const dirTag=`<span class="tag">${t('src_badge')}</span>`;
+ if(c.capacity||c.response)insightCards.push(`<div class="card"><div class="feature-icon" aria-hidden="true">+</div><h3>${t('additional')}</h3><p>${c.capacity?`<strong>${t('capacity')}</strong> ${safe(c.capacity)}<br>`:''}${c.response?`<strong>${t('response')}</strong> ${safe(c.response)}`:''}</p></div>`);
+ const cc=ensureCase();
+ const profileShortlisted=(typeof TB!=='undefined'&&TB.isShortlisted)?TB.isShortlisted(cc,c.id):saved;
  byId('companyProfile').innerHTML=`
  <button class="cp-back" onclick="go('partners')">${t('back_partners')}</button>
  <div class="cp-header">
   <div class="cp-identity">${typeof companyLogoHtml==='function'?companyLogoHtml(c,{className:'cp-logo'}):`<div class="cp-logo">${safe(c.initials||'—')}</div>`}<div>
    <h1>${safe((c.name||'').replace(' (FICTIONAL)',''))}</h1>
-   <div class="cp-meta"><span>${safe(c.city)}, ${countryLabel(c.country)}</span><span>·</span><span class="tag">${sectorLabel(c.sector)}</span><span class="tag amber">${safe(c.type)}</span>${dirTag}</div>
+   <div class="cp-meta"><span>${safe(c.city)}, ${countryLabel(c.country)}</span><span>·</span><span class="tag">${sectorLabel(c.sector)}</span><span class="tag amber">${safe(c.type)}</span></div>
   </div></div>
   <div class="cp-actions">
-   <button class="btn outline" onclick="toggleSave(${c.id})">${saved?t('saved'):t('save_partner')}</button>
+   <button class="btn outline" onclick="togglePartnerShortlist(${c.id});renderCompanyProfile()">${profileShortlisted?t('pd_remove_shortlist'):t('pd_shortlist_btn')}</button>
    <button class="btn outline" onclick="openCepaForPartner(${c.id})">${t('company_cepa_cta')}</button>
    <button class="btn" onclick="openMeeting(${c.id})">${t('request_meeting')}</button>
   </div>
  </div>
- <p class="cp-lead">${safe(c.desc||'')}${c.lookingFor?` ${t('looking_for')} <strong>${safe(c.lookingFor)}</strong>`:''}</p>
+ <p class="cp-lead">${safe(c.desc||'')}</p>
  ${typeof companyCulturePanelHtml==='function'?companyCulturePanelHtml(c):''}
  ${typeof companyCepaGapsHtml==='function'?companyCepaGapsHtml(c):''}
  ${chartHtml}

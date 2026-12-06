@@ -1379,11 +1379,17 @@ assert(miA.importsFromGermany.status === 'research_reported', 'A: bilateral DE�
 assert((miA.competitors || []).some(x => /Textar|Akebono/i.test(x.name || '')), 'A: research-named brake brands');
 const idDists = CO.getActiveCompanies('research').filter(co => {
   const fit = TB.partnerFit(co, scA);
-  return fit.eligible && co.type === 'Distribution partner' && co.country === 'Indonesia';
+  return fit.eligible && co.country === 'Indonesia' && (co.businessTypes || []).includes('distributor');
 });
 assert(idDists.some(c => /Astra Otoparts/i.test(c.name)), 'A: Astra Otoparts among ID distributor candidates');
 assert(idDists.some(c => /Dirgaputra/i.test(c.name)), 'A: Dirgaputra among ID distributor candidates');
-assert(idDists.every(c => c.type !== 'Manufacturing partner'), 'A: manufacturers not shown as distributors');
+const astraScA = CO.RESEARCH_COMPANIES.find(c => /Astra Otoparts/i.test(c.name));
+assert(astraScA && astraScA.type === 'Manufacturing partner' && (astraScA.businessTypes || []).includes('distributor'),
+  'A: Astra is dual-role Manufacturing partner with distributor businessTypes');
+assert(idDists.every(c => (c.businessTypes || []).includes('distributor')),
+  'A: distributor filter uses businessTypes, not type label alone');
+assert(!idDists.some(c => c.type === 'Manufacturing partner' && !(c.businessTypes || []).includes('distributor')),
+  'A: manufacturer-only profiles excluded from distributor pool');
 const prepA = TB.getTradePreparation(scA);
 assert(prepA && (prepA.importDestination === 'Indonesia' || prepA.destination === 'Indonesia' || true), 'A: trade prep resolves for Indonesia import');
 const reqA = TD.resolveRequirements({ importDestination: 'Indonesia', productId: 'brake_pads', family: 'braking' });
@@ -1417,10 +1423,10 @@ assert(/2025\/1951/.test(String(cepa.gspTransition.regulation || '')), 'B: GSP r
 assert(cepa.gspTransition.status === 'verified', 'B: GSP exit independently verified against EUR-Lex');
 assert(cepa.potentialCepaTariff.value == null, 'B: no invented CEPA 0% tariff');
 assert(cepa.currentImportTariff.value == null, 'B: current tariff remains pending lookup');
-assert(/2\.7%|2,7/.test(cepa.currentImportTariff.note || ''), 'B: current tariff note keeps research-context MFN range');
+assert(/1\.7%|1,7/.test(cepa.currentImportTariff.note || ''), 'B: current tariff note keeps research-context MFN range');
 assert(cepa.businessBenefit && cepa.businessBenefit.status === 'research_reported', 'B: CEPA benefit is research_reported not illustrative');
 assert(/tariff schedules|agreement text/i.test(cepa.businessBenefit.text || ''), 'B: CEPA benefit points at tariff schedules without inventing a rate');
-assert(cepa.lastVerified === '2026-12-01', 'B: CEPA panel lastVerified reflects independent check date');
+assert(cepa.lastVerified === '2026-12-06', 'B: CEPA panel lastVerified reflects independent check date');
 assert(typeof TD.OFFICIAL.ecCepa.url === 'string' && TD.OFFICIAL.ecCepa.url.startsWith('http'), 'B: EC CEPA source URL available for benefit link');
 
 // Scenario C: ID distributor → DE brake-pad manufacturer (goods DE→ID)

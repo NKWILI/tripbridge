@@ -2927,6 +2927,7 @@ function renderCompanyProfile(){
   </div></div>
   <div class="cp-actions">
    <button class="btn outline" onclick="togglePartnerShortlist(${c.id});renderCompanyProfile()">${profileShortlisted?t('pd_remove_shortlist'):t('pd_shortlist_btn')}</button>
+   <button class="btn outline" onclick="assessPartnerReadiness(${c.id})">${t('pd_assess')}</button>
    <button class="btn outline" onclick="openCepaForPartner(${c.id})">${t('company_cepa_cta')}</button>
    <button class="btn" onclick="openMeeting(${c.id})">${t('request_meeting')}</button>
   </div>

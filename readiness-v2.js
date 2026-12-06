@@ -1,0 +1,934 @@
+/* TripBridge — Partnership Readiness v2 (paged compact + guided) */
+(function () {
+  if (!window.TBCase) return;
+  const TB = window.TBCase;
+
+  let readyAssessmentStage = 'screening';
+  let readyPage = {};
+  let readyStep = {};
+  let readySelected = {};
+  let readySentFlash = {};
+  let readyLastPartnerId = null;
+  let readyAdvanceTimer = null;
+
+  function ac() {
+    const c = typeof ensureCase === 'function' ? ensureCase() : null;
+    if (c) TB.ensureCaseShape(c);
+    return c;
+  }
+
+  function partnerCountry(companyId) {
+    const co = (typeof companies !== 'undefined' ? companies : []).find(x => x.id === companyId || x.id === Number(companyId));
+    if (co && co.country) return co.country;
+    const c = ac();
+    return c && c.originCountry === 'Indonesia' ? 'Germany' : 'Indonesia';
+  }
+
+  function partnerOpts(companyId) {
+    const co = (typeof companies !== 'undefined' ? companies : []).find(x => x.id === companyId || x.id === Number(companyId));
+    return { partnerType: (co && co.type) || '' };
+  }
+
+  function ensureReady(c, companyId) {
+    const country = partnerCountry(companyId);
+    const opts = partnerOpts(companyId);
+    if (!c.partnerReadiness[companyId]) c.partnerReadiness[companyId] = TB.defaultPartnerReadiness(country, opts);
+    else c.partnerReadiness[companyId] = TB.migratePartnerReadiness(c.partnerReadiness[companyId], country, opts);
+    return c.partnerReadiness[companyId];
+  }
+
+  function isGuided() {
+    return !!(window.TBPresentation && window.TBPresentation.isGuided && window.TBPresentation.isGuided());
+  }
+
+  function preferReducedMotion() {
+    try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; }
+  }
+
+  function profileRoleLabel(pr, partner) {
+    if (pr.profile === 'supplier' || pr.profile === 'german_supplier') return t('pr_role_supplier');
+    if (pr.profile === 'distributor' || pr.profile === 'german_distributor') return t('pr_role_distributor');
+    if (pr.profile === 'buyer') return t('pr_role_buyer');
+    return (partner && partner.type) || t('pr_role_partner');
+  }
+
+  function partnerSourceLabel(partner) {
+    if (!partner) return '';
+    if (partner.directory === 'research' || partner.fictional === false) return t('pr_source_research');
+    return t('pr_source_demo');
+  }
+
+  function logisticsSectionTitle(pr) {
+    if (pr.profile === 'supplier' || pr.profile === 'german_supplier') return t('rx_sec_logistics_mfr');
+    return t('rx_sec_logistics');
+  }
+
+  function sectionTitle(secId, pr) {
+    if (secId === 'logistics') return logisticsSectionTitle(pr);
+    const key = 'rx_sec_' + secId;
+    const tr = t(key);
+    return tr === key ? (t('pr_sec_' + secId) || secId) : tr;
+  }
+
+  function readyItemText(itemId, field, fallback) {
+    const key = 'pr_item_' + itemId + '_' + field;
+    const translated = t(key);
+    return translated === key ? (fallback || '') : translated;
+  }
+
+  function refBadge(itemId) {
+    const map = {
+      nib_kbli: 'NIB · KBLI',
+      api_u: 'API-U',
+      order_quantities: 'MOQ',
+      payment_delivery: 'Incoterms',
+      returns: 'RMA',
+      handelsregister: 'HR',
+      eori: 'EORI',
+      vat_id: 'USt-IdNr.',
+      iso_iatf: 'ISO/IATF',
+      stp: 'STP'
+    };
+    return map[itemId] || '';
+  }
+
+  function selectedSet(partnerId) {
+    const id = String(partnerId);
+    if (!readySelected[id]) readySelected[id] = new Set();
+    return readySelected[id];
+  }
+
+  function catalogFor(partnerId) {
+    return TB.partnerReadinessCatalog(partnerCountry(partnerId), partnerOpts(partnerId));
+  }
+
+  function inStageItems(pr, catalog) {
+    return (pr.items || []).filter(item => {
+      if (item.category === 'post_appointment') return false;
+      const meta = catalog.find(x => x.id === item.id) || item;
+      if ((meta.category || item.category) === 'post_appointment') return false;
+      const stage = TB.assessmentStageForItem(item.id);
+      return readyAssessmentStage === 'screening' ? stage === 'screening' : true;
+    });
+  }
+
+  function laterCount(pr, catalog) {
+    return (pr.items || []).filter(item => {
+      const meta = catalog.find(x => x.id === item.id) || item;
+      return item.category === 'post_appointment' || meta.category === 'post_appointment';
+    }).length;
+  }
+
+  function stageCounts(pr) {
+    const items = (pr.items || []).filter(i => i.category !== 'post_appointment');
+    const screening = items.filter(i => TB.assessmentStageForItem(i.id) === 'screening').length;
+    const full = items.length;
+    return { screening, full };
+  }
+
+  function pagesFor(pr, catalog) {
+    const items = inStageItems(pr, catalog);
+    const pages = [];
+    (TB.READY_SECTIONS || []).forEach(sec => {
+      const secItems = items.filter(i => {
+        const meta = catalog.find(x => x.id === i.id) || i;
+        return (meta.section || i.section) === sec.id;
+      });
+      if (secItems.length) pages.push({ id: sec.id, kind: 'section', items: secItems });
+    });
+    pages.push({ id: 'review', kind: 'review', items: [] });
+    return pages;
+  }
+
+  function guidedQueue(pr, catalog) {
+    return inStageItems(pr, catalog);
+  }
+
+  function openItems(pr, catalog) {
+    return inStageItems(pr, catalog).filter(i => {
+      const r = TB.assessmentResponseFromItem(i);
+      return r === 'missing' || r === 'needs_verification';
+    });
+  }
+
+  function progressBits(pr, catalog) {
+    const items = inStageItems(pr, catalog);
+    const assessed = items.filter(i => TB.assessmentResponseFromItem(i)).length;
+    const gaps = items.filter(i => TB.assessmentResponseFromItem(i) === 'missing').length;
+    const verify = items.filter(i => TB.assessmentResponseFromItem(i) === 'needs_verification').length;
+    return { total: items.length, assessed, gaps, verify, pct: items.length ? Math.round(assessed / items.length * 100) : 0 };
+  }
+
+  function gapsVerifyText(prog) {
+    if (prog.gaps && prog.verify) return t('rx_gaps_verify', { g: prog.gaps, v: prog.verify });
+    if (prog.gaps) return t('rx_gaps_only', { g: prog.gaps });
+    if (prog.verify) return t('rx_verify_only', { v: prog.verify });
+    return '';
+  }
+
+  function ensureSelection(partnerId, pr, catalog) {
+    const set = selectedSet(partnerId);
+    openItems(pr, catalog).forEach(i => {
+      if (!set._seeded) set.add(i.id);
+    });
+    set._seeded = true;
+    openItems(pr, catalog).forEach(i => {
+      if (!set.has(i.id) && !set._manual || set.has(i.id)) {
+        /* keep existing; newly opened gaps auto-add below */
+      }
+    });
+  }
+
+  function autoSelectOpen(partnerId, pr, catalog) {
+    const set = selectedSet(partnerId);
+    openItems(pr, catalog).forEach(i => {
+      if (!set._userToggled || !set._userToggled.has(i.id)) set.add(i.id);
+    });
+    // drop closed
+    [...set].forEach(id => {
+      if (typeof id !== 'string') return;
+      const item = (pr.items || []).find(x => x.id === id);
+      const r = item ? TB.assessmentResponseFromItem(item) : '';
+      if (r !== 'missing' && r !== 'needs_verification') set.delete(id);
+    });
+  }
+
+  function partnerInitials(partner) {
+    if (partner.initials) return partner.initials;
+    return String(partner.name || 'P').replace(' (FICTIONAL)', '').split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase();
+  }
+
+  function displayName(partner) {
+    return String(partner.name || '').replace(' (FICTIONAL)', '');
+  }
+
+  function productChip(c) {
+    const primary = TB.primaryCaseProduct ? TB.primaryCaseProduct(c) : null;
+    const product = primary ? (primary.customLabel || primary.label) : (c.productDescription || '');
+    if (product) return `<span class="rx-chip">${safe(product)}</span>`;
+    return `<button type="button" class="rx-chip rx-chip-add" onclick="openOnboarding(true)">${t('rx_add_product')}</button>`;
+  }
+
+  function renderHeader(c, partner, pr) {
+    return `<div class="rx-header">
+      <div class="rx-badge" aria-hidden="true">${safe(partnerInitials(partner))}</div>
+      <div style="flex:1;min-width:0">
+        <h2 class="rx-h-name">${safe(displayName(partner))}</h2>
+        <div class="rx-chips" style="margin-top:6px">
+          <span class="rx-chip">${safe(profileRoleLabel(pr, partner))}</span>
+          <span class="rx-chip">${safe(partner.country)}</span>
+          <span class="rx-chip">${safe(partnerSourceLabel(partner))}</span>
+          ${productChip(c)}
+        </div>
+      </div>
+    </div>`;
+  }
+
+  function renderStageSwitch(pr) {
+    const counts = stageCounts(pr);
+    return `<div class="rx-stage" role="group" aria-label="${t('rx_quick')}">
+      <button type="button" aria-pressed="${readyAssessmentStage === 'screening'}" onclick="setReadyAssessmentStage('screening')">${t('rx_quick')} · ${counts.screening}</button>
+      <button type="button" aria-pressed="${readyAssessmentStage === 'diligence'}" onclick="setReadyAssessmentStage('diligence')">${t('rx_full')} · ${counts.full}</button>
+    </div>`;
+  }
+
+  function answerButtonsCompact(partnerId, item) {
+    const cur = TB.assessmentResponseFromItem(item);
+    const opts = [
+      ['confirmed', t('rx_ans_yes'), t('rx_ans_yes_full')],
+      ['missing', t('rx_ans_gap'), t('rx_ans_gap_full')],
+      ['needs_verification', t('rx_ans_verify'), t('rx_ans_verify_full')],
+      ['not_applicable', t('rx_ans_na'), t('rx_ans_na_full')]
+    ];
+    const title = readyItemText(item.id, 'title', item.title || item.id);
+    return `<div class="rx-ans" role="group" aria-label="${safe(t('rx_answer_for', { title }))}">
+      ${opts.map(([v, short, full]) =>
+        `<button type="button" data-v="${v}" aria-pressed="${cur === v ? 'true' : 'false'}" title="${safe(full)}"
+          onclick="setAssessmentResponse(${partnerId},'${item.id}','${v}')">${short}</button>`
+      ).join('')}
+    </div>`;
+  }
+
+  function answerButtonsGuided(partnerId, item) {
+    const cur = TB.assessmentResponseFromItem(item);
+    const opts = [
+      ['confirmed', t('rx_g_yes'), t('rx_g_yes_sub')],
+      ['missing', t('rx_g_gap'), t('rx_g_gap_sub')],
+      ['needs_verification', t('rx_g_verify'), t('rx_g_verify_sub')],
+      ['not_applicable', t('rx_g_na'), t('rx_g_na_sub')]
+    ];
+    const title = readyItemText(item.id, 'title', item.title || item.id);
+    return `<div class="rx-g-ans" role="group" aria-label="${safe(t('rx_answer_for', { title }))}">
+      ${opts.map(([v, lab, sub]) =>
+        `<button type="button" data-v="${v}" aria-pressed="${cur === v ? 'true' : 'false'}"
+          onclick="setAssessmentResponse(${partnerId},'${item.id}','${v}')"><strong>${lab}</strong><span>${sub}</span></button>`
+      ).join('')}
+    </div>`;
+  }
+
+  function noteBlock(partnerId, item, guided) {
+    const cur = TB.assessmentResponseFromItem(item);
+    if (cur !== 'missing' && cur !== 'needs_verification') return '';
+    return `<div class="rx-note">
+      <label for="rx-note-${safe(item.id)}">${guided ? t('rx_note_ph') : t('rx_note_label')}</label>
+      <textarea id="rx-note-${safe(item.id)}" rows="3" aria-label="${t('rx_note_label')}"
+        onchange="setPartnerReadyItemNotes(${partnerId},'${item.id}',this.value)"
+        placeholder="${t('rx_note_ph')}">${safe(item.notes || '')}</textarea>
+    </div>`;
+  }
+
+  function renderReadyItem(partner, item, meta) {
+    const title = readyItemText(item.id, 'title', (meta && meta.title) || item.id);
+    const question = readyItemText(item.id, 'q', (meta && (meta.question || meta.hint)) || '');
+    const badge = refBadge(item.id);
+    return `<div class="rx-row" data-item="${safe(item.id)}">
+      <div>
+        <p class="rx-row-title">${safe(title)}${badge ? `<span class="rx-ref">${safe(badge)}</span>` : ''}</p>
+        <p class="rx-row-q">${safe(question)}</p>
+        ${noteBlock(partner.id, item, false)}
+      </div>
+      ${answerButtonsCompact(partner.id, item)}
+    </div>`;
+  }
+
+  function whyText(itemId, meta) {
+    const key = 'rx_why_' + itemId;
+    const custom = t(key);
+    if (custom !== key) return custom;
+    return readyItemText(itemId, 'hint', (meta && meta.hint) || '');
+  }
+
+  function messagePreview(partnerId, pr, catalog) {
+    const lang = (typeof currentLang === 'function' ? currentLang() : (window.state && window.state.lang)) || 'en';
+    const openKey = lang === 'de' ? 'rx_msg_open_de' : lang === 'id' ? 'rx_msg_open_id' : 'rx_msg_open_en';
+    const closeKey = lang === 'de' ? 'rx_msg_close_de' : lang === 'id' ? 'rx_msg_close_id' : 'rx_msg_close_en';
+    const set = selectedSet(partnerId);
+    const bullets = openItems(pr, catalog).filter(i => set.has(i.id)).map(i => {
+      const meta = catalog.find(x => x.id === i.id) || i;
+      const ask = (i.notes && String(i.notes).trim()) || readyItemText(i.id, 'ask', meta.evidenceAsk || '') || meta.evidenceAsk || readyItemText(i.id, 'title', i.id);
+      return '• ' + ask;
+    });
+    return t(openKey) + (bullets.length ? bullets.join('\n') + '\n' : '• —\n') + t(closeKey);
+  }
+
+  function renderOpenList(partnerId, pr, catalog) {
+    const open = openItems(pr, catalog);
+    const set = selectedSet(partnerId);
+    if (!open.length) return `<p class="rx-muted">${t('rx_no_open')}</p>`;
+    return `<div class="rx-open">${open.map(i => {
+      const meta = catalog.find(x => x.id === i.id) || i;
+      const title = readyItemText(i.id, 'title', meta.title || i.id);
+      const resp = TB.assessmentResponseFromItem(i);
+      const sec = sectionTitle(meta.section || i.section || '', pr);
+      const on = set.has(i.id);
+      return `<div class="rx-open-item" data-open="${safe(i.id)}">
+        <div style="flex:1;min-width:0">
+          <strong>${safe(title)}</strong>
+          <div style="margin-top:4px;display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+            <span class="rx-pill ${resp === 'missing' ? 'rx-pill-gap' : 'rx-pill-ver'}">${resp === 'missing' ? t('rx_ans_gap') : t('rx_ans_verify')}</span>
+            <span class="rx-muted">${safe(sec)}</span>
+          </div>
+          ${i.notes ? `<p class="rx-muted" style="margin:6px 0 0">${safe(i.notes)}</p>` : ''}
+        </div>
+        <button type="button" class="rx-toggle ${on ? 'on' : ''}" onclick="toggleReadyRequestSelect(${partnerId},'${i.id}')">${on ? t('rx_in_request') : t('rx_add_request')}</button>
+      </div>`;
+    }).join('')}</div>`;
+  }
+
+  function renderReviewPage(partnerId, pr, catalog, prog) {
+    const unanswered = prog.total - prog.assessed;
+    const set = selectedSet(partnerId);
+    const nSel = [...set].filter(id => typeof id === 'string').length;
+    const later = laterCount(pr, catalog);
+    const sent = !!readySentFlash[String(partnerId)];
+    return `<div class="rx-card" data-rx-page="review">
+      <div class="rx-card-head"><h2>${t('rx_review_title')}</h2></div>
+      <p class="rx-disclaimer">${t('rx_review_lead', { a: prog.assessed, b: prog.total })}</p>
+      ${unanswered > 0 ? `<p class="rx-muted" style="margin:8px 0">${t('rx_unanswered_note', { n: unanswered })}</p>` : ''}
+      ${renderOpenList(partnerId, pr, catalog)}
+      ${later ? `<p class="rx-muted">${t('rx_later_hidden', { n: later })}</p>` : ''}
+      ${sent ? `<div class="rx-success">${t('rx_send_ok')} <button type="button" class="rx-linkbtn" onclick="continueToCommunication(${partnerId})">${t('rx_send_open_docs')}</button></div>` : ''}
+      <div class="rx-foot">
+        <button type="button" class="btn outline" onclick="readyGoPage(${partnerId},-1)">${t('rx_back')}</button>
+        <button type="button" class="btn rx-send" ${nSel ? '' : 'disabled'} title="${nSel ? '' : t('rx_send_disabled')}"
+          onclick="sendReadyCombinedRequest(${partnerId})">${sent ? t('rx_sent') : (nSel === 1 ? t('rx_send_one') : t('rx_send', { n: nSel || 0 }))}</button>
+      </div>
+    </div>`;
+  }
+
+  function renderCompactPage(partner, pr, catalog, pages, pageIdx, prog) {
+    const page = pages[pageIdx];
+    if (!page) return '';
+    if (page.kind === 'review') return renderReviewPage(partner.id, pr, catalog, prog);
+    const title = sectionTitle(page.id, pr);
+    const unanswered = page.items.filter(i => !TB.assessmentResponseFromItem(i)).length;
+    const next = pages[pageIdx + 1];
+    const nextLabel = next
+      ? (next.kind === 'review' ? t('rx_next_review') : t('rx_next', { name: sectionTitle(next.id, pr) }))
+      : t('rx_next_review');
+    const later = laterCount(pr, catalog);
+    return `<div class="rx-card" data-rx-page="${safe(page.id)}">
+      <div class="rx-card-head">
+        <h2>${safe(title)}</h2>
+        <span class="rx-mono">${t('rx_page_of', { n: pageIdx + 1, total: pages.length })}</span>
+      </div>
+      <div class="rx-card-tools">
+        <p class="rx-disclaimer">${t('rx_disclaimer')}</p>
+        ${unanswered ? `<button type="button" class="rx-linkbtn" onclick="readyMarkRestNa(${partner.id})">${t('rx_mark_rest_na')}</button>` : ''}
+      </div>
+      ${page.items.map(item => renderReadyItem(partner, item, catalog.find(x => x.id === item.id) || item)).join('')}
+      ${pageIdx === pages.length - 2 && later ? `<p class="rx-muted" style="margin-top:8px">${t('rx_later_hidden', { n: later })}</p>` : ''}
+      <p class="rx-saved">${t('rx_saved_auto')}</p>
+      <div class="rx-foot">
+        <button type="button" class="btn outline" ${pageIdx === 0 ? 'disabled' : ''} onclick="readyGoPage(${partner.id},-1)">${t('rx_back')}</button>
+        <button type="button" class="btn" onclick="readyGoPage(${partner.id},1)">${nextLabel}</button>
+      </div>
+    </div>`;
+  }
+
+  function renderSideNav(partnerId, pr, pages, pageIdx, prog) {
+    return `<aside class="rx-side">
+      <p class="rx-prog-label" data-rx="prog-label">${t('rx_checked', { a: prog.assessed, b: prog.total })}</p>
+      <p class="rx-prog-meta" data-rx="prog-meta">${safe(gapsVerifyText(prog))}</p>
+      <div class="rx-bar" aria-hidden="true"><i data-rx="prog-bar" style="width:${prog.pct}%"></i></div>
+      <ol class="rx-nav">
+        ${pages.map((p, i) => {
+          const done = p.kind === 'review'
+            ? false
+            : p.items.every(it => TB.assessmentResponseFromItem(it));
+          const count = p.kind === 'review'
+            ? t('rx_open_count', { n: openItems(pr, catalogFor(partnerId)).length })
+            : `${p.items.filter(it => TB.assessmentResponseFromItem(it)).length}/${p.items.length}`;
+          const name = p.kind === 'review' ? t('rx_review_title') : sectionTitle(p.id, pr);
+          return `<li><button type="button" ${i === pageIdx ? 'aria-current="page"' : ''} class="${done ? 'is-done' : ''}"
+            onclick="readySetPage(${partnerId},${i})">
+            <span class="rx-nav-num">${done ? '✓' : (i + 1)}</span>
+            <span>${safe(name)}</span>
+            <span class="rx-nav-count" data-rx-nav-count="${i}">${count}</span>
+          </button></li>`;
+        }).join('')}
+      </ol>
+    </aside>`;
+  }
+
+  function renderMobileTop(partner, pages, pageIdx, prog) {
+    const extraBits = gapsVerifyText(prog);
+    const extra = extraBits ? ` · ${extraBits}` : '';
+    return `<div class="rx-mobile-top">
+      <div class="rx-m-head">
+        <button type="button" class="rx-m-back" aria-label="${t('rx_back')}" onclick="readyGoPage(${partner.id},-1)">‹</button>
+        <strong style="flex:1">${safe(displayName(partner))}</strong>
+      </div>
+      <p class="rx-muted" style="margin:0 0 4px" data-rx="mobile-meta">${t('rx_mobile_meta', { a: prog.assessed, b: prog.total, extra })}</p>
+      <div class="rx-seg" role="tablist">${pages.map((p, i) => {
+        const done = p.kind !== 'review' && p.items.every(it => TB.assessmentResponseFromItem(it));
+        return `<button type="button" ${i === pageIdx ? 'aria-current="page"' : ''} class="${done ? 'is-done' : ''}"
+          aria-label="${p.kind === 'review' ? t('rx_review_title') : sectionTitle(p.id, ensureReady(ac(), partner.id))}"
+          onclick="readySetPage(${partner.id},${i})"></button>`;
+      }).join('')}</div>
+    </div>`;
+  }
+
+  function renderBottomBar(partnerId, pages, pageIdx, guided, stepIdx, queue) {
+    if (guided) {
+      const nOpen = openItems(ensureReady(ac(), partnerId), catalogFor(partnerId)).length;
+      const last = stepIdx >= queue.length - 1;
+      return `<div class="rx-bottom">
+        <button type="button" class="rx-pill-link" onclick="readyOpenSheet(${partnerId})">${t('rx_partner_qs_pill', { n: nOpen })}</button>
+        <div class="rx-bottom-row">
+          <button type="button" class="btn outline" onclick="readyGuidedStep(${partnerId},-1)">${t('rx_back')}</button>
+          <button type="button" class="btn" onclick="readyGuidedStep(${partnerId},1)">${last ? t('rx_review_msg') : t('rx_next_q')}</button>
+        </div>
+      </div>`;
+    }
+    const page = pages[pageIdx];
+    const next = pages[pageIdx + 1];
+    let primary = t('rx_next_review');
+    if (page && page.kind === 'review') {
+      const nSel = [...selectedSet(partnerId)].filter(id => typeof id === 'string').length;
+      primary = readySentFlash[String(partnerId)] ? t('rx_sent') : (nSel === 1 ? t('rx_send_one') : t('rx_send', { n: nSel || 0 }));
+      return `<div class="rx-bottom"><div class="rx-bottom-row">
+        <button type="button" class="btn outline" onclick="readyGoPage(${partnerId},-1)">${t('rx_back')}</button>
+        <button type="button" class="btn" ${nSel ? '' : 'disabled'} onclick="sendReadyCombinedRequest(${partnerId})">${primary}</button>
+      </div></div>`;
+    }
+    if (next && next.kind !== 'review') primary = t('rx_next', { name: sectionTitle(next.id, ensureReady(ac(), partnerId)) });
+    else primary = t('rx_next_review');
+    return `<div class="rx-bottom"><div class="rx-bottom-row">
+      <button type="button" class="btn outline" ${pageIdx === 0 ? 'disabled' : ''} onclick="readyGoPage(${partnerId},-1)">${t('rx_back')}</button>
+      <button type="button" class="btn" onclick="readyGoPage(${partnerId},1)">${primary}</button>
+    </div></div>`;
+  }
+
+  function renderGuided(c, partner, pr, catalog) {
+    const queue = guidedQueue(pr, catalog);
+    const pid = String(partner.id);
+    if (readyStep[pid] == null) readyStep[pid] = 0;
+    if (readyStep[pid] > queue.length) readyStep[pid] = queue.length;
+    const step = readyStep[pid];
+    const prog = progressBits(pr, catalog);
+    autoSelectOpen(partner.id, pr, catalog);
+
+    // After last question: choice / review panel
+    if (step >= queue.length) {
+      const diligenceLeft = (pr.items || []).filter(i => i.category !== 'post_appointment' && TB.assessmentStageForItem(i.id) !== 'screening').length;
+      const right = `<aside class="rx-side rx-g-right">
+        <h3 style="margin:0 0 8px;font-size:14px">${t('rx_partner_qs', { n: openItems(pr, catalog).length })}</h3>
+        ${renderOpenList(partner.id, pr, catalog)}
+        <p class="rx-muted" style="margin:10px 0 6px">${t('rx_msg_preview')}</p>
+        <div class="rx-preview">${safe(messagePreview(partner.id, pr, catalog))}</div>
+        <button type="button" class="btn" style="width:100%;margin-top:10px;min-height:48px" onclick="sendReadyCombinedRequest(${partner.id})">${t('rx_send_msg')}</button>
+        ${readySentFlash[pid] ? `<div class="rx-success" style="margin-top:10px">${t('rx_send_ok')}</div>` : ''}
+      </aside>`;
+      return `${renderHeader(c, partner, pr)}${renderStageSwitch(pr)}
+        <div class="rx-g-layout">
+          <aside class="rx-side rx-g-side">${guidedTopicList(pr, catalog, queue)}</aside>
+          <div class="rx-card">
+            <h2 class="rx-g-q">${t('rx_quick_done_title')}</h2>
+            <p class="rx-disclaimer">${t('rx_disclaimer')}</p>
+            <div style="display:flex;flex-direction:column;gap:10px;margin-top:16px">
+              <button type="button" class="btn" onclick="readyGuidedReview(${partner.id})">${t('rx_review_msg')}</button>
+              ${readyAssessmentStage === 'screening' && diligenceLeft
+                ? `<button type="button" class="btn outline" onclick="readyContinueDiligence(${partner.id})">${t('rx_continue_full', { n: diligenceLeft })}</button>`
+                : ''}
+            </div>
+            <p class="rx-saved">${t('rx_saved_auto')}</p>
+          </div>
+          ${right}
+        </div>
+        ${renderMobileTop(partner, queue.map((q, i) => ({ id: q.id, kind: 'q', items: [q] })).concat([{ id: 'review', kind: 'review', items: [] }]), Math.min(step, queue.length), prog)}
+        ${renderBottomBar(partner.id, [], 0, true, step, queue)}
+        ${renderSheet(partner.id, pr, catalog)}`;
+    }
+
+    const item = queue[step];
+    const meta = catalog.find(x => x.id === item.id) || item;
+    const question = readyItemText(item.id, 'q', meta.question || meta.hint || '');
+    const title = readyItemText(item.id, 'title', meta.title || item.id);
+    const why = whyText(item.id, meta);
+    const sec = sectionTitle(meta.section || item.section || '', pr);
+
+    const right = `<aside class="rx-side rx-g-right">
+      <h3 style="margin:0 0 8px;font-size:14px" data-rx="open-count">${t('rx_partner_qs', { n: openItems(pr, catalog).length })}</h3>
+      ${renderOpenList(partner.id, pr, catalog)}
+      <p class="rx-muted" style="margin:10px 0 6px">${t('rx_msg_preview')}</p>
+      <div class="rx-preview" data-rx="preview">${safe(messagePreview(partner.id, pr, catalog))}</div>
+      <button type="button" class="btn" style="width:100%;margin-top:10px;min-height:48px" onclick="sendReadyCombinedRequest(${partner.id})">${t('rx_send_msg')}</button>
+    </aside>`;
+
+    return `${renderHeader(c, partner, pr)}${renderStageSwitch(pr)}
+      <div class="rx-g-layout">
+        <aside class="rx-side rx-g-side">${guidedTopicList(pr, catalog, queue, step)}</aside>
+        <div class="rx-card" data-item="${safe(item.id)}">
+          <p class="rx-mono rx-muted" style="margin:0 0 8px">${safe(sec)} · ${t('rx_q_of', { n: step + 1, total: queue.length })}</p>
+          <h2 class="rx-g-q" tabindex="-1" id="rxGuidedHeading">${safe(question)}</h2>
+          <p class="rx-g-title">${safe(title)}</p>
+          ${why ? `<div class="rx-why"><strong>${t('rx_why')}</strong>${safe(why)}</div>` : ''}
+          ${answerButtonsGuided(partner.id, item)}
+          ${noteBlock(partner.id, item, true)}
+          <p class="rx-disclaimer" style="margin-top:14px">${t('rx_disclaimer')}</p>
+          <p class="rx-saved">${t('rx_saved_auto')}</p>
+          <div class="rx-foot">
+            <button type="button" class="btn outline" ${step === 0 ? 'disabled' : ''} onclick="readyGuidedStep(${partner.id},-1)">${t('rx_back')}</button>
+            <button type="button" class="btn" onclick="readyGuidedStep(${partner.id},1)">${step >= queue.length - 1 ? t('rx_finish_quick') : t('rx_next_q')}</button>
+          </div>
+        </div>
+        ${right}
+      </div>
+      ${renderMobileTop(partner, queue.map(q => ({ id: q.id, kind: 'q', items: [q] })), step, prog)}
+      ${renderBottomBar(partner.id, [], 0, true, step, queue)}
+      ${renderSheet(partner.id, pr, catalog)}`;
+  }
+
+  function guidedTopicList(pr, catalog, queue, step) {
+    const bySec = {};
+    queue.forEach((item, idx) => {
+      const meta = catalog.find(x => x.id === item.id) || item;
+      const sid = meta.section || item.section || 'product';
+      if (!bySec[sid]) bySec[sid] = [];
+      bySec[sid].push({ item, idx });
+    });
+    return `<p class="rx-prog-label">${t('rx_checked', { a: progressBits(pr, catalog).assessed, b: queue.length })}</p>
+      <ol class="rx-nav">${(TB.READY_SECTIONS || []).map(sec => {
+        const rows = bySec[sec.id];
+        if (!rows || !rows.length) return '';
+        const done = rows.every(r => TB.assessmentResponseFromItem(r.item));
+        const current = step != null && rows.some(r => r.idx === step);
+        return `<li><button type="button" class="${done ? 'is-done' : ''}" ${current ? 'aria-current="page"' : ''}
+          onclick="readyJumpGuided(${ac().selectedPartners[0]},${rows[0].idx})">
+          <span class="rx-nav-num">${done ? '✓' : ''}</span>
+          <span>${safe(sectionTitle(sec.id, pr))}</span>
+          <span class="rx-nav-count">${rows.filter(r => TB.assessmentResponseFromItem(r.item)).length}/${rows.length}</span>
+        </button></li>`;
+      }).join('')}</ol>`;
+  }
+
+  function renderSheet(partnerId, pr, catalog) {
+    return `<div class="rx-sheet" id="rxSheet" onclick="if(event.target===this)readyCloseSheet()">
+      <div class="rx-sheet-panel" role="dialog" aria-label="${t('rx_msg_preview')}">
+        <div class="split" style="margin-bottom:10px"><strong>${t('rx_partner_qs', { n: openItems(pr, catalog).length })}</strong>
+          <button type="button" class="rx-linkbtn" onclick="readyCloseSheet()">${t('rx_sheet_close')}</button></div>
+        ${renderOpenList(partnerId, pr, catalog)}
+        <p class="rx-muted">${t('rx_msg_preview')}</p>
+        <div class="rx-preview">${safe(messagePreview(partnerId, pr, catalog))}</div>
+        <button type="button" class="btn" style="width:100%;margin-top:12px;min-height:48px" onclick="sendReadyCombinedRequest(${partnerId});readyCloseSheet()">${t('rx_send_msg')}</button>
+      </div>
+    </div>`;
+  }
+
+  function renderCompact(c, partner, pr, catalog) {
+    const pages = pagesFor(pr, catalog);
+    const pid = String(partner.id);
+    if (readyPage[pid] == null) readyPage[pid] = 0;
+    if (readyPage[pid] >= pages.length) readyPage[pid] = pages.length - 1;
+    if (readyPage[pid] < 0) readyPage[pid] = 0;
+    const pageIdx = readyPage[pid];
+    const prog = progressBits(pr, catalog);
+    autoSelectOpen(partner.id, pr, catalog);
+    return `${renderHeader(c, partner, pr)}${renderStageSwitch(pr)}
+      ${renderMobileTop(partner, pages, pageIdx, prog)}
+      <div class="rx-layout">
+        ${renderSideNav(partner.id, pr, pages, pageIdx, prog)}
+        <div data-rx="main">${renderCompactPage(partner, pr, catalog, pages, pageIdx, prog)}</div>
+      </div>
+      ${renderBottomBar(partner.id, pages, pageIdx, false, 0, [])}`;
+  }
+
+  function syncPageHead(partner) {
+    const sec = byId('readiness');
+    if (sec) sec.classList.add('rx-on');
+    if (byId('readinessTitle')) byId('readinessTitle').textContent = t('title_readiness');
+    if (byId('readinessDesc')) byId('readinessDesc').textContent = '';
+    if (byId('readyCaseStrip')) byId('readyCaseStrip').innerHTML = '';
+  }
+
+  window.renderPartnerReadiness = function () {
+    const node = byId('partnerReadyWorkspace');
+    if (!node) return;
+    const c = ac();
+    const partnerId = c.selectedPartners[0];
+    const partner = partnerId != null
+      ? companies.find(x => x.id === partnerId || x.id === Number(partnerId) || String(x.id) === String(partnerId))
+      : null;
+
+    if (readyLastPartnerId != null && partner && String(partner.id) !== String(readyLastPartnerId)) {
+      readyPage = {};
+      readyStep = {};
+    }
+    readyLastPartnerId = partner ? partner.id : null;
+
+    if (!partner) {
+      const sec = byId('readiness');
+      if (sec) sec.classList.remove('rx-on');
+      if (byId('readinessTitle')) byId('readinessTitle').textContent = t('title_readiness');
+      if (byId('readinessDesc')) byId('readinessDesc').textContent = t('rx_empty_body');
+      node.innerHTML = `<div class="empty pr-empty">
+        <strong style="display:block;color:var(--ink);font-size:16px;margin-bottom:6px">${t('rx_empty_title')}</strong>
+        ${t('rx_empty_body')}<br>
+        <button class="btn" style="margin-top:14px" onclick="go('partners')">${t('rx_find_partners')}</button>
+      </div>`;
+      return;
+    }
+
+    syncPageHead(partner);
+    const pr = ensureReady(c, partner.id);
+    const catalog = catalogFor(partner.id);
+    TB.syncActionPlan(c, partner.id, partnerCountry(partner.id), partnerOpts(partner.id));
+    const pid = String(partner.id);
+    // Keep compact ↔ guided position roughly aligned when switching views
+    if (isGuided()) {
+      if (readyStep[pid] == null && readyPage[pid] != null) {
+        const pages = pagesFor(pr, catalog);
+        const page = pages[readyPage[pid]];
+        if (page && page.kind === 'section' && page.items[0]) {
+          const queue = guidedQueue(pr, catalog);
+          const idx = queue.findIndex(i => i.id === page.items[0].id);
+          if (idx >= 0) readyStep[pid] = idx;
+        } else if (page && page.kind === 'review') {
+          readyStep[pid] = guidedQueue(pr, catalog).length;
+        }
+      }
+    } else if (readyPage[pid] == null && readyStep[pid] != null) {
+      const queue = guidedQueue(pr, catalog);
+      const item = queue[readyStep[pid]];
+      const pages = pagesFor(pr, catalog);
+      if (!item) readyPage[pid] = Math.max(0, pages.length - 1);
+      else {
+        const meta = catalog.find(x => x.id === item.id) || item;
+        const idx = pages.findIndex(p => p.kind === 'section' && p.id === (meta.section || item.section));
+        readyPage[pid] = idx >= 0 ? idx : 0;
+      }
+    }
+    node.innerHTML = `<div class="rx-root">${isGuided() ? renderGuided(c, partner, pr, catalog) : renderCompact(c, partner, pr, catalog)}</div>`;
+    if (isGuided()) {
+      const h = byId('rxGuidedHeading');
+      if (h && typeof h.focus === 'function') try { h.focus({ preventScroll: true }); } catch (e) { h.focus(); }
+    }
+  };
+
+  function patchProgress(partnerId) {
+    const c = ac();
+    const pr = ensureReady(c, partnerId);
+    const catalog = catalogFor(partnerId);
+    const prog = progressBits(pr, catalog);
+    const root = byId('partnerReadyWorkspace');
+    if (!root) return;
+    root.querySelectorAll('[data-rx="prog-label"]').forEach(el => { el.textContent = t('rx_checked', { a: prog.assessed, b: prog.total }); });
+    root.querySelectorAll('[data-rx="prog-meta"]').forEach(el => { el.textContent = gapsVerifyText(prog); });
+    root.querySelectorAll('[data-rx="prog-bar"]').forEach(el => { el.style.width = prog.pct + '%'; });
+    root.querySelectorAll('[data-rx="mobile-meta"]').forEach(el => {
+      const extraBits = gapsVerifyText(prog);
+      el.textContent = t('rx_mobile_meta', { a: prog.assessed, b: prog.total, extra: extraBits ? ` · ${extraBits}` : '' });
+    });
+    root.querySelectorAll('[data-rx="open-count"]').forEach(el => {
+      el.textContent = t('rx_partner_qs', { n: openItems(pr, catalog).length });
+    });
+    const pages = pagesFor(pr, catalog);
+    pages.forEach((p, i) => {
+      const el = root.querySelector(`[data-rx-nav-count="${i}"]`);
+      if (!el) return;
+      if (p.kind === 'review') el.textContent = t('rx_open_count', { n: openItems(pr, catalog).length });
+      else el.textContent = `${p.items.filter(it => TB.assessmentResponseFromItem(it)).length}/${p.items.length}`;
+    });
+  }
+
+  function replaceItemRow(partnerId, itemId) {
+    const c = ac();
+    const partner = companies.find(x => x.id === partnerId || x.id === Number(partnerId));
+    if (!partner) return;
+    const pr = ensureReady(c, partnerId);
+    const catalog = catalogFor(partnerId);
+    const item = pr.items.find(i => i.id === itemId);
+    if (!item) return;
+    const meta = catalog.find(x => x.id === item.id) || item;
+    const root = byId('partnerReadyWorkspace');
+    if (!root) return;
+
+    if (isGuided()) {
+      const card = root.querySelector(`[data-item="${itemId}"]`);
+      if (card && card.classList.contains('rx-card')) {
+        // Refresh answer pressed states + note only
+        const group = card.querySelector('.rx-g-ans');
+        if (group) group.outerHTML = answerButtonsGuided(partnerId, item);
+        const note = card.querySelector('.rx-note');
+        const noteHtml = noteBlock(partnerId, item, true);
+        if (note && noteHtml) note.outerHTML = noteHtml;
+        else if (note && !noteHtml) note.remove();
+        else if (!note && noteHtml) group && group.insertAdjacentHTML('afterend', noteHtml);
+      }
+      const right = root.querySelector('.rx-g-right');
+      if (right) {
+        right.innerHTML = `<h3 style="margin:0 0 8px;font-size:14px" data-rx="open-count">${t('rx_partner_qs', { n: openItems(pr, catalog).length })}</h3>
+          ${renderOpenList(partnerId, pr, catalog)}
+          <p class="rx-muted" style="margin:10px 0 6px">${t('rx_msg_preview')}</p>
+          <div class="rx-preview" data-rx="preview">${safe(messagePreview(partnerId, pr, catalog))}</div>
+          <button type="button" class="btn" style="width:100%;margin-top:10px;min-height:48px" onclick="sendReadyCombinedRequest(${partnerId})">${t('rx_send_msg')}</button>`;
+      }
+    } else {
+      const row = root.querySelector(`.rx-row[data-item="${itemId}"]`);
+      if (row) row.outerHTML = renderReadyItem(partner, item, meta);
+      // If on review page, refresh open list
+      const review = root.querySelector('[data-rx-page="review"]');
+      if (review) {
+        const pages = pagesFor(pr, catalog);
+        const prog = progressBits(pr, catalog);
+        const main = root.querySelector('[data-rx="main"]');
+        if (main) main.innerHTML = renderReviewPage(partnerId, pr, catalog, prog);
+      }
+    }
+    patchProgress(partnerId);
+  }
+
+  window.setReadyAssessmentStage = function (stage) {
+    const next = stage === 'diligence' ? 'diligence' : 'screening';
+    if (next === readyAssessmentStage) return;
+    readyAssessmentStage = next;
+    readyPage = {};
+    readyStep = {};
+    renderPartnerReadiness();
+  };
+
+  window.readySetPage = function (partnerId, idx) {
+    readyPage[String(partnerId)] = Math.max(0, idx | 0);
+    renderPartnerReadiness();
+  };
+
+  window.readyGoPage = function (partnerId, delta) {
+    const pid = String(partnerId);
+    const pages = pagesFor(ensureReady(ac(), partnerId), catalogFor(partnerId));
+    const cur = readyPage[pid] || 0;
+    readyPage[pid] = Math.max(0, Math.min(pages.length - 1, cur + delta));
+    renderPartnerReadiness();
+  };
+
+  window.readyMarkRestNa = function (partnerId) {
+    const c = ac();
+    const pr = ensureReady(c, partnerId);
+    const catalog = catalogFor(partnerId);
+    const pages = pagesFor(pr, catalog);
+    const page = pages[readyPage[String(partnerId)] || 0];
+    if (!page || page.kind === 'review') return;
+    page.items.forEach(item => {
+      if (!TB.assessmentResponseFromItem(item)) TB.applyAssessmentResponse(item, 'not_applicable');
+    });
+    TB.syncActionPlan(c, partnerId, partnerCountry(partnerId), partnerOpts(partnerId));
+    touchCase(c); persist();
+    renderPartnerReadiness();
+  };
+
+  window.toggleReadyRequestSelect = function (partnerId, itemId) {
+    const set = selectedSet(partnerId);
+    if (!set._userToggled) set._userToggled = new Set();
+    set._userToggled.add(itemId);
+    if (set.has(itemId)) set.delete(itemId);
+    else set.add(itemId);
+    renderPartnerReadiness();
+  };
+
+  window.readyGuidedStep = function (partnerId, delta) {
+    const pid = String(partnerId);
+    const queue = guidedQueue(ensureReady(ac(), partnerId), catalogFor(partnerId));
+    const cur = readyStep[pid] || 0;
+    readyStep[pid] = Math.max(0, Math.min(queue.length, cur + delta));
+    renderPartnerReadiness();
+  };
+
+  window.readyJumpGuided = function (partnerId, idx) {
+    readyStep[String(partnerId)] = Math.max(0, idx | 0);
+    renderPartnerReadiness();
+  };
+
+  window.readyGuidedReview = function (partnerId) {
+    readyStep[String(partnerId)] = guidedQueue(ensureReady(ac(), partnerId), catalogFor(partnerId)).length;
+    renderPartnerReadiness();
+  };
+
+  window.readyContinueDiligence = function (partnerId) {
+    readyAssessmentStage = 'diligence';
+    readyStep[String(partnerId)] = 0;
+    readyPage[String(partnerId)] = 0;
+    renderPartnerReadiness();
+  };
+
+  window.readyOpenSheet = function () {
+    const sheet = byId('rxSheet');
+    if (sheet) sheet.classList.add('open');
+  };
+  window.readyCloseSheet = function () {
+    const sheet = byId('rxSheet');
+    if (sheet) sheet.classList.remove('open');
+  };
+
+  window.setAssessmentResponse = function (companyId, itemId, response) {
+    const c = ac();
+    const pr = ensureReady(c, companyId);
+    const item = pr.items.find(i => i.id === itemId);
+    if (!item) return;
+    const cur = TB.assessmentResponseFromItem(item);
+    const focusSel = `[data-item="${itemId}"] button[data-v="${response}"]`;
+    if (cur === response) TB.clearAssessmentResponse(item);
+    else TB.applyAssessmentResponse(item, response);
+    autoSelectOpen(companyId, pr, catalogFor(companyId));
+    TB.syncActionPlan(c, companyId, partnerCountry(companyId), partnerOpts(companyId));
+    touchCase(c); persist();
+
+    const next = TB.assessmentResponseFromItem(item);
+    replaceItemRow(companyId, itemId);
+    const btn = document.querySelector(focusSel);
+    if (btn && typeof btn.focus === 'function') try { btn.focus({ preventScroll: true }); } catch (e) { btn.focus(); }
+
+    if (isGuided() && (next === 'confirmed' || next === 'not_applicable')) {
+      if (readyAdvanceTimer) clearTimeout(readyAdvanceTimer);
+      const delay = preferReducedMotion() ? 0 : 250;
+      readyAdvanceTimer = setTimeout(() => {
+        const pid = String(companyId);
+        const queue = guidedQueue(ensureReady(ac(), companyId), catalogFor(companyId));
+        const curStep = readyStep[pid] || 0;
+        if (curStep < queue.length) {
+          readyStep[pid] = Math.min(queue.length, curStep + 1);
+          renderPartnerReadiness();
+        }
+      }, delay);
+    }
+  };
+
+  window.setPartnerReadyItemNotes = function (companyId, itemId, notes) {
+    const c = ac();
+    const item = ensureReady(c, companyId).items.find(i => i.id === itemId);
+    if (item) item.notes = String(notes || '').slice(0, 1000);
+    touchCase(c); persist();
+    // Update preview only if present
+    const root = byId('partnerReadyWorkspace');
+    if (root) {
+      const pr = ensureReady(c, companyId);
+      const catalog = catalogFor(companyId);
+      root.querySelectorAll('[data-rx="preview"]').forEach(el => {
+        el.textContent = messagePreview(companyId, pr, catalog);
+      });
+    }
+  };
+
+  window.sendReadyCombinedRequest = function (companyId) {
+    const c = ac();
+    const numId = Number(companyId);
+    const partner = companies.find(x => x.id === numId || x.id === companyId);
+    if (!partner) return;
+    const pr = ensureReady(c, numId);
+    const catalog = catalogFor(numId);
+    const set = selectedSet(numId);
+    const selected = openItems(pr, catalog).filter(i => set.has(i.id));
+    if (!selected.length) return;
+
+    c.selectedPartners = [numId];
+    if (typeof TB.shortlistPartner === 'function') TB.shortlistPartner(c, numId);
+    const list = TB.syncDocumentRequestsFromGaps(c, numId, partnerCountry(numId), partnerOpts(numId));
+    selected.forEach(item => {
+      let dr = list.find(x => x.itemId === item.id && x.status !== 'closed');
+      if (!dr) {
+        const meta = catalog.find(x => x.id === item.id);
+        dr = TB.normalizeDocRequest({
+          partnerId: numId,
+          itemId: item.id,
+          title: readyItemText(item.id, 'title', (meta && meta.title) || item.id),
+          draftMessage: (item.notes && item.notes.trim()) || (meta && meta.evidenceAsk) || '',
+          status: 'draft'
+        });
+        list.push(dr);
+      }
+      dr.status = 'requested';
+      dr.updatedAt = new Date().toISOString();
+      if (TB.normalizeReadyStatus(item.status) === 'unknown') {
+        item.status = 'requested';
+        item.requestedAt = new Date().toISOString();
+      }
+    });
+
+    const text = messagePreview(numId, pr, catalog);
+    const conv = (typeof ensureConversation === 'function')
+      ? ensureConversation(c, numId)
+      : (c.conversations[numId] || (c.conversations[numId] = { messages: [] }));
+    const msgId = 'm-' + Date.now();
+    conv.messages.push({
+      id: msgId,
+      from: 'me',
+      text: text + ' (' + t('cm_simulated') + ')',
+      ts: new Date().toISOString(),
+      kind: 'doc_request',
+      readyItemId: selected.map(i => i.id).join(','),
+      docRequestId: null
+    });
+    TB.syncActionPlan(c, numId, partnerCountry(numId), partnerOpts(numId));
+    touchCase(c); persist();
+    readySentFlash[String(numId)] = true;
+    renderPartnerReadiness();
+  };
+
+  // Keep continueToCommunication from comms.js; ensure assessment save still works
+  window.savePartnerAssessment = function (companyId) {
+    const c = ac();
+    ensureReady(c, companyId);
+    TB.syncActionPlan(c, companyId, partnerCountry(companyId), partnerOpts(companyId));
+    touchCase(c); persist();
+    toast(t('toast_pr_saved'));
+  };
+})();

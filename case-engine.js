@@ -129,6 +129,15 @@
  return item;
  }
 
+ /** Clear a UI assessment answer back to not assessed. */
+ function clearAssessmentResponse(item) {
+ if (!item) return item;
+ item.answer = '';
+ item.status = 'unknown';
+ if (item.requestedAt) delete item.requestedAt;
+ return item;
+ }
+
  function itemAssessed(item) {
  return !!assessmentResponseFromItem(item);
  }
@@ -3486,6 +3495,7 @@
  answerToStatus,
  assessmentResponseFromItem,
  applyAssessmentResponse,
+ clearAssessmentResponse,
  assessmentProgress,
  assessmentStageForItem,
  SCREENING_ITEM_IDS,

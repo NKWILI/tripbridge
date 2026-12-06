@@ -174,6 +174,10 @@ assert(deDistCat.find(i => i.id === 'post_appointment_docs').title === 'Supply-a
 const prefillPartner = { name: 'Demo Co', city: 'Jakarta', country: 'Indonesia', type: 'Distribution partner', products: ['Brake pads'], markets: ['Jakarta'] };
 assert(/Demo Co/.test(TB.directoryPrefill(prefillPartner, {}, 'company_identity')), 'Directory prefill uses company identity fields');
 assert(/Brake pads/.test(TB.directoryPrefill(prefillPartner, {}, 'product_match')), 'Directory prefill uses listed products');
+const prefillIds = { products: ['oil_filters', 'air_filters'], productCategories: ['filtration'], productCoverageNote: '' };
+assert(TB.directoryPrefill(prefillIds, {}, 'product_match') === 'Oil filters, Air filters', 'Directory prefill maps product ids to labels');
+assert(TB.directoryPrefill({ productCategories: ['filtration'] }, {}, 'product_match') === 'Filtration Systems', 'Directory prefill maps category ids to labels');
+assert(TB.directoryPrefill({ sector: 'Automotive components', capabilities: [] }, {}, 'market_segment') === 'Automotive components', 'Directory prefill market_segment falls back to sector');
 
 // Case isolation
 c1.marketResearch.findings.push('A-only');
@@ -1635,6 +1639,47 @@ assert(I18N.en.pres_de_label && I18N.en.pres_id_label, 'Phase3 EN: presentation 
 assert(I18N.de.pres_label && I18N.id.pres_label, 'Phase3 DE/ID: presentation label translated');
 assert(I18N.en.jg_desc_trade_guided && I18N.id.jg_action_trade, 'Phase3: guided journey copy present');
 assert(I18N.en.ob_industry_fixed === 'Automotive Replacement Parts', 'Phase3: approved sector name preserved');
+
+// ——— Readiness EN title/question keys match each catalogue entry ———
+assert(I18N.en.pr_group_research === 'From the directory', 'Research group renamed From the directory');
+assert(!Object.prototype.hasOwnProperty.call(I18N.en, 'pr_item_company_identity_q'), 'Generic company_identity_q removed');
+assert(!Object.prototype.hasOwnProperty.call(I18N.en, 'pr_item_pricing_terms_q'), 'Generic pricing_terms_q removed');
+assert(!Object.prototype.hasOwnProperty.call(I18N.en, 'pr_item_payment_delivery_q'), 'Generic payment_delivery_q removed');
+assert(!Object.prototype.hasOwnProperty.call(I18N.en, 'pr_item_export_experience_q'), 'Generic export_experience_q removed');
+assert(/contract is signed/.test(I18N.en.rx_later_hidden_one), 'Later-stage note uses contract, singular');
+assert(/Vertrag unterzeichnet/.test(I18N.de.rx_later_hidden_one), 'DE later-stage note uses Vertrag');
+(function assertReadyCatalogI18n() {
+  const sides = [
+    ['Indonesia', { partnerType: 'Distribution partner' }, 'id_distributor'],
+    ['Indonesia', { partnerType: 'Manufacturing partner' }, 'id_supplier'],
+    ['Germany', { partnerType: 'Distribution partner' }, 'de_distributor'],
+    ['Germany', { partnerType: 'Manufacturing partner' }, 'de_supplier']
+  ];
+  const en = I18N.en;
+  let titleMiss = 0;
+  let qMiss = 0;
+  sides.forEach(([country, opts, side]) => {
+    const catalog = TB.partnerReadinessCatalog(country, opts);
+    catalog.forEach(item => {
+      const titleSide = en['pr_item_' + item.id + '_' + side + '_title'];
+      const titleGen = en['pr_item_' + item.id + '_title'];
+      const title = titleSide || titleGen || item.title;
+      if (title !== item.title) {
+        titleMiss += 1;
+        console.log('TITLE MISS', side, item.id, JSON.stringify(title), '!=', JSON.stringify(item.title));
+      }
+      const qSide = en['pr_item_' + item.id + '_' + side + '_q'];
+      const qGen = en['pr_item_' + item.id + '_q'];
+      const q = qSide || qGen || item.question;
+      if (q !== item.question) {
+        qMiss += 1;
+        console.log('Q MISS', side, item.id, JSON.stringify(q), '!=', JSON.stringify(item.question));
+      }
+    });
+  });
+  assert(titleMiss === 0, 'Readiness EN: 0 title mismatches across four catalogues');
+  assert(qMiss === 0, 'Readiness EN: 0 question mismatches across four catalogues');
+})();
 
 // ——— Item 4 (lead, 4 Dec): a direction change detaches the partner; old meetings become history ———
 {

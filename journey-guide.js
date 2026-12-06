@@ -182,6 +182,21 @@
       break;
     }
 
+    // Last page but earlier steps still open: point at the earliest open step, never "journey complete".
+    if (!sequential && progressStep && progressStep.status !== 'completed' && progressStep.id !== viewingId) {
+      const meta = STEP_META[progressStep.id] || STEP_META.setup;
+      return {
+        mode: 'do-current',
+        step: progressStep,
+        title: stepTitle(progressStep),
+        nextBlurb: tt(meta.nextKey),
+        need: progress.needHintKey ? tt(progress.needHintKey) : '',
+        buttonLabel: tt('jg_continue_to', { step: stepTitle(progressStep) }),
+        targetPage: progressStep.page === 'setup' ? 'setup' : progressStep.page,
+        focusSelector: null
+      };
+    }
+
     if (!sequential) {
       const follow = steps.find(s => s.id === 'followup') || progressStep;
       const onFollowup = viewingId === 'followup';

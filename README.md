@@ -29,6 +29,7 @@ Or open `index.html` in a browser (Leaflet map needs network for OSM tiles / CDN
 | `comms.js` | chat, video proposals, Meeting Pack, readiness UI, follow-up |
 | `trip-maps.js` | Leaflet map, directions, trip agenda |
 | `culture.js` | Cultural Intelligence: Germany vs Indonesia (Hofstede, Hall) and the per-country design rules |
+| `home.js` | Home (Overview): next step, what needs attention, shortlist with readiness status, journey — loads last |
 
 Case-study write-ups (Tasks 2a, 3, 4a, 8, 9) are in [`docs/case-study/`](docs/case-study/).
 

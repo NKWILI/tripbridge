@@ -86,15 +86,25 @@ try {
         for (const name of PAGES) {
           if (!await step(`${direction} ${width}px ${lang} ${name}`, p => go(p), name)) continue;
           await page.waitForTimeout(150);
-          const r = await page.evaluate(() => ({
-            scrollW: document.documentElement.scrollWidth,
-            text: document.querySelector('.page.active')?.innerText || ''
-          }));
+          const r = await page.evaluate(() => {
+            const steps = (window.getJourneyProgress && window.getJourneyProgress().steps) || [];
+            return {
+              scrollW: document.documentElement.scrollWidth,
+              text: document.querySelector('.page.active')?.innerText || '',
+              // Home shows one next step once setup is done.
+              homeNext: !!document.querySelector('#homeBoard .hm-next .hm-next-btn'),
+              // The sidebar may only say "journey complete" when every step is done or optional.
+              falseComplete: !steps.every(s => s.status === 'completed' || s.status === 'optional')
+                && (document.getElementById('sidebarNext')?.innerText || '').includes(t('jg_complete_title'))
+            };
+          });
           checks++;
           const where = `${direction} ${width}px ${lang} ${name}`;
           if (r.scrollW > width) failures.push(`${where}: horizontal overflow (${r.scrollW}px)`);
           const leaked = [...new Set((r.text.match(/\b[a-z][a-z0-9]*_[a-z0-9_]+\b/g) || []).filter(w => KEYS.has(w)))];
           if (leaked.length) failures.push(`${where}: raw i18n keys ${leaked.join(', ')}`);
+          if (name === 'dashboard' && !r.homeNext) failures.push(`${where}: Home has no next-step card`);
+          if (r.falseComplete) failures.push(`${where}: sidebar says the journey is complete while steps are open`);
         }
       }
       if (width > 980) {

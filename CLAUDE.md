@@ -16,7 +16,7 @@ Both apply to every change. Nothing in them relaxes the rules below.
 | `case-engine.js` | domain model: Partnership Case, readiness catalogue, partner fit |
 | `workspace.js` | setup, market intelligence, trade preparation, partner discovery, company profile |
 | `comms.js` | readiness UI, communication, meeting packs |
-| `trip-maps.js`, `followup.js`, `journey-guide.js`, `culture.js`, `presentation.js` | one module per journey area; `presentation.js` holds the German / Indonesian views |
+| `trip-maps.js`, `followup.js`, `journey-guide.js`, `culture.js`, `home.js`, `presentation.js` | one module per journey area; `presentation.js` holds the German / Indonesian views; `home.js` loads last and renders the Overview page |
 | `market-data.js`, `trade-data.js`, `companies-data.js` | research data — every value carries a status and a source |
 | `i18n.js` | `en`, `de`, `id` string blocks; `t(key, vars)` |
 | `smoke-test.mjs` | headless acceptance checks of `case-engine.js` |

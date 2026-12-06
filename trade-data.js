@@ -36,14 +36,14 @@
  signatureDate: '2026-11-21',
  entryIntoForce: {
  status: 'not_in_force',
- note: 'Preferential CEPA treatment applies only after entry into force or provisional application on both sides. Early 2027 is a stated target — not guaranteed; confirm notifications on official EC/Indonesia notices before quoting EIF.',
+ note: 'Targeted for provisional application on 1 January 2027 — the same day Indonesia leaves the EU GSP. The European Parliament\'s consent vote is expected on 17 December 2026; Indonesia aims to finish its own ratification by the end of December. Not final until both sides notify — confirm on official EC and Indonesian notices before quoting a date.',
  noteKey: 'tp_cepa_eif_note'
  },
- lastVerified: '2026-12-01',
+ lastVerified: '2026-12-06',
  currentImportTariff: {
  value: null,
  status: 'pending_research',
- note: 'Look up MFN/applied duty for the verified HS/BTKI or CN code on Access2Markets or INSW/INTR — TripBridge is not a duty calculator. Research context only (not verified product duty): many automotive parts in HS 8708 and 8421 often appear in typical EU MFN ranges around 2.7%–4.5%; confirm the exact code officially.',
+ note: 'Look up MFN/applied duty for the verified HS/BTKI or CN code on Access2Markets or INSW/INTR — TripBridge is not a duty calculator. Research context only (not verified product duty): many automotive parts in HS 8708 and 8421 often appear in typical EU MFN ranges roughly 1.7%–4.5% depending on the exact line; confirm the exact code officially.',
  noteKey: 'tp_cepa_current_tariff_note'
  },
  potentialCepaTariff: {
@@ -57,7 +57,7 @@
  regulation: 'Commission Delegated Regulation (EU) 2025/1951',
  regulationUrl: 'https://eur-lex.europa.eu/eli/reg_del/2025/1951/oj/eng',
  status: 'verified',
- note: 'Independently checked 2026-12-01: Indonesia is removed from the EU GSP beneficiary list with application from 1 January 2027 (Reg. (EU) 2025/1951). GSP REX preferences apply only to consignments clearing EU customs through 31 Dec 2026. From 1 Jan 2027 Indonesian exports to the EU fall back to MFN unless CEPA or another preference is in force. Do not assume every product currently qualifies for GSP, and do not assume CEPA automatically replaces GSP on 1 Jan 2027.',
+ note: 'Independently checked 2026-12-06: Indonesia is removed from the EU GSP beneficiary list with application from 1 January 2027 (Reg. (EU) 2025/1951). GSP REX preferences apply only to consignments clearing EU customs through 31 Dec 2026. From 1 Jan 2027 Indonesian exports to the EU fall back to MFN unless CEPA or another preference is in force. Do not assume every product currently qualifies for GSP, and do not assume CEPA automatically replaces GSP on 1 Jan 2027. Both sides are working to make the handover seamless on 1 January 2027. If that slips, MFN applies in the gap — plan for both.',
  noteKey: 'tp_cepa_gsp_note'
  },
  rulesOfOrigin: {
@@ -67,7 +67,7 @@
  },
  businessBenefit: {
  status: 'research_reported',
- text: 'CEPA removes or phases out duties on most tariff lines once it is in force. The staging for each product is set out in the tariff schedules annexed to the agreement text — check your own code there before quoting any saving.',
+ text: '98.5% of tariff lines are to be eliminated. 80% take effect when the agreement enters into force; the rest are phased out over the following five years. (European Parliament Legislative Train / European Commission) The staging for each product is set out in the tariff schedules annexed to the agreement text — check your own code there before quoting any saving.',
  textKey: 'tp_cepa_benefit_text'
  },
  sources: [
@@ -93,13 +93,13 @@
  {
  code: '8421.23',
  label: 'Oil / fuel filters for internal combustion engines',
- scope: 'Research heading used for bilateral trade of oil/fuel filter elements. May blend OEM and aftermarket; confirm exact construction.',
+ scope: 'For filters that clean engine oil or fuel.',
  status: 'research_candidate'
  },
  {
  code: '8421.31',
  label: 'Intake air filters for internal combustion engines',
- scope: 'Research heading for air filters. Cabin filters and non-ICE filters may use different lines — confirm product use.',
+ scope: 'For filters that clean intake air.',
  status: 'research_candidate'
  }
  ],
@@ -107,13 +107,13 @@
  {
  code: '8421.23',
  label: 'Oil / fuel filters for internal combustion engines',
- scope: 'Research heading used for bilateral trade of oil/fuel filter elements. May blend OEM and aftermarket; confirm exact construction.',
+ scope: 'For filters that clean engine oil or fuel.',
  status: 'research_candidate'
  },
  {
  code: '8421.31',
  label: 'Intake air filters for internal combustion engines',
- scope: 'Research heading for air filters. Cabin filters and non-ICE filters may use different lines — confirm product use.',
+ scope: 'For filters that clean intake air.',
  status: 'research_candidate'
  }
  ],
@@ -121,13 +121,13 @@
  {
  code: '6813.81',
  label: 'Friction materials / pads for brakes (mounted or not)',
- scope: 'Often used for friction pads and linings. Exact construction (mounted pad vs lining material) matters.',
+ scope: 'Unmounted friction material — sheets, strips or cut pads without a backing plate.',
  status: 'research_candidate'
  },
  {
  code: '8708.30',
  label: 'Brakes and servo-brakes; parts thereof',
- scope: 'Broader braking components heading. Pads may fall here or under 6813 depending on how the good is presented — do not pick from the label alone.',
+ scope: 'Vehicle brake parts — finished pads on a backing plate, discs, drums and related parts.',
  status: 'research_candidate'
  }
  ],
@@ -135,13 +135,13 @@
  {
  code: '8708.30',
  label: 'Brakes and servo-brakes; parts thereof',
- scope: 'Common research heading for discs/drums and related brake parts. Confirm whether a friction-material heading also applies.',
+ scope: 'Vehicle brake parts — finished pads on a backing plate, discs, drums and related parts.',
  status: 'research_candidate'
  },
  {
  code: '6813.81',
  label: 'Friction materials (where applicable)',
- scope: 'Relevant mainly when the article is classified as friction material rather than a brake part — verify construction.',
+ scope: 'Unmounted friction material — sheets, strips or cut pads without a backing plate.',
  status: 'research_candidate'
  }
  ],
@@ -163,7 +163,6 @@
  'unverified',
  'needs_expert',
  'verified',
- 'research_candidate' // product status legacy only — HS candidates keep their own research_candidate field
  ];
 
  const APPLICABILITY = ['required', 'conditional', 'needs_verification', 'not_applicable'];
@@ -210,7 +209,7 @@
  return 'unresolved';
  }
 
- const DOC_COMMERCIAL_PRACTICE = 'Commercial practice - no official portal';
+ const DOC_COMMERCIAL_PRACTICE = 'Commercial practice — no official portal';
 
  function doc(opts) {
  return {
@@ -1192,6 +1191,7 @@
  resolveCepa,
  resolveHsCandidates,
  normalizeClassificationStatus,
- classificationLinks
+ classificationLinks,
+ DOC_COMMERCIAL_PRACTICE
  };
 })(typeof window !== 'undefined' ? window : globalThis);

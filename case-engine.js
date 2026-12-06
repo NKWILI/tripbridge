@@ -183,6 +183,107 @@
  };
  }
 
+ /** Where an answer can come from — drives readiness grouping (research / public check / partner). */
+ const RESEARCH_ITEM_IDS = new Set(['product_match', 'market_segment', 'coverage', 'company_identity']);
+ const CHECK_ITEM_IDS = new Set(['handelsregister', 'vat_id', 'eori', 'nib_kbli', 'api_u', 'export_licence']);
+ const LATER_ITEM_IDS = new Set(['stp', 'post_appointment_docs']);
+ const ANSWER_SOURCE_ORDER = ['research', 'check', 'partner', 'later'];
+
+ function answerSourceForItem(itemId, item) {
+  const id = String(itemId || (item && item.id) || '');
+  if ((item && item.category === 'post_appointment') || LATER_ITEM_IDS.has(id)) return 'later';
+  if (RESEARCH_ITEM_IDS.has(id)) return 'research';
+  if (CHECK_ITEM_IDS.has(id)) return 'check';
+  return 'partner';
+ }
+
+ /** Public-register links for "You can check this yourself" items. Labels are English; UI localises via i18n keys when present. */
+ function registerCheckLinks(itemId) {
+  const id = String(itemId || '');
+  if (id === 'vat_id') {
+   return [{
+    id: 'vies',
+    label: 'VIES VAT validation',
+    url: 'https://ec.europa.eu/taxation_customs/vies/',
+    hintKey: 'pr_check_vies_hint'
+   }];
+  }
+  if (id === 'eori') {
+   return [{
+    id: 'eos',
+    label: 'EOS EORI validation',
+    url: 'https://ec.europa.eu/taxation_customs/dds2/eos/eori_validation.jsp',
+    hintKey: 'pr_check_eori_hint'
+   }];
+  }
+  if (id === 'handelsregister') {
+   return [{
+    id: 'handelsregister',
+    label: 'handelsregister.de',
+    url: 'https://www.handelsregister.de',
+    hintKey: 'pr_check_hr_hint'
+   }];
+  }
+  if (id === 'nib_kbli') {
+   return [
+    { id: 'oss', label: 'OSS NIB search', url: 'https://oss.go.id', hintKey: 'pr_check_oss_hint' },
+    { id: 'ahu', label: 'AHU legal entity', url: 'https://ahu.go.id', hintKey: 'pr_check_ahu_hint' }
+   ];
+  }
+  if (id === 'api_u' || id === 'export_licence') {
+   return [{
+    id: 'insw',
+    label: 'INSW / INATRADE',
+    url: 'https://insw.go.id/intr',
+    hintKey: 'pr_check_insw_hint'
+   }];
+  }
+  return [];
+ }
+
+ /** Short directory text for research items — never invents registration numbers; does not set assessment response. */
+ function directoryPrefill(partner, c, itemId) {
+  if (!partner) return '';
+  const id = String(itemId || '');
+  const name = String(partner.name || '').replace(' (FICTIONAL)', '');
+  const city = partner.city || '';
+  const country = partner.country || '';
+  const type = partner.type || (Array.isArray(partner.businessTypes) ? partner.businessTypes[0] : '') || '';
+  if (id === 'company_identity') {
+   return [name, city, country, type].filter(Boolean).join(' · ');
+  }
+  if (id === 'product_match') {
+   const products = Array.isArray(partner.products) ? partner.products.filter(Boolean) : [];
+   const cats = Array.isArray(partner.productCategories) ? partner.productCategories.filter(Boolean) : [];
+   const bits = products.length ? products.slice(0, 4) : cats.slice(0, 4);
+   const note = partner.productCoverageNote ? String(partner.productCoverageNote).slice(0, 160) : '';
+   if (bits.length) return bits.join(', ') + (note ? ' — ' + note : '');
+   return note || '';
+  }
+  if (id === 'market_segment') {
+   const sector = partner.sector || '';
+   const caps = Array.isArray(partner.capabilities) ? partner.capabilities.filter(Boolean).slice(0, 3) : [];
+   return [sector, caps.join(', ')].filter(Boolean).join(' · ');
+  }
+  if (id === 'coverage') {
+   const markets = Array.isArray(partner.markets) ? partner.markets.filter(Boolean) : [];
+   const target = c && (c.targetCity || c.targetCountry) ? [c.targetCity, c.targetCountry].filter(Boolean).join(', ') : '';
+   const listed = markets.length ? markets.join(', ') : [city, country].filter(Boolean).join(', ');
+   return target ? (listed + (listed ? ' · ' : '') + 'Case focus: ' + target) : listed;
+  }
+  return '';
+ }
+
+ /** Map engine side string to i18n variant key used in pr_item_<id>_<side>_<field>. */
+ function readinessSideKey(sideOrPr) {
+  const side = typeof sideOrPr === 'string' ? sideOrPr : (sideOrPr && sideOrPr.side) || '';
+  if (side === 'german_supplier') return 'de_supplier';
+  if (side === 'german_partner') return 'de_distributor';
+  if (side === 'indonesian_supplier') return 'id_supplier';
+  if (side === 'indonesian_distributor') return 'id_distributor';
+  return '';
+ }
+
  const partnerReadinessCatalogIdDistributor = () => ([
  { id: 'company_identity', section: 'legal', category: 'mandatory', title: 'Company identity', hint: 'Confirm legal name and location against the partner profile — not independent KYC.', question: 'Has the partner’s legal company identity been confirmed for correspondence?', evidenceAsk: 'Please confirm the exact legal company name and registered address for diligence.' },
  { id: 'nib_kbli', section: 'legal', category: 'mandatory', title: 'Company registration (NIB / KBLI)', hint: 'Business registration and licensed KBLI activities for distribution. Marks are not legal verification.', question: 'Can the distributor provide its NIB, and does registered KBLI cover automotive parts distribution?', evidenceAsk: 'Please share NIB evidence and confirm the KBLI activities covering automotive parts distribution.' },
@@ -3497,6 +3598,12 @@
  applyAssessmentResponse,
  clearAssessmentResponse,
  assessmentProgress,
+ itemApplicable,
+ answerSourceForItem,
+ registerCheckLinks,
+ directoryPrefill,
+ readinessSideKey,
+ ANSWER_SOURCE_ORDER,
  assessmentStageForItem,
  SCREENING_ITEM_IDS,
  READY_SECTIONS,

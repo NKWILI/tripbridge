@@ -70,10 +70,27 @@
     return tr === key ? (t('pr_sec_' + secId) || secId) : tr;
   }
 
-  function readyItemText(itemId, field, fallback) {
+  function sideKeyFor(pr) {
+    return (TB.readinessSideKey && TB.readinessSideKey(pr)) || '';
+  }
+
+  function readyItemText(itemId, field, fallback, pr) {
+    const side = sideKeyFor(pr);
+    if (side) {
+      const sideKey = 'pr_item_' + itemId + '_' + side + '_' + field;
+      const sideTr = t(sideKey);
+      if (sideTr !== sideKey) return sideTr;
+    }
     const key = 'pr_item_' + itemId + '_' + field;
     const translated = t(key);
     return translated === key ? (fallback || '') : translated;
+  }
+
+  function metaField(meta, field) {
+    if (!meta) return '';
+    if (field === 'q') return meta.question || meta.hint || '';
+    if (field === 'ask') return meta.evidenceAsk || '';
+    return meta[field] || '';
   }
 
   function refBadge(itemId) {
@@ -102,21 +119,37 @@
     return TB.partnerReadinessCatalog(partnerCountry(partnerId), partnerOpts(partnerId));
   }
 
+  function sourceOf(item, catalog) {
+    const meta = (catalog || []).find(x => x.id === item.id) || item;
+    return TB.answerSourceForItem(item.id, { category: meta.category || item.category });
+  }
+
   function inStageItems(pr, catalog) {
     return (pr.items || []).filter(item => {
       if (item.category === 'post_appointment') return false;
       const meta = catalog.find(x => x.id === item.id) || item;
       if ((meta.category || item.category) === 'post_appointment') return false;
+      if (TB.itemApplicable && !TB.itemApplicable(item) && TB.assessmentResponseFromItem(item) === 'not_applicable') {
+        /* N/A items stay visible but are excluded from primary counters */
+      }
       const stage = TB.assessmentStageForItem(item.id);
       return readyAssessmentStage === 'screening' ? stage === 'screening' : true;
     });
   }
 
-  function laterCount(pr, catalog) {
+  function countableItems(pr, catalog) {
+    return inStageItems(pr, catalog).filter(i => !TB.itemApplicable || TB.itemApplicable(i));
+  }
+
+  function laterItems(pr, catalog) {
     return (pr.items || []).filter(item => {
       const meta = catalog.find(x => x.id === item.id) || item;
       return item.category === 'post_appointment' || meta.category === 'post_appointment';
-    }).length;
+    });
+  }
+
+  function laterCount(pr, catalog) {
+    return laterItems(pr, catalog).length;
   }
 
   function stageCounts(pr) {
@@ -126,33 +159,57 @@
     return { screening, full };
   }
 
+  function groupTitle(src) {
+    if (src === 'research') return t('pr_group_research');
+    if (src === 'check') return t('pr_group_check');
+    if (src === 'partner') return t('pr_group_partner');
+    if (src === 'later') return t('pr_group_later');
+    return src;
+  }
+
+  function groupLead(src) {
+    if (src === 'research') return t('pr_group_research_lead');
+    if (src === 'check') return t('pr_group_check_lead');
+    if (src === 'partner') return t('pr_group_partner_lead');
+    if (src === 'later') return t('pr_group_later_lead');
+    return '';
+  }
+
   function pagesFor(pr, catalog) {
     const items = inStageItems(pr, catalog);
+    const order = TB.ANSWER_SOURCE_ORDER || ['research', 'check', 'partner', 'later'];
     const pages = [];
-    (TB.READY_SECTIONS || []).forEach(sec => {
-      const secItems = items.filter(i => {
-        const meta = catalog.find(x => x.id === i.id) || i;
-        return (meta.section || i.section) === sec.id;
-      });
-      if (secItems.length) pages.push({ id: sec.id, kind: 'section', items: secItems });
+    order.filter(src => src !== 'later').forEach(src => {
+      const secItems = items.filter(i => sourceOf(i, catalog) === src);
+      if (secItems.length) pages.push({ id: src, kind: 'source', items: secItems });
     });
+    if (readyAssessmentStage === 'diligence') {
+      const later = laterItems(pr, catalog);
+      if (later.length) pages.push({ id: 'later', kind: 'later', items: later });
+    }
     pages.push({ id: 'review', kind: 'review', items: [] });
     return pages;
   }
 
   function guidedQueue(pr, catalog) {
-    return inStageItems(pr, catalog);
+    const items = inStageItems(pr, catalog);
+    const order = TB.ANSWER_SOURCE_ORDER || ['research', 'check', 'partner', 'later'];
+    const sorted = [];
+    order.filter(src => src !== 'later').forEach(src => {
+      items.filter(i => sourceOf(i, catalog) === src).forEach(i => sorted.push(i));
+    });
+    return sorted;
   }
 
   function openItems(pr, catalog) {
-    return inStageItems(pr, catalog).filter(i => {
+    return countableItems(pr, catalog).filter(i => {
       const r = TB.assessmentResponseFromItem(i);
       return r === 'missing' || r === 'needs_verification';
     });
   }
 
   function progressBits(pr, catalog) {
-    const items = inStageItems(pr, catalog);
+    const items = countableItems(pr, catalog);
     const assessed = items.filter(i => TB.assessmentResponseFromItem(i)).length;
     const gaps = items.filter(i => TB.assessmentResponseFromItem(i) === 'missing').length;
     const verify = items.filter(i => TB.assessmentResponseFromItem(i) === 'needs_verification').length;
@@ -202,24 +259,35 @@
     return String(partner.name || '').replace(' (FICTIONAL)', '');
   }
 
-  function productChip(c) {
+  function localizedProduct(c) {
     const primary = TB.primaryCaseProduct ? TB.primaryCaseProduct(c) : null;
-    const product = primary ? (primary.customLabel || primary.label) : (c.productDescription || '');
-    if (product) return `<span class="rx-chip">${safe(product)}</span>`;
-    return `<button type="button" class="rx-chip rx-chip-add" onclick="openOnboarding(true)">${t('rx_add_product')}</button>`;
+    if (primary) {
+      if (typeof productLabelL === 'function') return productLabelL(primary, primary.customLabel || primary.label || '');
+      return primary.customLabel || primary.label || '';
+    }
+    return c.productDescription || '';
   }
 
-  function renderHeader(c, partner, pr) {
-    return `<div class="rx-header">
+  function localizedCountry(country) {
+    if (!country) return '';
+    return typeof countryLabel === 'function' ? countryLabel(country) : country;
+  }
+
+  function renderHeader(c, partner, pr, opts) {
+    const product = localizedProduct(c);
+    const country = localizedCountry(partner.country);
+    const role = profileRoleLabel(pr, partner);
+    const source = partnerSourceLabel(partner);
+    const ours = c.companyName || t('mi_your_company');
+    const banner = opts && opts.earlierDirection
+      ? `<p class="rx-banner" role="status">${t('pr_earlier_direction')}</p>`
+      : '';
+    const meta = [product, role, country, source].filter(Boolean).join(' · ');
+    return `${banner}<div class="rx-header">
       <div class="rx-badge" aria-hidden="true">${safe(partnerInitials(partner))}</div>
       <div style="flex:1;min-width:0">
-        <h2 class="rx-h-name">${safe(displayName(partner))}</h2>
-        <div class="rx-chips" style="margin-top:6px">
-          <span class="rx-chip">${safe(profileRoleLabel(pr, partner))}</span>
-          <span class="rx-chip">${safe(partner.country)}</span>
-          <span class="rx-chip">${safe(partnerSourceLabel(partner))}</span>
-          ${productChip(c)}
-        </div>
+        <h2 class="rx-h-name">${safe(ours)} → ${safe(displayName(partner))}</h2>
+        <p class="rx-meta-line">${safe(meta)}</p>
       </div>
     </div>`;
   }
@@ -232,15 +300,15 @@
     </div>`;
   }
 
-  function answerButtonsCompact(partnerId, item) {
+  function answerButtonsCompact(partnerId, item, pr) {
     const cur = TB.assessmentResponseFromItem(item);
     const opts = [
-      ['confirmed', t('rx_ans_yes'), t('rx_ans_yes_full')],
-      ['missing', t('rx_ans_gap'), t('rx_ans_gap_full')],
-      ['needs_verification', t('rx_ans_verify'), t('rx_ans_verify_full')],
-      ['not_applicable', t('rx_ans_na'), t('rx_ans_na_full')]
+      ['confirmed', t('rx_ans_yes'), t('pr_resp_confirmed')],
+      ['missing', t('rx_ans_gap'), t('pr_resp_missing')],
+      ['needs_verification', t('rx_ans_verify'), t('pr_resp_needs')],
+      ['not_applicable', t('rx_ans_na'), t('pr_resp_na')]
     ];
-    const title = readyItemText(item.id, 'title', item.title || item.id);
+    const title = readyItemText(item.id, 'title', item.title || item.id, pr);
     return `<div class="rx-ans" role="group" aria-label="${safe(t('rx_answer_for', { title }))}">
       ${opts.map(([v, short, full]) =>
         `<button type="button" data-v="${v}" aria-pressed="${cur === v ? 'true' : 'false'}" title="${safe(full)}"
@@ -249,15 +317,15 @@
     </div>`;
   }
 
-  function answerButtonsGuided(partnerId, item) {
+  function answerButtonsGuided(partnerId, item, pr) {
     const cur = TB.assessmentResponseFromItem(item);
     const opts = [
-      ['confirmed', t('rx_g_yes'), t('rx_g_yes_sub')],
-      ['missing', t('rx_g_gap'), t('rx_g_gap_sub')],
-      ['needs_verification', t('rx_g_verify'), t('rx_g_verify_sub')],
-      ['not_applicable', t('rx_g_na'), t('rx_g_na_sub')]
+      ['confirmed', t('rx_g_yes'), t('pr_resp_confirmed')],
+      ['missing', t('rx_g_gap'), t('pr_resp_missing')],
+      ['needs_verification', t('rx_g_verify'), t('pr_resp_needs')],
+      ['not_applicable', t('rx_g_na'), t('pr_resp_na')]
     ];
-    const title = readyItemText(item.id, 'title', item.title || item.id);
+    const title = readyItemText(item.id, 'title', item.title || item.id, pr);
     return `<div class="rx-g-ans" role="group" aria-label="${safe(t('rx_answer_for', { title }))}">
       ${opts.map(([v, lab, sub]) =>
         `<button type="button" data-v="${v}" aria-pressed="${cur === v ? 'true' : 'false'}"
@@ -266,36 +334,82 @@
     </div>`;
   }
 
+  function evidenceValue(item) {
+    return (item.notes && String(item.notes).trim()) || (item.evidenceNote && String(item.evidenceNote).trim()) || '';
+  }
+
   function noteBlock(partnerId, item, guided) {
     const cur = TB.assessmentResponseFromItem(item);
-    if (cur !== 'missing' && cur !== 'needs_verification') return '';
+    if (cur !== 'missing' && cur !== 'needs_verification' && cur !== 'confirmed') return '';
     return `<div class="rx-note">
-      <label for="rx-note-${safe(item.id)}">${guided ? t('rx_note_ph') : t('rx_note_label')}</label>
-      <textarea id="rx-note-${safe(item.id)}" rows="3" aria-label="${t('rx_note_label')}"
+      <label for="rx-note-${safe(item.id)}">${t('pr_evidence_or_note')}</label>
+      <textarea id="rx-note-${safe(item.id)}" rows="2" aria-label="${t('pr_evidence_or_note')}"
         onchange="setPartnerReadyItemNotes(${partnerId},'${item.id}',this.value)"
-        placeholder="${t('rx_note_ph')}">${safe(item.notes || '')}</textarea>
+        placeholder="${t('pr_evidence_or_note_ph')}">${safe(evidenceValue(item))}</textarea>
     </div>`;
   }
 
-  function renderReadyItem(partner, item, meta) {
-    const title = readyItemText(item.id, 'title', (meta && meta.title) || item.id);
-    const question = readyItemText(item.id, 'q', (meta && (meta.question || meta.hint)) || '');
+  function askInline(partner, item, meta, pr) {
+    const cur = TB.assessmentResponseFromItem(item);
+    if (cur !== 'missing' && cur !== 'needs_verification') return '';
+    const ask = readyItemText(item.id, 'ask', metaField(meta, 'ask'), pr) || metaField(meta, 'ask');
+    if (!ask) return '';
+    return `<div class="rx-ask">
+      <p class="rx-ask-text"><strong>${t('pr_recommended')}:</strong> ${safe(ask)}</p>
+      <button type="button" class="btn small outline" onclick="requestPartnerDoc(${partner.id},'${item.id}')">${t('pr_prepare_request')}</button>
+    </div>`;
+  }
+
+  function researchPrefill(partner, item, c) {
+    const text = TB.directoryPrefill ? TB.directoryPrefill(partner, c, item.id) : '';
+    if (!text) return `<p class="rx-dir">${t('pr_dir_confirm')}</p>`;
+    return `<div class="rx-dir"><span class="rx-dir-label">${t('pr_dir_confirm')}</span><p>${safe(text)}</p></div>`;
+  }
+
+  function checkLinksBlock(item, meta, pr) {
+    const links = TB.registerCheckLinks ? TB.registerCheckLinks(item.id) : [];
+    const ask = readyItemText(item.id, 'ask', metaField(meta, 'ask'), pr) || metaField(meta, 'ask');
+    const linkHtml = links.map(l => {
+      const hint = l.hintKey ? t(l.hintKey) : '';
+      return `<a class="rx-reg-link" href="${safe(l.url)}" target="_blank" rel="noopener noreferrer">${safe(l.label)}</a>${hint ? `<span class="rx-muted"> — ${safe(hint)}</span>` : ''}`;
+    }).join('<br>');
+    return `<div class="rx-check-links">${linkHtml}${ask ? `<p class="rx-ask-text" style="margin-top:8px">${safe(ask)}</p>` : ''}</div>`;
+  }
+
+  function renderReadyItem(partner, item, meta, pr, c, source) {
+    const title = readyItemText(item.id, 'title', (meta && meta.title) || item.id, pr);
+    const question = readyItemText(item.id, 'q', metaField(meta, 'q'), pr);
     const badge = refBadge(item.id);
+    const src = source || sourceOf(item, [meta || item]);
+    const extras = src === 'research' ? researchPrefill(partner, item, c)
+      : src === 'check' ? checkLinksBlock(item, meta, pr)
+        : '';
+    if (src === 'later') {
+      return `<div class="rx-row rx-row-later" data-item="${safe(item.id)}">
+        <div>
+          <p class="rx-row-title">${safe(title)}${badge ? `<span class="rx-ref">${safe(badge)}</span>` : ''}</p>
+          <p class="rx-row-q">${safe(question)}</p>
+        </div>
+        <span class="rx-muted">${t('pr_group_later')}</span>
+      </div>`;
+    }
     return `<div class="rx-row" data-item="${safe(item.id)}">
       <div>
         <p class="rx-row-title">${safe(title)}${badge ? `<span class="rx-ref">${safe(badge)}</span>` : ''}</p>
         <p class="rx-row-q">${safe(question)}</p>
+        ${extras}
+        ${askInline(partner, item, meta, pr)}
         ${noteBlock(partner.id, item, false)}
       </div>
-      ${answerButtonsCompact(partner.id, item)}
+      ${answerButtonsCompact(partner.id, item, pr)}
     </div>`;
   }
 
-  function whyText(itemId, meta) {
+  function whyText(itemId, meta, pr) {
     const key = 'rx_why_' + itemId;
     const custom = t(key);
     if (custom !== key) return custom;
-    return readyItemText(itemId, 'hint', (meta && meta.hint) || '');
+    return readyItemText(itemId, 'hint', (meta && meta.hint) || '', pr);
   }
 
   function messagePreview(partnerId, pr, catalog) {
@@ -305,7 +419,7 @@
     const set = selectedSet(partnerId);
     const bullets = openItems(pr, catalog).filter(i => set.has(i.id)).map(i => {
       const meta = catalog.find(x => x.id === i.id) || i;
-      const ask = (i.notes && String(i.notes).trim()) || readyItemText(i.id, 'ask', meta.evidenceAsk || '') || meta.evidenceAsk || readyItemText(i.id, 'title', i.id);
+      const ask = evidenceValue(i) || readyItemText(i.id, 'ask', meta.evidenceAsk || '', pr) || meta.evidenceAsk || readyItemText(i.id, 'title', i.id, pr);
       return '• ' + ask;
     });
     return t(openKey) + (bullets.length ? bullets.join('\n') + '\n' : '• —\n') + t(closeKey);
@@ -317,10 +431,11 @@
     if (!open.length) return `<p class="rx-muted">${t('rx_no_open')}</p>`;
     return `<div class="rx-open">${open.map(i => {
       const meta = catalog.find(x => x.id === i.id) || i;
-      const title = readyItemText(i.id, 'title', meta.title || i.id);
+      const title = readyItemText(i.id, 'title', meta.title || i.id, pr);
       const resp = TB.assessmentResponseFromItem(i);
-      const sec = sectionTitle(meta.section || i.section || '', pr);
+      const sec = groupTitle(sourceOf(i, catalog));
       const on = set.has(i.id);
+      const note = evidenceValue(i);
       return `<div class="rx-open-item" data-open="${safe(i.id)}">
         <div style="flex:1;min-width:0">
           <strong>${safe(title)}</strong>
@@ -328,7 +443,7 @@
             <span class="rx-pill ${resp === 'missing' ? 'rx-pill-gap' : 'rx-pill-ver'}">${resp === 'missing' ? t('rx_ans_gap') : t('rx_ans_verify')}</span>
             <span class="rx-muted">${safe(sec)}</span>
           </div>
-          ${i.notes ? `<p class="rx-muted" style="margin:6px 0 0">${safe(i.notes)}</p>` : ''}
+          ${note ? `<p class="rx-muted" style="margin:6px 0 0">${safe(note)}</p>` : ''}
         </div>
         <button type="button" class="rx-toggle ${on ? 'on' : ''}" onclick="toggleReadyRequestSelect(${partnerId},'${i.id}')">${on ? t('rx_in_request') : t('rx_add_request')}</button>
       </div>`;
@@ -356,28 +471,37 @@
     </div>`;
   }
 
-  function renderCompactPage(partner, pr, catalog, pages, pageIdx, prog) {
+  function pageName(page, pr) {
+    if (!page) return '';
+    if (page.kind === 'review') return t('rx_review_title');
+    if (page.kind === 'later' || page.id === 'later') return t('pr_group_later');
+    if (page.kind === 'source') return groupTitle(page.id);
+    return sectionTitle(page.id, pr);
+  }
+
+  function renderCompactPage(partner, pr, catalog, pages, pageIdx, prog, c) {
     const page = pages[pageIdx];
     if (!page) return '';
     if (page.kind === 'review') return renderReviewPage(partner.id, pr, catalog, prog);
-    const title = sectionTitle(page.id, pr);
-    const unanswered = page.items.filter(i => !TB.assessmentResponseFromItem(i)).length;
+    const title = pageName(page, pr);
+    const unanswered = page.kind === 'later' ? 0 : page.items.filter(i => !TB.assessmentResponseFromItem(i)).length;
     const next = pages[pageIdx + 1];
     const nextLabel = next
-      ? (next.kind === 'review' ? t('rx_next_review') : t('rx_next', { name: sectionTitle(next.id, pr) }))
+      ? (next.kind === 'review' ? t('rx_next_review') : t('rx_next', { name: pageName(next, pr) }))
       : t('rx_next_review');
-    const later = laterCount(pr, catalog);
+    const lead = page.kind === 'source' || page.kind === 'later' ? groupLead(page.id) : '';
     return `<div class="rx-card" data-rx-page="${safe(page.id)}">
       <div class="rx-card-head">
         <h2>${safe(title)}</h2>
         <span class="rx-mono">${t('rx_page_of', { n: pageIdx + 1, total: pages.length })}</span>
       </div>
       <div class="rx-card-tools">
-        <p class="rx-disclaimer">${t('rx_disclaimer')}</p>
-        ${unanswered ? `<button type="button" class="rx-linkbtn" onclick="readyMarkRestNa(${partner.id})">${t('rx_mark_rest_na')}</button>` : ''}
+        <p class="rx-disclaimer">${t('pr_legal_caveat')} ${t('rx_disclaimer')}</p>
+        ${pageIdx === 0 ? `<p class="rx-disclaimer">${t('pr_not_assessed_counter')}</p>` : ''}
+        ${unanswered && page.kind !== 'later' ? `<button type="button" class="rx-linkbtn" onclick="readyMarkRestNa(${partner.id})">${t('rx_mark_rest_na')}</button>` : ''}
       </div>
-      ${page.items.map(item => renderReadyItem(partner, item, catalog.find(x => x.id === item.id) || item)).join('')}
-      ${pageIdx === pages.length - 2 && later ? `<p class="rx-muted" style="margin-top:8px">${t('rx_later_hidden', { n: later })}</p>` : ''}
+      ${lead ? `<p class="rx-group-lead">${safe(lead)}</p>` : ''}
+      ${page.items.map(item => renderReadyItem(partner, item, catalog.find(x => x.id === item.id) || item, pr, c, page.id)).join('')}
       <p class="rx-saved">${t('rx_saved_auto')}</p>
       <div class="rx-foot">
         <button type="button" class="btn outline" ${pageIdx === 0 ? 'disabled' : ''} onclick="readyGoPage(${partner.id},-1)">${t('rx_back')}</button>
@@ -389,17 +513,20 @@
   function renderSideNav(partnerId, pr, pages, pageIdx, prog) {
     return `<aside class="rx-side">
       <p class="rx-prog-label" data-rx="prog-label">${t('rx_checked', { a: prog.assessed, b: prog.total })}</p>
-      <p class="rx-prog-meta" data-rx="prog-meta">${safe(gapsVerifyText(prog))}</p>
+      <p class="rx-prog-meta" data-rx="prog-meta">${safe(gapsVerifyText(prog) || t('rx_gaps_verify', { g: 0, v: 0 }))}</p>
+      <p class="rx-disclaimer" style="margin:0 0 8px">${t('pr_not_assessed_counter')}</p>
       <div class="rx-bar" aria-hidden="true"><i data-rx="prog-bar" style="width:${prog.pct}%"></i></div>
       <ol class="rx-nav">
         ${pages.map((p, i) => {
-          const done = p.kind === 'review'
+          const done = p.kind === 'review' || p.kind === 'later'
             ? false
             : p.items.every(it => TB.assessmentResponseFromItem(it));
           const count = p.kind === 'review'
             ? t('rx_open_count', { n: openItems(pr, catalogFor(partnerId)).length })
-            : `${p.items.filter(it => TB.assessmentResponseFromItem(it)).length}/${p.items.length}`;
-          const name = p.kind === 'review' ? t('rx_review_title') : sectionTitle(p.id, pr);
+            : p.kind === 'later'
+              ? String(p.items.length)
+              : `${p.items.filter(it => TB.assessmentResponseFromItem(it)).length}/${p.items.filter(it => !TB.itemApplicable || TB.itemApplicable(it) || TB.assessmentResponseFromItem(it)).length}`;
+          const name = pageName(p, pr);
           return `<li><button type="button" ${i === pageIdx ? 'aria-current="page"' : ''} class="${done ? 'is-done' : ''}"
             onclick="readySetPage(${partnerId},${i})">
             <span class="rx-nav-num">${done ? '✓' : (i + 1)}</span>
@@ -423,7 +550,7 @@
       <div class="rx-seg" role="tablist">${pages.map((p, i) => {
         const done = p.kind !== 'review' && p.items.every(it => TB.assessmentResponseFromItem(it));
         return `<button type="button" ${i === pageIdx ? 'aria-current="page"' : ''} class="${done ? 'is-done' : ''}"
-          aria-label="${p.kind === 'review' ? t('rx_review_title') : sectionTitle(p.id, ensureReady(ac(), partner.id))}"
+          aria-label="${safe(pageName(p, ensureReady(ac(), partner.id)))}"
           onclick="readySetPage(${partner.id},${i})"></button>`;
       }).join('')}</div>
     </div>`;
@@ -452,7 +579,7 @@
         <button type="button" class="btn" ${nSel ? '' : 'disabled'} onclick="sendReadyCombinedRequest(${partnerId})">${primary}</button>
       </div></div>`;
     }
-    if (next && next.kind !== 'review') primary = t('rx_next', { name: sectionTitle(next.id, ensureReady(ac(), partnerId)) });
+    if (next && next.kind !== 'review') primary = t('rx_next', { name: pageName(next, ensureReady(ac(), partnerId)) });
     else primary = t('rx_next_review');
     return `<div class="rx-bottom"><div class="rx-bottom-row">
       <button type="button" class="btn outline" ${pageIdx === 0 ? 'disabled' : ''} onclick="readyGoPage(${partnerId},-1)">${t('rx_back')}</button>
@@ -460,7 +587,7 @@
     </div></div>`;
   }
 
-  function renderGuided(c, partner, pr, catalog) {
+  function renderGuided(c, partner, pr, catalog, headerOpts) {
     const queue = guidedQueue(pr, catalog);
     const pid = String(partner.id);
     if (readyStep[pid] == null) readyStep[pid] = 0;
@@ -480,12 +607,12 @@
         <button type="button" class="btn" style="width:100%;margin-top:10px;min-height:48px" onclick="sendReadyCombinedRequest(${partner.id})">${t('rx_send_msg')}</button>
         ${readySentFlash[pid] ? `<div class="rx-success" style="margin-top:10px">${t('rx_send_ok')}</div>` : ''}
       </aside>`;
-      return `${renderHeader(c, partner, pr)}${renderStageSwitch(pr)}
+      return `${renderHeader(c, partner, pr, headerOpts)}${renderStageSwitch(pr)}
         <div class="rx-g-layout">
           <aside class="rx-side rx-g-side">${guidedTopicList(pr, catalog, queue)}</aside>
           <div class="rx-card">
             <h2 class="rx-g-q">${t('rx_quick_done_title')}</h2>
-            <p class="rx-disclaimer">${t('rx_disclaimer')}</p>
+            <p class="rx-disclaimer">${t('pr_legal_caveat')} ${t('rx_disclaimer')}</p>
             <div style="display:flex;flex-direction:column;gap:10px;margin-top:16px">
               <button type="button" class="btn" onclick="readyGuidedReview(${partner.id})">${t('rx_review_msg')}</button>
               ${readyAssessmentStage === 'screening' && diligenceLeft
@@ -503,10 +630,13 @@
 
     const item = queue[step];
     const meta = catalog.find(x => x.id === item.id) || item;
-    const question = readyItemText(item.id, 'q', meta.question || meta.hint || '');
-    const title = readyItemText(item.id, 'title', meta.title || item.id);
-    const why = whyText(item.id, meta);
-    const sec = sectionTitle(meta.section || item.section || '', pr);
+    const question = readyItemText(item.id, 'q', meta.question || meta.hint || '', pr);
+    const title = readyItemText(item.id, 'title', meta.title || item.id, pr);
+    const why = whyText(item.id, meta, pr);
+    const src = sourceOf(item, catalog);
+    const extras = src === 'research' ? researchPrefill(partner, item, c)
+      : src === 'check' ? checkLinksBlock(item, meta, pr)
+        : '';
 
     const right = `<aside class="rx-side rx-g-right">
       <h3 style="margin:0 0 8px;font-size:14px" data-rx="open-count">${t('rx_partner_qs', { n: openItems(pr, catalog).length })}</h3>
@@ -516,17 +646,19 @@
       <button type="button" class="btn" style="width:100%;margin-top:10px;min-height:48px" onclick="sendReadyCombinedRequest(${partner.id})">${t('rx_send_msg')}</button>
     </aside>`;
 
-    return `${renderHeader(c, partner, pr)}${renderStageSwitch(pr)}
+    return `${renderHeader(c, partner, pr, headerOpts)}${renderStageSwitch(pr)}
       <div class="rx-g-layout">
         <aside class="rx-side rx-g-side">${guidedTopicList(pr, catalog, queue, step)}</aside>
         <div class="rx-card" data-item="${safe(item.id)}">
-          <p class="rx-mono rx-muted" style="margin:0 0 8px">${safe(sec)} · ${t('rx_q_of', { n: step + 1, total: queue.length })}</p>
+          <p class="rx-mono rx-muted" style="margin:0 0 8px">${safe(groupTitle(src))} · ${t('rx_q_of', { n: step + 1, total: queue.length })}</p>
           <h2 class="rx-g-q" tabindex="-1" id="rxGuidedHeading">${safe(question)}</h2>
           <p class="rx-g-title">${safe(title)}</p>
           ${why ? `<div class="rx-why"><strong>${t('rx_why')}</strong>${safe(why)}</div>` : ''}
-          ${answerButtonsGuided(partner.id, item)}
+          ${extras}
+          ${answerButtonsGuided(partner.id, item, pr)}
+          ${askInline(partner, item, meta, pr)}
           ${noteBlock(partner.id, item, true)}
-          <p class="rx-disclaimer" style="margin-top:14px">${t('rx_disclaimer')}</p>
+          <p class="rx-disclaimer" style="margin-top:14px">${step === 0 ? t('pr_not_assessed_counter') + ' ' : ''}${t('pr_legal_caveat')}</p>
           <p class="rx-saved">${t('rx_saved_auto')}</p>
           <div class="rx-foot">
             <button type="button" class="btn outline" ${step === 0 ? 'disabled' : ''} onclick="readyGuidedStep(${partner.id},-1)">${t('rx_back')}</button>
@@ -541,23 +673,24 @@
   }
 
   function guidedTopicList(pr, catalog, queue, step) {
-    const bySec = {};
+    const bySrc = {};
     queue.forEach((item, idx) => {
-      const meta = catalog.find(x => x.id === item.id) || item;
-      const sid = meta.section || item.section || 'product';
-      if (!bySec[sid]) bySec[sid] = [];
-      bySec[sid].push({ item, idx });
+      const sid = sourceOf(item, catalog);
+      if (!bySrc[sid]) bySrc[sid] = [];
+      bySrc[sid].push({ item, idx });
     });
-    return `<p class="rx-prog-label">${t('rx_checked', { a: progressBits(pr, catalog).assessed, b: queue.length })}</p>
-      <ol class="rx-nav">${(TB.READY_SECTIONS || []).map(sec => {
-        const rows = bySec[sec.id];
+    const order = (TB.ANSWER_SOURCE_ORDER || ['research', 'check', 'partner']).filter(s => s !== 'later');
+    return `<p class="rx-prog-label">${t('rx_checked', { a: progressBits(pr, catalog).assessed, b: progressBits(pr, catalog).total })}</p>
+      <p class="rx-disclaimer" style="margin:0 0 8px">${t('pr_not_assessed_counter')}</p>
+      <ol class="rx-nav">${order.map(sid => {
+        const rows = bySrc[sid];
         if (!rows || !rows.length) return '';
         const done = rows.every(r => TB.assessmentResponseFromItem(r.item));
         const current = step != null && rows.some(r => r.idx === step);
         return `<li><button type="button" class="${done ? 'is-done' : ''}" ${current ? 'aria-current="page"' : ''}
           onclick="readyJumpGuided(${ac().selectedPartners[0]},${rows[0].idx})">
           <span class="rx-nav-num">${done ? '✓' : ''}</span>
-          <span>${safe(sectionTitle(sec.id, pr))}</span>
+          <span>${safe(groupTitle(sid))}</span>
           <span class="rx-nav-count">${rows.filter(r => TB.assessmentResponseFromItem(r.item)).length}/${rows.length}</span>
         </button></li>`;
       }).join('')}</ol>`;
@@ -576,7 +709,7 @@
     </div>`;
   }
 
-  function renderCompact(c, partner, pr, catalog) {
+  function renderCompact(c, partner, pr, catalog, headerOpts) {
     const pages = pagesFor(pr, catalog);
     const pid = String(partner.id);
     if (readyPage[pid] == null) readyPage[pid] = 0;
@@ -585,16 +718,16 @@
     const pageIdx = readyPage[pid];
     const prog = progressBits(pr, catalog);
     autoSelectOpen(partner.id, pr, catalog);
-    return `${renderHeader(c, partner, pr)}${renderStageSwitch(pr)}
+    return `${renderHeader(c, partner, pr, headerOpts)}${renderStageSwitch(pr)}
       ${renderMobileTop(partner, pages, pageIdx, prog)}
       <div class="rx-layout">
         ${renderSideNav(partner.id, pr, pages, pageIdx, prog)}
-        <div data-rx="main">${renderCompactPage(partner, pr, catalog, pages, pageIdx, prog)}</div>
+        <div data-rx="main">${renderCompactPage(partner, pr, catalog, pages, pageIdx, prog, c)}</div>
       </div>
       ${renderBottomBar(partner.id, pages, pageIdx, false, 0, [])}`;
   }
 
-  function syncPageHead(partner) {
+  function syncPageHead() {
     const sec = byId('readiness');
     if (sec) sec.classList.add('rx-on');
     if (byId('readinessTitle')) byId('readinessTitle').textContent = t('title_readiness');
@@ -602,14 +735,54 @@
     if (byId('readyCaseStrip')) byId('readyCaseStrip').innerHTML = '';
   }
 
+  function targetPartnerCountry(c) {
+    if (TB.resolveCaseTradeContext) return TB.resolveCaseTradeContext(c).targetPartnerCountry;
+    return c.targetCountry;
+  }
+
+  function shortlistedInDirection(c) {
+    const target = targetPartnerCountry(c);
+    const ids = Array.from(new Set([...(c.shortlistedPartners || [])].map(Number).filter(Number.isFinite)));
+    return ids
+      .map(id => companies.find(x => x.id === id || x.id === Number(id)))
+      .filter(co => co && (!target || co.country === target));
+  }
+
+  function resolveReadinessPartner(c) {
+    const target = targetPartnerCountry(c);
+    const raw = c.selectedPartners && c.selectedPartners[0];
+    const selected = raw != null
+      ? companies.find(x => x.id === raw || x.id === Number(raw) || String(x.id) === String(raw))
+      : null;
+    const inDirection = shortlistedInDirection(c);
+    if (selected && (!target || selected.country === target)) {
+      return { partner: selected, earlierDirection: false, emptyDirection: false };
+    }
+    if (selected && target && selected.country !== target) {
+      if (inDirection.length) {
+        return { partner: inDirection[0], earlierDirection: false, emptyDirection: false, switchTo: inDirection[0].id };
+      }
+      return { partner: selected, earlierDirection: true, emptyDirection: false };
+    }
+    if (inDirection.length === 1) {
+      return { partner: inDirection[0], earlierDirection: false, emptyDirection: false, switchTo: inDirection[0].id };
+    }
+    if (!inDirection.length && (c.shortlistedPartners || []).length) {
+      return { partner: null, earlierDirection: false, emptyDirection: true };
+    }
+    return { partner: selected, earlierDirection: false, emptyDirection: false };
+  }
+
   window.renderPartnerReadiness = function () {
     const node = byId('partnerReadyWorkspace');
     if (!node) return;
     const c = ac();
-    const partnerId = c.selectedPartners[0];
-    const partner = partnerId != null
-      ? companies.find(x => x.id === partnerId || x.id === Number(partnerId) || String(x.id) === String(partnerId))
-      : null;
+    const resolved = resolveReadinessPartner(c);
+    if (resolved.switchTo != null && Number(c.selectedPartners[0]) !== Number(resolved.switchTo)) {
+      c.selectedPartners = [resolved.switchTo];
+      touchCase(c); persist();
+    }
+    const partner = resolved.partner;
 
     if (readyLastPartnerId != null && partner && String(partner.id) !== String(readyLastPartnerId)) {
       readyPage = {};
@@ -621,26 +794,28 @@
       const sec = byId('readiness');
       if (sec) sec.classList.remove('rx-on');
       if (byId('readinessTitle')) byId('readinessTitle').textContent = t('title_readiness');
-      if (byId('readinessDesc')) byId('readinessDesc').textContent = t('rx_empty_body');
+      if (byId('readinessDesc')) byId('readinessDesc').textContent = '';
+      const title = resolved.emptyDirection ? t('pr_no_current_direction') : t('rx_empty_title');
+      const body = resolved.emptyDirection ? '' : t('rx_empty_body');
       node.innerHTML = `<div class="empty pr-empty">
-        <strong style="display:block;color:var(--ink);font-size:16px;margin-bottom:6px">${t('rx_empty_title')}</strong>
-        ${t('rx_empty_body')}<br>
+        <strong style="display:block;color:var(--ink);font-size:16px;margin-bottom:6px">${title}</strong>
+        ${body}${body ? '<br>' : ''}
         <button class="btn" style="margin-top:14px" onclick="go('partners')">${t('rx_find_partners')}</button>
       </div>`;
       return;
     }
 
-    syncPageHead(partner);
+    syncPageHead();
     const pr = ensureReady(c, partner.id);
     const catalog = catalogFor(partner.id);
     TB.syncActionPlan(c, partner.id, partnerCountry(partner.id), partnerOpts(partner.id));
     const pid = String(partner.id);
-    // Keep compact ↔ guided position roughly aligned when switching views
+    const headerOpts = { earlierDirection: !!resolved.earlierDirection };
     if (isGuided()) {
       if (readyStep[pid] == null && readyPage[pid] != null) {
         const pages = pagesFor(pr, catalog);
         const page = pages[readyPage[pid]];
-        if (page && page.kind === 'section' && page.items[0]) {
+        if (page && (page.kind === 'source' || page.kind === 'section') && page.items[0]) {
           const queue = guidedQueue(pr, catalog);
           const idx = queue.findIndex(i => i.id === page.items[0].id);
           if (idx >= 0) readyStep[pid] = idx;
@@ -654,12 +829,14 @@
       const pages = pagesFor(pr, catalog);
       if (!item) readyPage[pid] = Math.max(0, pages.length - 1);
       else {
-        const meta = catalog.find(x => x.id === item.id) || item;
-        const idx = pages.findIndex(p => p.kind === 'section' && p.id === (meta.section || item.section));
+        const src = sourceOf(item, catalog);
+        const idx = pages.findIndex(p => p.kind === 'source' && p.id === src);
         readyPage[pid] = idx >= 0 ? idx : 0;
       }
     }
-    node.innerHTML = `<div class="rx-root">${isGuided() ? renderGuided(c, partner, pr, catalog) : renderCompact(c, partner, pr, catalog)}</div>`;
+    node.innerHTML = `<div class="rx-root">${isGuided()
+      ? renderGuided(c, partner, pr, catalog, headerOpts)
+      : renderCompact(c, partner, pr, catalog, headerOpts)}</div>`;
     if (isGuided()) {
       const h = byId('rxGuidedHeading');
       if (h && typeof h.focus === 'function') try { h.focus({ preventScroll: true }); } catch (e) { h.focus(); }
@@ -707,14 +884,21 @@
     if (isGuided()) {
       const card = root.querySelector(`[data-item="${itemId}"]`);
       if (card && card.classList.contains('rx-card')) {
-        // Refresh answer pressed states + note only
         const group = card.querySelector('.rx-g-ans');
-        if (group) group.outerHTML = answerButtonsGuided(partnerId, item);
+        if (group) group.outerHTML = answerButtonsGuided(partnerId, item, pr);
+        const ask = card.querySelector('.rx-ask');
+        const askHtml = askInline(partner, item, meta, pr);
+        if (ask && askHtml) ask.outerHTML = askHtml;
+        else if (ask && !askHtml) ask.remove();
+        else if (!ask && askHtml && group) group.insertAdjacentHTML('afterend', askHtml);
         const note = card.querySelector('.rx-note');
         const noteHtml = noteBlock(partnerId, item, true);
         if (note && noteHtml) note.outerHTML = noteHtml;
         else if (note && !noteHtml) note.remove();
-        else if (!note && noteHtml) group && group.insertAdjacentHTML('afterend', noteHtml);
+        else if (!note && noteHtml) {
+          const anchor = card.querySelector('.rx-ask') || group;
+          if (anchor) anchor.insertAdjacentHTML('afterend', noteHtml);
+        }
       }
       const right = root.querySelector('.rx-g-right');
       if (right) {
@@ -726,11 +910,9 @@
       }
     } else {
       const row = root.querySelector(`.rx-row[data-item="${itemId}"]`);
-      if (row) row.outerHTML = renderReadyItem(partner, item, meta);
-      // If on review page, refresh open list
+      if (row) row.outerHTML = renderReadyItem(partner, item, meta, pr, c, sourceOf(item, catalog));
       const review = root.querySelector('[data-rx-page="review"]');
       if (review) {
-        const pages = pagesFor(pr, catalog);
         const prog = progressBits(pr, catalog);
         const main = root.querySelector('[data-rx="main"]');
         if (main) main.innerHTML = renderReviewPage(partnerId, pr, catalog, prog);
@@ -855,7 +1037,11 @@
   window.setPartnerReadyItemNotes = function (companyId, itemId, notes) {
     const c = ac();
     const item = ensureReady(c, companyId).items.find(i => i.id === itemId);
-    if (item) item.notes = String(notes || '').slice(0, 1000);
+    if (item) {
+      const val = String(notes || '').slice(0, 1000);
+      item.notes = val;
+      item.evidenceNote = val;
+    }
     touchCase(c); persist();
     // Update preview only if present
     const root = byId('partnerReadyWorkspace');
@@ -889,8 +1075,8 @@
         dr = TB.normalizeDocRequest({
           partnerId: numId,
           itemId: item.id,
-          title: readyItemText(item.id, 'title', (meta && meta.title) || item.id),
-          draftMessage: (item.notes && item.notes.trim()) || (meta && meta.evidenceAsk) || '',
+          title: readyItemText(item.id, 'title', (meta && meta.title) || item.id, pr),
+          draftMessage: evidenceValue(item) || (meta && meta.evidenceAsk) || '',
           status: 'draft'
         });
         list.push(dr);

@@ -149,6 +149,32 @@ assert(TB.assessmentResponseFromItem(supplierReady.items.find(i => i.id === 'nib
 assert(/self-reported|not independently verified/i.test(supplierReady.items.find(i => i.id === 'nib_kbli').evidenceNote),
   'Confirmed evidence labelled self-reported');
 
+// Answer-source grouping + register links
+assert(TB.answerSourceForItem('product_match') === 'research', 'product_match is research source');
+assert(TB.answerSourceForItem('handelsregister') === 'check', 'handelsregister is check source');
+assert(TB.answerSourceForItem('order_quantities') === 'partner', 'order_quantities is partner source');
+assert(TB.answerSourceForItem('post_appointment_docs', { category: 'post_appointment' }) === 'later', 'post_appointment is later source');
+assert(TB.registerCheckLinks('vat_id').some(l => /vies/i.test(l.url)), 'VIES link for USt-IdNr.');
+assert(TB.registerCheckLinks('eori').some(l => /eos|eori/i.test(l.url)), 'EOS link for EORI');
+assert(TB.registerCheckLinks('nib_kbli').length >= 2, 'NIB check has OSS and AHU links');
+assert(TB.readinessSideKey('german_supplier') === 'de_supplier', 'Side key for DE supplier');
+assert(TB.readinessSideKey('indonesian_distributor') === 'id_distributor', 'Side key for ID distributor');
+
+// Catalogue titles must win over role-specific conflicts (manufacturer wording)
+const idMfrCat = TB.partnerReadinessCatalog('Indonesia', { partnerType: 'Manufacturing partner' });
+const deMfrCat = TB.partnerReadinessCatalog('Germany', { partnerType: 'Manufacturing partner' });
+const deDistCat = TB.partnerReadinessCatalog('Germany', { partnerType: 'Distribution partner' });
+assert(idMfrCat.find(i => i.id === 'product_match').title === 'Specific product capability', 'ID manufacturer product_match title');
+assert(idMfrCat.find(i => i.id === 'nib_kbli').title === 'Business registration (NIB / KBLI)', 'ID manufacturer NIB title');
+assert(idMfrCat.find(i => i.id === 'aftersales').title === 'Warranty policy', 'ID manufacturer aftersales title');
+assert(deMfrCat.find(i => i.id === 'eori').title === 'EORI (if exporting / customs)', 'DE manufacturer EORI title');
+assert(deMfrCat.find(i => i.id === 'order_quantities').title === 'MOQ & order quantities', 'DE manufacturer MOQ title');
+assert(deDistCat.find(i => i.id === 'warehouse').title === 'Warehouse & logistics', 'DE distributor warehouse title');
+assert(deDistCat.find(i => i.id === 'post_appointment_docs').title === 'Supply-agreement stage documents', 'DE distributor post-appointment title');
+const prefillPartner = { name: 'Demo Co', city: 'Jakarta', country: 'Indonesia', type: 'Distribution partner', products: ['Brake pads'], markets: ['Jakarta'] };
+assert(/Demo Co/.test(TB.directoryPrefill(prefillPartner, {}, 'company_identity')), 'Directory prefill uses company identity fields');
+assert(/Brake pads/.test(TB.directoryPrefill(prefillPartner, {}, 'product_match')), 'Directory prefill uses listed products');
+
 // Case isolation
 c1.marketResearch.findings.push('A-only');
 c2.marketResearch.findings.push('B-only');

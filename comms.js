@@ -1131,7 +1131,13 @@
       ? companies.find(x => x.id === partnerId || x.id === Number(partnerId) || String(x.id) === String(partnerId))
       : null;
     const primary = TB.primaryCaseProduct(c);
-    const product = primary ? (primary.customLabel || primary.label) : (c.productDescription || '');
+    const productRaw = primary ? (primary.customLabel || primary.label) : (c.productDescription || '');
+    const product = primary && typeof productLabelL === 'function'
+      ? productLabelL(primary, productRaw)
+      : productRaw;
+    const countryTxt = partner && typeof countryLabel === 'function'
+      ? countryLabel(partner.country)
+      : (partner ? partner.country : '');
 
     if (byId('readinessTitle')) byId('readinessTitle').textContent = t('title_readiness');
     if (byId('readinessDesc')) {
@@ -1142,8 +1148,8 @@
 
     if (strip) {
       strip.innerHTML = partner
-        ? `<div class="case-strip"><div><strong>${t('title_readiness')}</strong>
-          <div class="muted">${safe(product)} · ${safe(profileRoleLabel(ensureReady(c, partner.id), partner))} · ${safe(partner.country)}</div></div>
+        ? `<div class="case-strip"><div>
+          <div class="muted">${safe(product)} · ${safe(profileRoleLabel(ensureReady(c, partner.id), partner))} · ${safe(countryTxt)} · ${safe(partnerSourceLabel(partner))}</div></div>
           <button class="btn small outline" onclick="go('partners')">${t('pr_find_partners')}</button></div>`
         : '';
     }
@@ -1174,21 +1180,19 @@
 
     const overview = `<div class="pr-overview card" id="prOverview">
       <div class="pr-overview-main">
-        <p class="pr-kicker">${t('title_readiness')}</p>
         <h3 class="pr-pair">${safe(c.companyName || t('mi_your_company'))} → ${safe(displayName)}</h3>
-        <p class="muted pr-meta-line">${t('pr_product')}: ${safe(product || '—')} · ${t('pr_partner_country')}: ${safe(partner.country)} · ${t('pr_partner_role')}: ${safe(roleLabel)}</p>
-        <p class="mi-meta">${t('pr_source')}: ${safe(partnerSourceLabel(partner))}</p>
+        <p class="muted pr-meta-line">${safe(product || '—')} · ${safe(roleLabel)} · ${safe(countryTxt)} · ${safe(partnerSourceLabel(partner))}</p>
       </div>
-      <div class="pr-stat-grid" role="group" aria-label="${t('pr_progress_aria')}">
-        <div class="pr-stat"><span class="pr-stat-val">${progress.assessed}/${progress.applicable}</span><span class="pr-stat-lbl">${t('pr_stat_assessed')}</span></div>
-        <div class="pr-stat"><span class="pr-stat-val">${progress.gapsIdentified || 0}</span><span class="pr-stat-lbl">${t('pr_stat_gaps')}</span></div>
-        <div class="pr-stat"><span class="pr-stat-val">${progress.needsVerification || 0}</span><span class="pr-stat-lbl">${t('pr_stat_verify')}</span></div>
-        <div class="pr-stat"><span class="pr-stat-val">${progress.notAssessed || progress.unanswered || 0}</span><span class="pr-stat-lbl">${t('pr_stat_not_assessed')}</span></div>
+      <div class="pr-stat-grid pr-stat-grid-two" role="group" aria-label="${t('pr_progress_aria')}">
+        <div class="pr-stat"><span class="pr-stat-val">${progress.assessed} of ${progress.applicable}</span><span class="pr-stat-lbl">${t('pr_stat_assessed')}</span></div>
+        <div class="pr-stat"><span class="pr-stat-val">${progress.gapsIdentified || 0} · ${progress.needsVerification || 0}</span><span class="pr-stat-lbl">${t('rx_gaps_verify', { g: progress.gapsIdentified || 0, v: progress.needsVerification || 0 })}</span></div>
       </div>
       <p class="mi-meta pr-progress-note">${guided ? t('pr_progress_note_guided') : t('pr_progress_note')}</p>
+      <p class="mi-meta">${t('pr_not_assessed_counter')}</p>
+      <p class="mi-meta">${t('pr_legal_caveat')}</p>
     </div>`;
 
-    const diligenceCount = pr.items.filter(i => TB.assessmentStageForItem(i.id) !== 'screening').length;
+    const diligenceCount = pr.items.filter(i => i.category !== 'post_appointment' && TB.assessmentStageForItem(i.id) !== 'screening').length;
     const stageBar = `<p class="muted pr-stage-lead">${t('pr_stage_screening_lead')}</p>`;
     const diligenceLink = diligenceCount
       ? `<button type="button" class="linklike pr-diligence-toggle" aria-expanded="${readyAssessmentStage === 'diligence'}"
@@ -1196,6 +1200,12 @@
             ? t('pr_hide_diligence')
             : t('pr_show_diligence', { n: diligenceCount })}</button>`
       : '';
+
+    const primaryItems = (items) => items.filter(i => {
+      const meta = catalog.find(x => x.id === i.id);
+      return (meta?.category || i.category) !== 'post_appointment';
+    });
+    const countable = (items) => primaryItems(items).filter(i => !TB.itemApplicable || TB.itemApplicable(i));
 
     const sections = (TB.READY_SECTIONS || []).map(sec => {
       const title = sec.id === 'logistics' ? logisticsSectionTitle(pr) : t('pr_sec_' + sec.id);
@@ -1208,17 +1218,18 @@
       });
       if (!items.length) return '';
       const open = !!readyOpenSections[sec.id];
-      const done = items.filter(i => TB.assessmentResponseFromItem(i)).length;
-      const gapsInSec = items.filter(i => TB.assessmentResponseFromItem(i) === 'missing').length;
+      const counted = countable(items);
+      const done = counted.filter(i => TB.assessmentResponseFromItem(i)).length;
+      const gapsInSec = counted.filter(i => TB.assessmentResponseFromItem(i) === 'missing').length;
       const expl = guided ? `<p class="pr-sec-expl">${t('pr_sec_why_' + sec.id)}</p>` : '';
       const body = open
-        ? `${expl}${items.map(item => renderReadyItem(partner, item, catalog.find(x => x.id === item.id) || item)).join('')}`
+        ? `${expl}${items.map(item => renderReadyItem(partner, item, catalog.find(x => x.id === item.id) || item, pr)).join('')}`
         : '';
       return `<div class="pr-section ${open ? 'open' : ''}">
         <button type="button" class="pr-section-head" onclick="toggleReadySection('${sec.id}')"
           aria-expanded="${open}" aria-controls="pr-sec-${sec.id}">
           <span><strong>${safe(title)}</strong>
-            <span class="muted">${done}/${items.length}</span>
+            <span class="muted">${done}/${counted.length}</span>
             ${gapsInSec ? `<span class="pr-sec-gap">${t('pr_stat_gaps')}: ${gapsInSec}</span>` : ''}
           </span>
           <span class="pr-caret" aria-hidden="true">${open ? '−' : '+'}</span>
@@ -1252,23 +1263,45 @@
     </div>`;
   }
 
-  function readyItemText(itemId, field, fallback) {
+  function readyItemText(itemId, field, fallback, pr) {
+    const side = (TB.readinessSideKey && TB.readinessSideKey(pr)) || '';
+    if (side) {
+      const sideKey = `pr_item_${itemId}_${side}_${field}`;
+      const sideTr = t(sideKey);
+      if (sideTr !== sideKey) return sideTr;
+    }
     const key = `pr_item_${itemId}_${field}`;
     const translated = t(key);
     return translated === key ? (fallback || '') : translated;
   }
 
-  function renderReadyItem(partner, item, meta) {
+  function renderReadyItem(partner, item, meta, pr) {
     const resp = TB.assessmentResponseFromItem(item);
-    const title = readyItemText(item.id, 'title', meta.title || item.id);
-    const question = readyItemText(item.id, 'q', meta.question || meta.hint || '');
-    const hint = readyItemText(item.id, 'hint', meta.hint || '');
+    const isLater = item.category === 'post_appointment' || (meta && meta.category === 'post_appointment');
+    const title = readyItemText(item.id, 'title', meta.title || item.id, pr);
+    const question = readyItemText(item.id, 'q', meta.question || meta.hint || '', pr);
+    const hint = readyItemText(item.id, 'hint', meta.hint || '', pr);
     const statusLbl = !resp ? t('pr_status_not_assessed')
       : resp === 'confirmed' ? t('pr_status_confirmed')
         : resp === 'missing' ? t('pr_status_gap')
           : resp === 'needs_verification' ? t('pr_status_needs')
             : t('pr_resp_na');
     const guided = !!(window.TBPresentation && window.TBPresentation.isGuided && window.TBPresentation.isGuided());
+    const noteVal = (item.notes && String(item.notes).trim()) || item.evidenceNote || '';
+    const ask = (resp === 'missing' || resp === 'needs_verification')
+      ? (readyItemText(item.id, 'ask', meta.evidenceAsk || '', pr) || meta.evidenceAsk || '')
+      : '';
+    if (isLater) {
+      return `<div class="pr-item later-stage">
+        <div class="split" style="gap:8px;align-items:flex-start">
+          <div style="flex:1;min-width:0">
+            <strong>${safe(title)}</strong>
+            <p style="margin:4px 0 0;font-size:13px;line-height:1.4">${safe(question)}</p>
+            <p class="mi-meta" style="margin:8px 0 0">${t('pr_group_later')}</p>
+          </div>
+        </div>
+      </div>`;
+    }
     return `<div class="pr-item ${resp || 'not-assessed'}">
       <div class="split" style="gap:8px;align-items:flex-start">
         <div style="flex:1;min-width:0">
@@ -1280,16 +1313,11 @@
       </div>
       ${responseButtons(partner.id, item)}
       ${resp === 'confirmed' ? `<p class="mi-meta" style="margin:8px 0 0">${t('pr_self_reported')}</p>` : ''}
-      ${!resp ? `<p class="mi-meta" style="margin:8px 0 0">${t('pr_not_assessed_hint')}</p>` : ''}
-      <div class="formgroup" style="margin-top:10px"><label>${t('pr_evidence')}</label>
-        <input value="${safe(item.evidenceNote || '')}" onchange="setPartnerReadyNote(${partner.id},'${item.id}',this.value)" placeholder="${t('pr_evidence_ph')}">
+      <div class="formgroup" style="margin-top:10px"><label>${t('pr_evidence_or_note')}</label>
+        <textarea rows="2" onchange="setPartnerReadyItemNotes(${partner.id},'${item.id}',this.value)" placeholder="${t('pr_evidence_or_note_ph')}">${safe(noteVal)}</textarea>
       </div>
-      <div class="formgroup"><label>${t('pr_notes')}</label>
-        <textarea rows="2" onchange="setPartnerReadyItemNotes(${partner.id},'${item.id}',this.value)" placeholder="${t('pr_notes_ph')}">${safe(item.notes || '')}</textarea>
-      </div>
-      ${(resp === 'missing' || resp === 'needs_verification') ? `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
-        <button class="btn small" onclick="requestPartnerDoc(${partner.id},'${item.id}')">${t('pr_prepare_request')}</button>
-      </div>` : ''}
+      ${ask ? `<p style="margin:8px 0 0;font-size:12px"><b>${t('pr_recommended')}:</b> ${safe(ask)}</p>
+        <button class="btn small" style="margin-top:8px" onclick="requestPartnerDoc(${partner.id},'${item.id}')">${t('pr_prepare_request')}</button>` : ''}
     </div>`;
   }
 
@@ -1472,7 +1500,11 @@
   window.setPartnerReadyItemNotes = function (companyId, itemId, notes) {
     const c = ac();
     const item = ensureReady(c, companyId).items.find(i => i.id === itemId);
-    if (item) item.notes = String(notes || '').slice(0, 1000);
+    if (item) {
+      const val = String(notes || '').slice(0, 1000);
+      item.notes = val;
+      item.evidenceNote = val;
+    }
     touchCase(c); persist();
   };
 
@@ -1584,7 +1616,9 @@
     const pr = ensureReady(c, companyId);
     const item = pr.items.find(i => i.id === itemId);
     if (item) {
-      item.evidenceNote = String(note || '').slice(0, 500);
+      const val = String(note || '').slice(0, 1000);
+      item.evidenceNote = val;
+      item.notes = val;
       // Notes alone must not mark an unanswered item as confirmed / supplied.
     }
     TB.syncActionPlan(c, companyId, partnerCountry(companyId), partnerOpts(companyId));

@@ -183,12 +183,14 @@
       const secItems = items.filter(i => sourceOf(i, catalog) === src);
       if (secItems.length) pages.push({ id: src, kind: 'source', items: secItems });
     });
-    if (readyAssessmentStage === 'diligence') {
-      const later = laterItems(pr, catalog);
-      if (later.length) pages.push({ id: 'later', kind: 'later', items: later });
-    }
     pages.push({ id: 'review', kind: 'review', items: [] });
     return pages;
+  }
+
+  function pluralize(baseKey, n, vars) {
+    const one = t(baseKey + '_one', vars);
+    if (n === 1 && one !== baseKey + '_one') return one;
+    return t(baseKey, vars);
   }
 
   function guidedQueue(pr, catalog) {
@@ -218,8 +220,8 @@
 
   function gapsVerifyText(prog) {
     if (prog.gaps && prog.verify) return t('rx_gaps_verify', { g: prog.gaps, v: prog.verify });
-    if (prog.gaps) return t('rx_gaps_only', { g: prog.gaps });
-    if (prog.verify) return t('rx_verify_only', { v: prog.verify });
+    if (prog.gaps) return pluralize('rx_gaps_only', prog.gaps, { g: prog.gaps, n: prog.gaps });
+    if (prog.verify) return pluralize('rx_verify_only', prog.verify, { v: prog.verify, n: prog.verify });
     return '';
   }
 
@@ -288,6 +290,7 @@
       <div style="flex:1;min-width:0">
         <h2 class="rx-h-name">${safe(ours)} → ${safe(displayName(partner))}</h2>
         <p class="rx-meta-line">${safe(meta)}</p>
+        <p class="rx-disclaimer" style="margin-top:6px">${t('pr_legal_caveat')} ${t('rx_disclaimer')}</p>
       </div>
     </div>`;
   }
@@ -349,9 +352,10 @@
     </div>`;
   }
 
-  function askInline(partner, item, meta, pr) {
+  function askInline(partner, item, meta, pr, source) {
     const cur = TB.assessmentResponseFromItem(item);
-    if (cur !== 'missing' && cur !== 'needs_verification') return '';
+    // Partner questions: show the ask under every item. Research/check: only after Gap/Verify.
+    if (source !== 'partner' && cur !== 'missing' && cur !== 'needs_verification') return '';
     const ask = readyItemText(item.id, 'ask', metaField(meta, 'ask'), pr) || metaField(meta, 'ask');
     if (!ask) return '';
     return `<div class="rx-ask">
@@ -398,11 +402,31 @@
         <p class="rx-row-title">${safe(title)}${badge ? `<span class="rx-ref">${safe(badge)}</span>` : ''}</p>
         <p class="rx-row-q">${safe(question)}</p>
         ${extras}
-        ${askInline(partner, item, meta, pr)}
+        ${askInline(partner, item, meta, pr, src)}
         ${noteBlock(partner.id, item, false)}
       </div>
       ${answerButtonsCompact(partner.id, item, pr)}
     </div>`;
+  }
+
+  function laterSectionHtml(partner, pr, catalog, c) {
+    if (readyAssessmentStage !== 'diligence') return '';
+    const later = laterItems(pr, catalog);
+    if (!later.length) return '';
+    return `<h3 class="rx-later-heading">${t('pr_group_later')}</h3>
+      ${later.map(item => renderReadyItem(partner, item, catalog.find(x => x.id === item.id) || item, pr, c, 'later')).join('')}`;
+  }
+
+  function groupLeadHtml(src, partner) {
+    const lead = groupLead(src);
+    if (!lead) return '';
+    if (src === 'research') {
+      return `<div class="rx-research-lead">
+        <p>${safe(lead)}</p>
+        <button type="button" class="btn small outline" onclick="openCompany(${partner.id})">${t('view_entreprise')}</button>
+      </div>`;
+    }
+    return `<p class="rx-group-lead">${safe(lead)}</p>`;
   }
 
   function whyText(itemId, meta, pr) {
@@ -451,17 +475,18 @@
   }
 
   function renderReviewPage(partnerId, pr, catalog, prog) {
-    const unanswered = prog.total - prog.assessed;
     const set = selectedSet(partnerId);
     const nSel = [...set].filter(id => typeof id === 'string').length;
     const later = laterCount(pr, catalog);
+    const open = openItems(pr, catalog);
     const sent = !!readySentFlash[String(partnerId)];
+    const leadHtml = open.length
+      ? `<p class="rx-disclaimer">${t('rx_review_lead', { a: prog.assessed, b: prog.total })}</p>${renderOpenList(partnerId, pr, catalog)}`
+      : `<p class="rx-muted">${t('rx_no_open')}</p>`;
     return `<div class="rx-card" data-rx-page="review">
       <div class="rx-card-head"><h2>${t('rx_review_title')}</h2></div>
-      <p class="rx-disclaimer">${t('rx_review_lead', { a: prog.assessed, b: prog.total })}</p>
-      ${unanswered > 0 ? `<p class="rx-muted" style="margin:8px 0">${t('rx_unanswered_note', { n: unanswered })}</p>` : ''}
-      ${renderOpenList(partnerId, pr, catalog)}
-      ${later ? `<p class="rx-muted">${t('rx_later_hidden', { n: later })}</p>` : ''}
+      ${leadHtml}
+      ${later ? `<p class="rx-muted">${pluralize('rx_later_hidden', later, { n: later })}</p>` : ''}
       ${sent ? `<div class="rx-success">${t('rx_send_ok')} <button type="button" class="rx-linkbtn" onclick="continueToCommunication(${partnerId})">${t('rx_send_open_docs')}</button></div>` : ''}
       <div class="rx-foot">
         <button type="button" class="btn outline" onclick="readyGoPage(${partnerId},-1)">${t('rx_back')}</button>
@@ -474,7 +499,6 @@
   function pageName(page, pr) {
     if (!page) return '';
     if (page.kind === 'review') return t('rx_review_title');
-    if (page.kind === 'later' || page.id === 'later') return t('pr_group_later');
     if (page.kind === 'source') return groupTitle(page.id);
     return sectionTitle(page.id, pr);
   }
@@ -484,24 +508,23 @@
     if (!page) return '';
     if (page.kind === 'review') return renderReviewPage(partner.id, pr, catalog, prog);
     const title = pageName(page, pr);
-    const unanswered = page.kind === 'later' ? 0 : page.items.filter(i => !TB.assessmentResponseFromItem(i)).length;
+    const unanswered = page.items.filter(i => !TB.assessmentResponseFromItem(i)).length;
     const next = pages[pageIdx + 1];
     const nextLabel = next
       ? (next.kind === 'review' ? t('rx_next_review') : t('rx_next', { name: pageName(next, pr) }))
       : t('rx_next_review');
-    const lead = page.kind === 'source' || page.kind === 'later' ? groupLead(page.id) : '';
+    const laterHtml = page.id === 'partner' ? laterSectionHtml(partner, pr, catalog, c) : '';
     return `<div class="rx-card" data-rx-page="${safe(page.id)}">
       <div class="rx-card-head">
         <h2>${safe(title)}</h2>
         <span class="rx-mono">${t('rx_page_of', { n: pageIdx + 1, total: pages.length })}</span>
       </div>
       <div class="rx-card-tools">
-        <p class="rx-disclaimer">${t('pr_legal_caveat')} ${t('rx_disclaimer')}</p>
-        ${pageIdx === 0 ? `<p class="rx-disclaimer">${t('pr_not_assessed_counter')}</p>` : ''}
-        ${unanswered && page.kind !== 'later' ? `<button type="button" class="rx-linkbtn" onclick="readyMarkRestNa(${partner.id})">${t('rx_mark_rest_na')}</button>` : ''}
+        ${unanswered ? `<button type="button" class="rx-linkbtn" onclick="readyMarkRestNa(${partner.id})">${t('rx_mark_rest_na')}</button>` : ''}
       </div>
-      ${lead ? `<p class="rx-group-lead">${safe(lead)}</p>` : ''}
+      ${page.kind === 'source' ? groupLeadHtml(page.id, partner) : ''}
       ${page.items.map(item => renderReadyItem(partner, item, catalog.find(x => x.id === item.id) || item, pr, c, page.id)).join('')}
+      ${laterHtml}
       <p class="rx-saved">${t('rx_saved_auto')}</p>
       <div class="rx-foot">
         <button type="button" class="btn outline" ${pageIdx === 0 ? 'disabled' : ''} onclick="readyGoPage(${partner.id},-1)">${t('rx_back')}</button>
@@ -518,14 +541,13 @@
       <div class="rx-bar" aria-hidden="true"><i data-rx="prog-bar" style="width:${prog.pct}%"></i></div>
       <ol class="rx-nav">
         ${pages.map((p, i) => {
-          const done = p.kind === 'review' || p.kind === 'later'
+          const done = p.kind === 'review'
             ? false
             : p.items.every(it => TB.assessmentResponseFromItem(it));
+          const openN = openItems(pr, catalogFor(partnerId)).length;
           const count = p.kind === 'review'
-            ? t('rx_open_count', { n: openItems(pr, catalogFor(partnerId)).length })
-            : p.kind === 'later'
-              ? String(p.items.length)
-              : `${p.items.filter(it => TB.assessmentResponseFromItem(it)).length}/${p.items.filter(it => !TB.itemApplicable || TB.itemApplicable(it) || TB.assessmentResponseFromItem(it)).length}`;
+            ? pluralize('rx_open_count', openN, { n: openN })
+            : `${p.items.filter(it => TB.assessmentResponseFromItem(it)).length}/${p.items.filter(it => !TB.itemApplicable || TB.itemApplicable(it) || TB.assessmentResponseFromItem(it)).length}`;
           const name = pageName(p, pr);
           return `<li><button type="button" ${i === pageIdx ? 'aria-current="page"' : ''} class="${done ? 'is-done' : ''}"
             onclick="readySetPage(${partnerId},${i})">
@@ -548,7 +570,7 @@
       </div>
       <p class="rx-muted" style="margin:0 0 4px" data-rx="mobile-meta">${t('rx_mobile_meta', { a: prog.assessed, b: prog.total, extra })}</p>
       <div class="rx-seg" role="tablist">${pages.map((p, i) => {
-        const done = p.kind !== 'review' && p.items.every(it => TB.assessmentResponseFromItem(it));
+        const done = p.kind !== 'review' && p.items && p.items.every(it => TB.assessmentResponseFromItem(it));
         return `<button type="button" ${i === pageIdx ? 'aria-current="page"' : ''} class="${done ? 'is-done' : ''}"
           aria-label="${safe(pageName(p, ensureReady(ac(), partner.id)))}"
           onclick="readySetPage(${partner.id},${i})"></button>`;
@@ -561,7 +583,7 @@
       const nOpen = openItems(ensureReady(ac(), partnerId), catalogFor(partnerId)).length;
       const last = stepIdx >= queue.length - 1;
       return `<div class="rx-bottom">
-        <button type="button" class="rx-pill-link" onclick="readyOpenSheet(${partnerId})">${t('rx_partner_qs_pill', { n: nOpen })}</button>
+        <button type="button" class="rx-pill-link" onclick="readyOpenSheet(${partnerId})">${pluralize('rx_partner_qs_pill', nOpen, { n: nOpen })}</button>
         <div class="rx-bottom-row">
           <button type="button" class="btn outline" onclick="readyGuidedStep(${partnerId},-1)">${t('rx_back')}</button>
           <button type="button" class="btn" onclick="readyGuidedStep(${partnerId},1)">${last ? t('rx_review_msg') : t('rx_next_q')}</button>
@@ -612,7 +634,6 @@
           <aside class="rx-side rx-g-side">${guidedTopicList(pr, catalog, queue)}</aside>
           <div class="rx-card">
             <h2 class="rx-g-q">${t('rx_quick_done_title')}</h2>
-            <p class="rx-disclaimer">${t('pr_legal_caveat')} ${t('rx_disclaimer')}</p>
             <div style="display:flex;flex-direction:column;gap:10px;margin-top:16px">
               <button type="button" class="btn" onclick="readyGuidedReview(${partner.id})">${t('rx_review_msg')}</button>
               ${readyAssessmentStage === 'screening' && diligenceLeft
@@ -656,9 +677,8 @@
           ${why ? `<div class="rx-why"><strong>${t('rx_why')}</strong>${safe(why)}</div>` : ''}
           ${extras}
           ${answerButtonsGuided(partner.id, item, pr)}
-          ${askInline(partner, item, meta, pr)}
+          ${askInline(partner, item, meta, pr, src)}
           ${noteBlock(partner.id, item, true)}
-          <p class="rx-disclaimer" style="margin-top:14px">${step === 0 ? t('pr_not_assessed_counter') + ' ' : ''}${t('pr_legal_caveat')}</p>
           <p class="rx-saved">${t('rx_saved_auto')}</p>
           <div class="rx-foot">
             <button type="button" class="btn outline" ${step === 0 ? 'disabled' : ''} onclick="readyGuidedStep(${partner.id},-1)">${t('rx_back')}</button>
@@ -864,8 +884,10 @@
     pages.forEach((p, i) => {
       const el = root.querySelector(`[data-rx-nav-count="${i}"]`);
       if (!el) return;
-      if (p.kind === 'review') el.textContent = t('rx_open_count', { n: openItems(pr, catalog).length });
-      else el.textContent = `${p.items.filter(it => TB.assessmentResponseFromItem(it)).length}/${p.items.length}`;
+      if (p.kind === 'review') {
+        const openN = openItems(pr, catalog).length;
+        el.textContent = pluralize('rx_open_count', openN, { n: openN });
+      } else el.textContent = `${p.items.filter(it => TB.assessmentResponseFromItem(it)).length}/${p.items.length}`;
     });
   }
 
@@ -887,7 +909,7 @@
         const group = card.querySelector('.rx-g-ans');
         if (group) group.outerHTML = answerButtonsGuided(partnerId, item, pr);
         const ask = card.querySelector('.rx-ask');
-        const askHtml = askInline(partner, item, meta, pr);
+        const askHtml = askInline(partner, item, meta, pr, sourceOf(item, catalog));
         if (ask && askHtml) ask.outerHTML = askHtml;
         else if (ask && !askHtml) ask.remove();
         else if (!ask && askHtml && group) group.insertAdjacentHTML('afterend', askHtml);

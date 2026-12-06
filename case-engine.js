@@ -255,7 +255,15 @@
   if (id === 'product_match') {
    const products = Array.isArray(partner.products) ? partner.products.filter(Boolean) : [];
    const cats = Array.isArray(partner.productCategories) ? partner.productCategories.filter(Boolean) : [];
-   const bits = products.length ? products.slice(0, 4) : cats.slice(0, 4);
+   const bits = products.length
+    ? products.slice(0, 4).map(pid => {
+      const meta = findProductMeta(pid) || findProductMetaByLabel(pid);
+      return meta ? meta.label : String(pid);
+    })
+    : cats.slice(0, 4).map(cid => {
+      const cat = PRODUCT_CATEGORIES.find(c => c.id === cid);
+      return cat ? cat.label : String(cid);
+    });
    const note = partner.productCoverageNote ? String(partner.productCoverageNote).slice(0, 160) : '';
    if (bits.length) return bits.join(', ') + (note ? ' — ' + note : '');
    return note || '';
@@ -263,7 +271,8 @@
   if (id === 'market_segment') {
    const sector = partner.sector || '';
    const caps = Array.isArray(partner.capabilities) ? partner.capabilities.filter(Boolean).slice(0, 3) : [];
-   return [sector, caps.join(', ')].filter(Boolean).join(' · ');
+   if (caps.length) return [sector, caps.join(', ')].filter(Boolean).join(' · ');
+   return sector || '';
   }
   if (id === 'coverage') {
    const markets = Array.isArray(partner.markets) ? partner.markets.filter(Boolean) : [];

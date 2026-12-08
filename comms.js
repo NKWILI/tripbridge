@@ -40,6 +40,27 @@
   let readyShowNotAssessed = false;
   let pendingDocRequest = null; // { companyId, itemId } while draft sits in chat input
 
+  function meetStatusLabel(status) {
+    const key = ({
+      Draft: 'cm_meet_status_draft',
+      Proposed: 'cm_meet_status_proposed',
+      Requested: 'cm_meet_status_requested',
+      Confirmed: 'cm_meet_status_confirmed',
+      Completed: 'cm_meet_status_completed',
+      Cancelled: 'cm_meet_status_cancelled'
+    })[status];
+    return key ? t(key) : String(status || '');
+  }
+
+  function packStatusLabel(status) {
+    const key = ({
+      Draft: 'cm_pack_status_draft',
+      Confirmed: 'cm_pack_status_confirmed',
+      Requested: 'cm_pack_status_draft'
+    })[status];
+    return key ? t(key) : meetStatusLabel(status);
+  }
+
   /** Interpret datetime-local wall clock in an IANA zone (handles DE DST via Intl). */
   function wallTimeInZone(localValue, timeZone) {
     if (!localValue) return null;
@@ -620,7 +641,7 @@
         </div>
         <div style="text-align:right">
           <span class="meet-status-chip" id="callTimer">${callElapsedLabel()}</span>
-          <div class="muted" style="font-size:11px;margin-top:6px">${t('cm_call_sim_badge')}</div>
+          <div class="muted" style="font-size:12px;margin-top:6px">${t('cm_call_sim_badge')}</div>
         </div>
       </div>
       <div class="meet-stage">
@@ -672,20 +693,32 @@
     const list = TB.syncDocumentRequestsFromGaps(c, partner.id, country, opts);
     touchCase(c); persist();
     const open = list.filter(dr => dr.status !== 'closed');
+    const focusId = pendingDocRequest
+      && Number(pendingDocRequest.companyId) === Number(partner.id)
+      ? pendingDocRequest.docRequestId : null;
+    const ordered = focusId
+      ? [...open].sort((a, b) => (b.id === focusId) - (a.id === focusId))
+      : open;
+    const RESP_KEY = {
+      confirmed: 'pr_resp_confirmed',
+      missing: 'pr_resp_missing',
+      needs_verification: 'pr_resp_needs',
+      not_applicable: 'pr_resp_na'
+    };
     node.innerHTML = `<div class="card">
       <div class="split"><div>
         <h3 style="margin:0">${t('cm_docs_title')}</h3>
         <p class="muted" style="margin:4px 0 0;font-size:12px">${t('cm_docs_lead')}</p>
       </div>
         <button class="btn small outline" onclick="refreshDocRequests()">${t('cm_docs_refresh')}</button></div>
-      ${open.length ? open.map(dr => {
+      ${ordered.length ? ordered.map(dr => {
         const item = ensureReady(c, partner.id).items.find(i => i.id === dr.itemId);
         const readyStatus = item ? TB.assessmentResponseFromItem(item) : '';
-        return `<div class="ready-action" data-dr="${safe(dr.id)}">
+        return `<div class="ready-action${dr.id === focusId ? ' is-focus' : ''}" data-dr="${safe(dr.id)}">
           <div class="split" style="gap:10px;align-items:flex-start">
             <div style="flex:1;min-width:0">
-              <strong>${safe(dr.title)}</strong>
-              <p class="muted" style="margin:4px 0 0;font-size:12px">${t('cm_docs_gap')}: ${safe(dr.itemId || '—')} · ${t('cm_docs_ready')}: ${safe(readyStatus || t('pr_resp_needs'))}</p>
+              <h4 class="ready-action-title">${safe(dr.title)}</h4>
+              <p class="muted" style="margin:4px 0 0;font-size:12px">${t('cm_docs_ready')}: ${safe(t(RESP_KEY[readyStatus] || 'pr_resp_needs'))}</p>
               <div class="formgroup" style="margin-top:8px"><label>${t('cm_docs_draft')}</label>
                 <textarea rows="3" onchange="updateDocRequest('${dr.id}','draftMessage',this.value)">${safe(dr.draftMessage)}</textarea>
               </div>
@@ -705,6 +738,13 @@
         </div>`;
       }).join('') : `<div class="empty">${t('cm_docs_empty')}</div>`}
     </div>`;
+    if (focusId) {
+      pendingDocRequest = null;
+      const focused = node.querySelector('.ready-action.is-focus');
+      if (focused && typeof focused.scrollIntoView === 'function') {
+        focused.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      }
+    }
   };
 
   window.refreshDocRequests = function () {
@@ -945,7 +985,7 @@
     }
     touchCase(c); persist();
     showCommsTab('meetings');
-    toast(t('toast_cm_meet_status', { status }));
+    toast(t('toast_cm_meet_status', { status: meetStatusLabel(status) }));
   };
 
   /* —— Meeting preparation (pitch + agenda + open Qs + pack) —— */
@@ -989,6 +1029,23 @@
       : gap.rows.filter(r => r.response === 'missing' || r.response === 'needs_verification' || r.status === 'requested')
         .map(r => r.title);
     const agenda = pack.agenda || defaultAgendaLines(c).map((line, i) => `${i + 1}) ${line}`).join('\n');
+    const partnerMeetings = (window.state.meetings || []).filter(m =>
+      Number(m.companyId) === Number(partner.id)
+      && (!m.caseId || m.caseId === c.id)
+      && m.status !== 'Cancelled'
+    );
+    const packMeeting = partnerMeetings.find(m => m.status === 'Confirmed')
+      || partnerMeetings.find(m => m.status === 'Proposed' || m.status === 'Requested' || m.status === 'Draft')
+      || null;
+    const meetingBlock = packMeeting
+      ? `<div class="pack-meeting">
+          <span class="pack-meeting-label">${t('cm_pack_for_meeting')}</span>
+          <p>${safe(packMeeting.date || '')} ${safe(packMeeting.time || '')}${packMeeting.zonesLabel ? ` · ${safe(packMeeting.zonesLabel)}` : ''} · ${safe(meetStatusLabel(packMeeting.status))}</p>
+          <button type="button" class="btn small outline" onclick="showCommsTab('meetings')">${t('cm_pack_edit_in_meetings')}</button>
+        </div>`
+      : `<div class="notice" style="margin-bottom:12px">${t('cm_pack_no_meeting')}
+          <div style="margin-top:8px"><button type="button" class="btn small" onclick="showCommsTab('meetings')">${t('cm_pack_go_meetings')}</button></div>
+        </div>`;
 
     node.innerHTML = `
       <div class="card">
@@ -1007,17 +1064,19 @@
         <ul style="margin:0;padding-left:18px;font-size:13px;line-height:1.5">${(openQs.length ? openQs.slice(0, 10) : [t('pr_no_open_qs')]).map(q => `<li>${safe(q)}</li>`).join('')}</ul>
       </div>
       <div class="card" style="margin-top:12px">
-        <div class="split"><h3 style="margin:0">${t('cm_pack_title')}</h3><span class="tag">${safe(pack.status)}</span></div>
+        <div class="split"><h3 style="margin:0">${t('cm_pack_title')}</h3><span class="tag">${packStatusLabel(pack.status)}</span></div>
         <p class="muted" style="font-size:12px;margin:6px 0 12px">${t('cm_pack_lead')}</p>
+        ${meetingBlock}
+        <h4 class="mi-subhead">${t('cm_pack_sec_context')}</h4>
         <div class="formgroup"><label>${t('cm_pack_objective')}</label><textarea id="packObjective">${safe(pack.objective || `${t('cm_pack_obj_default')} ${partner.name.replace(' (FICTIONAL)', '')}`)}</textarea></div>
         <div class="formgroup"><label>${t('cm_pack_partner')}</label><textarea id="packPartner">${safe(pack.partnerSnapshot || `${partner.name} · ${partner.city}, ${partner.country} · ${partner.type} · FICTIONAL`)}</textarea></div>
         <div class="formgroup"><label>${t('cm_pack_product')}</label><textarea id="packProduct">${safe(pack.productSpecs || selectedProductLabel(c))}</textarea></div>
+        <h4 class="mi-subhead">${t('cm_pack_sec_clarify')}</h4>
         <div class="formgroup"><label>${t('cm_pack_gaps')}</label><textarea id="packMissing">${safe(missingLines.join('\n'))}</textarea></div>
         <div class="formgroup"><label>${t('cm_pack_questions')}</label><textarea id="packTradeQs">${safe(openQs.join('\n'))}</textarea></div>
+        <h4 class="mi-subhead">${t('cm_pack_sec_meeting')}</h4>
         <div class="formgroup"><label>${t('cm_pack_agenda')}</label><textarea id="packAgenda" rows="6">${safe(agenda)}</textarea></div>
         <div class="formgroup"><label>${t('cm_pack_decisions')}</label><textarea id="packDecisions">${safe(pack.expectedDecisions || t('cm_pack_decisions_default'))}</textarea></div>
-        <div class="formgroup"><label>${t('cm_pack_when')}</label><input type="datetime-local" id="packWhen" value="${safe(pack.proposedAt || '')}"></div>
-        <div class="formgroup"><label>${t('cm_meet_link')}</label><input id="packLink" value="${safe(pack.meetingLink || '')}" placeholder="https://meet.google.com/…"></div>
         <div style="display:flex;flex-wrap:wrap;gap:8px">
           <button class="btn" onclick="saveMeetingPack('Draft')">${t('cm_pack_save')}</button>
           <button class="btn outline" onclick="go('itinerary')">${t('cm_pack_trip')}</button>
@@ -1060,13 +1119,11 @@
       techCommercialQuestions: c.meetingPack?.techCommercialQuestions || [],
       agenda: byId('packAgenda')?.value || '',
       expectedDecisions: byId('packDecisions')?.value || '',
-      proposedAt: byId('packWhen')?.value || '',
-      meetingLink: byId('packLink')?.value || '',
       status: status || c.meetingPack?.status || 'Draft',
       updatedAt: new Date().toISOString()
     };
     touchCase(c); persist();
-    toast(t('toast_cm_pack', { status: c.meetingPack.status }));
+    toast(t('toast_cm_pack', { status: packStatusLabel(c.meetingPack.status) }));
     renderMeetingPrep();
   };
 
@@ -1588,7 +1645,7 @@
     go('meetings');
     setTimeout(() => {
       showCommsTab('prep');
-      toast(t('toast_cm_pack', { status: 'Draft' }));
+      toast(t('toast_cm_pack', { status: packStatusLabel('Draft') }));
     }, 40);
   };
 
@@ -1674,7 +1731,7 @@
     if (typeof renderMeetings === 'function') renderMeetings();
     if (typeof renderTripPlanning === 'function' && currentPage === 'itinerary') renderTripPlanning();
     if (typeof renderFollowUp === 'function') renderFollowUp();
-    toast(t('toast_cm_meet_status', { status }));
+    toast(t('toast_cm_meet_status', { status: meetStatusLabel(status) }));
   };
 
   window.closeFactoryModal = function () {
@@ -1720,7 +1777,7 @@
       <div class="formgroup"><label>${t('trip_visit_confirm_host')}</label><input id="fvContact" value="${safe(fv.contactPerson)}"></div>
       <div class="formgroup"><label>${t('trip_contact')}</label><input id="fvEmergency" value="${safe(fv.emergencyContact)}"></div>
       ${catalog.map(item => `<label class="check"><input type="checkbox" id="fv_${item.id}" ${fv.checks[item.id] ? 'checked' : ''}> ${safe(t('trip_visit_' + item.id) !== 'trip_visit_' + item.id ? t('trip_visit_' + item.id) : item.label)}</label>`).join('')}
-      ${prepQs.length ? `<div class="insight" style="margin-top:12px"><strong>${t('trip_bring_qs')}</strong><ul style="margin:8px 0 0;padding-left:18px">${prepQs.slice(0, 8).map(q => `<li>${safe(q)}</li>`).join('')}</ul><p class="muted" style="margin:8px 0 0;font-size:11px">${t('trip_bring_qs_note')}</p></div>` : ''}
+      ${prepQs.length ? `<div class="insight" style="margin-top:12px"><strong>${t('trip_bring_qs')}</strong><ul style="margin:8px 0 0;padding-left:18px">${prepQs.slice(0, 8).map(q => `<li>${safe(q)}</li>`).join('')}</ul><p class="muted" style="margin:8px 0 0;font-size:12px">${t('trip_bring_qs_note')}</p></div>` : ''}
       <div class="formgroup"><label>${t('trip_visit_notes')}</label><textarea id="fvNotes">${safe(fv.notes || prepQs.slice(0, 3).join(String.fromCharCode(10)))}</textarea></div>
       <div class="notice">${t('trip_visit_notice')}</div>`;
     byId('factoryback').classList.add('show');

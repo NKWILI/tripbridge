@@ -93,7 +93,7 @@
  if (byId('fuPageTitle')) byId('fuPageTitle').textContent = t('title_followup');
  if (byId('fuPageLead')) {
  byId('fuPageLead').textContent = partner
- ? `${safe(c.companyName || t('mi_your_company'))} → ${safe(partner.name.replace('', ''))}`
+ ? `${safe(c.companyName || t('mi_your_company'))} → ${safe(partner.name.replace(' (FICTIONAL)', ''))}`
  : t('fu_empty_lead');
  }
 
@@ -103,7 +103,7 @@
  else {
  const pf = TB.partnerFollowUpFor(c, partner.id);
  strip.innerHTML = `<div class="case-strip"><div>
- <strong>${safe(c.companyName || t('mi_your_company'))} → ${safe(partner.name.replace('', ''))}</strong>
+ <strong>${safe(c.companyName || t('mi_your_company'))} → ${safe(partner.name.replace(' (FICTIONAL)', ''))}</strong>
  <div class="muted">${safe(productLabel(c))} · ${safe(partner.country)} · ${safe(partnershipLabel(c))} · ${t('fu_status')}: ${t(statusLabelKey(pf.partnershipStatus))}</div>
  </div>
  <button class="btn small outline" onclick="go('meetings')">${t('fu_open_comms')}</button></div>`;
@@ -156,10 +156,10 @@
  node.innerHTML = `
  ${partners.length > 1 ? `<div class="formgroup"><label>${t('fu_partner_switch')}</label>
  <select onchange="setFollowUpPartner(this.value)">
- ${partners.map(p => `<option value="${p.id}" ${Number(p.id) === Number(partner.id) ? 'selected' : ''}>${safe(p.name.replace('', ''))} · ${safe(p.city)}</option>`).join('')}
+ ${partners.map(p => `<option value="${p.id}" ${Number(p.id) === Number(partner.id) ? 'selected' : ''}>${safe(p.name.replace(' (FICTIONAL)', ''))} · ${safe(p.city)}</option>`).join('')}
  </select></div>` : ''}
  <div class="insight" style="margin-bottom:12px">
- <strong>${safe(c.companyName || t('mi_your_company'))} → ${safe(partner.name.replace('', ''))}</strong>
+ <strong>${safe(c.companyName || t('mi_your_company'))} → ${safe(partner.name.replace(' (FICTIONAL)', ''))}</strong>
  <div class="mi-meta" style="margin-top:6px">${t('fu_sum_product')}: ${safe(productLabel(c) || '—')}</div>
  <div class="mi-meta">${t('fu_status')}: ${t(statusLabelKey(pf.partnershipStatus))} · ${t('fu_sum_open')}: ${openCount}</div>
  <div class="mi-meta">${t('fu_sum_last')}: ${safe(lastMeeting?.date || t('fu_none'))} · ${t('fu_sum_next')}: ${safe(nextAction?.title || nextAction?.text || t('fu_none'))}</div>
@@ -190,7 +190,7 @@
  return `<div class="listrow"><div style="flex:1">
  <strong>${safe(o.date || m?.date || '—')} · ${format === 'online' ? t('cm_meet_online') : format === 'in_person' ? t('cm_meet_in_person') : t('cm_meet_format_unknown')}</strong>
  <span class="badge" style="margin-left:8px">${t('fu_interest_' + o.interest)}</span>
- <div class="mi-meta">${safe(partner.name.replace('', ''))} · ${t('pd_fictional')}</div>
+ <div class="mi-meta">${safe(partner.name.replace(' (FICTIONAL)', ''))} · ${t('pd_fictional')}</div>
  <div class="formgroup" style="margin-top:8px"><label>${t('fu_summary')}</label>
  <textarea rows="2" onchange="updateMeetingOutcome('${o.id}','summary',this.value)">${safe(o.summary)}</textarea></div>
  <div class="formgroup"><label>${t('fu_topics')}</label>
@@ -326,11 +326,11 @@
  </select></div>
  <div class="formgroup"><label>${t('fu_status_note')}</label>
  <textarea rows="2" onchange="updatePartnershipStatusNote(this.value)">${safe(pf.statusNote || '')}</textarea></div>
- <p class="mi-meta">${t('fu_status_changed')}: ${safe(pf.statusChangedAt ? new Date(pf.statusChangedAt).toLocaleString() : t('fu_none'))}</p>
+ <p class="mi-meta">${t('fu_status_changed')}: ${safe(pf.statusChangedAt ? new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(pf.statusChangedAt)) : t('fu_none'))}</p>
  <p class="notice" style="margin-top:10px">${t('fu_pipe_notice')}</p>
  ${pf.statusHistory?.length ? `<h4 style="margin:14px 0 8px">${t('fu_status_history')}</h4>
  <ul style="margin:0;padding-left:18px;font-size:12px">${pf.statusHistory.slice().reverse().slice(0, 8).map(h =>
- `<li>${t(statusLabelKey(h.status))} · ${safe(h.at ? new Date(h.at).toLocaleDateString() : '')}${h.note ? ' — ' + safe(h.note) : ''}</li>`
+ `<li>${t(statusLabelKey(h.status))} · ${safe(h.at ? new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium' }).format(new Date(h.at)) : '')}${h.note ? ' — ' + safe(h.note) : ''}</li>`
  ).join('')}</ul>` : ''}`;
  }
 

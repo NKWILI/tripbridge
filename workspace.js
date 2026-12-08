@@ -1474,6 +1474,11 @@
     return String(m.value);
   }
 
+  /** Display HS / BTKI / CN codes without dots (681381). Stored values stay dotted for research matching. */
+  function formatHsDisplay(code) {
+    return String(code || '').replace(/\./g, '');
+  }
+
   let tpProductNames = new Map();
 
   /** Drawer state survives re-renders after status/note edits. */
@@ -1756,7 +1761,7 @@
         : '';
       const cands = (p.hsCandidates || []).map(h => `
         <button type="button" class="tp-cand${p.hsCode && p.hsCode.startsWith(h.code) ? ' on' : ''}" data-pid="${safe(p.id)}" data-code="${safe(h.code)}" onclick="setProductHs(this.dataset.pid, this.dataset.code)">
-          <b>${safe(h.code)}</b>
+          <b>${safe(formatHsDisplay(h.code))}</b>
           <span>${safe(hsFieldL(h.code, 'label', h.label))}</span>
           ${h.scope ? `<small>${safe(hsFieldL(h.code, 'scope', h.scope))}</small>` : ''}
         </button>`).join('') || `<span class="mi-meta">${t('tp_no_candidates')}</span>`;
@@ -1920,7 +1925,7 @@
         <div class="tp-rowlist"${collapsed ? ' hidden' : ''}>${rows}</div>
       </section>`;
     }).join('');
-    return summary + toolbar + `<p class="tp-app-legend">${t('tp_app_legend')}</p>` + blocks;
+    return summary + toolbar + `<details class="tp-app-legend"><summary>${t('tp_app_legend_title')}</summary><p>${t('tp_app_legend')}</p></details>` + blocks;
   }
 
   /** Product classification cards (multi- and single-product). */
@@ -1940,14 +1945,14 @@
         ? lt(criterionKey, '')
         : '';
       const chips = (p.hsCandidates || []).map(h =>
-        `<span class="tp-cand-chip"><b>${safe(h.code)}</b><em>${safe(hsFieldL(h.code, 'label', h.label))}</em></span>`
+        `<span class="tp-cand-chip"><b>${safe(formatHsDisplay(h.code))}</b><em>${safe(hsFieldL(h.code, 'label', h.label))}</em></span>`
       ).join('') || `<span class="mi-meta">${t('tp_no_candidates')}</span>`;
       return `<article class="tp-prod-card">
         <div><h4>${safe(name)}</h4><p class="mi-meta">${safe(cat || '')}</p></div>
         <div><div class="mi-subhead">${t('tp_cand_research')}</div><div class="tp-cand-chips">${chips}</div>
           ${criterionText ? `<p class="tp-dual-note">${safe(criterionText)}</p>` : ''}</div>
         <div><span class="tp-pill">${safe(t('tp_cls_' + p.status) || p.status)}</span>
-          ${p.hsCode ? `<span class="mi-meta"> · ${safe(p.hsCode)}</span>` : ''}</div>
+          ${p.hsCode ? `<span class="mi-meta"> · ${safe(formatHsDisplay(p.hsCode))}</span>` : ''}</div>
         <button type="button" class="btn small" onclick="openTpDrawer('cls', '${safe(p.id)}')">${t('tp_review_product')}</button>
       </article>`;
     }).join('');
@@ -2430,10 +2435,9 @@
       </section>
 
       <section class="mx-sec mi-section${act('tp-requirements')}" id="tp-requirements" aria-labelledby="tab-tp-requirements" style="--i:1">
-        ${secHead(2, t('tp_sec_requirements'), tpGuided ? t('tp_req_lead_guided', { product: product, country: countryLabel(prep.importDestination) || prep.importDestination }) : t('tp_req_lead', { product: product, country: countryLabel(prep.importDestination) || prep.importDestination }))}
+        ${secHead(2, t('tp_sec_requirements'), t('tp_req_lead', { product: product, country: countryLabel(prep.importDestination) || prep.importDestination }))}
         <p class="tp-req-honesty">${t('tp_req_honesty')}</p>
         ${pager('tp-requirements')}
-        ${tpGuided ? `<p class="mi-meta">${t('tp_ask_partner_hint')}</p>` : ''}
         ${renderRequirementsUi(prep)}
       </section>
 
@@ -2453,7 +2457,7 @@
         <div>
           <h3 class="tp-footer-save">${t('tp_save_progress')}</h3>
           <h3 class="tp-footer-ready">${t('tp_ready_next')}</h3>
-          <p class="muted" style="margin:4px 0 0;font-size:13px">${safe(product)} · ${safe(fromLabel)} → ${safe(toLabel)} · ${footerProgress}</p>
+          <p class="muted" style="margin:4px 0 0;font-size:15px">${safe(product)} · ${safe(fromLabel)} → ${safe(toLabel)} · ${footerProgress}</p>
           <p class="mi-meta" style="margin:6px 0 0">${safe(openLine)}</p>
         </div>
         <div class="mi-brief-actions">
@@ -2995,12 +2999,12 @@
         <strong>${safe(m.title || co?.name || t('cm_meet_untitled'))}</strong>
         <small>${safe(m.date)} ${safe(m.time || '')}${co ? ` · ${safe(t('trip_partner_based', { place: co.city }))}` : ''} · ${formatLabel}</small>
         ${m.zonesLabel ? `<div class="mi-meta">${safe(m.zonesLabel)}</div>` : ''}
-        <div style="font-size:12px;margin-top:5px">${safe(m.agenda || m.objective || '')}</div>
+        <div style="font-size:14px;margin-top:5px">${safe(m.agenda || m.objective || '')}</div>
         <span class="tag amber">${safe(m.status)}</span>
         ${!format && m.status === 'Confirmed' ? `<p class="mi-meta" style="margin:6px 0 0">${t('cm_meet_set_format')}</p>` : ''}
-        ${m.link ? `<div style="font-size:12px;margin-top:4px"><a href="${safe(m.link)}" target="_blank" rel="noopener">${t('cm_meet_open_link')}</a></div>` : ''}
-        ${m.location ? `<div style="font-size:12px;margin-top:4px">${t('cm_meet_location')}: ${safe(m.location)}</div>` : ''}
-        ${m.notes ? `<p style="font-size:12px">${t('notes_label')}: ${safe(m.notes)}</p>` : ''}
+        ${m.link ? `<div style="font-size:14px;margin-top:4px"><a href="${safe(m.link)}" target="_blank" rel="noopener">${t('cm_meet_open_link')}</a></div>` : ''}
+        ${m.location ? `<div style="font-size:14px;margin-top:4px">${t('cm_meet_location')}: ${safe(m.location)}</div>` : ''}
+        ${m.notes ? `<p style="font-size:14px">${t('notes_label')}: ${safe(m.notes)}</p>` : ''}
       </div><div style="display:grid;gap:7px">
         ${m.status === 'Draft' || m.status === 'Requested' || m.status === 'Proposed' ? `<button class="btn small" onclick="confirmMeeting(${m.id})">${t('cm_meet_confirm')}</button>` : ''}
         ${m.status === 'Confirmed' && !format ? `<button class="btn small" onclick="setMeetingFormat(${m.id},'in_person')">${t('cm_meet_set_in_person')}</button>
@@ -3300,12 +3304,6 @@
           ${objectives.map(o => `<button type="button" role="radio" class="onboard-option obx-radio ${d.goal === o.id ? 'selected' : ''}" aria-checked="${d.goal === o.id}" onclick="onboardSelectObjective('${o.id}')">
             <span class="obx-mono">${obIcon('target', 18)}</span><span class="obx-radio-text"><strong>${safe(objectiveLabel(o.id) || o.label)}</strong><small>${t('ob_obj_hint')}</small></span><span class="obx-dot" aria-hidden="true"></span></button>`).join('') || `<div class="notice">${t('ob_need_biz_type')}</div>`}
         </div>`}
-        <div class="obx-grid2" ${st()}>
-          <div class="obx-field"><label for="onboardTargetCountry">${t('ob_target_country')}</label><input id="onboardTargetCountry" value="${countryLabel(targetCountry)}" disabled></div>
-          <div class="obx-field"><label for="onboardCity">${t('ob_city_label')}</label>
-            <select class="onboard-select" id="onboardCity" onchange="onboardingDraft.targetCity=this.value;${live}">${obCityChoices().map(([v, label]) => `<option value="${v}" ${d.targetCity === v ? 'selected' : ''}>${label}</option>`).join('')}</select>
-          </div>
-        </div>
         <div class="obx-field" ${st()}><label id="onboardCaseProdLabel">${t('ob_case_products')}</label>
           <div class="onboard-chiprow" role="group" aria-labelledby="onboardCaseProdLabel">
             ${products.length ? products.map(p => {

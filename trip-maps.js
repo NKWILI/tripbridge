@@ -974,7 +974,7 @@
     const nudge = (missingDates || missingStay)
       ? `<div class="trip-details-nudge" role="status">${t('trip_details_nudge')}</div>`
       : '';
-    return `<p class="muted" style="margin:0 0 12px;font-size:12px">${t('trip_overview_lead')}</p>
+    return `<p class="muted" style="margin:0 0 12px;font-size:14px">${t('trip_overview_lead')}</p>
       ${nudge}
       <div class="insight" style="margin-bottom:12px">
         <strong>${safe(c.companyName || t('mi_your_company'))} → ${safe(displayPlaceName(partner?.name || meetingCompany(meetings[0])?.name || ''))}</strong>
@@ -1401,7 +1401,7 @@
       <strong>${safe(meta.name)}</strong>
       <div class="mi-meta">${safe(meta.type)} · ${safe(meta.roleLabel)}</div>
     </div>
-    <p class="muted" style="margin:0;font-size:12px">${t('trip_visit_lead')}</p>
+    <p class="muted" style="margin:0;font-size:14px">${t('trip_visit_lead')}</p>
     <div class="formgroup" style="margin-top:8px"><label>${t('trip_visit_notes')}</label>
       <textarea rows="2" onchange="updateVisitField('${meta.partnerKey}','notes',this.value)">${safe(vc.notes || '')}</textarea></div>
     <div class="formgroup"><label>${t('trip_visit_followups')}</label>
@@ -1508,7 +1508,7 @@
       ${nextHtml}
       <div class="insight trip-prep-guidance">
         <strong>${safe(guidance.title)}</strong>
-        <p class="muted" style="font-size:12px;margin:6px 0 0">${safe(guidance.disclaimer || t('trip_prep_lead'))}</p>
+        <p class="muted" style="font-size:14px;margin:6px 0 0">${safe(guidance.disclaimer || t('trip_prep_lead'))}</p>
         ${guidance.sources?.length ? `<p class="travel-doc-sources" style="margin:8px 0 0">${guidance.sources.map(s => `<a href="${safe(s.url)}" target="_blank" rel="noopener">${safe(s.name)}</a>`).join(' · ')}</p>` : ''}
       </div>
       <div class="trip-prep-filters" role="tablist">

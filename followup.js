@@ -183,7 +183,7 @@
  function renderOutcomesHtml(c, partner, completed, pf) {
  const outcomes = (pf.outcomes || []).slice().sort((a, b) => String(b.date).localeCompare(String(a.date)));
  const unlinkedCompleted = completed.filter(m => !outcomes.some(o => String(o.meetingId) === String(m.id)));
- return `<p class="muted" style="font-size:12px;margin:0 0 12px">${t('fu_outcomes_lead')}</p>
+ return `<p class="muted" style="font-size:14px;margin:0 0 12px">${t('fu_outcomes_lead')}</p>
  ${outcomes.length ? outcomes.map(o => {
  const m = (window.state.meetings || []).find(x => String(x.id) === String(o.meetingId));
  const format = o.format || m?.format || '';
@@ -242,7 +242,7 @@
  const order = { open: 0, in_progress: 1, completed: 2, cancelled: 3 };
  return (order[TB.normalizeFollowActionStatus(a.status)] ?? 9) - (order[TB.normalizeFollowActionStatus(b.status)] ?? 9);
  });
- return `<p class="muted" style="font-size:12px;margin:0 0 12px">${t('fu_actions_lead')}</p>
+ return `<p class="muted" style="font-size:14px;margin:0 0 12px">${t('fu_actions_lead')}</p>
  <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px">
  <button class="btn small outline" onclick="refreshFollowActions()">${t('fu_refresh_actions')}</button>
  </div>
@@ -252,7 +252,7 @@
  <div class="split" style="gap:10px;align-items:flex-start">
  <div style="flex:1;min-width:0">
  <strong>${safe(task.title || task.text)}</strong>
- ${task.description ? `<p class="muted" style="margin:4px 0 0;font-size:12px">${safe(task.description)}</p>` : ''}
+ ${task.description ? `<p class="muted" style="margin:4px 0 0;font-size:14px">${safe(task.description)}</p>` : ''}
  <div class="mi-meta">${t('fu_source')}: ${safe(task.source)} ${task.itemId ? '· ' + safe(task.itemId) : ''}</div>
  <div class="formrow" style="margin-top:8px">
  <div class="formgroup"><label>${t('fu_owner')}</label>
@@ -301,13 +301,13 @@
  leadTime: t('fu_neg_leadtime'), warranty: t('fu_neg_warranty'),
  exclusivity: t('fu_neg_excl'), notes: t('fu_neg_notes')
  };
- return `<p class="muted" style="font-size:12px;margin:0 0 8px">${t('fu_neg_lead')}</p>
+ return `<p class="muted" style="font-size:14px;margin:0 0 8px">${t('fu_neg_lead')}</p>
  <p class="mi-meta" style="margin:0 0 12px">${t('fu_neg_legal')}</p>
  ${TB.NEGOTIATION_FIELDS.map(key => {
  const term = fields[key] || { value: '', status: 'not_discussed', history: [] };
  return `<div class="listrow" style="align-items:flex-start">
  <div style="flex:1;min-width:0">
- <label style="font-weight:700;font-size:13px">${labels[key] || key}</label>
+ <label style="font-weight:700;font-size:15px">${labels[key] || key}</label>
  <input style="margin-top:6px;width:100%" value="${safe(term.value)}" onchange="updateNegotiationField('${key}',this.value)">
  ${term.history?.length ? `<div class="mi-meta" style="margin-top:4px">${t('fu_neg_prev')}: ${safe(term.history[term.history.length - 1].value || '—')} (${t('fu_neg_' + (term.history[term.history.length - 1].status || 'not_discussed'))})</div>` : ''}
  </div>
@@ -319,7 +319,7 @@
  }
 
  function renderStatusHtml(c, partner, pf) {
- return `<p class="muted" style="font-size:12px;margin:0 0 12px">${t('fu_pipe_lead')}</p>
+ return `<p class="muted" style="font-size:14px;margin:0 0 12px">${t('fu_pipe_lead')}</p>
  <div class="formgroup"><label>${t('fu_status')}</label>
  <select id="fuPipeStatus" onchange="changePartnershipStatus(this.value)">
  ${TB.PARTNERSHIP_PIPELINE.map(s => `<option value="${s}" ${pf.partnershipStatus === s ? 'selected' : ''}>${t(statusLabelKey(s))}</option>`).join('')}
@@ -329,7 +329,7 @@
  <p class="mi-meta">${t('fu_status_changed')}: ${safe(pf.statusChangedAt ? new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(pf.statusChangedAt)) : t('fu_none'))}</p>
  <p class="notice" style="margin-top:10px">${t('fu_pipe_notice')}</p>
  ${pf.statusHistory?.length ? `<h4 style="margin:14px 0 8px">${t('fu_status_history')}</h4>
- <ul style="margin:0;padding-left:18px;font-size:12px">${pf.statusHistory.slice().reverse().slice(0, 8).map(h =>
+ <ul style="margin:0;padding-left:18px;font-size:14px">${pf.statusHistory.slice().reverse().slice(0, 8).map(h =>
  `<li>${t(statusLabelKey(h.status))} · ${safe(h.at ? new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium' }).format(new Date(h.at)) : '')}${h.note ? ' — ' + safe(h.note) : ''}</li>`
  ).join('')}</ul>` : ''}`;
  }

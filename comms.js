@@ -637,11 +637,11 @@
       <div class="meet-room-top">
         <div>
           <strong>${safe(displayName)}</strong>
-          <span class="muted" style="font-size:12px">${safe(partner.city)} · ${activeCall.mode === 'audio' ? t('cm_call_mode_audio') : t('cm_call_mode_video')}${activeCall.sharing ? ` · ${t('cm_call_sharing')}` : ''}</span>
+          <span class="muted" style="font-size:14px">${safe(partner.city)} · ${activeCall.mode === 'audio' ? t('cm_call_mode_audio') : t('cm_call_mode_video')}${activeCall.sharing ? ` · ${t('cm_call_sharing')}` : ''}</span>
         </div>
         <div style="text-align:right">
           <span class="meet-status-chip" id="callTimer">${callElapsedLabel()}</span>
-          <div class="muted" style="font-size:12px;margin-top:6px">${t('cm_call_sim_badge')}</div>
+          <div class="muted" style="font-size:14px;margin-top:6px">${t('cm_call_sim_badge')}</div>
         </div>
       </div>
       <div class="meet-stage">
@@ -657,7 +657,7 @@
             <div class="meet-avatar" id="callSelfAvatar" aria-hidden="true">${safe((youLabel || 'Y').slice(0, 2).toUpperCase())}</div>
             <span class="meet-tile-label">${safe(youLabel)}${activeCall.micOn ? '' : ` · ${t('cm_call_muted')}`}</span>
           </div>
-          <p class="muted" style="font-size:12px;color:#a9b4c4;margin:0">${t('cm_call_controls_hint')}</p>
+          <p class="muted" style="font-size:14px;color:#a9b4c4;margin:0">${t('cm_call_controls_hint')}</p>
         </div>
       </div>
       <div class="meet-controls" role="toolbar" aria-label="${t('cm_call_toolbar')}">
@@ -708,7 +708,7 @@
     node.innerHTML = `<div class="card">
       <div class="split"><div>
         <h3 style="margin:0">${t('cm_docs_title')}</h3>
-        <p class="muted" style="margin:4px 0 0;font-size:12px">${t('cm_docs_lead')}</p>
+        <p class="muted" style="margin:4px 0 0;font-size:14px">${t('cm_docs_lead')}</p>
       </div>
         <button class="btn small outline" onclick="refreshDocRequests()">${t('cm_docs_refresh')}</button></div>
       ${ordered.length ? ordered.map(dr => {
@@ -718,7 +718,7 @@
           <div class="split" style="gap:10px;align-items:flex-start">
             <div style="flex:1;min-width:0">
               <h4 class="ready-action-title">${safe(dr.title)}</h4>
-              <p class="muted" style="margin:4px 0 0;font-size:12px">${t('cm_docs_ready')}: ${safe(t(RESP_KEY[readyStatus] || 'pr_resp_needs'))}</p>
+              <p class="muted" style="margin:4px 0 0;font-size:14px">${t('cm_docs_ready')}: ${safe(t(RESP_KEY[readyStatus] || 'pr_resp_needs'))}</p>
               <div class="formgroup" style="margin-top:8px"><label>${t('cm_docs_draft')}</label>
                 <textarea rows="3" onchange="updateDocRequest('${dr.id}','draftMessage',this.value)">${safe(dr.draftMessage)}</textarea>
               </div>
@@ -852,7 +852,7 @@
     if (byId('meetingsListTitle')) byId('meetingsListTitle').textContent = t('cm_meetings_list');
     node.innerHTML = `<div class="card">
       <h3 style="margin:0 0 8px">${t('cm_meet_propose')}</h3>
-      <p class="muted" style="margin:0 0 12px;font-size:12px">${t('cm_meet_lead')}</p>
+      <p class="muted" style="margin:0 0 12px;font-size:14px">${t('cm_meet_lead')}</p>
       <div class="formrow">
         <div class="formgroup"><label>${t('cm_meet_title')}</label><input id="meetTitle" placeholder="${t('cm_meet_title_ph')}"></div>
         <div class="formgroup"><label>${t('cm_meet_format')}</label>
@@ -872,7 +872,7 @@
           </select>
         </div>
       </div>
-      <p class="muted" id="meetZonePreview" style="font-size:12px;margin:0 0 10px">${t('cm_meet_zones_hint')}</p>
+      <p class="muted" id="meetZonePreview" style="font-size:14px;margin:0 0 10px">${t('cm_meet_zones_hint')}</p>
       <div class="formgroup" id="meetLinkGroup"><label>${t('cm_meet_link')}</label><input id="meetLink" placeholder="https://meet.google.com/…"></div>
       <div class="formgroup" id="meetLocGroup" style="display:none"><label>${t('cm_meet_location')}</label><input id="meetLocation" placeholder="${t('cm_meet_location_ph')}"></div>
       <div class="formgroup"><label>${t('cm_meet_agenda')}</label><textarea id="meetAgenda" rows="3" placeholder="${t('cm_meet_agenda_ph')}"></textarea></div>
@@ -1050,7 +1050,7 @@
     node.innerHTML = `
       <div class="card">
         <h3 style="margin:0 0 8px">${t('pitch_builder')}</h3>
-        <p class="muted" style="margin:0 0 12px;font-size:12px">${t('pr_pitch_lead')}</p>
+        <p class="muted" style="margin:0 0 12px;font-size:14px">${t('pr_pitch_lead')}</p>
         <div class="formgroup"><label>${t('company_name')}</label><input id="prepPitchName" value="${safe(pitch.name || '')}" onchange="savePitchFields()"></div>
         <div class="formgroup"><label>${t('offer_label')}</label><textarea id="prepPitchOffer" rows="2" onchange="savePitchFields()">${safe(pitch.offer || '')}</textarea></div>
         <div class="formgroup"><label>${t('ask_label')}</label><textarea id="prepPitchAsk" rows="2" onchange="savePitchFields()">${safe(pitch.ask || '')}</textarea></div>
@@ -1060,12 +1060,12 @@
       </div>
       <div class="card" style="margin-top:12px">
         <h3 style="margin:0 0 8px">${t('cm_open_qs_title')}</h3>
-        <p class="muted" style="margin:0 0 8px;font-size:12px">${t('cm_open_qs_lead')}</p>
-        <ul style="margin:0;padding-left:18px;font-size:13px;line-height:1.5">${(openQs.length ? openQs.slice(0, 10) : [t('pr_no_open_qs')]).map(q => `<li>${safe(q)}</li>`).join('')}</ul>
+        <p class="muted" style="margin:0 0 8px;font-size:14px">${t('cm_open_qs_lead')}</p>
+        <ul style="margin:0;padding-left:18px;font-size:15px;line-height:1.5">${(openQs.length ? openQs.slice(0, 10) : [t('pr_no_open_qs')]).map(q => `<li>${safe(q)}</li>`).join('')}</ul>
       </div>
       <div class="card" style="margin-top:12px">
         <div class="split"><h3 style="margin:0">${t('cm_pack_title')}</h3><span class="tag">${packStatusLabel(pack.status)}</span></div>
-        <p class="muted" style="font-size:12px;margin:6px 0 12px">${t('cm_pack_lead')}</p>
+        <p class="muted" style="font-size:14px;margin:6px 0 12px">${t('cm_pack_lead')}</p>
         ${meetingBlock}
         <h4 class="mi-subhead">${t('cm_pack_sec_context')}</h4>
         <div class="formgroup"><label>${t('cm_pack_objective')}</label><textarea id="packObjective">${safe(pack.objective || `${t('cm_pack_obj_default')} ${partner.name.replace(' (FICTIONAL)', '')}`)}</textarea></div>
@@ -1353,7 +1353,7 @@
         <div class="split" style="gap:8px;align-items:flex-start">
           <div style="flex:1;min-width:0">
             <strong>${safe(title)}</strong>
-            <p style="margin:4px 0 0;font-size:13px;line-height:1.4">${safe(question)}</p>
+            <p style="margin:4px 0 0;font-size:15px;line-height:1.4">${safe(question)}</p>
             <p class="mi-meta" style="margin:8px 0 0">${t('pr_group_later')}</p>
           </div>
         </div>
@@ -1363,7 +1363,7 @@
       <div class="split" style="gap:8px;align-items:flex-start">
         <div style="flex:1;min-width:0">
           <strong>${safe(title)}</strong>
-          <p style="margin:4px 0 0;font-size:13px;line-height:1.4">${safe(question)}</p>
+          <p style="margin:4px 0 0;font-size:15px;line-height:1.4">${safe(question)}</p>
           ${guided && hint && hint !== question ? `<p class="pres-contact-note">${t('pr_why_matters')}: ${safe(hint)}</p>` : ''}
         </div>
         <span class="status-pill ${resp === 'missing' ? 'challenging' : resp === 'confirmed' ? 'sourced' : 'hypothesis'}">${safe(statusLbl)}</span>
@@ -1373,7 +1373,7 @@
       <div class="formgroup" style="margin-top:10px"><label>${t('pr_evidence_or_note')}</label>
         <textarea rows="2" onchange="setPartnerReadyItemNotes(${partner.id},'${item.id}',this.value)" placeholder="${t('pr_evidence_or_note_ph')}">${safe(noteVal)}</textarea>
       </div>
-      ${ask ? `<p style="margin:8px 0 0;font-size:12px"><b>${t('pr_recommended')}:</b> ${safe(ask)}</p>
+      ${ask ? `<p style="margin:8px 0 0;font-size:14px"><b>${t('pr_recommended')}:</b> ${safe(ask)}</p>
         <button class="btn small" style="margin-top:8px" onclick="requestPartnerDoc(${partner.id},'${item.id}')">${t('pr_prepare_request')}</button>` : ''}
     </div>`;
   }
@@ -1383,8 +1383,8 @@
       <div class="split" style="gap:8px;align-items:flex-start">
         <div style="flex:1;min-width:0">
           <strong>${safe(r.title)}</strong>
-          <p class="muted" style="margin:4px 0 0;font-size:12px">${safe(r.notes || r.evidenceNote || r.question || '')}</p>
-          ${r.nextAction ? `<p style="margin:6px 0 0;font-size:12px"><b>${t('pr_recommended')}:</b> ${safe(r.nextAction)}</p>` : ''}
+          <p class="muted" style="margin:4px 0 0;font-size:14px">${safe(r.notes || r.evidenceNote || r.question || '')}</p>
+          ${r.nextAction ? `<p style="margin:6px 0 0;font-size:14px"><b>${t('pr_recommended')}:</b> ${safe(r.nextAction)}</p>` : ''}
         </div>
         <span class="status-pill ${r.response === 'missing' ? 'challenging' : 'hypothesis'}">${safe(r.reportLabel)}</span>
       </div>
@@ -1414,7 +1414,7 @@
           ${verify.map(r => renderFindingRow(r, partnerId)).join('')}`;
       }
       if (!gaps.length && !verify.length) {
-        body += `<p class="muted" style="font-size:13px">${t('pr_findings_none_yet')}</p>`;
+        body += `<p class="muted" style="font-size:15px">${t('pr_findings_none_yet')}</p>`;
       }
       body += `<div class="pr-not-assessed">
         <button type="button" class="btn small outline" onclick="toggleReadyNotAssessed()" aria-expanded="${readyShowNotAssessed}">
@@ -1429,7 +1429,7 @@
 
     return `<div class="card pr-findings" id="gapAnalysisCard">
       <h3 style="margin:0">${t('pr_findings_title')}</h3>
-      <p class="muted" style="margin:4px 0 12px;font-size:12px">${t('pr_findings_lead')}</p>
+      <p class="muted" style="margin:4px 0 12px;font-size:14px">${t('pr_findings_lead')}</p>
       ${body}
     </div>`;
   }
@@ -1441,7 +1441,7 @@
     const hiddenCount = Math.max(0, active.length - 5);
     return `<div class="card pr-actions-card">
       <div class="split"><div><h3 style="margin:0">${t('pr_next_actions_title')}</h3>
-        <p class="muted" style="margin:4px 0 0;font-size:12px">${t('pr_next_actions_lead')}</p>
+        <p class="muted" style="margin:4px 0 0;font-size:14px">${t('pr_next_actions_lead')}</p>
       </div>
         <button class="btn small outline" onclick="refreshReadyActions(${partner.id})">${t('pr_refresh_actions')}</button></div>
       ${visible.length ? visible.map(a => {
@@ -1451,8 +1451,8 @@
           <div class="split" style="gap:10px;align-items:flex-start">
             <div style="flex:1">
               <strong>${safe(a.title)}</strong>
-              <p class="muted" style="margin:4px 0 0;font-size:12px">${safe(a.description || '')}</p>
-              <p style="margin:6px 0 0;font-size:12px">
+              <p class="muted" style="margin:4px 0 0;font-size:14px">${safe(a.description || '')}</p>
+              <p style="margin:6px 0 0;font-size:14px">
                 <b>${t('pr_action_owner')}:</b> ${safe(a.owner || responsibilityLabel(a.actionOwner))}
                 ${a.evidenceProvider && a.evidenceProvider !== 'unassigned' ? ` · <b>${t('pr_evidence_provider')}:</b> ${safe(responsibilityLabel(a.evidenceProvider))}` : ''}
                 ${related ? ` · <b>${t('pr_related')}:</b> ${safe(related.title)}` : ''}
@@ -1777,7 +1777,7 @@
       <div class="formgroup"><label>${t('trip_visit_confirm_host')}</label><input id="fvContact" value="${safe(fv.contactPerson)}"></div>
       <div class="formgroup"><label>${t('trip_contact')}</label><input id="fvEmergency" value="${safe(fv.emergencyContact)}"></div>
       ${catalog.map(item => `<label class="check"><input type="checkbox" id="fv_${item.id}" ${fv.checks[item.id] ? 'checked' : ''}> ${safe(t('trip_visit_' + item.id) !== 'trip_visit_' + item.id ? t('trip_visit_' + item.id) : item.label)}</label>`).join('')}
-      ${prepQs.length ? `<div class="insight" style="margin-top:12px"><strong>${t('trip_bring_qs')}</strong><ul style="margin:8px 0 0;padding-left:18px">${prepQs.slice(0, 8).map(q => `<li>${safe(q)}</li>`).join('')}</ul><p class="muted" style="margin:8px 0 0;font-size:12px">${t('trip_bring_qs_note')}</p></div>` : ''}
+      ${prepQs.length ? `<div class="insight" style="margin-top:12px"><strong>${t('trip_bring_qs')}</strong><ul style="margin:8px 0 0;padding-left:18px">${prepQs.slice(0, 8).map(q => `<li>${safe(q)}</li>`).join('')}</ul><p class="muted" style="margin:8px 0 0;font-size:14px">${t('trip_bring_qs_note')}</p></div>` : ''}
       <div class="formgroup"><label>${t('trip_visit_notes')}</label><textarea id="fvNotes">${safe(fv.notes || prepQs.slice(0, 3).join(String.fromCharCode(10)))}</textarea></div>
       <div class="notice">${t('trip_visit_notice')}</div>`;
     byId('factoryback').classList.add('show');

@@ -12,6 +12,15 @@
  ecId: { name: 'European Commission — EU–Indonesia agreements', url: 'https://policy.trade.ec.europa.eu/eu-trade-relationships-country-and-region/countries-and-regions/indonesia/eu-indonesia-agreements_en', date: 'Reviewed 2026', year: 2026, scope: 'IEU–CEPA legal status (not product statistics)', status: 'verified' },
  destatis: { name: 'Destatis (German Federal Statistical Office)', url: 'https://www.destatis.de/', date: null, year: null, scope: 'German trade statistics portal', status: 'verified' },
  bps: { name: 'BPS Statistics Indonesia', url: 'https://www.bps.go.id/', date: null, year: null, scope: 'Indonesian official statistics portal', status: 'verified' },
+ directory: {
+ name: 'TripBridge company directory (public sources)',
+ url: null,
+ document: 'Compiled from public sources, not contacted, nothing independently verified.',
+ date: 'Compiled 2026',
+ year: 2026,
+ scope: 'Named manufacturers listed from public directories; not share data.',
+ status: 'research_reported'
+ },
  comtradeResearch: {
  name: 'UN Comtrade (as cited in research report)',
  url: null,
@@ -41,19 +50,59 @@
  const category = group.label;
  const leadByGroup = {
  brake_friction: {
- textKey: 'mi_dist_lead_brake',
- text: 'A safety-critical wear part: the purchase decision rests on documented performance, which makes technical documentation part of the sale. Indonesian manufacturers in this category include Akebono Brake Astra, Chemco Harapan Nusantara and Indoprima Gemilang.',
- status: 'research_reported'
+ sourced: {
+ textKey: 'mi_dist_lead_brake_src',
+ text: 'Indonesian manufacturers in this category include Akebono Brake Astra, Chemco Harapan Nusantara and Indoprima Gemilang.',
+ status: 'research_reported',
+ source: OFFICIAL.directory
+ },
+ assessment: {
+ textKey: 'mi_dist_lead_brake_assess',
+ text: 'A safety-critical wear part: the purchase decision rests on documented performance, which makes technical documentation part of the sale.',
+ status: 'team_assessment'
+ }
  },
  filtration: {
- textKey: 'mi_dist_lead_filter',
- text: 'High replacement frequency — every 10,000 to 15,000 km across a fleet of 24.0 million cars and 131.5 million motorcycles — makes this a volume business. The main competitor is not another importer but Indonesian production: Selamat Sempurna (Sakura Filter), Duta Nichirindo and DENSO Indonesia all manufacture locally.',
- status: 'research_reported'
+ sourced: [
+ {
+ textKey: 'mi_dist_lead_filter_fleet',
+ text: 'BPS 2024: 20.4 m passenger cars and 139.5 m motorcycles.',
+ status: 'research_reported',
+ source: OFFICIAL.bps
+ },
+ {
+ textKey: 'mi_dist_lead_filter_makers',
+ text: 'Selamat Sempurna (Sakura Filter), Duta Nichirindo and DENSO Indonesia manufacture locally.',
+ status: 'research_reported',
+ source: OFFICIAL.directory
+ }
+ ],
+ assessment: {
+ textKey: 'mi_dist_lead_filter_assess',
+ text: 'High replacement frequency — every 10,000 to 15,000 km — makes this a volume business. The main competitor is not another importer but Indonesian production.',
+ status: 'team_assessment'
+ }
  },
  shock_absorbers: {
- textKey: 'mi_dist_lead_shock',
- text: 'Bulky and heavy, so freight and warehousing take a larger share of landed cost than for the other two products. PT Kayaba Indonesia (KYB) is the dominant local manufacturer, alongside Showa Indonesia and Dharma Polimetal. Bilateral trade fell 25.2% since 2023, the weakest of the three.',
- status: 'research_reported'
+ sourced: [
+ {
+ textKey: 'mi_dist_lead_shock_makers',
+ text: 'PT Kayaba Indonesia (KYB), Showa Indonesia and Dharma Polimetal manufacture locally.',
+ status: 'research_reported',
+ source: OFFICIAL.directory
+ },
+ {
+ textKey: 'mi_dist_lead_shock_trade',
+ text: 'Bilateral trade fell 25.2% since 2023, the weakest of the three.',
+ status: 'research_reported',
+ source: OFFICIAL.comtradeResearch
+ }
+ ],
+ assessment: {
+ textKey: 'mi_dist_lead_shock_assess',
+ text: 'Bulky and heavy, so freight and warehousing take a larger share of landed cost than for the other two products.',
+ status: 'team_assessment'
+ }
  }
  };
  const oppByGroup = {

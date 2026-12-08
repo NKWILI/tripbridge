@@ -681,11 +681,27 @@
         : ch.relevance
     }));
     const rawLead = intel.distributionLead || null;
+    const leadPart = (part) => {
+      if (!part) return null;
+      if (Array.isArray(part)) return part.map(leadPart).filter(Boolean);
+      return {
+        text: part.textKey ? lt(part.textKey, part.text || '') : (part.text || ''),
+        status: part.status || 'research_reported',
+        source: part.source || null
+      };
+    };
     const productLead = rawLead
-      ? {
-        text: rawLead.textKey ? lt(rawLead.textKey, rawLead.text || '') : (rawLead.text || ''),
-        status: rawLead.status || 'research_reported'
-      }
+      ? (rawLead.sourced || rawLead.assessment)
+        ? { sourced: leadPart(rawLead.sourced), assessment: leadPart(rawLead.assessment) }
+        : {
+          sourced: leadPart({
+            textKey: rawLead.textKey,
+            text: rawLead.text,
+            status: rawLead.status || 'research_reported',
+            source: rawLead.source
+          }),
+          assessment: null
+        }
       : null;
     return {
       sectionTitle: t('mi_sec_distribution'),
@@ -1095,7 +1111,25 @@
         ${needsProduct ? '' : `<div class="mx-dist">
           <div>
             ${!sourcing && !allMode && dist.productLead
-              ? `<p class="mx-dist-product-lead">${intelStatusPill(dist.productLead.status)}<span>${safe(dist.productLead.text)}</span></p>`
+              ? (() => {
+                const leadSourceHtml = (part) => {
+                  if (!part || !part.source) return '';
+                  const src = part.source;
+                  const name = src.name || src.document || '';
+                  const link = src.url
+                    ? `<a href="${safe(src.url)}" target="_blank" rel="noopener">${safe(name)}</a>`
+                    : safe(name);
+                  const scope = src.scope ? ` · ${safe(src.scope)}` : '';
+                  return `<span class="mi-meta mx-lead-source">${link}${scope}</span>`;
+                };
+                const para = (part) => part && part.text
+                  ? `<p class="mx-dist-product-lead">${intelStatusPill(part.status)}<span>${safe(part.text)}</span>${leadSourceHtml(part)}</p>`
+                  : '';
+                const sourcedParas = Array.isArray(dist.productLead.sourced)
+                  ? dist.productLead.sourced.map(para).join('')
+                  : para(dist.productLead.sourced);
+                return `${sourcedParas}${para(dist.productLead.assessment)}`;
+              })()
               : ''}
             <h4 class="mi-subhead">${sourcing ? t('mi_supplier_channels') : t('mi_channels')}</h4>
             ${!sourcing && !allMode && dist.channels.length
@@ -1718,7 +1752,7 @@
       const criterionKey = p.id ? ('hs_' + p.id + '_criterion') : '';
       const criterionText = criterionKey && typeof lt === 'function' ? lt(criterionKey, '') : '';
       const dualNote = (p.hsCandidates || []).length > 1 && criterionText
-        ? `<p class="mi-meta tp-dual-note">${safe(criterionText)}</p>`
+        ? `<p class="tp-dual-note">${safe(criterionText)}</p>`
         : '';
       const cands = (p.hsCandidates || []).map(h => `
         <button type="button" class="tp-cand${p.hsCode && p.hsCode.startsWith(h.code) ? ' on' : ''}" data-pid="${safe(p.id)}" data-code="${safe(h.code)}" onclick="setProductHs(this.dataset.pid, this.dataset.code)">
@@ -1786,6 +1820,8 @@
     const counts = {};
     TP_ACTION_GROUPS.forEach(g => { counts[g.id] = 0; });
     items.forEach(item => {
+      if (item.applicability === 'not_applicable') return;
+      if (item.prepStatus === 'ready') return;
       const cat = tpActionCategoryId(item);
       counts[cat] = (counts[cat] || 0) + 1;
     });
@@ -1793,18 +1829,18 @@
     const clsReady = tpClassificationReady(prep);
     const planLines = TP_ACTION_GROUPS
       .filter(g => counts[g.id] > 0)
-      .map(g => `<li>${tpActionIcon(g.icon, 14)}<span>${t(g.key)}</span><em>${counts[g.id]}</em></li>`)
+      .map(g => `<li>${tpActionIcon(g.icon, 14)}<span>${t(g.key)}</span><em>${counts[g.id]} ${t('tp_plan_open')}</em></li>`)
       .join('');
 
     const summary = `<div class="tp-plan-card">
       <h3>${t('tp_plan_title')}</h3>
+      <p class="mi-meta">${t('tp_plan_prep_note')}</p>
       <ul class="tp-plan-list">${planLines}</ul>
       ${!clsReady ? `<div class="tp-plan-rec">
         <strong>${t('tp_plan_cls_title')}</strong>
         <p>${t('tp_plan_cls_body')}</p>
         <button type="button" class="btn small" onclick="setTradeTab('tp-classification')">${t('tp_plan_cls_cta')}</button>
       </div>` : ''}
-      <p class="mi-meta">${t('tp_plan_prep_note')}</p>
     </div>`;
 
     const toolbar = `<div class="tp-toolbar">
@@ -1909,7 +1945,7 @@
       return `<article class="tp-prod-card">
         <div><h4>${safe(name)}</h4><p class="mi-meta">${safe(cat || '')}</p></div>
         <div><div class="mi-subhead">${t('tp_cand_research')}</div><div class="tp-cand-chips">${chips}</div>
-          ${criterionText ? `<p class="mi-meta tp-dual-note">${safe(criterionText)}</p>` : ''}</div>
+          ${criterionText ? `<p class="tp-dual-note">${safe(criterionText)}</p>` : ''}</div>
         <div><span class="tp-pill">${safe(t('tp_cls_' + p.status) || p.status)}</span>
           ${p.hsCode ? `<span class="mi-meta"> · ${safe(p.hsCode)}</span>` : ''}</div>
         <button type="button" class="btn small" onclick="openTpDrawer('cls', '${safe(p.id)}')">${t('tp_review_product')}</button>
@@ -2969,13 +3005,15 @@
         ${m.status === 'Draft' || m.status === 'Requested' || m.status === 'Proposed' ? `<button class="btn small" onclick="confirmMeeting(${m.id})">${t('cm_meet_confirm')}</button>` : ''}
         ${m.status === 'Confirmed' && !format ? `<button class="btn small" onclick="setMeetingFormat(${m.id},'in_person')">${t('cm_meet_set_in_person')}</button>
         <button class="btn small outline" onclick="setMeetingFormat(${m.id},'online')">${t('cm_meet_set_online')}</button>` : ''}
-        ${(format === 'online' || !format) && m.status !== 'Cancelled' && m.status !== 'Completed' ? `<button class="btn small" onclick="joinMeetingCall(${m.id})">${t('cm_join_demo_call')}</button>` : ''}
-        ${m.status === 'Confirmed' ? `<button class="btn small outline" onclick="setMeetingStatus(${m.id},'Completed')">${t('cm_meet_complete')}</button>` : ''}
-        ${tripOk ? `<button class="btn small" onclick="go('itinerary')">${t('cm_pack_trip')}</button>
-        <button class="btn small outline" onclick="openFactoryPrep(${m.id})">${t('cm_meet_factory')}</button>` : ''}
+        ${(format === 'online' || !format) && m.status !== 'Cancelled' && m.status !== 'Completed' ? `<button class="btn small outline" onclick="joinMeetingCall(${m.id})">${t('cm_join_demo_call')}</button>` : ''}
+        ${m.status === 'Confirmed' ? `<button class="btn small${format ? '' : ' outline'}" onclick="setMeetingStatus(${m.id},'Completed')">${t('cm_meet_complete')}</button>` : ''}
+        ${tripOk ? `<button class="btn small outline" onclick="go('itinerary')">${t('cm_pack_trip')}</button>` : ''}
         ${m.status !== 'Cancelled' && m.status !== 'Completed' ? `<button class="btn small outline" onclick="setMeetingStatus(${m.id},'Cancelled')">${t('cm_meet_cancel')}</button>` : ''}
-        <button class="btn small outline" onclick="go('followup')">${t('follow_up')}</button>
-        <button class="btn small outline" onclick="deleteMeeting(${m.id})">${t('remove')}</button>
+        <div class="meet-nav-links">
+          ${tripOk ? `<button type="button" class="linklike" onclick="openFactoryPrep(${m.id})">${t('cm_meet_factory')}</button>` : ''}
+          <button type="button" class="linklike" onclick="go('followup')">${t('follow_up')}</button>
+        </div>
+        <button class="btn small outline is-danger" onclick="deleteMeeting(${m.id})">${t('remove')}</button>
       </div></div>`;
     }).join('') : `<div class="empty">${t('no_meetings')}</div>`) + previousHtml;
   }
@@ -3593,11 +3631,11 @@
       if (!company.warehouse) missingQs.push(t('pd_q_warehouse'));
     }
 
-    return `<div class="case-gap pd-profile-fit">
+    return `<div class="card pd-profile-fit">
       <div class="mi-split-cols">
         <div>
           <h4 class="mi-subhead">${t('pd_sec_company')}</h4>
-          <p style="margin:0;font-size:13px;line-height:1.5">
+          <p style="margin:0;line-height:1.5">
             ${safe(company.city)}, ${safe(countryLabel(company.country))}<br>
             <b>${t('pd_coverage')}:</b> ${safe(markets)}<br>
             ${company.website ? `<a href="${safe(company.website)}" target="_blank" rel="noopener">${t('pd_website')}</a>` : `<span class="muted">${t('pd_website_none')}</span>`}
@@ -3605,11 +3643,11 @@
         </div>
         <div>
           <h4 class="mi-subhead">${t('pd_sec_products')}</h4>
-          <p style="margin:0;font-size:13px"><b>${t('pd_categories')}:</b> ${safe(cats)}</p>
-          <p style="margin:6px 0 0;font-size:13px"><b>${t('pd_products')}:</b> ${safe(productLabelsForCompany(company, fit))}</p>
+          <p style="margin:0"><b>${t('pd_categories')}:</b> ${safe(cats)}</p>
+          <p style="margin:6px 0 0"><b>${t('pd_products')}:</b> ${safe(productLabelsForCompany(company, fit))}</p>
         </div>
       </div>
-      ${missingQs.length ? `<p style="margin:12px 0 0;font-size:12px"><b>${t('pd_next_questions')}:</b> ${safe(missingQs.join(' · '))}</p>` : ''}
+      ${missingQs.length ? `<p class="notice pd-next-questions"><b>${t('pd_next_questions')}:</b> ${safe(missingQs.join(' · '))}</p>` : ''}
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
         <button class="btn small outline" onclick="togglePartnerShortlist(${company.id});openCompany(${company.id})">${shortlisted ? t('pd_remove_shortlist') : t('pd_shortlist_btn')}</button>
         <button class="btn small outline" onclick="go('partners')">${t('pd_back_discovery')}</button>

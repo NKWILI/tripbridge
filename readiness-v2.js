@@ -354,13 +354,15 @@
 
   function askInline(partner, item, meta, pr, source) {
     const cur = TB.assessmentResponseFromItem(item);
-    // Partner questions: show the ask under every item. Research/check: only after Gap/Verify.
-    if (source !== 'partner' && cur !== 'missing' && cur !== 'needs_verification') return '';
+    // Hide once answered Yes/N/A. Partner questions stay visible until then;
+    // research/check only after Gap/Verify (including requested → needs_verification).
+    if (cur === 'confirmed' || cur === 'not_applicable') return '';
+    if (source !== 'partner' && !cur) return '';
     const ask = readyItemText(item.id, 'ask', metaField(meta, 'ask'), pr) || metaField(meta, 'ask');
     if (!ask) return '';
     return `<div class="rx-ask">
       <p class="rx-ask-text"><strong>${t('pr_recommended')}:</strong> ${safe(ask)}</p>
-      <button type="button" class="btn small outline" onclick="requestPartnerDoc(${partner.id},'${item.id}')">${t('pr_prepare_request')}</button>
+      <button type="button" class="btn small" onclick="requestPartnerDoc(${partner.id},'${item.id}')">${t('pr_prepare_request')}</button>
     </div>`;
   }
 
@@ -631,11 +633,11 @@
       </aside>`;
       return `${renderHeader(c, partner, pr, headerOpts)}${renderStageSwitch(pr)}
         <div class="rx-g-layout">
-          <aside class="rx-side rx-g-side">${guidedTopicList(pr, catalog, queue)}</aside>
+          <aside class="rx-side rx-g-side">${guidedTopicList(partner.id, pr, catalog, queue)}</aside>
           <div class="rx-card">
-            <h2 class="rx-g-q">${t('rx_quick_done_title')}</h2>
+            <h2 class="rx-g-q">${t(readyAssessmentStage === 'screening' ? 'rx_quick_done_title' : 'rx_full_done_title')}</h2>
             <div style="display:flex;flex-direction:column;gap:10px;margin-top:16px">
-              <button type="button" class="btn" onclick="readyGuidedReview(${partner.id})">${t('rx_review_msg')}</button>
+              <button type="button" class="btn" onclick="readyOpenSheet(${partner.id})">${t('rx_review_msg')}</button>
               ${readyAssessmentStage === 'screening' && diligenceLeft
                 ? `<button type="button" class="btn outline" onclick="readyContinueDiligence(${partner.id})">${t('rx_continue_full', { n: diligenceLeft })}</button>`
                 : ''}
@@ -669,7 +671,7 @@
 
     return `${renderHeader(c, partner, pr, headerOpts)}${renderStageSwitch(pr)}
       <div class="rx-g-layout">
-        <aside class="rx-side rx-g-side">${guidedTopicList(pr, catalog, queue, step)}</aside>
+        <aside class="rx-side rx-g-side">${guidedTopicList(partner.id, pr, catalog, queue, step)}</aside>
         <div class="rx-card" data-item="${safe(item.id)}">
           <p class="rx-mono rx-muted" style="margin:0 0 8px">${safe(groupTitle(src))} · ${t('rx_q_of', { n: step + 1, total: queue.length })}</p>
           <h2 class="rx-g-q" tabindex="-1" id="rxGuidedHeading">${safe(question)}</h2>
@@ -692,7 +694,7 @@
       ${renderSheet(partner.id, pr, catalog)}`;
   }
 
-  function guidedTopicList(pr, catalog, queue, step) {
+  function guidedTopicList(partnerId, pr, catalog, queue, step) {
     const bySrc = {};
     queue.forEach((item, idx) => {
       const sid = sourceOf(item, catalog);
@@ -700,20 +702,27 @@
       bySrc[sid].push({ item, idx });
     });
     const order = (TB.ANSWER_SOURCE_ORDER || ['research', 'check', 'partner']).filter(s => s !== 'later');
-    return `<p class="rx-prog-label">${t('rx_checked', { a: progressBits(pr, catalog).assessed, b: progressBits(pr, catalog).total })}</p>
-      <p class="rx-disclaimer" style="margin:0 0 8px">${t('pr_not_assessed_counter')}</p>
-      <ol class="rx-nav">${order.map(sid => {
-        const rows = bySrc[sid];
-        if (!rows || !rows.length) return '';
-        const done = rows.every(r => TB.assessmentResponseFromItem(r.item));
-        const current = step != null && rows.some(r => r.idx === step);
-        return `<li><button type="button" class="${done ? 'is-done' : ''}" ${current ? 'aria-current="page"' : ''}
-          onclick="readyJumpGuided(${ac().selectedPartners[0]},${rows[0].idx})">
-          <span class="rx-nav-num">${done ? '✓' : ''}</span>
+    const shown = order.filter(sid => (bySrc[sid] || []).length);
+    const openN = openItems(pr, catalog).length;
+    const topics = shown.map((sid, i) => {
+      const rows = bySrc[sid];
+      const done = rows.every(r => TB.assessmentResponseFromItem(r.item));
+      const current = step != null && rows.some(r => r.idx === step);
+      return `<li><button type="button" class="${done ? 'is-done' : ''}" ${current ? 'aria-current="page"' : ''}
+          onclick="readyJumpGuided(${partnerId},${rows[0].idx})">
+          <span class="rx-nav-num">${done ? '✓' : (i + 1)}</span>
           <span>${safe(groupTitle(sid))}</span>
           <span class="rx-nav-count">${rows.filter(r => TB.assessmentResponseFromItem(r.item)).length}/${rows.length}</span>
         </button></li>`;
-      }).join('')}</ol>`;
+    }).join('');
+    const review = `<li><button type="button" onclick="readyOpenSheet(${partnerId})">
+        <span class="rx-nav-num">${shown.length + 1}</span>
+        <span>${safe(t('rx_review_title'))}</span>
+        <span class="rx-nav-count">${pluralize('rx_open_count', openN, { n: openN })}</span>
+      </button></li>`;
+    return `<p class="rx-prog-label">${t('rx_checked', { a: progressBits(pr, catalog).assessed, b: progressBits(pr, catalog).total })}</p>
+      <p class="rx-disclaimer" style="margin:0 0 8px">${t('pr_not_assessed_counter')}</p>
+      <ol class="rx-nav">${topics}${review}</ol>`;
   }
 
   function renderSheet(partnerId, pr, catalog) {
@@ -999,11 +1008,6 @@
 
   window.readyJumpGuided = function (partnerId, idx) {
     readyStep[String(partnerId)] = Math.max(0, idx | 0);
-    renderPartnerReadiness();
-  };
-
-  window.readyGuidedReview = function (partnerId) {
-    readyStep[String(partnerId)] = guidedQueue(ensureReady(ac(), partnerId), catalogFor(partnerId)).length;
     renderPartnerReadiness();
   };
 

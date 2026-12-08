@@ -674,14 +674,11 @@
 
     destroyMap();
     node.innerHTML = `
-      <div class="trip-tabs" role="tablist" aria-label="${t('itinerary_h1')}">
+      <div class="tabs" role="tablist" aria-label="${t('itinerary_h1')}">
         ${tabs.map(tab => `
-          <button type="button" class="trip-tab ${activeTripTab === tab.id ? 'active' : ''}"
+          <button type="button" class="tab ${activeTripTab === tab.id ? 'active' : ''}"
             role="tab" id="trip-tab-${tab.id}" aria-selected="${activeTripTab === tab.id ? 'true' : 'false'}"
-            aria-controls="trip-panel-${tab.id}" onclick="setTripTab('${tab.id}')">
-            <strong>${tab.label}</strong>
-            <small>${tab.hint}</small>
-          </button>`).join('')}
+            aria-controls="trip-panel-${tab.id}" onclick="setTripTab('${tab.id}')">${tab.label}</button>`).join('')}
       </div>
       <div class="card trip-tab-panel" role="tabpanel" id="trip-panel-${activeTripTab}" aria-labelledby="trip-tab-${activeTripTab}">
         ${activePanel}
@@ -1818,7 +1815,7 @@
       let focusNearby = null;
       nearby.forEach(p => {
         const isHi = highlightedNearbyId === p.id;
-        const color = nearbyCategory === 'dining' ? '#a66b22' : nearbyCategory === 'after' ? '#5a7388' : '#0a7f78';
+        const color = nearbyCategory === 'dining' ? '#8a5a12' : nearbyCategory === 'after' ? '#5a7388' : '#0a7f78';
         const marker = L.circleMarker([p.lat, p.lng], {
           radius: isHi ? 9 : 7,
           color,

@@ -2017,13 +2017,13 @@
       ? TB.classificationProgress(ensureCase())
       : { done: 0, total: 0 };
     const pendingCls = clsProg.total > 0 && clsProg.done < clsProg.total
-      ? `<p class="mi-meta">${safe(t('tp_cepa_pending_cls', { done: clsProg.done, total: clsProg.total }))}
+      ? `<p class="cepa-note">${safe(t('tp_cepa_pending_cls', { done: clsProg.done, total: clsProg.total }))}
           <button type="button" class="linklike" onclick="setTradeTab('tp-classification', 'heading')">${safe(t('tp_cepa_finish_step01'))}</button></p>`
       : '';
     const gspDays = gspRexDaysRemaining();
     const gspDeadline = importDest === 'Germany'
-      ? `<p style="margin:0 0 8px;font-size:13px;line-height:1.5"><strong>${safe(t('tp_cepa_gsp_deadline'))}</strong>${
-          gspDays > 0 ? ` <span class="mi-meta">${safe(t('tp_cepa_gsp_days', { n: gspDays }))}</span>` : ''
+      ? `<p class="cepa-prose"><strong>${safe(t('tp_cepa_gsp_deadline'))}</strong>${
+          gspDays > 0 ? ` <span class="cepa-days">${safe(t('tp_cepa_gsp_days', { n: gspDays }))}</span>` : ''
         }</p>`
       : '';
     const ecSrc = (window.TBTradeData && window.TBTradeData.OFFICIAL && window.TBTradeData.OFFICIAL.ecCepa)
@@ -2033,48 +2033,79 @@
       ? `<p class="tp-links"><a href="${safe(ecSrc.url)}" target="_blank" rel="noopener">${safe(t('tp_cepa_benefit_ec_link'))} ↗</a></p>`
       : '';
     const benefitStatus = (cepaFull.businessBenefit && cepaFull.businessBenefit.status) || 'research_reported';
-    return `
-      <div class="mi-metric-grid mi-metric-grid-4">
-        <div class="mi-metric-card"><span>${t('tp_cepa_status')}</span><strong>${safe(statusText)}</strong></div>
-        <div class="mi-metric-card"><span>${t('tp_cepa_signed')}</span><strong>${safe(cepaFull.signatureDate || '—')}</strong></div>
-        <div class="mi-metric-card"><span>${t('tp_last_verified')}</span><strong>${safe(cepaFull.lastVerified || cepa.lastVerified || '—')}</strong></div>
-        <div class="mi-metric-card"><span>${t('tp_cepa_not_eif')}</span><strong>${safe(eifText)}</strong></div>
-      </div>
-      <div class="tp-cepa-compare">
-        <div class="tp-cepa-card">
-          <h4>${t('tp_cepa_current')}</h4>
-          <div class="mi-metric-card" style="padding:0;border:0"><span>${t('tp_current_tariff')}</span>
-            <strong>${safe(tariffDisplay(curTariff))}</strong>
-            <small class="mi-meta">${t('tp_tariff_lookup')}</small>
-            ${pendingCls}
-            ${curNote ? `<p class="mi-meta" style="margin-top:8px">${researchPill} <span>${safe(curNote)}</span></p>` : ''}
-          </div>
+    const futTariff = cepaFull.potentialCepaTariff || cepa.potentialCepaTariff || {};
+    const futNote = L(futTariff.noteKey || 'tp_cepa_potential_tariff_note', futTariff.note || '');
+    const notInForce = (cepaFull.entryIntoForce && cepaFull.entryIntoForce.status) === 'not_in_force'
+      || cepaFull.status === 'signed_not_in_force';
+    const sourceTag = s => `<small class="cepa-source">${s === 'verified' ? t('tp_status_verified_source') : t('tp_status_research_reported')}</small>`;
+    // Agreement events only, from dated fields in trade-data.js — no date is retyped here.
+    // An event is "done" once its ISO date is today or earlier (local date).
+    const now = new Date();
+    const todayIso = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    const gsp = cepaFull.gspTransition;
+    const agreementEvents = [
+      cepaFull.signatureDate && { label: t('tp_cepa_signed'), date: cepaFull.signatureDate, status: '' },
+      gsp && gsp.indonesiaLeavesGsp && { label: t('tp_cepa_gsp_exit'), date: gsp.indonesiaLeavesGsp, status: gsp.status }
+    ].filter(Boolean).map(e => ({ ...e, done: e.date <= todayIso }));
+    const lastVerified = cepaFull.lastVerified || cepa.lastVerified || '';
+    const sources = cepaFull.sources || cepa.sources || [];
+    return `<div class="cepa">
+      <section class="cepa-status" aria-labelledby="cepa-status-h">
+        <div class="cepa-status-head">
+          <h4 class="cepa-eyebrow" id="cepa-status-h">${t('tp_cepa_status')}</h4>
+          ${notInForce ? `<span class="status-pill hypothesis">${t('tp_cepa_not_eif')}</span>` : ''}
         </div>
-        <div class="tp-cepa-card future">
-          <h4>${t('tp_cepa_future')}</h4>
-          <div class="mi-metric-card" style="padding:0;border:0"><span>${t('tp_cepa_tariff')}</span>
-            <strong>${safe(tariffDisplay(cepaFull.potentialCepaTariff || cepa.potentialCepaTariff))}</strong>
-            <small class="mi-meta">${t('tp_cepa_projected')}</small>
-          </div>
-        </div>
+        <p class="cepa-status-text">${safe(statusText)}</p>
+        ${agreementEvents.length ? `<ol class="cepa-timeline" aria-label="${safe(t('tp_cepa_timeline'))}">
+          ${agreementEvents.map(e => `<li${e.done ? '' : ' class="is-next"'}><span>${safe(e.label)}</span><strong><time datetime="${safe(e.date)}">${safe(e.date)}</time></strong>${e.status ? sourceTag(e.status) : ''}</li>`).join('')}
+        </ol>` : ''}
+        ${lastVerified ? `<p class="cepa-meta">${t('tp_last_verified')}: <strong>${safe(lastVerified)}</strong></p>` : ''}
+        ${eifText && eifText !== '—' ? `<p class="cepa-callout">${safe(eifText)}</p>` : ''}
+      </section>
+
+      <div class="cepa-compare">
+        <section class="cepa-card" aria-labelledby="cepa-now-h">
+          <h4 class="cepa-eyebrow" id="cepa-now-h">${t('tp_cepa_current')}</h4>
+          <span class="cepa-card-label">${t('tp_current_tariff')}</span>
+          <strong class="cepa-card-value">${safe(tariffDisplay(curTariff))}</strong>
+          <p class="cepa-note">${t('tp_tariff_lookup')}</p>
+          ${pendingCls}
+          ${curNote ? `<div class="cepa-research">${researchPill}<p>${safe(curNote)}</p></div>` : ''}
+        </section>
+        <span class="cepa-arrow" aria-hidden="true">→</span>
+        <section class="cepa-card is-future" aria-labelledby="cepa-fut-h">
+          <h4 class="cepa-eyebrow" id="cepa-fut-h">${t('tp_cepa_future')}</h4>
+          <span class="cepa-card-label">${t('tp_cepa_tariff')}</span>
+          <strong class="cepa-card-value">${safe(tariffDisplay(futTariff))}</strong>
+          <p class="cepa-note">${t('tp_cepa_projected')}</p>
+          ${futNote ? `<p class="cepa-note cepa-note-warn">${safe(futNote)}</p>` : ''}
+        </section>
       </div>
-      ${cepaFull.gspTransition ? `<details class="mx-more"${gspOpen}><summary>${safe(gspSummary)}</summary>
-        ${gspDeadline}
-        <p class="mi-meta"><strong>${safe(cepaFull.gspTransition.indonesiaLeavesGsp || '—')}</strong> · ${safe(cepaFull.gspTransition.regulation || '')}</p>
-        <p style="margin:0;font-size:13px;line-height:1.5">${safe(gspNote)}</p>
-        <small class="mi-meta">${cepaFull.gspTransition.status === 'verified' ? t('tp_status_verified_source') : t('tp_status_research_reported')}</small>
-      </details>` : ''}
-      <details class="mx-more"><summary>${t('tp_cepa_expand_roo')}</summary>
-        <p style="margin:0;font-size:13px;line-height:1.5">${safe(rooText)}</p>
-      </details>
-      <details class="mx-more"><summary>${t('tp_cepa_expand_benefit')}</summary>
-        <p style="margin:0;font-size:13px;line-height:1.5">${safe(benefitText)}</p>
-        ${benefitLink}
-        <small class="mi-meta">${benefitStatus === 'verified' ? t('tp_status_verified_source') : t('tp_status_research_reported')}</small>
-      </details>
-      <details class="mx-more"><summary>${t('tp_cepa_expand_sources')}</summary>
-        <div class="tp-links">${(cepaFull.sources || cepa.sources || []).map(s => `<a href="${safe(s.url)}" target="_blank" rel="noopener">${safe(s.name)} ↗</a>`).join('')}</div>
-      </details>`;
+
+      <div class="cepa-more">
+        ${cepaFull.gspTransition ? `<details class="mx-more"${gspOpen}><summary>${safe(gspSummary)}</summary>
+          <div class="cepa-more-body">
+            ${gspDeadline}
+            <p class="cepa-meta"><strong>${safe(cepaFull.gspTransition.indonesiaLeavesGsp || '—')}</strong> · ${safe(cepaFull.gspTransition.regulation || '')}</p>
+            <p class="cepa-prose">${safe(gspNote)}</p>
+            ${sourceTag(cepaFull.gspTransition.status)}
+          </div>
+        </details>` : ''}
+        <details class="mx-more"><summary>${t('tp_cepa_expand_roo')}</summary>
+          <div class="cepa-more-body"><p class="cepa-prose">${safe(rooText)}</p></div>
+        </details>
+        <details class="mx-more"><summary>${t('tp_cepa_expand_benefit')}</summary>
+          <div class="cepa-more-body">
+            <p class="cepa-prose">${safe(benefitText)}</p>
+            ${benefitLink}
+            ${sourceTag(benefitStatus)}
+          </div>
+        </details>
+        <details class="mx-more"><summary>${t('tp_cepa_expand_sources')}${sources.length ? ` <span class="cepa-count">${sources.length}</span>` : ''}</summary>
+          <div class="cepa-more-body"><div class="tp-links">${sources.map(s => `<a href="${safe(s.url)}" target="_blank" rel="noopener">${safe(s.name)} ↗</a>`).join('')}</div></div>
+        </details>
+      </div>
+    </div>`;
   }
 
   window.tpReqFilters = tpReqFilters;
@@ -2426,7 +2457,7 @@
           <p class="mi-meta" style="margin:6px 0 0">${safe(openLine)}</p>
         </div>
         <div class="mi-brief-actions">
-          <button class="btn" onclick="saveTradeProgress()">${t('tp_save_progress')}</button>
+          <button class="btn tp-save-btn" onclick="saveTradeProgress()">${t('tp_save_progress')}</button>
           <button class="btn outline tp-partner-cta" onclick="go('partners')">${t('tp_continue_partners')} →</button>
         </div>
       </div>

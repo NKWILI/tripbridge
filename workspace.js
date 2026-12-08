@@ -2603,7 +2603,7 @@
       </div>`;
     }).join('');
     bar.style.display = 'block';
-    bar.innerHTML = `<div class="partner-shortlist-head"><strong>${t('pd_my_shortlist')} (${ids.length})</strong></div>${rows}${hidden ? `<p class="mi-meta" style="margin:8px 0 0">${t('pd_shortlist_other_corridor', { n: hidden })}</p>` : ''}`;
+    bar.innerHTML = `<div class="partner-shortlist-head"><strong>${t('pd_my_shortlist')} (${ids.length})</strong><button type="button" class="btn small cta-mint" onclick="assessPartnerReadiness(${ids[0]})">${t('pd_assess')} →</button></div>${rows}${hidden ? `<p class="mi-meta" style="margin:8px 0 0">${t('pd_shortlist_other_corridor', { n: hidden })}</p>` : ''}`;
   }
 
   function pdRoleScopeKey(objective) {
@@ -2771,7 +2771,7 @@
         ${co.productCoverageNote ? `<p class="partner-card-line mi-meta">${safe(co.productCoverageNote)}</p>` : ''}
         <div class="partner-card-actions" onclick="event.stopPropagation()">
           <button class="btn small" onclick="openCompany(${co.id})">${t('view_entreprise')}</button>
-          <button class="btn small outline" onclick="togglePartnerShortlist(${co.id})">${shortlisted ? t('pd_remove_shortlist') : t('pd_shortlist_btn')}</button>
+          <button type="button" class="bookmark-btn${shortlisted ? ' on' : ''}" aria-pressed="${shortlisted}" aria-label="${safe(shortlisted ? t('pd_remove_shortlist') : t('pd_shortlist_btn'))}" title="${safe(shortlisted ? t('pd_remove_shortlist') : t('pd_shortlist_btn'))}" onclick="togglePartnerShortlist(${co.id})"><svg width="18" height="18" viewBox="0 0 24 24" fill="${shortlisted ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z"></path></svg></button>
         </div>
       </div>`;
     }).join('') : `<div class="empty">${t('no_profiles')}</div>`;

@@ -1752,29 +1752,10 @@ img,svg,video,canvas,iframe{max-width:100%}
 /* Trade Preparation reuses .mx shell; keep footer visible under the active step.
    Partner CTA follows data-tab so setTradeTab() does not need a full re-render. */
 #tradeWorkspace .tp .tp-footer{margin-top:8px}
-#tradeWorkspace .tp:not([data-tab="tp-cepa"]) .tp-footer-ready,
-#tradeWorkspace .tp:not([data-tab="tp-cepa"]) .tp-partner-cta{display:none}
-#tradeWorkspace .tp[data-tab="tp-cepa"] .tp-footer-save{display:none}
+#tradeWorkspace .tp:not([data-tab="tp-documents"]) .tp-footer-ready,
+#tradeWorkspace .tp:not([data-tab="tp-documents"]) .tp-partner-cta{display:none}
+#tradeWorkspace .tp[data-tab="tp-documents"] .tp-footer-save{display:none}
 #tradeWorkspace .tp-progress-chip{display:inline-block;margin-top:6px;padding:3px 10px;border-radius:999px;border:1px solid var(--obx-line);background:#fff;font-size:12px;font-weight:700;color:var(--teal-deep)}
-.tp-toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin:0 0 14px}
-.tp-toolbar .formgroup{margin:0;min-width:140px;flex:1}
-.tp-toolbar label{display:block;font-size:13px;font-weight:650;color:var(--obx-ink);margin-bottom:6px;letter-spacing:0;text-transform:none}
-.tp-toolbar input,.tp-toolbar select{width:100%;min-height:40px}
-.tp-plan-card{margin:0 0 20px;padding:0;border:1px solid var(--obx-line);border-radius:var(--radius-sm);background:#fff;overflow:hidden}
-.tp-plan-head{padding:16px 18px 4px}
-.tp-plan-card h3{margin:0 0 4px;font-size:16px;color:var(--navy);letter-spacing:-.01em}
-.tp-plan-head .mi-meta{margin:0}
-.tp-plan-list{list-style:none;margin:0;padding:12px 18px 16px;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:0}
-.tp-plan-list li{display:flex;flex-direction:column;gap:6px;padding:4px 16px 4px 0;margin-right:16px;border-right:1px solid var(--obx-line);min-width:0}
-.tp-plan-list li:last-child{border-right:0;margin-right:0}
-.tp-plan-list li strong{display:flex;align-items:baseline;gap:6px;font-size:28px;line-height:1;font-weight:750;color:var(--navy);font-variant-numeric:tabular-nums;letter-spacing:-.02em}
-.tp-plan-list li strong small{font-size:12.5px;font-weight:600;color:var(--obx-sub);letter-spacing:0}
-.tp-plan-list li>span{display:flex;align-items:flex-start;gap:6px;font-size:12.5px;line-height:1.35;color:var(--obx-ink)}
-.tp-plan-list li>span .tp-act-icon{margin-top:1px}
-.tp-plan-rec{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:0;padding:14px 18px;border-top:1px solid #ecdcb8;background:var(--warn-bg)}
-.tp-plan-rec strong{display:block;font-size:13.5px;color:var(--navy);margin-bottom:2px}
-.tp-plan-rec p{margin:0;font-size:12.5px;line-height:1.45;color:var(--obx-sub);max-width:68ch}
-.tp-plan-rec .btn{flex-shrink:0}
 .tp-act-icon{flex-shrink:0;color:var(--teal-deep)}
 .tp-group{margin:0 0 22px}
 .tp-group-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 10px;padding:0;min-height:32px;width:100%;background:none;border:0;cursor:pointer;font:inherit;color:inherit;text-align:left}
@@ -1785,7 +1766,6 @@ img,svg,video,canvas,iframe{max-width:100%}
 .tp-group-count{display:inline-flex;align-items:center;justify-content:center;min-width:24px;height:22px;padding:0 7px;border-radius:999px;background:#eef3f6;font-size:12px;font-weight:700;color:var(--obx-ink);font-family:var(--mono);font-variant-numeric:tabular-nums}
 .tp-group-note{margin:0 0 8px;font-size:12px;line-height:1.45;color:var(--obx-sub);max-width:72ch}
 .tp-rowlist>.tp-group-note{margin:0;max-width:none;padding:10px 18px;background:#f8fafb;border-bottom:1px solid var(--obx-line)}
-.tp-req-honesty{margin:0 0 12px;font-size:13px;line-height:1.5;color:var(--obx-sub);max-width:72ch}
 .tp-ask-tag{display:inline-block;margin-left:6px;padding:2px 7px;border-radius:6px;background:#eef3f7;color:var(--muted);font-size:12px;font-weight:650;letter-spacing:0;text-transform:none;vertical-align:middle}
 .tp-cls-ruling{padding:14px 16px;border-radius:12px;background:#f4f8f7;border:1px solid var(--obx-line)}
 .tp-cls-ruling h4{margin:0 0 4px}
@@ -1812,6 +1792,24 @@ a.tp-row-cta:hover{text-decoration:underline}
 a.tp-row-cta:focus-visible{outline:2px solid var(--teal);outline-offset:2px;border-radius:4px}
 .tp-prep-chip{display:inline-flex;align-items:center;justify-content:center;min-width:104px;font-size:12.5px;font-weight:650;letter-spacing:0;text-transform:none;padding:5px 11px;border-radius:999px;background:#eef2f4;color:#33495a;white-space:nowrap}
 .tp-prep-chip.is-ready{background:var(--accent-soft);color:var(--accent-ink)}
+.tp-seg{display:inline-flex;padding:3px;gap:3px;border-radius:10px;background:#eef2f4;border:1px solid var(--line)}
+.tp-seg-btn{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:6px 14px;border:0;border-radius:8px;background:transparent;font:inherit;font-size:13.5px;font-weight:650;color:#4a5d6b;cursor:pointer}
+.tp-seg-btn:hover{color:var(--navy)}
+.tp-seg-btn:focus-visible{outline:2px solid var(--teal);outline-offset:1px}
+.tp-seg-btn.on{background:#fff;color:var(--navy);box-shadow:0 1px 2px rgba(16,34,51,.12)}
+.tp-seg-btn.is-done.on{background:var(--accent-soft);color:var(--accent-ink)}
+.tp-seg-label{display:block;font-size:13px;font-weight:650;margin-bottom:6px;color:var(--navy)}
+.tp-general{border:1px solid var(--line);border-radius:12px;background:#fff;margin-bottom:16px}
+.tp-general>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px;cursor:pointer;list-style:none;min-height:48px}
+.tp-general>summary::-webkit-details-marker{display:none}
+.tp-general>summary:focus-visible{outline:2px solid var(--teal);outline-offset:2px;border-radius:12px}
+.tp-general-title{display:inline-flex;align-items:center;gap:8px;font-weight:750;font-size:15px;color:var(--navy)}
+.tp-general-title .tb-ic{color:var(--teal-deep)}
+.tp-general-count{font-size:12.5px;font-weight:650;color:#4a5d6b;background:#eef2f4;border-radius:999px;padding:3px 10px}
+.tp-general-count::after{content:"";display:inline-block;width:7px;height:7px;margin-left:10px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:translateY(-2px) rotate(45deg);transition:transform .15s}
+.tp-general[open] .tp-general-count::after{transform:translateY(1px) rotate(-135deg)}
+.tp-general-body{padding:4px 16px 8px;border-top:1px solid var(--line)}
+.tp-general-body .tp-group{margin-top:12px}
 .tp-app-muted{font-size:12px;color:#6f8291;line-height:1.35}
 .tp-row-dep{display:inline-flex;align-items:center;padding:1px 8px;border-radius:6px;background:var(--warn-bg);font-size:12px;font-weight:600;color:#8a5a12;line-height:1.5}
 .tp-app-tag{font-size:12.5px;font-weight:600;color:var(--obx-sub);white-space:nowrap}
@@ -1969,18 +1967,18 @@ a.tp-row-cta:focus-visible{outline:2px solid var(--teal);outline-offset:2px;bord
 /* Step 04 footer only: the next step is the primary action; save becomes secondary.
    Mobile-first: stacked full width, Continue on top. Side by side from 981px, where the global
    @media(max-width:980px) .brief-box column layout stops. Steps 01–03 keep their footer unchanged. */
-#tradeWorkspace .tp[data-tab="tp-cepa"] .tp-footer .btn{min-height:44px}
-#tradeWorkspace .tp[data-tab="tp-cepa"] .tp-footer .mi-brief-actions{width:100%}
-#tradeWorkspace .tp[data-tab="tp-cepa"] .tp-footer .mi-brief-actions .btn{width:100%}
-#tradeWorkspace .tp[data-tab="tp-cepa"] .tp-partner-cta{order:-1;background:var(--accent);color:#fff;border-color:transparent}
-#tradeWorkspace .tp[data-tab="tp-cepa"] .tp-partner-cta:hover{background:var(--accent-hover);color:#fff;border-color:transparent}
-#tradeWorkspace .tp[data-tab="tp-cepa"] .tp-save-btn{background:#fff;color:var(--teal-deep);border:1px solid var(--obx-line)}
-#tradeWorkspace .tp[data-tab="tp-cepa"] .tp-save-btn:hover{background:#f4fbf9;border-color:#9fc9c2}
+#tradeWorkspace .tp[data-tab="tp-documents"] .tp-footer .btn{min-height:44px}
+#tradeWorkspace .tp[data-tab="tp-documents"] .tp-footer .mi-brief-actions{width:100%}
+#tradeWorkspace .tp[data-tab="tp-documents"] .tp-footer .mi-brief-actions .btn{width:100%}
+#tradeWorkspace .tp[data-tab="tp-documents"] .tp-partner-cta{order:-1;background:var(--accent);color:#fff;border-color:transparent}
+#tradeWorkspace .tp[data-tab="tp-documents"] .tp-partner-cta:hover{background:var(--accent-hover);color:#fff;border-color:transparent}
+#tradeWorkspace .tp[data-tab="tp-documents"] .tp-save-btn{background:#fff;color:var(--teal-deep);border:1px solid var(--obx-line)}
+#tradeWorkspace .tp[data-tab="tp-documents"] .tp-save-btn:hover{background:#f4fbf9;border-color:#9fc9c2}
 @media(min-width:981px){
-  #tradeWorkspace .tp[data-tab="tp-cepa"] .tp-footer{align-items:center}
-  #tradeWorkspace .tp[data-tab="tp-cepa"] .tp-footer .mi-brief-actions{width:auto;flex-direction:row;flex-wrap:wrap;justify-content:flex-end}
-  #tradeWorkspace .tp[data-tab="tp-cepa"] .tp-footer .mi-brief-actions .btn{width:auto}
-  #tradeWorkspace .tp[data-tab="tp-cepa"] .tp-partner-cta{order:0}
+  #tradeWorkspace .tp[data-tab="tp-documents"] .tp-footer{align-items:center}
+  #tradeWorkspace .tp[data-tab="tp-documents"] .tp-footer .mi-brief-actions{width:auto;flex-direction:row;flex-wrap:wrap;justify-content:flex-end}
+  #tradeWorkspace .tp[data-tab="tp-documents"] .tp-footer .mi-brief-actions .btn{width:auto}
+  #tradeWorkspace .tp[data-tab="tp-documents"] .tp-partner-cta{order:0}
 }
 .tp-drawer-back{position:fixed;inset:0;z-index:60;background:rgba(18,36,51,.45);display:flex;justify-content:flex-end;padding:0;opacity:0;pointer-events:none;transition:opacity .2s}
 .tp-drawer-back.show{opacity:1;pointer-events:auto}
@@ -2004,9 +2002,6 @@ a.tp-row-cta:focus-visible{outline:2px solid var(--teal);outline-offset:2px;bord
   .tp-row-side>.tp-row-cta{margin-left:auto;white-space:normal;text-align:right}
   .tp-row-side>.tp-row-cta~.tp-row-chev,.tp-row-side>.tp-app-tag~.tp-row-chev{margin-left:0}
   .tp-row-side>.tp-app-tag{margin-left:auto}
-  .tp-plan-rec{flex-direction:column;align-items:flex-start}
-  .tp-plan-list li{border-right:0;margin-right:0;padding:8px 0;border-bottom:1px solid var(--obx-line)}
-  .tp-plan-list li:last-child{border-bottom:0}
   .tp-drawer{width:100%}
 }
 .mx-more{margin-top:18px;border:1px solid var(--obx-line);border-radius:12px;background:#fff}
@@ -2328,7 +2323,6 @@ a.tp-row-cta:focus-visible{outline:2px solid var(--teal);outline-offset:2px;bord
 .view-btn:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
 @media(max-width:768px){.view-switch{flex:0 0 auto}.view-switch-label{padding:0 4px 0 6px;font-size:12px}.view-btn{padding:6px 8px}}
 
-.tp-app-legend{margin:4px 0 12px;padding:9px 12px;border-radius:10px;background:#f4f7f9;font-size:12.5px;line-height:1.55;color:var(--ink);max-width:90ch}
 
 .meet-previous{margin-top:14px;border-top:1px solid var(--line);padding-top:10px}
 .meet-previous>summary{cursor:pointer;font-size:12.5px;font-weight:700;color:var(--muted)}
@@ -2381,6 +2375,226 @@ a.tp-row-cta:focus-visible{outline:2px solid var(--teal);outline-offset:2px;bord
 .tp-cand:hover{border-color:#9dc9c3}
 .tp-cand.on{border-color:var(--teal);background:#f2faf8;box-shadow:inset 0 0 0 1px var(--teal)}
 .tp-cand:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+/* Trade Preparation: intro strip, customs-code cards and side panel */
+.tp-intro{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px 20px;margin:0 0 18px;padding:14px 18px;border:1px solid var(--obx-line);border-radius:14px;background:#fff}
+.tp-intro-text{margin:0;flex:1 1 320px;font-size:14.5px;line-height:1.5;color:var(--obx-ink)}
+.tp-intro-text strong{color:var(--navy)}
+.tp-intro-strat{display:block;margin-bottom:2px;color:var(--teal-deep)}
+.tp-prod-head{display:grid;gap:2px;justify-items:start}
+.tp-prod-head .tp-prep-chip{margin-top:8px}
+.tp-cand-chip{position:relative}
+.tp-cand-chip.on{border-color:var(--teal);background:var(--accent-soft);box-shadow:inset 0 0 0 1px var(--teal)}
+.tp-cand-tick{position:absolute;top:7px;right:8px;display:grid;place-items:center;width:18px;height:18px;border-radius:50%;background:var(--teal);color:#fff}
+.tp-cls-lead{margin:0;font-size:14.5px;line-height:1.5;color:var(--obx-ink)}
+.tp-cls-step{display:grid;gap:8px}
+.tp-cls-step h4{display:flex;align-items:center;gap:8px;margin:0;font-size:14px;letter-spacing:0;text-transform:none;color:var(--navy)}
+.tp-cls-step h4 label{font:inherit;color:inherit;margin:0}
+.tp-cls-n{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--teal);color:#fff;font-family:var(--mono);font-size:11.5px;flex:none}
+.tp-dual-note{display:flex;gap:8px;align-items:flex-start}
+.tp-dual-note .tb-ic{flex:none;margin-top:2px;color:var(--teal-deep)}
+.tp-cand-radio{flex:none;display:grid;place-items:center;width:20px;height:20px;margin-top:1px;border-radius:50%;border:2px solid #b9c8cf;background:#fff;color:#fff}
+.tp-cand.on .tp-cand-radio{border-color:var(--teal);background:var(--teal)}
+.tp-cand-text{display:grid;gap:3px}
+/* Customs code: choose on the card */
+.tp-pick-block{display:grid;gap:8px}
+.tp-pick-q{font-size:14px;font-weight:700;color:var(--navy)}
+.tp-hint summary{display:inline-flex;align-items:center;gap:6px;min-height:36px;cursor:pointer;list-style:none;font-size:13.5px;font-weight:650;color:var(--teal-deep)}
+.tp-hint summary::-webkit-details-marker{display:none}
+.tp-hint summary:focus-visible{outline:2px solid var(--teal);outline-offset:2px;border-radius:6px}
+.tp-hint p{margin:2px 0 4px;padding:10px 12px;border-radius:8px;background:#f4f8f7;border-left:3px solid var(--teal-soft);font-size:13.5px;line-height:1.5;color:var(--obx-ink)}
+.tp-picks{display:grid;gap:8px}
+.tp-pick{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:20px 1fr;column-gap:10px;row-gap:3px;align-items:start;width:100%;min-height:52px;padding:12px 14px;border:1px solid var(--obx-line);border-radius:10px;background:#fff;transition:border-color .15s,background .15s}
+.tp-pick .tp-cand-radio{grid-row:span 2;margin-top:1px}
+.tp-pick-label{font-size:14px;font-weight:600;line-height:1.4;color:var(--obx-ink)}
+.tp-pick-code{grid-column:2;font-family:var(--mono);font-size:13px;font-weight:700;color:var(--teal-deep)}
+.tp-pick:hover{border-color:#9dc9c3}
+.tp-pick.on{border-color:var(--teal);background:var(--accent-soft);box-shadow:inset 0 0 0 1px var(--teal)}
+.tp-pick.on .tp-cand-radio{border-color:var(--teal);background:var(--teal)}
+.tp-pick:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+.tp-prod-more{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:auto;min-height:44px;padding-top:10px;border-top:1px solid var(--obx-line);font-size:14px;font-weight:650;color:var(--teal-deep)}
+.tp-prod-more:hover{color:var(--navy)}
+.tp-prod-more:focus-visible{outline:2px solid var(--teal);outline-offset:2px;border-radius:6px}
+/* Side panel: larger, readable type */
+.tp-drawer{width:min(560px,100vw)}
+.tp-drawer-head{padding:20px 22px 14px}
+.tp-drawer-head h3{font-size:20px}
+.tp-drawer-body{padding:20px 22px;gap:18px}
+.tp-drawer-body p{font-size:15px;line-height:1.55}
+.tp-drawer-body h4{font-size:12.5px}
+.tp-drawer-body .mi-meta{font-size:14px}
+.tp-drawer .tp-cls-step h4{font-size:15.5px;letter-spacing:0;text-transform:none;color:var(--navy)}
+.tp-drawer .tp-note{font-size:16px;min-height:48px}
+.tp-drawer .tp-links a{font-size:13.5px;min-height:40px;display:inline-flex;align-items:center;box-sizing:border-box}
+.tp-drawer .tp-cls-ruling p{font-size:15px}
+.tp-drawer-foot{padding:14px 22px calc(14px + env(safe-area-inset-bottom))}
+.tp-cls-chosen{display:grid;gap:4px;padding:14px 16px;border-radius:12px;border:1px solid var(--obx-line);background:#f7faf9}
+.tp-cls-chosen.on{background:var(--accent-soft);border-color:var(--teal)}
+.tp-cls-chosen-k{font-size:12.5px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.tp-cls-chosen strong{font-size:16px;line-height:1.4;color:var(--navy)}
+.tp-cls-chosen b{font-family:var(--mono);font-size:14.5px;color:var(--teal-deep)}
+.tp-cls-chosen span{font-size:15px;color:var(--obx-ink)}
+@media(max-width:768px){
+  .tp-pick{min-height:56px}
+  .tp-drawer-head,.tp-drawer-body{padding-left:18px;padding-right:18px}
+  .tp-drawer-foot .btn{flex:1;min-height:48px}
+}
+/* Import Requirements: setup-guide checklist */
+.tp-req-head{margin:0 0 14px;padding:18px 20px;border:1px solid var(--obx-line);border-radius:14px;background:#fff}
+.tp-req-head-top{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:6px 16px}
+.tp-req-head h3{margin:0;font-size:18px;font-weight:750;letter-spacing:-.01em;color:var(--navy)}
+.tp-req-head-count{font-size:15px;font-weight:700;color:var(--teal-deep);font-variant-numeric:tabular-nums}
+.tp-req-bar{height:8px;margin:12px 0 0;border-radius:99px;background:#e6eef0;overflow:hidden}
+.tp-req-bar i{display:block;height:100%;border-radius:inherit;background:var(--teal);transition:width .3s}
+.tp-req-head-sum{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:12px 0 0;font-size:14.5px;color:var(--obx-ink)}
+.tp-req-head-sum .tb-ic{color:var(--teal-deep)}
+.tp-req-dot{margin:0 4px;color:var(--obx-sub)}
+.tp-req-clsnote{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px 16px;margin:0 0 16px;padding:12px 16px;border-radius:12px;background:#fdf6e8;border:1px solid #f1dfb6}
+.tp-req-clsnote p{display:flex;align-items:flex-start;gap:8px;margin:0;font-size:14.5px;line-height:1.5;color:#5b4512}
+.tp-req-clsnote .tb-ic{flex:none;margin-top:2px;color:#a2710a}
+.tp-req-clsnote .btn{min-height:40px}
+.tp-key{margin:0 0 16px}
+.tp-key-h{margin:6px 0 10px;font-size:13px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--teal-deep)}
+.tp-tasks{display:grid;border:1px solid var(--obx-line);border-radius:14px;background:#fff;overflow:hidden}
+.tp-task+.tp-task{border-top:1px solid var(--obx-line)}
+.tp-task-row{display:flex;align-items:flex-start;gap:4px;padding:6px 8px 6px 12px}
+.tp-task-check{all:unset;box-sizing:border-box;cursor:pointer;flex:none;display:grid;place-items:center;width:44px;height:44px;margin-top:4px;border-radius:10px}
+.tp-task-check .tb-ic{width:26px;height:26px;padding:4px;box-sizing:border-box;border-radius:8px;border:2px solid #b9c8cf;color:transparent;background:#fff;transition:background .15s,border-color .15s}
+.tp-task-check:hover .tb-ic{border-color:var(--teal)}
+.tp-task-check[aria-pressed="true"] .tb-ic{background:var(--teal);border-color:var(--teal);color:#fff}
+.tp-task-check:focus-visible{outline:2px solid var(--teal);outline-offset:-2px}
+.tp-task-main{all:unset;box-sizing:border-box;cursor:pointer;flex:1;min-width:0;display:grid;grid-template-columns:1fr auto auto;grid-template-areas:"title state chev" "why why chev";column-gap:10px;row-gap:4px;align-items:center;padding:12px 8px 12px 4px;min-height:56px}
+.tp-task-main:focus-visible{outline:2px solid var(--teal);outline-offset:-2px;border-radius:10px}
+.tp-task-title{grid-area:title;display:flex;align-items:center;flex-wrap:wrap;gap:8px;font-size:16px;font-weight:700;line-height:1.35;color:var(--navy)}
+.tp-task-title .tp-abbr{font-size:12.5px}
+.tp-task-why{grid-area:why;font-size:14.5px;line-height:1.5;color:var(--obx-sub)}
+.tp-task-state{grid-area:state;font-size:13px;font-weight:700;color:var(--accent-ink);background:var(--accent-soft);padding:4px 10px;border-radius:99px;white-space:nowrap}
+.tp-task-main .tp-row-chev{grid-area:chev;align-self:center;width:18px;height:18px;color:var(--obx-sub);transition:transform .15s}
+.tp-task.is-open .tp-task-main .tp-row-chev{transform:rotate(90deg)}
+.tp-task.is-done .tp-task-title>span:last-child{color:var(--obx-sub)}
+.tp-task-body{padding:0 20px 18px 64px;display:grid;gap:12px}
+.tp-task-body[hidden]{display:none}
+.tp-req-sum-part{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.tp-task-facts{display:grid;gap:10px;margin:0;padding:14px 16px;border-radius:12px;background:#f6f9f9}
+.tp-task-facts div{display:grid;grid-template-columns:90px 1fr;gap:10px}
+.tp-task-facts dt{display:flex;align-items:center;gap:6px;font-size:14px;font-weight:700;color:var(--navy)}
+.tp-task-facts dt .tb-ic{color:var(--teal-deep)}
+.tp-task-facts dd{margin:0;font-size:14.5px;line-height:1.5;color:var(--obx-ink)}
+.tp-task-tags{display:flex;flex-wrap:wrap;gap:6px}
+.tp-task-tag{font-size:13px;font-weight:600;padding:4px 10px;border-radius:99px;background:#eef2f4;color:#33495a}
+.tp-task-tag.is-warn{background:#fdf1d8;color:#7a5408}
+.tp-task-actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.tp-task-actions .btn{min-height:42px;font-size:14px;display:inline-flex;align-items:center;gap:6px}
+.tp-task-more{font-size:14px;font-weight:650;min-height:42px}
+.tp-task-group{margin:14px 0 0}
+.tp-task-group h5{display:flex;align-items:center;gap:8px;margin:0 0 8px;font-size:14px;font-weight:700;color:var(--navy)}
+.tp-general{margin-bottom:16px;border-radius:14px}
+.tp-general>summary{padding:16px 18px;min-height:56px}
+.tp-general-title{font-size:16px}
+.tp-general-count{font-size:13.5px}
+.tp-general-body{padding:12px 16px 18px}
+.tp-general-search input{width:100%;min-height:44px;font-size:15px;box-sizing:border-box}
+@media(max-width:768px){
+  .tp-req-head{padding:16px}
+  .tp-req-head h3{font-size:17px}
+  .tp-req-dot{display:none}
+  .tp-req-head-sum{flex-direction:column;align-items:flex-start;gap:6px}
+  .tp-task-row{padding:4px 4px 4px 6px}
+  .tp-task-main{grid-template-columns:1fr auto;grid-template-areas:"title chev" "why chev" "state chev"}
+  .tp-task-state{justify-self:start}
+  .tp-task-body{padding:0 14px 16px}
+  .tp-task-facts div{grid-template-columns:1fr;gap:2px}
+  .tp-task-actions .btn{flex:1 1 100%;justify-content:center;min-height:48px}
+  .tp-task-more{flex:1 1 100%;text-align:center}
+  .tp-general-body{padding:10px 10px 14px}
+}
+/* Trade Documents: stage timeline */
+.tp-tl{list-style:none;margin:16px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:0}
+.tp-tl-step{position:relative;display:grid;gap:10px;justify-items:start;padding-right:12px}
+.tp-tl-step:not(:last-child)::after{content:"";position:absolute;left:38px;right:6px;top:14px;height:2px;background:#dfe8ea}
+.tp-tl-step.is-past:not(:last-child)::after{background:var(--teal)}
+.tp-tl-dot{position:relative;z-index:1;flex:none;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;border:2px solid #c9d6da;background:#fff;font-family:var(--mono);font-size:13px;font-weight:700;color:var(--obx-sub)}
+.tp-tl-step.is-now .tp-tl-dot{border-color:var(--teal);background:var(--teal);color:#fff;box-shadow:0 0 0 4px var(--teal-soft)}
+.tp-tl-step.is-past .tp-tl-dot{border-color:var(--teal);color:var(--teal-deep)}
+.tp-tl-step.is-past .tp-tl-dot:has(svg){background:var(--teal);color:#fff}
+.tp-tl-text{display:grid;gap:2px}
+.tp-tl-text strong{font-size:15px;font-weight:700;line-height:1.3;color:var(--navy)}
+.tp-tl-step.is-later .tp-tl-text strong{color:var(--obx-sub)}
+.tp-tl-text span{display:inline-flex;align-items:center;gap:5px;font-size:14px;color:var(--obx-sub);font-variant-numeric:tabular-nums}
+.tp-tl-step.is-now .tp-tl-text span{color:var(--teal-deep);font-weight:650}
+.tp-task-chip{font-size:12.5px;font-weight:650;padding:3px 9px;border-radius:99px;background:#e8f1f7;color:#244b66}
+.tp-task-chip.is-soft{background:#f1f3f5;color:#55636e;font-weight:600}
+.tp-fold-note{margin:0 0 12px;font-size:14.5px;line-height:1.5;color:var(--obx-sub)}
+.tp-ship-btn{margin:0 0 12px;min-height:44px;font-size:14px;display:inline-flex;align-items:center;gap:6px}
+@media(max-width:768px){
+  .tp-tl{grid-template-columns:1fr;gap:10px}
+  .tp-tl-step{grid-template-columns:30px 1fr;align-items:center;justify-items:stretch;padding:0}
+  .tp-tl-step:not(:last-child)::after{left:14px;right:auto;top:32px;width:2px;height:calc(100% - 22px)}
+  .tp-tl-text{grid-template-columns:1fr auto;align-items:center;gap:8px}
+  .tp-ship-btn{width:100%;justify-content:center;min-height:48px}
+}
+/* Trade Documents: the A / B / C stages are tabs */
+button.tp-tl-step{appearance:none;font:inherit;text-align:left;cursor:pointer;margin:0;border:0;border-radius:12px;background:transparent;padding:10px 12px 12px;color:inherit;min-height:44px}
+button.tp-tl-step:hover{background:#f4f8f8}
+button.tp-tl-step:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+button.tp-tl-step.is-sel{background:var(--accent-soft);box-shadow:inset 0 -3px 0 var(--teal)}
+button.tp-tl-step.is-sel .tp-tl-text strong{color:var(--navy)}
+.tp-tl{gap:8px}
+.tp-tl-step:not(:last-child)::after{left:50px;right:-2px;top:24px}
+.tp-tl-panel{margin-top:4px}
+.tp-fold-note{display:flex;align-items:flex-start;gap:8px}
+.tp-fold-note .tb-ic{flex:none;margin-top:3px;color:var(--obx-sub)}
+@media(max-width:768px){
+  .tp-tl{gap:6px}
+  button.tp-tl-step{padding:10px 12px;box-shadow:none}
+  button.tp-tl-step.is-sel{box-shadow:inset 3px 0 0 var(--teal)}
+  .tp-tl-step:not(:last-child)::after{display:none}
+}
+/* Trade Preparation: larger, readable type on every step (scoped to the page) */
+#trade .tp-intro-text{font-size:16px}
+#trade .mx-num{font-size:14px}
+#trade .mx-sec-head .mi-section-title{font-size:22px}
+#trade .mx-sec-head .mi-section-lead{font-size:15.5px}
+#trade .mx-pager-btn{font-size:15px}
+#trade .mx-pager-btn small{font-size:13.5px}
+#trade .mx-pager-step{font-size:13.5px}
+#trade .mi-meta{font-size:14px}
+#trade .mx-q-tip{font-size:15px}
+#trade .tp-req-head h3{font-size:20px}
+#trade .tp-req-head-count{font-size:16.5px}
+#trade .tp-req-head-sum{font-size:15.5px}
+#trade .tp-req-clsnote p{font-size:15.5px}
+#trade .tp-req-clsnote .btn{font-size:14.5px}
+#trade .tp-key-h{font-size:14px}
+#trade .tp-task-title{font-size:17px}
+#trade .tp-task-title .tp-abbr{font-size:13.5px}
+#trade .tp-task-why{font-size:15.5px}
+#trade .tp-task-state{font-size:14px}
+#trade .tp-task-tag{font-size:14px}
+#trade .tp-task-chip{font-size:13.5px}
+#trade .tp-task-facts dt{font-size:15px}
+#trade .tp-task-facts dd{font-size:15.5px}
+#trade .tp-task-actions .btn,#trade .tp-task-more{font-size:15px}
+#trade .tp-task-group h5{font-size:15px}
+#trade .tp-general-title{font-size:17px}
+#trade .tp-general-count{font-size:14.5px}
+#trade .tp-general-search input{font-size:16px}
+#trade .tp-tl-text strong{font-size:16px}
+#trade .tp-tl-text span{font-size:15px}
+#trade .tp-fold-note{font-size:15.5px}
+#trade .tp-ship-btn{font-size:15px}
+#trade .tp-cls-progress{font-size:15px}
+#trade .tp-cls-progress strong{font-size:22px}
+#trade .tp-prod-card h4{font-size:17.5px}
+#trade .tp-prod-card .mi-meta{font-size:14px}
+#trade .tp-prep-chip{font-size:14px}
+#trade .tp-pick-q{font-size:15.5px}
+#trade .tp-pick-label{font-size:15.5px}
+#trade .tp-pick-code{font-size:14px}
+#trade .tp-hint summary,#trade .tp-hint p{font-size:15px}
+#trade .tp-prod-more{font-size:15.5px}
+#trade .tp-footer h3{font-size:18px}
+#trade .tp-footer p{font-size:15px}
+#trade .tp-footer .btn{font-size:15.5px}
 .tp-applies{margin:4px 0 2px;font-size:12px;color:var(--obx-sub);display:flex;flex-wrap:wrap;gap:4px;align-items:center}
 .tp-applies span{padding:1px 7px;border-radius:99px;background:#eef3f6;color:var(--muted);font-weight:600}
 
@@ -2746,7 +2960,7 @@ html[data-presentation="id_guided"] .rx-root,html.profile-id-guided .rx-root{--r
 </style>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
 <script>/* Lucide icons (ISC licence): one source for sidebar and journey icons */
-window.TB_ICONS={"setup": "<path d=\"M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z\"/><path d=\"M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2\"/><path d=\"M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2\"/><path d=\"M10 6h4\"/><path d=\"M10 10h4\"/><path d=\"M10 14h4\"/><path d=\"M10 18h4\"/>", "market": "<path d=\"M3 3v16a2 2 0 0 0 2 2h16\"/><path d=\"M18 17V9\"/><path d=\"M13 17V5\"/><path d=\"M8 17v-3\"/>", "trade": "<path d=\"M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z\"/><path d=\"M14 2v4a2 2 0 0 0 2 2h4\"/><path d=\"m9 15 2 2 4-4\"/>", "partners": "<path d=\"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2\"/><circle cx=\"9\" cy=\"7\" r=\"4\"/><path d=\"M22 21v-2a4 4 0 0 0-3-3.87\"/><path d=\"M16 3.13a4 4 0 0 1 0 7.75\"/>", "readiness": "<path d=\"M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z\"/><path d=\"m9 12 2 2 4-4\"/>", "meetings": "<path d=\"M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z\"/>", "itinerary": "<path d=\"M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z\"/>", "followup": "<path d=\"M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8\"/><path d=\"M3 3v5h5\"/><path d=\"M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16\"/><path d=\"M16 16h5v5\"/>", "dashboard": "<rect width=\"7\" height=\"9\" x=\"3\" y=\"3\" rx=\"1\"/><rect width=\"7\" height=\"5\" x=\"14\" y=\"3\" rx=\"1\"/><rect width=\"7\" height=\"9\" x=\"14\" y=\"12\" rx=\"1\"/><rect width=\"7\" height=\"5\" x=\"3\" y=\"16\" rx=\"1\"/>", "resources": "<path d=\"m16 6 4 14\"/><path d=\"M12 6v14\"/><path d=\"M8 8v12\"/><path d=\"M4 4v16\"/>", "culture": "<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20\"/><path d=\"M2 12h20\"/>", "settings": "<path d=\"M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/>", "chevrons-left": "<path d=\"m11 17-5-5 5-5\"/><path d=\"m18 17-5-5 5-5\"/>", "chevrons-right": "<path d=\"m6 17 5-5-5-5\"/><path d=\"m13 17 5-5-5-5\"/>", "arrow-right": "<path d=\"M5 12h14\"/><path d=\"m12 5 7 7-7 7\"/>"};
+window.TB_ICONS={"setup": "<path d=\"M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z\"/><path d=\"M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2\"/><path d=\"M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2\"/><path d=\"M10 6h4\"/><path d=\"M10 10h4\"/><path d=\"M10 14h4\"/><path d=\"M10 18h4\"/>", "market": "<path d=\"M3 3v16a2 2 0 0 0 2 2h16\"/><path d=\"M18 17V9\"/><path d=\"M13 17V5\"/><path d=\"M8 17v-3\"/>", "trade": "<path d=\"M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z\"/><path d=\"M14 2v4a2 2 0 0 0 2 2h4\"/><path d=\"m9 15 2 2 4-4\"/>", "partners": "<path d=\"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2\"/><circle cx=\"9\" cy=\"7\" r=\"4\"/><path d=\"M22 21v-2a4 4 0 0 0-3-3.87\"/><path d=\"M16 3.13a4 4 0 0 1 0 7.75\"/>", "readiness": "<path d=\"M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z\"/><path d=\"m9 12 2 2 4-4\"/>", "meetings": "<path d=\"M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z\"/>", "itinerary": "<path d=\"M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z\"/>", "followup": "<path d=\"M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8\"/><path d=\"M3 3v5h5\"/><path d=\"M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16\"/><path d=\"M16 16h5v5\"/>", "dashboard": "<rect width=\"7\" height=\"9\" x=\"3\" y=\"3\" rx=\"1\"/><rect width=\"7\" height=\"5\" x=\"14\" y=\"3\" rx=\"1\"/><rect width=\"7\" height=\"9\" x=\"14\" y=\"12\" rx=\"1\"/><rect width=\"7\" height=\"5\" x=\"3\" y=\"16\" rx=\"1\"/>", "resources": "<path d=\"m16 6 4 14\"/><path d=\"M12 6v14\"/><path d=\"M8 8v12\"/><path d=\"M4 4v16\"/>", "culture": "<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20\"/><path d=\"M2 12h20\"/>", "settings": "<path d=\"M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/>", "chevrons-left": "<path d=\"m11 17-5-5 5-5\"/><path d=\"m18 17-5-5 5-5\"/>", "chevrons-right": "<path d=\"m6 17 5-5-5-5\"/><path d=\"m13 17 5-5-5-5\"/>", "arrow-right": "<path d=\"M5 12h14\"/><path d=\"m12 5 7 7-7 7\"/>", "lock": "<rect width=\"18\" height=\"11\" x=\"3\" y=\"11\" rx=\"2\" ry=\"2\"/><path d=\"M7 11V7a5 5 0 0 1 10 0v4\"/>", "lightbulb": "<path d=\"M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5\"/><path d=\"M9 18h6\"/><path d=\"M10 22h4\"/>", "check": "<path d=\"M20 6 9 17l-5-5\"/>", "shield-check": "<path d=\"M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z\"/><path d=\"m9 12 2 2 4-4\"/>", "clipboard-list": "<rect width=\"8\" height=\"4\" x=\"8\" y=\"2\" rx=\"1\" ry=\"1\"/><path d=\"M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2\"/><path d=\"M12 11h4\"/><path d=\"M12 16h4\"/><path d=\"M8 11h.01\"/><path d=\"M8 16h.01\"/>"};
 window.tbIcon=function(name,size){size=size||18;return '<svg class="tb-ic" viewBox="0 0 24 24" width="'+size+'" height="'+size+'" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(window.TB_ICONS[name]||"")+'</svg>'};</script>
 </head><body><div class="app"><button type="button" class="sidebar-scrim" id="sidebarScrim" aria-label="Close menu"></button><aside class="sidebar" id="sidebar" aria-label="Primary navigation">
   <div class="sidebar-brand brand">
@@ -2779,7 +2993,7 @@ window.tbIcon=function(name,size){size=size||18;return '<svg class="tb-ic" viewB
 </aside><div class="main"><header class="topbar"><div style="display:flex;align-items:center;gap:12px"><button type="button" class="pill mobilemenu" id="mobilemenu" aria-label="Open or close sidebar" aria-controls="sidebar" aria-expanded="true" title="Open / close sidebar">☰</button><div><div class="crumb">Workspace / <span id="crumb">Overview</span></div><strong id="topTitle">Automotive dashboard</strong></div></div><div class="topright"><div class="lang-switch" role="group" aria-label="Language"><button type="button" class="lang-btn active" data-lang="en" onclick="setLang('en')">EN</button><button type="button" class="lang-btn" data-lang="id" onclick="setLang('id')">ID</button><button type="button" class="lang-btn" data-lang="de" onclick="setLang('de')">DE</button></div><div class="view-switch" role="group" id="viewSwitch" aria-label="View"><span class="view-switch-label" id="viewSwitchLabel">View</span><button type="button" class="view-btn" data-pres-option="id_guided" aria-pressed="false" onclick="setViewOverride('id_guided')">ID</button><button type="button" class="view-btn" data-pres-option="de_compact" aria-pressed="false" onclick="setViewOverride('de_compact')">DE</button></div><div id="casePersona" class="pill case-persona" aria-live="polite">Complete company setup</div><select id="role" class="pill" hidden aria-hidden="true" tabindex="-1"><option value="german">🇩🇪 German automotive SME</option><option value="indonesian">🇮🇩 Indonesian automotive SME</option></select><button class="pill edit-setup" onclick="openOnboarding(true)" title="Edit workspace preferences">Edit setup</button><div class="avatar">TB</div></div></header><main class="content">
 <section class="page active" id="dashboard"><div class="hero"><div><div class="eyebrow">AUTOMOTIVE COMPONENTS WORKSPACE</div><h1 id="heroTitle">Find Indonesian distributors before you fly.</h1><p id="heroDesc">Prepare market, trade and partner readiness for automotive components — then plan factory visits with fewer unknowns.</p><button class="btn cta-mint" onclick="go('partners')">Find automotive distributors →</button></div></div><section id="valueProp" class="vp" aria-labelledby="vpTitle"></section><div id="setupContext" class="setup-context" style="display:none"></div><div id="caseBar" class="case-bar" style="display:none"></div><div class="stats"><div class="card"><div class="stat-label">Demo partner profiles</div><div class="stat-value" id="countProfiles">6</div><div class="stat-note">Sample directory</div></div><div class="card"><div class="stat-label">Saved partners</div><div class="stat-value" id="countSaved">0</div><div class="stat-note">Your shortlist</div></div><div class="card"><div class="stat-label">Meeting requests</div><div class="stat-value" id="countMeetings">0</div><div class="stat-note">Your requests</div></div><div class="card"><div class="stat-label">Preparation completed</div><div class="stat-value" id="countReady">0%</div><div class="stat-note">Readiness checklist</div></div></div><div class="sectiontitle dash-journey-title"><h2>Your automotive journey</h2><span class="section-sub">Use the sidebar steps — one Partnership Case from setup to follow-up</span></div><div class="steps dash-journey-steps" aria-hidden="true"><div class="step" onclick="goJourneyStep('setup')"><div class="circle">1</div><strong>Setup</strong><small>Company & objective</small></div><div class="step" onclick="go('market')"><div class="circle">2</div><strong>Market</strong><small>Research demand</small></div><div class="step" onclick="go('trade')"><div class="circle">3</div><strong>Trade</strong><small>CEPA & requirements</small></div><div class="step" onclick="go('partners')"><div class="circle">4</div><strong>Partners</strong><small>Find & shortlist</small></div><div class="step" onclick="go('readiness')"><div class="circle">5</div><strong>Readiness</strong><small>Assess gaps</small></div><div class="step" onclick="go('meetings')"><div class="circle">6</div><strong>Communicate</strong><small>Docs & meetings</small></div><div class="step" onclick="go('itinerary')"><div class="circle">7</div><strong>Trip</strong><small>Optional visits</small></div><div class="step" onclick="go('followup')"><div class="circle">8</div><strong>Follow-up</strong><small>Negotiate</small></div></div><div class="grid2" style="margin-top:20px"><div class="card"><div class="split"><h3 style="margin:0">Suggested business partners</h3><button class="btn small outline" onclick="go('partners')">View all</button></div><div id="suggested"></div></div><div class="card"><h3 style="margin:0 0 10px">Preparation checklist</h3><p class="muted" style="font-size:12px">Get ready for a meaningful first meeting.</p><div id="dashchecks"></div><button class="btn small outline" style="margin-top:15px" onclick="go('readiness')">Open full checklist →</button></div></div></section>
 <section class="page" id="market"><div id="marketCaseStrip" style="display:none"></div><div class="pagehead"><h1 id="marketPageTitle">Market intelligence</h1><div id="marketPageLead" class="pagehead-lead"></div></div><div class="mi-toolbar" style="display:none" aria-hidden="true"><div><label for="marketSector">Sector</label><select class="field" id="marketSector" aria-label="Sector"><option value="Automotive components" selected>Automotive components</option></select></div><div><label for="marketDirection">Corridor</label><select class="field" id="marketDirection" aria-label="Trade corridor"><option>Germany → Indonesia</option><option>Indonesia → Germany</option></select></div></div><div id="marketWorkspace" class="mi-stack"></div></section>
-<section class="page" id="trade"><div id="tradeCaseStrip" style="display:none"></div><div class="pagehead"><h1 id="tradePageTitle">Trade Preparation &amp; CEPA</h1><div id="tradePageLead" class="pagehead-lead"></div></div><div id="tradeWorkspace" class="mi-stack"></div><div style="display:none" aria-hidden="true"><div id="tradeFrame"></div><div id="tradeNotice"></div><div id="cepaStatusBoard"></div><div id="classificationBox" class="cls-box"></div><div id="tradechecks" class="tcheck-list"></div><div id="tradeSummary"></div><span id="tradeChecksTitle"></span><span id="tradeCheckBadge"></span><span id="tradeCheckLead"></span><div id="tradeResources"></div><input id="productName"><input id="productUse"><input id="hsCodeInput"><select id="tradeDirection"><option>Export Germany → Indonesia</option><option>Export Indonesia → Germany</option></select><div id="tradeResult"></div></div></section>
+<section class="page" id="trade"><div id="tradeCaseStrip" style="display:none"></div><div class="pagehead"><h1 id="tradePageTitle">Trade Preparation</h1><div id="tradePageLead" class="pagehead-lead"></div></div><div id="tradeWorkspace" class="mi-stack"></div><div style="display:none" aria-hidden="true"><div id="tradeFrame"></div><div id="tradeNotice"></div><div id="cepaStatusBoard"></div><div id="classificationBox" class="cls-box"></div><div id="tradechecks" class="tcheck-list"></div><div id="tradeSummary"></div><span id="tradeChecksTitle"></span><span id="tradeCheckBadge"></span><span id="tradeCheckLead"></span><div id="tradeResources"></div><input id="productName"><input id="productUse"><input id="hsCodeInput"><select id="tradeDirection"><option>Export Germany → Indonesia</option><option>Export Indonesia → Germany</option></select><div id="tradeResult"></div></div></section>
 <section class="page" id="partners"><div class="pagehead"><h1 id="partnersPageTitle">Partner Discovery</h1><p id="partnersPageLead"></p></div><div class="toolbar partner-filters" id="partnerFilters"><div hidden><label for="partnerCategory">Product category</label><select id="partnerCategory" class="field" aria-label="Product category"><option value="all">All categories</option></select></div><div><label for="partnerProduct">Specific product</label><select id="partnerProduct" class="field" aria-label="Specific product"><option value="all">All products</option></select></div><div hidden><label for="partnerType">Partner type</label><select id="partnerType" class="field" aria-label="Partner role"><option value="all">All roles</option><option value="Distribution partner">Distributor / Importer</option><option value="Manufacturing partner">Manufacturer / Supplier</option><option value="Buyer">Buyer</option><option value="Technology supplier">Technology supplier</option><option value="Commercial agent">Agent</option><option value="Service partner">Service</option></select></div><div hidden><label for="partnerCountry">Country</label><select id="partnerCountry" class="field" aria-label="Partner country"><option value="Indonesia">Indonesia</option><option value="Germany">Germany</option></select></div><div hidden><label for="partnerCity">City / region</label><select id="partnerCity" class="field" aria-label="Partner city"><option value="all">Whole target country</option><option>Jakarta</option><option>Bekasi</option><option>Bandung</option><option>Karawang</option><option>Surabaya</option><option>Berlin</option><option>Stuttgart</option><option>Munich</option><option>Hamburg</option></select></div><div class="partner-filter-note" id="partnerFilterHint"></div></div><div id="partnerDirectoryToggle" style="margin-bottom:12px"></div><div id="partnerShortlistBar" class="partner-shortlist-bar" style="display:none"></div><div id="partnerRoleBanner" class="pd-role-banner"></div><div id="companyGrid" class="companies mi-partner-grid"></div><select id="partnerSector" class="field" style="display:none" aria-hidden="true"><option value="Automotive" selected>Automotive components</option></select></section>
 <section class="page" id="company"><div id="companyProfile"></div></section>
 <section class="page" id="meetings"><div id="commsCaseStrip"></div><div class="pagehead"><h1 id="commsPageTitle">Communication</h1><p id="commsPageLead">Exchange information, request evidence and prepare meetings for the selected partner.</p></div><div class="tabs" id="commsTabs"><button class="tab active" data-comms="chat" onclick="showCommsTab('chat')">Conversation</button><button class="tab" data-comms="docs" onclick="showCommsTab('docs')">Document requests</button><button class="tab" data-comms="call" onclick="showCommsTab('call')">Video call</button><button class="tab" data-comms="meetings" onclick="showCommsTab('meetings')">Meetings</button><button class="tab" data-comms="prep" onclick="showCommsTab('prep')">Meeting preparation</button></div><div id="commsChat" class="comms-panel"></div><div id="commsDocs" class="comms-panel" style="display:none"></div><div id="commsCall" class="comms-panel" style="display:none"></div><div id="commsMeetings" class="comms-panel" style="display:none"><div class="card"><div class="split"><h3 style="margin:0" id="meetingsListTitle">Your meetings</h3><button class="btn small outline" onclick="go('partners')">Find partners</button></div><div id="meetingList"></div></div><div id="meetingScheduler" style="margin-top:12px"></div></div><div id="commsPrep" class="comms-panel" style="display:none"><div id="commsPrepWorkspace"></div><div id="commsPitch" style="display:none" aria-hidden="true"><input id="pitchName"><textarea id="pitchOffer"></textarea><textarea id="pitchAsk"></textarea><div id="pitchOutput"></div></div><div id="commsPack" style="display:none" aria-hidden="true"></div></div><div id="commsVideo" class="comms-panel" style="display:none" aria-hidden="true"></div><div id="commsHistory" class="comms-panel" style="display:none" aria-hidden="true"></div></section>

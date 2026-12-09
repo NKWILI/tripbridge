@@ -97,6 +97,37 @@ try {
           if (name === 'market' && r.hasAllProductsCard) failures.push(`${where}: All products card is still present`);
           const leaked = [...new Set((r.text.match(/\b[a-z][a-z0-9]*_[a-z0-9_]+\b/g) || []).filter(w => KEYS.has(w)))];
           if (leaked.length) failures.push(`${where}: raw i18n keys ${leaked.join(', ')}`);
+          if (name === 'trade') {
+            await page.evaluate(() => setTradeTab('tp-documents'));
+            // Trade Documents: the A / B / C stages are tabs; A is selected by default and
+            // each tab shows only its own checklist, with focus kept on the selected tab.
+            const defaultSel = await page.evaluate(() =>
+              document.querySelector('#tp-documents [role="tab"][aria-selected="true"]')?.id || '');
+            if (defaultSel !== 'tp-tl-tab-A') failures.push(`${where}: stage tab A is not selected by default (${defaultSel || 'none'})`);
+            for (const stage of ['B', 'C', 'A']) {
+              const tab = page.locator(`#tp-tl-tab-${stage}`);
+              if (!await tab.count()) {
+                failures.push(`${where}: stage ${stage} tab is missing`);
+                continue;
+              }
+              await tab.click();
+              const state = await page.evaluate(stage => {
+                const tab = document.getElementById(`tp-tl-tab-${stage}`);
+                const panel = document.getElementById('tp-tl-panel');
+                return {
+                  selected: !!tab && tab.getAttribute('aria-selected') === 'true',
+                  focused: !!tab && document.activeElement === tab,
+                  panelFor: panel ? panel.getAttribute('aria-labelledby') : null,
+                  rows: panel ? panel.querySelectorAll('.tp-task-check').length : 0,
+                  panels: document.querySelectorAll('#tp-documents [role="tabpanel"]').length
+                };
+              }, stage);
+              if (!state.selected || !state.focused || state.panelFor !== `tp-tl-tab-${stage}`
+                || state.rows < 1 || state.panels !== 1) {
+                failures.push(`${where}: stage ${stage} tab did not show its own checklist (${JSON.stringify(state)})`);
+              }
+            }
+          }
         }
       }
       if (width > 980) {

@@ -895,8 +895,7 @@
   const TRADE_STEPS = [
     ['tp-classification', 'overview', 'tp_sec_classification'],
     ['tp-requirements', 'channels', 'tp_sec_requirements'],
-    ['tp-documents', 'competitors', 'tp_sec_documents'],
-    ['tp-cepa', 'strategy', 'tp_sec_cepa']
+    ['tp-documents', 'competitors', 'tp_sec_documents']
   ];
   window.setTradeTab = function (id, focus) {
     tradeTab = id;
@@ -1529,10 +1528,21 @@
     return map[a] || a;
   }
 
-  function prepStatusOptions(current) {
-    return ['not_started', 'in_progress', 'ready', 'needs_expert', 'not_applicable']
-      .map(s => `<option value="${s}" ${current === s ? 'selected' : ''}>${t('tp_status_' + s)}</option>`)
-      .join('');
+  let tpQSeq = 0;
+  /** "?" tooltip for jargon, same look as Market Intelligence. */
+  const tpQ = (term, text) => { const id = `tpq-${++tpQSeq}`; return `<span class="mx-q"><button type="button" class="mx-q-btn" aria-label="${safe(t('mi_q_label', { term }))}" aria-describedby="${id}">?</button><span class="mx-q-tip" role="tooltip" id="${id}">${safe(text)}</span></span>`; };
+
+  /** Two states only: Completed (stored as 'ready') or Not completed (anything else). */
+  const tpIsDone = status => status === 'ready';
+  const tpDoneLabel = status => t(tpIsDone(status) ? 'tp_done_yes' : 'tp_done_no');
+
+  function prepStatusToggle(itemId, current, labelId) {
+    const done = tpIsDone(current);
+    const btn = (val, on, key, icon) =>
+      `<button type="button" class="tp-seg-btn${on ? ' on' : ''}${val === 'ready' ? ' is-done' : ''}" aria-pressed="${on}" onclick="setPrepItemStatus('${itemId}', '${val}')">${icon}${t(key)}</button>`;
+    return `<div class="tp-seg" role="group"${labelId ? ` aria-labelledby="${labelId}"` : ` aria-label="${t('tp_col_status')}"`}>
+      ${btn('not_started', !done, 'tp_done_no', '')}${btn('ready', done, 'tp_done_yes', window.tbIcon ? window.tbIcon('check', 14) : '')}
+    </div>`;
   }
 
   function tariffDisplay(m) {
@@ -1548,8 +1558,7 @@
 
   /** Drawer state survives re-renders after status/note edits. */
   let tpDrawerState = null; // { kind: 'req'|'doc'|'cls', id }
-  let tpReqFilters = { q: '', app: 'all', status: 'all' };
-  let tpReqCollapse = {}; // action-group id → true when collapsed
+  let tpReqFilters = { q: '' };
 
   /**
    * Presentation-only action metadata for Import Requirements.
@@ -1557,6 +1566,8 @@
    * category: official | partner | specialist | docs | shipment
    * primary: open_source | ask_partner | view_checklist | update_prep | view_shipment | review_details
    */
+  const TP_KEY_REQ_IDS = ['id_sni', 'id_npb', 'id_ls'];
+
   const TP_ACTION_GROUPS = [
     { id: 'official', key: 'tp_act_grp_official', icon: 'external' },
     { id: 'partner', key: 'tp_act_grp_partner', icon: 'users' },
@@ -1643,13 +1654,6 @@
     if (!products.length) return false;
     return products.every(p => p.status === 'user_proposed' || p.status === 'verified_with_evidence');
   }
-
-  function toggleTpReqGroup(id) {
-    tpReqCollapse[id] = !tpReqCollapse[id];
-    renderTradeWorkspace();
-    paintTpDrawer();
-  }
-  window.toggleTpReqGroup = toggleTpReqGroup;
 
   function copyTpQuestion(id) {
     const c = ensureCase();
@@ -1772,8 +1776,8 @@
         </div>
         <div><h4>${t('tp_drawer_prep')}</h4>
           <p class="mi-meta">${t('tp_prep_not_legal')}</p>
-          <div class="formgroup"><label for="tpDrawerStatus">${t('tp_col_status')}</label>
-            <select id="tpDrawerStatus" class="tp-select" onchange="setPrepItemStatus('${item.id}', this.value)">${prepStatusOptions(item.prepStatus)}</select></div>
+          <div class="formgroup"><span class="tp-seg-label" id="tpDrawerStatusLbl">${t('tp_col_status')}</span>
+            ${prepStatusToggle(item.id, item.prepStatus, 'tpDrawerStatusLbl')}</div>
           <div class="formgroup"><label for="tpDrawerNotes">${t('tp_col_notes')}</label>
             <input id="tpDrawerNotes" class="tp-note" value="${safe(item.notes || '')}" placeholder="${t('tp_notes_ph')}" onchange="setPrepItemNotes('${item.id}', this.value)"></div>
         </div>`;
@@ -1806,8 +1810,8 @@
         <div><h4>${t('tp_col_applicability')}</h4><p><span class="tp-pill ${safe(item.applicability)}">${safe(applicabilityLabel(item.applicability))}</span>
           ${item.gateNote ? `<span class="mi-meta"> · ${item.dueState === 'not_due_yet' ? t('tp_not_due_yet') + ': ' : ''}${safe(item.gateNote)}</span>` : ''}</p></div>
         <div><h4>${t('tp_drawer_prep')}</h4>
-          <div class="formgroup"><label for="tpDrawerStatus">${t('tp_col_status')}</label>
-            <select id="tpDrawerStatus" class="tp-select" onchange="setPrepItemStatus('${item.id}', this.value)">${prepStatusOptions(item.prepStatus)}</select></div>
+          <div class="formgroup"><span class="tp-seg-label" id="tpDrawerStatusLbl">${t('tp_col_status')}</span>
+            ${prepStatusToggle(item.id, item.prepStatus, 'tpDrawerStatusLbl')}</div>
           <div class="formgroup"><label for="tpDrawerNotes">${t('tp_col_notes')}</label>
             <input id="tpDrawerNotes" class="tp-note" value="${safe(item.notes || '')}" placeholder="${t('tp_notes_ph')}" onchange="setPrepItemNotes('${item.id}', this.value)"></div>
         </div>`;
@@ -1820,16 +1824,8 @@
       const verified = p.status === 'verified_with_evidence';
       const hasCode = !!(p.hsCode && String(p.hsCode).trim());
       title = safe(name);
-      const criterionKey = p.id ? ('hs_' + p.id + '_criterion') : '';
-      const criterionText = criterionKey && typeof lt === 'function' ? lt(criterionKey, '') : '';
-      const dualNote = (p.hsCandidates || []).length > 1 && criterionText
-        ? `<p class="tp-dual-note">${safe(criterionText.replace(/(\d{4})\.(\d{2})/g, '$1$2'))}</p>`
-        : '';
-      const cands = (p.hsCandidates || []).map(h => `
-        <button type="button" class="tp-cand${p.hsCode && p.hsCode.startsWith(h.code) ? ' on' : ''}" data-pid="${safe(p.id)}" data-code="${safe(h.code)}" onclick="setProductHs(this.dataset.pid, this.dataset.code)">
-          <b>${safe(hsPlain(h.code))}</b>
-          <span>${safe(hsFieldL(h.code, 'label', h.label))}</span>
-        </button>`).join('') || `<span class="mi-meta">${t('tp_no_candidates')}</span>`;
+      const chosenCand = (p.hsCandidates || []).find(h => p.hsCode && String(p.hsCode).startsWith(h.code));
+      foot = `<button type="button" class="btn" onclick="closeTpDrawer()">${t('tp_cls_done')}</button>`;
       const evidenceBlock = hasCode ? `
         <div class="tp-cls-ruling"><h4>${t('tp_cls_ruling_title')}</h4><p>${t('tp_cls_ruling_short')}</p></div>
         ${canVerify ? `<label class="tp-verify-check">
@@ -1838,14 +1834,18 @@
           <span>${t('tp_cls_specialist_check')}</span>
         </label>` : ''}` : '';
       body = `
-        <p class="mi-meta">${t('tp_cls_panel_lead_short')}</p>
-        <div><h4>${t('tp_category')}</h4><p>${safe(cat || '—')}</p></div>
-        <div><h4>${t('tp_cand_research')}</h4>${dualNote}<div class="tp-cands">${cands}</div></div>
-        <div class="formgroup"><label for="tpDrawerUse">${t('tp_product_use')}</label>
+        <div class="tp-cls-chosen${hasCode ? ' on' : ''}">
+          <span class="tp-cls-chosen-k">${t('tp_cls_chosen_k')}</span>
+          ${chosenCand
+            ? `<strong>${safe(hsFieldL(chosenCand.code, 'label', chosenCand.label))}</strong><b>${safe(hsPlain(chosenCand.code))}</b>`
+            : (hasCode ? `<b>${safe(hsPlain(p.hsCode))}</b>` : `<span>${t('tp_cls_chosen_none')}</span>`)}
+        </div>
+        <div class="tp-cls-step formgroup"><h4><label for="tpDrawerUse">${t('tp_product_use')}</label></h4>
           <input id="tpDrawerUse" class="tp-note" value="${safe(p.productUse || '')}" placeholder="${t('tp_use_ph')}" onchange="setProductClsField('${safe(p.id)}', 'productUse', this.value)">
           <p class="mi-meta">${t('tp_product_use_help')}</p></div>
         ${evidenceBlock}
-        <div class="tp-links">${(prep.classification.links || []).map(l => `<a href="${safe(l.url)}" target="_blank" rel="noopener">${safe(l.name)} ↗</a>`).join('')}</div>`;
+        <div class="tp-cls-step"><h4>${t('tp_cls_links_title')}</h4>
+        <div class="tp-links">${(prep.classification.links || []).map(l => `<a href="${safe(l.url)}" target="_blank" rel="noopener">${safe(l.name)} ↗</a>`).join('')}</div></div>`;
     } else {
       closeTpDrawer();
       return;
@@ -1863,126 +1863,152 @@
 
   const TP_ROW_CHEVRON = '<svg class="tp-row-chev" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M6 3.5 10.5 8 6 12.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
+  /** Expanded task rows on the Import Requirements checklist (kept across re-renders). */
+  const tpTaskOpen = new Set();
+  let tpGeneralOpen = false;
+  window.toggleTpTask = function (id) {
+    if (tpTaskOpen.has(id)) tpTaskOpen.delete(id); else tpTaskOpen.add(id);
+    const el = document.querySelector(`.tp-task[data-task="${id}"]`);
+    if (!el) return;
+    const open = tpTaskOpen.has(id);
+    el.classList.toggle('is-open', open);
+    const btn = el.querySelector('.tp-task-main');
+    if (btn) btn.setAttribute('aria-expanded', String(open));
+    const body = el.querySelector('.tp-task-body');
+    if (body) body.hidden = !open;
+  };
+  window.setTpGeneralOpen = function (open) { tpGeneralOpen = !!open; };
+  window.goToTradeDocumentStage = function (stage) {
+    const target = document.getElementById(`tp-doc-stage-${String(stage).toLowerCase()}`);
+    if (!target) {
+      console.error(`Trade document stage ${stage} is not available.`);
+      return;
+    }
+    if (target.tagName === 'DETAILS') target.open = true;
+    const focusTarget = target.querySelector('.tp-task-check') || target.querySelector('summary, .tp-key-h');
+    if (focusTarget) {
+      if (focusTarget.matches('.tp-key-h')) focusTarget.tabIndex = -1;
+      focusTarget.scrollIntoView({
+        block: 'center',
+        behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'
+      });
+      focusTarget.focus({ preventScroll: true });
+    }
+  };
+
+  /** One checklist row: tick box, plain title, why it matters; expands to who / when / link. */
+  function tpTaskHtml(item, clsReady, kind = 'req') {
+    const done = tpIsDone(item.prepStatus);
+    const open = tpTaskOpen.has(item.id);
+    const isDoc = kind === 'doc';
+    const meta = isDoc ? {} : tpActionMeta(item);
+    const name = isDoc ? reqFieldL(item, 'name') : tpActionTitle(item);
+    const why = reqFieldL(item, 'why');
+    const when = reqFieldL(item, 'when');
+    const who = reqFieldL(item, 'responsible');
+    const srcLabel = reqFieldL(item, 'verificationSource');
+    const abbr = item.abbreviation ? `<span class="tp-abbr">${safe(item.abbreviation)}</span>` : '';
+    const appliesSubset = Array.isArray(item.appliesTo) && item.appliesTo.length
+      && item.appliesTo.length < tpProductNames.size && tpProductNames.size > 1;
+    const applies = appliesSubset
+      ? `<span class="tp-task-tag">${t('tp_applies_to')}: ${safe(item.appliesTo.map(id => tpProductNames.get(id) || id).join(', '))}</span>`
+      : '';
+    const prodChips = isDoc && appliesSubset
+      ? item.appliesTo.map(id => `<span class="tp-task-chip">${safe(tpProductNames.get(id) || id)}</span>`).join('')
+      : '';
+    const optChip = isDoc && item.applicability === 'conditional' ? `<span class="tp-task-chip is-soft">${t('tp_doc_optional')}</span>` : '';
+    const dep = meta.dependsOnCls && !clsReady ? `<span class="tp-task-tag is-warn">${t('tp_dep_cls_short')}</span>` : '';
+    const ic = n => (window.tbIcon ? window.tbIcon(n, 16) : '');
+    const link = item.sourceUrl
+      ? `<a class="btn small outline tp-task-link" href="${safe(item.sourceUrl)}" target="_blank" rel="noopener">${safe(srcLabel || tpPrimaryActionLabel('open_source'))} ↗</a>`
+      : '';
+    return `<div class="tp-task${done ? ' is-done' : ''}${open ? ' is-open' : ''}" data-task="${item.id}">
+      <div class="tp-task-row">
+        <button type="button" class="tp-task-check" aria-pressed="${done}" aria-label="${safe(t('tp_task_toggle_aria', { name }))}" onclick="setPrepItemStatus('${item.id}', '${done ? 'not_started' : 'ready'}')">${ic('check')}</button>
+        <button type="button" class="tp-task-main" aria-expanded="${open}" aria-controls="tp-task-b-${item.id}" onclick="toggleTpTask('${item.id}')">
+          <span class="tp-task-title">${abbr}<span>${safe(name)}</span>${prodChips}${optChip}</span>
+          ${why ? `<span class="tp-task-why">${safe(why)}</span>` : ''}
+          ${done ? `<span class="tp-task-state">${t('tp_done_yes')}</span>` : ''}
+          ${TP_ROW_CHEVRON}
+        </button>
+      </div>
+      <div class="tp-task-body" id="tp-task-b-${item.id}"${open ? '' : ' hidden'}>
+        <dl class="tp-task-facts">
+          <div><dt>${ic('partners')}${t('tp_task_who')}</dt><dd>${safe(who || '—')}</dd></div>
+          ${when ? `<div><dt>${ic('itinerary')}${t('tp_task_when')}</dt><dd>${safe(when)}</dd></div>` : ''}
+        </dl>
+        <div class="tp-task-tags"><span class="tp-task-tag">${safe(applicabilityLabel(item.applicability))}</span>${dep}${isDoc ? '' : applies}</div>
+        <div class="tp-task-actions">
+          ${link}
+          <button type="button" class="btn small${done ? ' outline' : ''}" onclick="setPrepItemStatus('${item.id}', '${done ? 'not_started' : 'ready'}')">${done ? t('tp_task_mark_open') : `${ic('check')}${t('tp_task_mark_done')}`}</button>
+          <button type="button" class="linklike tp-task-more" onclick="openTpDrawer('${isDoc ? 'doc' : 'req'}', '${item.id}')">${t('tp_task_more')}</button>
+        </div>
+      </div>
+    </div>`;
+  }
+
   function renderRequirementsUi(prep) {
     const items = prep.requirements || [];
-    const q = (tpReqFilters.q || '').trim().toLowerCase();
-    const filtered = items.filter(item => {
-      if (tpReqFilters.app !== 'all' && item.applicability !== tpReqFilters.app) return false;
-      if (tpReqFilters.status !== 'all' && item.prepStatus !== tpReqFilters.status) return false;
-      if (!q) return true;
-      const act = tpActionTitle(item).toLowerCase();
-      const blob = `${item.name || ''} ${item.abbreviation || ''} ${item.shortLabel || ''} ${act}`.toLowerCase();
-      return blob.includes(q);
-    });
-
-    const counts = {};
-    TP_ACTION_GROUPS.forEach(g => { counts[g.id] = 0; });
-    items.forEach(item => {
-      if (item.applicability === 'not_applicable') return;
-      if (item.prepStatus === 'ready') return;
-      const cat = tpActionCategoryId(item);
-      counts[cat] = (counts[cat] || 0) + 1;
-    });
-
     const clsReady = tpClassificationReady(prep);
-    const planLines = TP_ACTION_GROUPS
-      .filter(g => counts[g.id] > 0)
-      .map(g => `<li><strong>${counts[g.id]}<small>${t('tp_plan_open')}</small></strong><span>${tpActionIcon(g.icon, 14)}${t(g.key)}</span></li>`)
-      .join('');
+    const relevant = items.filter(i => i.applicability !== 'not_applicable');
+    const doneN = relevant.filter(i => tpIsDone(i.prepStatus)).length;
+    const pct = relevant.length ? Math.round(doneN / relevant.length * 100) : 0;
+    const country = countryLabel(prep.importDestination) || prep.importDestination || '';
 
-    const summary = `<div class="tp-plan-card">
-      <div class="tp-plan-head">
-        <h3>${t('tp_plan_title')}</h3>
-        <p class="mi-meta">${t('tp_plan_prep_note')}</p>
+    const keyItems = TP_KEY_REQ_IDS.map(id => items.find(i => i.id === id)).filter(Boolean);
+    const others = items.filter(i => !TP_KEY_REQ_IDS.includes(i.id));
+    const keyRel = keyItems.filter(i => i.applicability !== 'not_applicable').length;
+    const otherRel = others.filter(i => i.applicability !== 'not_applicable').length;
+
+    const head = `<div class="tp-req-head">
+      <div class="tp-req-head-top">
+        <h3>${t('tp_req_ready_title', { country: safe(country) })}</h3>
+        <span class="tp-req-head-count">${t('tp_req_done_of', { done: doneN, total: relevant.length })}</span>
       </div>
-      <ul class="tp-plan-list">${planLines}</ul>
-      ${!clsReady ? `<div class="tp-plan-rec">
-        <div><strong>${t('tp_plan_cls_title')}</strong>
-        <p>${t('tp_plan_cls_body')}</p></div>
-        <button type="button" class="btn small" onclick="setTradeTab('tp-classification')">${t('tp_plan_cls_cta')}</button>
-      </div>` : ''}
+      <div class="tp-req-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${relevant.length}" aria-valuenow="${doneN}"><i style="width:${pct}%"></i></div>
+      ${keyItems.length ? `<p class="tp-req-head-sum"><span class="tp-req-sum-part">${window.tbIcon ? window.tbIcon('shield-check', 16) : ''}${t('tp_req_sum_key', { n: keyRel })}</span><span class="tp-req-dot" aria-hidden="true">·</span><span class="tp-req-sum-part">${window.tbIcon ? window.tbIcon('clipboard-list', 16) : ''}${t('tp_req_sum_general', { n: otherRel })}</span></p>` : ''}
     </div>`;
 
-    const toolbar = `<div class="tp-toolbar">
-      <div class="formgroup"><label for="tpReqQ">${t('tp_filter_search')}</label>
-        <input id="tpReqQ" value="${safe(tpReqFilters.q)}" placeholder="${t('tp_filter_search_ph')}" onchange="tpReqFilters.q=this.value;renderTradeWorkspace();paintTpDrawer()" onkeydown="if(event.key==='Enter'){this.blur()}"></div>
-      <div class="formgroup"><label for="tpReqApp">${t('tp_filter_app')}</label>
-        <select id="tpReqApp" onchange="tpReqFilters.app=this.value;renderTradeWorkspace();paintTpDrawer()">
-          <option value="all">${t('tp_filter_all')}</option>
-          ${['required','conditional','needs_verification','not_applicable'].map(a =>
-            `<option value="${a}" ${tpReqFilters.app === a ? 'selected' : ''}>${applicabilityLabel(a)}</option>`).join('')}
-        </select></div>
-      <div class="formgroup"><label for="tpReqSt">${t('tp_filter_status')}</label>
-        <select id="tpReqSt" onchange="tpReqFilters.status=this.value;renderTradeWorkspace();paintTpDrawer()">
-          <option value="all">${t('tp_filter_all')}</option>
-          ${['not_started','in_progress','ready','needs_expert','not_applicable'].map(s =>
-            `<option value="${s}" ${tpReqFilters.status === s ? 'selected' : ''}>${t('tp_status_' + s)}</option>`).join('')}
-        </select></div>
-    </div>`;
+    const clsNote = !clsReady ? `<div class="tp-req-clsnote">
+      <p>${window.tbIcon ? window.tbIcon('lightbulb', 18) : ''}<span>${t('tp_cls_first')}</span></p>
+      <button type="button" class="btn small outline" onclick="setTradeTab('tp-classification', 'heading')">${t('tp_cls_first_cta')} →</button>
+    </div>` : '';
 
-    if (!filtered.length) return summary + toolbar + `<p class="mi-empty-inline">${t('tp_none_for_case')}</p>`;
+    const q = (tpReqFilters.q || '').trim().toLowerCase();
+    const match = item => {
+      if (!q) return true;
+      const blob = `${item.name || ''} ${item.abbreviation || ''} ${item.shortLabel || ''} ${tpActionTitle(item)}`.toLowerCase();
+      return blob.includes(q);
+    };
+    const grouped = list => TP_ACTION_GROUPS.map(g => ({ ...g, items: list.filter(i => tpActionCategoryId(i) === g.id) }))
+      .filter(g => g.items.length)
+      .map(g => `<div class="tp-task-group">
+        <h5>${tpActionIcon(g.icon, 15)}${t(g.key)}</h5>
+        <div class="tp-tasks">${g.items.map(i => tpTaskHtml(i, clsReady)).join('')}</div>
+      </div>`).join('');
 
-    const groups = TP_ACTION_GROUPS.map(g => ({
-      ...g,
-      items: filtered.filter(i => tpActionCategoryId(i) === g.id)
-    })).filter(g => g.items.length);
+    if (!keyItems.length) {
+      return head + clsNote + `<div class="tp-req-list">${grouped(items)}</div>`;
+    }
 
-    const blocks = groups.map(g => {
-      const collapsed = !!tpReqCollapse[g.id];
-      const shockIds = ['shock_replacement_de', 'shock_modified_de', 'shock_electronic_de', 'suspension_compat'];
-      let shockNoteShown = false;
-      const shockNoteHtml = `<p class="tp-group-note tp-shock-row-note">${t('tp_shock_more_screens')}</p>`;
-      const rows = g.items.map(item => {
-        const meta = tpActionMeta(item);
-        const primary = meta.primary || 'review_details';
-        const abbr = item.abbreviation
-          ? `<span class="tp-abbr">${safe(item.abbreviation)}</span>`
-          : '';
-        const appliesSubset = Array.isArray(item.appliesTo) && item.appliesTo.length
-          && item.appliesTo.length < tpProductNames.size;
-        const applies = appliesSubset && tpProductNames.size > 1
-          ? `<span class="tp-row-meta">${t('tp_applies_to')}: ${item.appliesTo.map(id => tpProductNames.get(id) || id).join(', ')}</span>`
-          : '';
-        const shockLead = shockIds.includes(item.id) && !shockNoteShown
-          ? ((shockNoteShown = true), shockNoteHtml)
-          : '';
-        const dep = meta.dependsOnCls && !clsReady
-          ? `<span class="tp-row-dep">${t('tp_dep_cls_short')}</span>`
-          : '';
-        let cta = '';
-        if (primary === 'open_source' && item.sourceUrl) {
-          cta = `<a class="tp-row-cta" href="${safe(item.sourceUrl)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">${safe(tpPrimaryActionLabel(primary))} ↗</a>`;
-        } else if (primary === 'ask_partner') {
-          cta = `<span class="tp-row-cta muted">${safe(tpPrimaryActionLabel(primary))}</span>`;
-        } else {
-          cta = `<span class="tp-row-cta muted">${safe(tpPrimaryActionLabel(primary))}</span>`;
-        }
-        const prepReady = item.prepStatus === 'ready' ? ' ready' : '';
-        return `${shockLead}<button type="button" class="tp-row tp-row-action tp-row-app-${safe(item.applicability)}${prepReady}" onclick="openTpDrawer('req', '${item.id}')">
-          <div class="tp-row-main">
-            <div class="tp-row-title"><strong>${safe(tpActionTitle(item))}</strong>${abbr}</div>
-            <div class="tp-row-metaline">
-              <span class="tp-row-meta">${safe(reqFieldL(item, 'responsible'))}</span>
-              ${applies}${dep}
-              <span class="tp-app-muted">${safe(applicabilityLabel(item.applicability))}</span>
-            </div>
-          </div>
-          <div class="tp-row-side">
-            ${cta}
-            <span class="tp-prep-chip${item.prepStatus === 'ready' ? ' is-ready' : ''}">${safe(t('tp_status_' + item.prepStatus) || item.prepStatus)}</span>
-            ${TP_ROW_CHEVRON}<span class="sr-only">${t('tp_details')}</span>
-          </div>
-        </button>`;
-      }).join('');
-      return `<section class="tp-group${collapsed ? ' is-collapsed' : ''}" aria-labelledby="tp-g-${g.id}">
-        <button type="button" class="tp-group-head" id="tp-g-${g.id}" aria-expanded="${collapsed ? 'false' : 'true'}" onclick="toggleTpReqGroup('${g.id}')">
-          <span class="tp-group-label">${tpActionIcon(g.icon, 15)}<h4>${t(g.key)}</h4></span>
-          <span class="tp-group-count">${g.items.length}</span>
-        </button>
-        <div class="tp-rowlist"${collapsed ? ' hidden' : ''}>${rows}</div>
-      </section>`;
-    }).join('');
-    return summary + toolbar + `<p class="tp-app-legend">${t('tp_app_legend')}</p>` + blocks;
+    const keyBlock = `<section class="tp-key" aria-labelledby="tp-key-h">
+      <h4 class="tp-key-h" id="tp-key-h">${t('tp_key_req_title')}</h4>
+      <div class="tp-tasks">${keyItems.map(i => tpTaskHtml(i, clsReady)).join('')}</div>
+    </section>`;
+
+    const shown = others.filter(match);
+    const otherDone = others.filter(i => i.applicability !== 'not_applicable' && tpIsDone(i.prepStatus)).length;
+    const generalBlock = others.length ? `<details class="tp-general"${tpGeneralOpen || q ? ' open' : ''} ontoggle="setTpGeneralOpen(this.open)">
+      <summary><span class="tp-general-title">${window.tbIcon ? window.tbIcon('clipboard-list', 18) : ''}<span>${t('tp_general_title')}</span></span>
+        <span class="tp-general-count">${otherDone}/${otherRel}</span></summary>
+      <div class="tp-general-body">
+        <div class="tp-general-search"><label class="sr-only" for="tpReqQ">${t('tp_filter_search')}</label>
+          <input id="tpReqQ" type="search" value="${safe(tpReqFilters.q)}" placeholder="${t('tp_filter_search_ph')}" onchange="tpReqFilters.q=this.value;renderTradeWorkspace()" onkeydown="if(event.key==='Enter'){this.blur()}"></div>
+        ${shown.length ? grouped(shown) : `<p class="mi-empty-inline">${t('tp_none_for_case')}</p>`}
+      </div>
+    </details>` : '';
+
+    return head + clsNote + keyBlock + generalBlock;
   }
 
   /** Product classification cards (multi- and single-product). */
@@ -1999,183 +2025,124 @@
     const cards = products.map(p => {
       const name = p.custom ? p.label : productLabelL(p.id, p.label);
       const cat = typeof categoryLabelL === 'function' ? categoryLabelL(p.categoryId, p.categoryLabel) : p.categoryLabel;
-      const chips = (p.hsCandidates || []).map(h =>
-        `<span class="tp-cand-chip"><b>${safe(hsPlain(h.code))}</b><em>${safe(hsFieldL(h.code, 'label', h.label))}</em></span>`
-      ).join('') || `<span class="mi-meta">${t('tp_no_candidates')}</span>`;
+      const chosen = h => !!(p.hsCode && String(p.hsCode).startsWith(h.code));
+      const crit = p.id && typeof lt === 'function' ? lt('hs_' + p.id + '_criterion', '') : '';
+      const hint = (p.hsCandidates || []).length > 1 && crit
+        ? `<details class="tp-hint"><summary>${window.tbIcon ? window.tbIcon('lightbulb', 16) : ''}<span>${t('tp_cls_hint_toggle')}</span></summary><p>${safe(crit.replace(/\b(\d{4})\.(\d{2})\b/g, '$1$2'))}</p></details>`
+        : '';
+      const picks = (p.hsCandidates || []).map(h => {
+        const on = chosen(h);
+        return `<button type="button" class="tp-pick${on ? ' on' : ''}" aria-pressed="${on}" data-pid="${safe(p.id)}" data-code="${safe(h.code)}" onclick="setProductHs(this.dataset.pid, this.dataset.code)">
+          <i class="tp-cand-radio" aria-hidden="true">${on && window.tbIcon ? window.tbIcon('check', 13) : ''}</i>
+          <span class="tp-pick-label">${safe(hsFieldL(h.code, 'label', h.label))}</span>
+          <b class="tp-pick-code">${safe(hsPlain(h.code))}</b>
+        </button>`;
+      }).join('') || `<span class="mi-meta">${t('tp_no_candidates')}</span>`;
       const done = p.status === 'verified_with_evidence' || p.status === 'user_proposed';
       return `<article class="tp-prod-card">
         <div class="tp-prod-head">
-          <div><h4>${safe(name)}</h4><p class="mi-meta">${safe(cat || '')}</p></div>
+          <h4>${safe(name)}</h4>
+          <p class="mi-meta">${safe(cat || '')}</p>
           <span class="tp-prep-chip${done ? ' is-ready' : ''}">${safe(t('tp_cls_' + p.status) || p.status)}</span>
         </div>
-        ${p.hsCode ? `<p class="tp-prod-code">${safe(hsPlain(p.hsCode))}</p>` : ''}
-        <div><div class="mi-subhead">${t('tp_cand_research')}</div><div class="tp-cand-chips">${chips}</div>
-</div>
-        <button type="button" class="btn small tp-prod-cta" onclick="openTpDrawer('cls', '${safe(p.id)}')">${t('tp_review_product')}</button>
+        <div class="tp-pick-block">
+          <div class="tp-pick-q">${t('tp_cls_pick_q')}</div>
+          ${hint}
+          <div class="tp-picks" role="group" aria-label="${safe(t('tp_cls_pick_q'))} ${safe(name)}">${picks}</div>
+        </div>
+        <button type="button" class="tp-prod-more" onclick="openTpDrawer('cls', '${safe(p.id)}')">${t('tp_cls_details')}${TP_ROW_CHEVRON}</button>
       </article>`;
     }).join('');
     return `${progress}
       <div class="tp-card-grid">${cards}</div>`;
   }
 
-  function renderDocumentsUi(prep, stageLabels) {
-    const shipping = `<label class="check" style="margin-bottom:12px"><input type="checkbox" ${prep.shippingPlanned ? 'checked' : ''} onchange="toggleShippingPlanned(this.checked)"> ${t('tp_shipping_planned')}</label>`;
-    const stages = ['A', 'B', 'C'].map(stage => {
+  function renderDocumentsUi(prep) {
+    const clsReady = tpClassificationReady(prep);
+    const ic = (n, sz) => (window.tbIcon ? window.tbIcon(n, sz || 16) : '');
+    const info = ['A', 'B', 'C'].map(stage => {
       const docs = prep.documentsByStage[stage] || [];
-      const counted = docs.filter(d => d.applicability !== 'not_applicable');
-      const directionNa = docs.filter(d => d.applicability === 'not_applicable' && d.dueState === 'not_applicable');
       const visible = docs.filter(d => !(d.applicability === 'not_applicable' && d.dueState === 'not_applicable'));
-      const dormant = stage !== 'A' && docs.length > 0 && docs.every(d => d.applicability === 'not_applicable' || d.dueState === 'not_due_yet' || d.dueState === 'not_applicable');
-      const done = counted.filter(d => d.prepStatus === 'ready' || d.prepStatus === 'in_progress' || d.prepStatus === 'needs_expert').length;
-      const total = counted.length;
-      const open = stage === 'A' || !dormant ? ' open' : '';
-      const naNote = directionNa.length
-        ? `<p class="mi-meta">${t('tp_docs_direction_na', { n: directionNa.length })}</p>`
-        : '';
-      const rows = visible.length ? visible.map(item => {
-        const abbr = item.abbreviation ? `<span class="tp-abbr">${safe(item.abbreviation)}</span>` : '';
-        return `<button type="button" class="tp-row tp-row-app-${safe(item.applicability)}" onclick="openTpDrawer('doc', '${item.id}')">
-          <div class="tp-row-main"><div class="tp-row-title"><strong>${safe(reqFieldL(item, 'name'))}</strong>${abbr}</div>
-            <div class="tp-row-meta">${safe(reqFieldL(item, 'responsible'))}</div></div>
-          <div class="tp-row-side">
-            <span class="tp-app-tag tp-app-${safe(item.applicability)}">${safe(applicabilityLabel(item.applicability))}</span>
-            <span class="tp-prep-chip${item.prepStatus === 'ready' ? ' is-ready' : ''}">${safe(t('tp_status_' + item.prepStatus) || item.prepStatus)}</span>
-            ${TP_ROW_CHEVRON}<span class="sr-only">${t('tp_details')}</span>
-          </div>
-        </button>`;
-      }).join('') : `<p class="mi-empty-inline">${t('tp_none_for_case')}</p>`;
-      const stagePct = total ? Math.round((done / total) * 100) : 0;
-      return `<details class="tp-stage-panel"${open}>
-        <summary>
-          <span class="tp-stage-head-main">
-            <span class="tp-stage-name">${stageLabels[stage]}</span>
-            <span class="tp-stage-bar" aria-hidden="true"><i style="width:${stagePct}%"></i></span>
-          </span>
-          <span class="tp-stage-meta">
-            <span>${t('tp_stage_progress', { done, total })}</span>
-            ${dormant ? `<span>${t('tp_stage_na', { n: docs.length })}</span>` : ''}
-            <span class="tp-group-count">${total}</span>
-            ${TP_ROW_CHEVRON}
-          </span>
-        </summary>
-        <div class="tp-stage-body tp-rowlist">${naNote}${rows}</div>
-      </details>`;
+      const dormant = stage !== 'A' && visible.length > 0
+        && visible.every(d => d.applicability === 'not_applicable' || d.dueState === 'not_due_yet');
+      const counted = visible.filter(d => d.applicability !== 'not_applicable');
+      return { stage, visible, dormant, total: counted.length, done: counted.filter(d => tpIsDone(d.prepStatus)).length };
+    });
+    // Current stage = the latest stage that is no longer waiting on a partner or a shipment.
+    let cur = 0;
+    info.forEach((s, i) => { if (!s.dormant && s.visible.length) cur = i; });
+    const active = info.filter((s, i) => i <= cur && !(s.dormant && i !== cur));
+    const doneN = active.reduce((n, s) => n + s.done, 0);
+    const totalN = active.reduce((n, s) => n + s.total, 0);
+    const pct = totalN ? Math.round(doneN / totalN * 100) : 0;
+    const key = s => s.stage.toLowerCase();
+
+    const selIdx = Math.max(0, info.findIndex(x => x.stage === tpDocStage));
+    const tabs = info.map((s, i) => {
+      const waiting = s.dormant && i !== cur;
+      const state = waiting ? 'is-later' : (i < cur ? 'is-past' : (i === cur ? 'is-now' : 'is-later'));
+      const sub = !waiting && i <= cur
+        ? `${s.done}/${s.total}`
+        : `${ic('lock', 14)}${t('tp_stage_later', { n: s.visible.length })}`;
+      const on = i === selIdx;
+      return `<button type="button" role="tab" id="tp-tl-tab-${s.stage}" class="tp-tl-step ${state}${on ? ' is-sel' : ''}" aria-selected="${on}" aria-controls="tp-tl-panel" tabindex="${on ? 0 : -1}" onclick="setTpDocStage('${s.stage}', true)">
+        <span class="tp-tl-dot" aria-hidden="true">${state === 'is-past' && s.total && s.done === s.total ? ic('check', 14) : s.stage}</span>
+        <span class="tp-tl-text"><strong>${t('tp_stage_short_' + key(s))}</strong><span>${sub}</span></span>
+      </button>`;
     }).join('');
-    return shipping + stages;
+
+    const head = `<div class="tp-req-head">
+      <div class="tp-req-head-top">
+        <h3>${t('tp_docs_head_title')}</h3>
+        <span class="tp-req-head-count">${t('tp_docs_ready_of', { done: doneN, total: totalN })}</span>
+      </div>
+      <div class="tp-req-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${totalN}" aria-valuenow="${doneN}"><i style="width:${pct}%"></i></div>
+      <div class="tp-tl" role="tablist" aria-label="${safe(t('tp_docs_head_title'))}" onkeydown="tpDocStageKey(event)">${tabs}</div>
+    </div>`;
+
+    const sel = info[selIdx];
+    const list = sel.visible.length
+      ? `<div class="tp-tasks">${sel.visible.map(d => tpTaskHtml(d, clsReady, 'doc')).join('')}</div>`
+      : `<p class="mi-empty-inline">${t('tp_none_for_case')}</p>`;
+    const waitingSel = sel.dormant && selIdx !== cur;
+    const title = selIdx === cur ? t('tp_docs_now_' + key(sel)) : t('tp_stage_short_' + key(sel));
+    const note = waitingSel || selIdx > cur ? `<p class="tp-fold-note">${ic('lock', 16)}<span>${t('tp_stage_lock_' + key(sel))}</span></p>` : '';
+    const ship = sel.stage === 'C'
+      ? (prep.shippingPlanned
+        ? `<p class="tp-fold-note"><button type="button" class="linklike" onclick="toggleShippingPlanned(false)">${t('tp_ship_planned_undo')}</button></p>`
+        : `<button type="button" class="btn small outline tp-ship-btn" onclick="toggleShippingPlanned(true)">${ic('check')}${t('tp_ship_planned_btn')}</button>`)
+      : '';
+
+    const panel = `<section class="tp-key tp-tl-panel" id="tp-tl-panel" role="tabpanel" aria-labelledby="tp-tl-tab-${sel.stage}">
+      <h4 class="tp-key-h">${title}</h4>
+      ${note}${ship}
+      ${list}
+    </section>`;
+
+    return head + panel;
   }
+
+  let tpDocStage = 'A';
+  window.setTpDocStage = function (stage, focus) {
+    tpDocStage = stage;
+    renderTradeWorkspace();
+    if (focus) { const el = document.getElementById('tp-tl-tab-' + stage); if (el) el.focus(); }
+  };
+  window.tpDocStageKey = function (e) {
+    const order = ['A', 'B', 'C'];
+    const i = order.indexOf(tpDocStage);
+    let n = null;
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') n = order[(i + 1) % 3];
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') n = order[(i + 2) % 3];
+    if (e.key === 'Home') n = 'A';
+    if (e.key === 'End') n = 'C';
+    if (n) { e.preventDefault(); window.setTpDocStage(n, true); }
+  };
 
   function gspRexDaysRemaining(asOf = new Date()) {
     const end = Date.UTC(2026, 11, 31);
     const today = Date.UTC(asOf.getFullYear(), asOf.getMonth(), asOf.getDate());
     return Math.floor((end - today) / 86400000) + 1;
-  }
-
-  function renderCepaUi(cepa, cepaFull, prep) {
-    const L = (key, fallback) => (typeof lt === 'function' ? lt(key, fallback || '') : (fallback || ''));
-    const statusText = L(cepaFull.statusLabelKey || 'tp_cepa_status_label', cepaFull.statusLabel || cepa.statusLabel || cepa.status);
-    const eifText = L(cepaFull.entryIntoForce?.noteKey || 'tp_cepa_eif_note', cepaFull.entryIntoForce?.note || '—');
-    const gspNote = cepaFull.gspTransition
-      ? L(cepaFull.gspTransition.noteKey || 'tp_cepa_gsp_note', cepaFull.gspTransition.note || '')
-      : '';
-    const benefitText = L(cepaFull.businessBenefit?.textKey || 'tp_cepa_benefit_text', cepaFull.businessBenefit?.text || cepa.businessBenefit?.text || t('tp_tariff_pending'));
-    const rooText = L(cepaFull.rulesOfOrigin?.textKey || 'tp_cepa_roo_text', cepaFull.rulesOfOrigin?.text || cepa.rulesOfOrigin?.text || t('tp_tariff_pending'));
-    const importDest = prep && prep.importDestination;
-    const gspOpen = importDest === 'Germany' ? ' open' : '';
-    const gspSummary = importDest === 'Indonesia'
-      ? t('tp_cepa_expand_gsp_supplier')
-      : t('tp_cepa_expand_gsp');
-    const curTariff = cepaFull.currentImportTariff || cepa.currentImportTariff || {};
-    const curNote = L(curTariff.noteKey || 'tp_cepa_current_tariff_note', curTariff.note || '');
-    const researchPill = `<span class="status-pill hypothesis">${safe(t('tp_status_research_context'))}</span>`;
-    const clsProg = (typeof TB !== 'undefined' && TB.classificationProgress)
-      ? TB.classificationProgress(ensureCase())
-      : { done: 0, total: 0 };
-    const pendingCls = clsProg.total > 0 && clsProg.done < clsProg.total
-      ? `<p class="cepa-note">${safe(t('tp_cepa_pending_cls', { done: clsProg.done, total: clsProg.total }))}
-          <button type="button" class="linklike" onclick="setTradeTab('tp-classification', 'heading')">${safe(t('tp_cepa_finish_step01'))}</button></p>`
-      : '';
-    const gspDays = gspRexDaysRemaining();
-    const gspDeadline = importDest === 'Germany'
-      ? `<p class="cepa-prose"><strong>${safe(t('tp_cepa_gsp_deadline'))}</strong>${
-          gspDays > 0 ? ` <span class="cepa-days">${safe(t('tp_cepa_gsp_days', { n: gspDays }))}</span>` : ''
-        }</p>`
-      : '';
-    const ecSrc = (window.TBTradeData && window.TBTradeData.OFFICIAL && window.TBTradeData.OFFICIAL.ecCepa)
-      || (cepaFull.sources || cepa.sources || []).find(s => /European Commission|IEU–CEPA|EU–Indonesia/i.test(s.name || ''))
-      || null;
-    const benefitLink = ecSrc && ecSrc.url
-      ? `<p class="tp-links"><a href="${safe(ecSrc.url)}" target="_blank" rel="noopener">${safe(t('tp_cepa_benefit_ec_link'))} ↗</a></p>`
-      : '';
-    const benefitStatus = (cepaFull.businessBenefit && cepaFull.businessBenefit.status) || 'research_reported';
-    const futTariff = cepaFull.potentialCepaTariff || cepa.potentialCepaTariff || {};
-    const futNote = L(futTariff.noteKey || 'tp_cepa_potential_tariff_note', futTariff.note || '');
-    const notInForce = (cepaFull.entryIntoForce && cepaFull.entryIntoForce.status) === 'not_in_force'
-      || cepaFull.status === 'signed_not_in_force';
-    const sourceTag = s => `<small class="cepa-source">${s === 'verified' ? t('tp_status_verified_source') : t('tp_status_research_reported')}</small>`;
-    // Agreement events only, from dated fields in trade-data.js — no date is retyped here.
-    // An event is "done" once its ISO date is today or earlier (local date).
-    const now = new Date();
-    const todayIso = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-    const gsp = cepaFull.gspTransition;
-    const agreementEvents = [
-      cepaFull.signatureDate && { label: t('tp_cepa_signed'), date: cepaFull.signatureDate, status: '' },
-      gsp && gsp.indonesiaLeavesGsp && { label: t('tp_cepa_gsp_exit'), date: gsp.indonesiaLeavesGsp, status: gsp.status }
-    ].filter(Boolean).map(e => ({ ...e, done: e.date <= todayIso }));
-    const lastVerified = cepaFull.lastVerified || cepa.lastVerified || '';
-    return `<div class="cepa">
-      <section class="cepa-status" aria-labelledby="cepa-status-h">
-        <div class="cepa-status-head">
-          <h4 class="cepa-eyebrow" id="cepa-status-h">${t('tp_cepa_status')}</h4>
-          ${notInForce ? `<span class="status-pill hypothesis">${t('tp_cepa_not_eif')}</span>` : ''}
-        </div>
-        <p class="cepa-status-text">${safe(statusText)}</p>
-        ${agreementEvents.length ? `<ol class="cepa-timeline" aria-label="${safe(t('tp_cepa_timeline'))}">
-          ${agreementEvents.map(e => `<li${e.done ? '' : ' class="is-next"'}><span>${safe(e.label)}</span><strong><time datetime="${safe(e.date)}">${safe(e.date)}</time></strong>${e.status ? sourceTag(e.status) : ''}</li>`).join('')}
-        </ol>` : ''}
-        ${lastVerified ? `<p class="cepa-meta">${t('tp_last_verified')}: <strong>${safe(lastVerified)}</strong></p>` : ''}
-        ${eifText && eifText !== '—' ? `<p class="cepa-callout">${safe(eifText)}</p>` : ''}
-      </section>
-
-      <div class="cepa-compare">
-        <section class="cepa-card" aria-labelledby="cepa-now-h">
-          <h4 class="cepa-eyebrow" id="cepa-now-h">${t('tp_cepa_current')}</h4>
-          <span class="cepa-card-label">${t('tp_current_tariff')}</span>
-          <strong class="cepa-card-value">${safe(tariffDisplay(curTariff))}</strong>
-          <p class="cepa-note">${t('tp_tariff_lookup')}</p>
-          ${pendingCls}
-          ${curNote ? `<div class="cepa-research">${researchPill}<p>${safe(curNote)}</p></div>` : ''}
-        </section>
-        <span class="cepa-arrow" aria-hidden="true">→</span>
-        <section class="cepa-card is-future" aria-labelledby="cepa-fut-h">
-          <h4 class="cepa-eyebrow" id="cepa-fut-h">${t('tp_cepa_future')}</h4>
-          <span class="cepa-card-label">${t('tp_cepa_tariff')}</span>
-          <strong class="cepa-card-value">${safe(tariffDisplay(futTariff))}</strong>
-          <p class="cepa-note">${t('tp_cepa_projected')}</p>
-          ${futNote ? `<p class="cepa-note cepa-note-warn">${safe(futNote)}</p>` : ''}
-        </section>
-      </div>
-
-      <div class="cepa-more">
-        ${cepaFull.gspTransition ? `<details class="mx-more"${gspOpen}><summary>${safe(gspSummary)}</summary>
-          <div class="cepa-more-body">
-            ${gspDeadline}
-            <p class="cepa-meta"><strong>${safe(cepaFull.gspTransition.indonesiaLeavesGsp || '—')}</strong> · ${safe(cepaFull.gspTransition.regulation || '')}</p>
-            <p class="cepa-prose">${safe(gspNote)}</p>
-            ${sourceTag(cepaFull.gspTransition.status)}
-          </div>
-        </details>` : ''}
-        <details class="mx-more"><summary>${t('tp_cepa_expand_roo')}</summary>
-          <div class="cepa-more-body"><p class="cepa-prose">${safe(rooText)}</p></div>
-        </details>
-        <details class="mx-more"><summary>${t('tp_cepa_expand_benefit')}</summary>
-          <div class="cepa-more-body">
-            <p class="cepa-prose">${safe(benefitText)}</p>
-            ${benefitLink}
-            ${sourceTag(benefitStatus)}
-          </div>
-        </details>
-      </div>
-    </div>`;
   }
 
   window.tpReqFilters = tpReqFilters;
@@ -2280,14 +2247,12 @@
           <td>${safe(reqFieldL(item, 'responsible'))}</td>
           <td><span class="tp-pill ${safe(item.applicability)}">${safe(applicabilityLabel(item.applicability))}</span></td>
           <td>${src}</td>
-          <td><select class="tp-select" onchange="setPrepItemStatus('${item.id}', this.value)">${prepStatusOptions(item.prepStatus)}</select></td>
+          <td>${prepStatusToggle(item.id, item.prepStatus)}</td>
           <td><input class="tp-note" value="${safe(item.notes || '')}" placeholder="${t('tp_notes_ph')}" onchange="setPrepItemNotes('${item.id}', this.value)"></td>
         </tr>`;
       }).join('')}
     </tbody></table></div>`;
   }
-
-  function renderCepaStatusBoard() { /* rendered inside renderTradeWorkspace */ }
 
   function renderClassificationBox() { /* rendered inside renderTradeWorkspace */ }
 
@@ -2422,11 +2387,6 @@
     }
 
     const cls = prep.classification;
-    const cepa = prep.cepa;
-    const cepaFull = (window.TBTradeData && typeof window.TBTradeData.resolveCepa === 'function')
-      ? window.TBTradeData.resolveCepa()
-      : cepa;
-    const stageLabels = { A: t('tp_stage_a'), B: t('tp_stage_b'), C: t('tp_stage_c') };
     tpProductNames = new Map((prep.products || []).map(p => [p.id, p.custom ? p.label : productLabelL(p.id, p.label)]));
 
     const tpGuided = presentationGuided();
@@ -2464,18 +2424,22 @@
         </div>
         <p class="mi-meta" style="margin-top:8px">${t('tp_cls_binding_note')}</p>`;
 
-    const docsBody = renderDocumentsUi(prep, stageLabels);
-    const cepaBody = renderCepaUi(cepa, cepaFull, prep);
+    const docsBody = renderDocumentsUi(prep);
     const gaps = TB.tradeCompletionGaps ? TB.tradeCompletionGaps(c) : { complete: false, gaps: [] };
-    const openLine = gaps.complete ? t('tp_complete_rule_met') : t('tp_still_open', { detail: t('tp_complete_rule') });
+    const gapN = pre => (gaps.gaps || []).filter(g => String(g).startsWith(pre)).length;
+    const openParts = [['cls:', 'tp_open_cls'], ['req:', 'tp_open_req'], ['doc:', 'tp_open_doc']]
+      .map(([pre, key]) => [gapN(pre), key]).filter(([n]) => n > 0).map(([n, key]) => t(key, { n }));
+    const openLine = gaps.complete || !openParts.length ? t('tp_complete_rule_met') : t('tp_still_open', { detail: openParts.join(' · ') });
     const footerProgress = (prep.products || []).length > 1
       ? safe(t('case_cls_progress', { done: TB.classificationProgress(c).done, total: prep.products.length }))
       : `${t('tp_cls_status')}: ${safe(t('tp_cls_' + cls.status) || cls.status.replace(/_/g, ' '))}`;
-    const cepaTitle = (typeof lt === 'function')
-      ? lt(cepaFull.agreementNameKey || 'tp_cepa_agreement_name', cepaFull.agreementName || cepa.agreementName || 'IEU–CEPA')
-      : (cepaFull.agreementName || cepa.agreementName || 'IEU–CEPA');
 
-    wrap.innerHTML = `<div class="mx tp" data-tab="${tradeTab}">
+    const stratChosen = c.entryStrategy ? strategyLabel(c.entryStrategy, c) : '';
+    const intro = `<div class="tp-intro">
+      <p class="tp-intro-text">${stratChosen ? `<span class="tp-intro-strat">${t('tp_intro_chosen', { strategy: `<strong>${safe(stratChosen)}</strong>` })}</span> ` : ''}${t('tp_intro_goal', { country: `<strong>${safe(toLabel)}</strong>` })}</p>
+    </div>`;
+
+    wrap.innerHTML = `${intro}<div class="mx tp" data-tab="${tradeTab}">
       <nav class="mx-rail" aria-label="${t('tp_rail_title')}">
         <p class="mx-rail-title">${t('tp_rail_title')}</p>
         <ol>${secs.map(([id, label], i) => `<li><a href="#${id}" data-mx-target="${id}" class="${id === tradeTab ? 'active' : (i < secs.findIndex(s => s[0] === tradeTab) ? 'done' : '')}"${id === tradeTab ? ' aria-current="step"' : ''} onclick="event.preventDefault();setTradeTab('${id}', 'heading')"><span>${String(i + 1).padStart(2, '0')}</span>${safe(label)}</a></li>`).join('')}</ol>
@@ -2487,7 +2451,7 @@
       </div>
 
       <section class="mx-sec mi-section${act('tp-classification')}" id="tp-classification" aria-labelledby="tab-tp-classification" style="--i:0">
-        ${secHead(1, t('tp_sec_classification'), '')}
+        ${secHead(1, t('tp_sec_classification'), `${t('tp_cls_sec_lead')} ${tpQ(t('tp_hs_term'), t('tp_hs_tip'))}`)}
         ${pager('tp-classification')}
         ${tpGuided ? tpNext : ''}
         ${clsBody}
@@ -2495,7 +2459,6 @@
 
       <section class="mx-sec mi-section${act('tp-requirements')}" id="tp-requirements" aria-labelledby="tab-tp-requirements" style="--i:1">
         ${secHead(2, t('tp_sec_requirements'), tpGuided ? t('tp_req_lead_guided', { product: product, country: countryLabel(prep.importDestination) || prep.importDestination }) : t('tp_req_lead', { product: product, country: countryLabel(prep.importDestination) || prep.importDestination }))}
-        <p class="tp-req-honesty">${t('tp_req_honesty')}</p>
         ${pager('tp-requirements')}
         ${tpGuided ? `<p class="mi-meta">${t('tp_ask_partner_hint')}</p>` : ''}
         ${renderRequirementsUi(prep)}
@@ -2507,17 +2470,11 @@
         ${docsBody}
       </section>
 
-      <section class="mx-sec mi-section${act('tp-cepa')}" id="tp-cepa" aria-labelledby="tab-tp-cepa" style="--i:3">
-        ${secHead(4, t('tp_sec_cepa'), safe(cepaTitle))}
-        ${pager('tp-cepa')}
-        ${cepaBody}
-      </section>
-
       <div class="brief-box mi-footer-actions tp-footer">
         <div>
           <h3 class="tp-footer-save">${t('tp_save_progress')}</h3>
           <h3 class="tp-footer-ready">${t('tp_ready_next')}</h3>
-          <p class="muted" style="margin:4px 0 0;font-size:13px">${safe(product)} · ${safe(fromLabel)} → ${safe(toLabel)} · ${footerProgress}</p>
+          <p class="muted" style="margin:4px 0 0">${safe(product)} · ${safe(fromLabel)} → ${safe(toLabel)} · ${footerProgress}</p>
           <p class="mi-meta" style="margin:6px 0 0">${safe(openLine)}</p>
         </div>
         <div class="mi-brief-actions">

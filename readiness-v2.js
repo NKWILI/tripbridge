@@ -368,13 +368,9 @@
   }
 
   function checkLinksBlock(item, meta, pr) {
-    const links = TB.registerCheckLinks ? TB.registerCheckLinks(item.id) : [];
+    // Registry links live in the Resource library (resources.js).
     const ask = readyItemText(item.id, 'ask', metaField(meta, 'ask'), pr) || metaField(meta, 'ask');
-    const linkHtml = links.map(l => {
-      const hint = l.hintKey ? t(l.hintKey) : '';
-      return `<a class="rx-reg-link" href="${safe(l.url)}" target="_blank" rel="noopener noreferrer">${safe(l.label)}</a>${hint ? `<span class="rx-muted"> — ${safe(hint)}</span>` : ''}`;
-    }).join('<br>');
-    return `<div class="rx-check-links">${linkHtml}${ask ? `<p class="rx-ask-text" style="margin-top:8px">${safe(ask)}</p>` : ''}</div>`;
+    return ask ? `<div class="rx-check-links"><p class="rx-ask-text">${safe(ask)}</p></div>` : '';
   }
 
   function renderReadyItem(partner, item, meta, pr, c, source) {

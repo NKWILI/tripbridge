@@ -790,7 +790,9 @@
       const { last, baseline, delta } = latestAndChange(gi, corridorKey);
       const comps = (gi.competitors || []).filter(x => x.name && (x.status === 'verified' || x.status === 'research_reported')).map(x => x.name);
       const a = gi.distributionLead && gi.distributionLead.assessment;
-      const insight = a && (a.textKey || a.text) ? (a.textKey ? lt(a.textKey, a.text || '') : a.text) : '';
+      const shortKey = a && a.textKey ? a.textKey + '_short' : '';
+      const shortTxt = shortKey ? lt(shortKey, null) : '';
+      const insight = shortTxt && shortTxt !== shortKey ? shortTxt : (a && (a.textKey || a.text) ? (a.textKey ? lt(a.textKey, a.text || '') : a.text) : '');
       return { g, def, last, baseline, delta, comps, insight };
     });
     // Years shared by every row move into the column header instead of repeating per row.
@@ -804,7 +806,7 @@
     const valueHead = lastYear ? t('mi_compare_value_year', { year: lastYear }) : t('mi_compare_value');
     const changeHead = baseYear ? t('mi_change_since', { year: baseYear }) : t('mi_change');
     const rows = data.map(d => `<tr>
-        <th scope="row"><strong class="mx-cmp-name">${productIcon(d.g.key, 18)}<span>${safe(groupLabel(d.g))}</span></strong>${d.def ? `<small class="mx-cmp-hs">HS ${safe(d.def.hsHeadings.join(' · '))} ${q('HS', t('mi_q_hs'))}</small>` : ''}</th>
+        <th scope="row"><strong class="mx-cmp-name">${productIcon(d.g.key, 18)}<span>${safe(groupLabel(d.g))}</span></strong>${d.def ? `<small class="mx-cmp-hs">HS ${d.def.hsHeadings.map(h => `<span class="mx-nw">${safe(h)}</span>`).join(' ')} ${q('HS', t('mi_q_hs'))}</small>` : ''}</th>
         <td data-label="${safe(valueHead)}" class="mx-cmp-num">${d.last ? `${safe(formatTradeUsd(d.last.valueUsd))}${lastYear ? '' : ` <small>${safe(String(d.last.year))}</small>`}` : t('mi_research_pending')}</td>
         <td data-label="${safe(changeHead)}" class="mx-cmp-num ${d.delta == null ? '' : d.delta >= 0 ? 'up' : 'down'}">${d.delta == null ? '—' : `<span aria-hidden="true">${d.delta >= 0 ? '▲' : '▼'}</span> ${fmtPct(d.delta)}${baseYear ? '' : ` <small>${safe(t('mi_vs_year', { year: d.baseline.year }))}</small>`}`}</td>
         ${showInsight ? `<td data-label="${t('mi_key_insight')}" class="mx-cmp-insight">${d.insight ? safe(d.insight) : '—'}${d.comps.length ? `<div class="mx-cmp-inline"><span>${t('mi_main_competitors')}</span><ul class="mx-cmp-comps">${d.comps.map(n => `<li>${safe(n)}</li>`).join('')}</ul></div>` : ''}</td>` : ''}

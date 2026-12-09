@@ -729,12 +729,7 @@
       const names = def.productIds.map(id => productLabelL(id, id)).join(' & ');
       return t('mi_group_covers', { products: names, hs: def.hsHeadings.join(' + ') });
     };
-    const allOn = !activeGroup;
-    const allCard = `<button type="button" class="mx-pcard mx-pcard-all${allOn ? ' active' : ''}" aria-pressed="${allOn}" data-key="all" onclick="setMarketProduct(this.dataset.key)">
-        <span class="mx-pcard-name">${t('mi_all_products_tab')}</span>
-        <span class="mx-pcard-val">${groups.length} <small>${t('mi_all_products_compare')}</small></span>
-      </button>`;
-    const cards = allCard + groups.map(g => {
+    const cards = groups.map(g => {
       const gi = TB.getMarketIntelligence(c, { productId: g.products[0].id });
       const { last, baseline, delta } = latestAndChange(gi, corridorKey);
       const series = (corridorKey && gi.bilateralTrade && gi.bilateralTrade.directions && gi.bilateralTrade.directions[corridorKey] && gi.bilateralTrade.directions[corridorKey].series) || [];

@@ -88,11 +88,13 @@ try {
           await page.waitForTimeout(150);
           const r = await page.evaluate(() => ({
             scrollW: document.documentElement.scrollWidth,
-            text: document.querySelector('.page.active')?.innerText || ''
+            text: document.querySelector('.page.active')?.innerText || '',
+            hasAllProductsCard: !!document.querySelector('button.mx-pcard.mx-pcard-all')
           }));
           checks++;
           const where = `${direction} ${width}px ${lang} ${name}`;
           if (r.scrollW > width) failures.push(`${where}: horizontal overflow (${r.scrollW}px)`);
+          if (name === 'market' && r.hasAllProductsCard) failures.push(`${where}: All products card is still present`);
           const leaked = [...new Set((r.text.match(/\b[a-z][a-z0-9]*_[a-z0-9_]+\b/g) || []).filter(w => KEYS.has(w)))];
           if (leaked.length) failures.push(`${where}: raw i18n keys ${leaked.join(', ')}`);
         }

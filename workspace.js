@@ -1805,6 +1805,8 @@
     back.setAttribute('aria-hidden', 'false');
   }
 
+  const TP_ROW_CHEVRON = '<svg class="tp-row-chev" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M6 3.5 10.5 8 6 12.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
   function renderRequirementsUi(prep) {
     const items = prep.requirements || [];
     const q = (tpReqFilters.q || '').trim().toLowerCase();
@@ -1829,16 +1831,18 @@
     const clsReady = tpClassificationReady(prep);
     const planLines = TP_ACTION_GROUPS
       .filter(g => counts[g.id] > 0)
-      .map(g => `<li>${tpActionIcon(g.icon, 14)}<span>${t(g.key)}</span><em>${counts[g.id]} ${t('tp_plan_open')}</em></li>`)
+      .map(g => `<li><strong>${counts[g.id]}<small>${t('tp_plan_open')}</small></strong><span>${tpActionIcon(g.icon, 14)}${t(g.key)}</span></li>`)
       .join('');
 
     const summary = `<div class="tp-plan-card">
-      <h3>${t('tp_plan_title')}</h3>
-      <p class="mi-meta">${t('tp_plan_prep_note')}</p>
+      <div class="tp-plan-head">
+        <h3>${t('tp_plan_title')}</h3>
+        <p class="mi-meta">${t('tp_plan_prep_note')}</p>
+      </div>
       <ul class="tp-plan-list">${planLines}</ul>
       ${!clsReady ? `<div class="tp-plan-rec">
-        <strong>${t('tp_plan_cls_title')}</strong>
-        <p>${t('tp_plan_cls_body')}</p>
+        <div><strong>${t('tp_plan_cls_title')}</strong>
+        <p>${t('tp_plan_cls_body')}</p></div>
         <button type="button" class="btn small" onclick="setTradeTab('tp-classification')">${t('tp_plan_cls_cta')}</button>
       </div>` : ''}
     </div>`;
@@ -1881,13 +1885,13 @@
         const appliesSubset = Array.isArray(item.appliesTo) && item.appliesTo.length
           && item.appliesTo.length < tpProductNames.size;
         const applies = appliesSubset && tpProductNames.size > 1
-          ? `<div class="tp-row-meta">${t('tp_applies_to')}: ${item.appliesTo.map(id => tpProductNames.get(id) || id).join(', ')}</div>`
+          ? `<span class="tp-row-meta">${t('tp_applies_to')}: ${item.appliesTo.map(id => tpProductNames.get(id) || id).join(', ')}</span>`
           : '';
         const shockLead = shockIds.includes(item.id) && !shockNoteShown
           ? ((shockNoteShown = true), shockNoteHtml)
           : '';
         const dep = meta.dependsOnCls && !clsReady
-          ? `<div class="tp-row-dep">${t('tp_dep_cls_short')}</div>`
+          ? `<span class="tp-row-dep">${t('tp_dep_cls_short')}</span>`
           : '';
         let cta = '';
         if (primary === 'open_source' && item.sourceUrl) {
@@ -1898,17 +1902,19 @@
           cta = `<span class="tp-row-cta muted">${safe(tpPrimaryActionLabel(primary))}</span>`;
         }
         const prepReady = item.prepStatus === 'ready' ? ' ready' : '';
-        return `${shockLead}<button type="button" class="tp-row tp-row-action${prepReady}" onclick="openTpDrawer('req', '${item.id}')">
+        return `${shockLead}<button type="button" class="tp-row tp-row-action tp-row-app-${safe(item.applicability)}${prepReady}" onclick="openTpDrawer('req', '${item.id}')">
           <div class="tp-row-main">
             <div class="tp-row-title"><strong>${safe(tpActionTitle(item))}</strong>${abbr}</div>
-            <div class="tp-row-meta">${safe(reqFieldL(item, 'responsible'))}</div>
-            ${applies}${dep}
-            <div class="tp-app-muted">${safe(applicabilityLabel(item.applicability))}</div>
+            <div class="tp-row-metaline">
+              <span class="tp-row-meta">${safe(reqFieldL(item, 'responsible'))}</span>
+              ${applies}${dep}
+              <span class="tp-app-muted">${safe(applicabilityLabel(item.applicability))}</span>
+            </div>
           </div>
           <div class="tp-row-side">
-            <span class="tp-prep-chip">${safe(t('tp_status_' + item.prepStatus) || item.prepStatus)}</span>
             ${cta}
-            <span class="mi-meta">${t('tp_details')} →</span>
+            <span class="tp-prep-chip${item.prepStatus === 'ready' ? ' is-ready' : ''}">${safe(t('tp_status_' + item.prepStatus) || item.prepStatus)}</span>
+            ${TP_ROW_CHEVRON}<span class="sr-only">${t('tp_details')}</span>
           </div>
         </button>`;
       }).join('');
@@ -1928,8 +1934,10 @@
     const products = prep.products || [];
     const prog = { done: products.filter(p => p.status === 'verified_with_evidence' || p.status === 'user_proposed').length, total: products.length };
     const progress = products.length
-      ? `<div class="mi-metric-grid" style="margin-bottom:12px">
-          <div class="mi-metric-card"><span>${t('tp_cls_progress_line')}</span><strong>${prog.done}/${prog.total}</strong></div>
+      ? `<div class="tp-cls-progress">
+          <strong>${prog.done}/${prog.total}</strong>
+          <span>${t('tp_cls_progress_line')}</span>
+          <span class="tp-stage-bar" aria-hidden="true"><i style="width:${prog.total ? Math.round(prog.done / prog.total * 100) : 0}%"></i></span>
         </div>`
       : '';
     const cards = products.map(p => {
@@ -1942,13 +1950,16 @@
       const chips = (p.hsCandidates || []).map(h =>
         `<span class="tp-cand-chip"><b>${safe(h.code)}</b><em>${safe(hsFieldL(h.code, 'label', h.label))}</em></span>`
       ).join('') || `<span class="mi-meta">${t('tp_no_candidates')}</span>`;
+      const done = p.status === 'verified_with_evidence' || p.status === 'user_proposed';
       return `<article class="tp-prod-card">
-        <div><h4>${safe(name)}</h4><p class="mi-meta">${safe(cat || '')}</p></div>
+        <div class="tp-prod-head">
+          <div><h4>${safe(name)}</h4><p class="mi-meta">${safe(cat || '')}</p></div>
+          <span class="tp-prep-chip${done ? ' is-ready' : ''}">${safe(t('tp_cls_' + p.status) || p.status)}</span>
+        </div>
+        ${p.hsCode ? `<p class="tp-prod-code">${safe(p.hsCode)}</p>` : ''}
         <div><div class="mi-subhead">${t('tp_cand_research')}</div><div class="tp-cand-chips">${chips}</div>
           ${criterionText ? `<p class="tp-dual-note">${safe(criterionText)}</p>` : ''}</div>
-        <div><span class="tp-pill">${safe(t('tp_cls_' + p.status) || p.status)}</span>
-          ${p.hsCode ? `<span class="mi-meta"> · ${safe(p.hsCode)}</span>` : ''}</div>
-        <button type="button" class="btn small" onclick="openTpDrawer('cls', '${safe(p.id)}')">${t('tp_review_product')}</button>
+        <button type="button" class="btn small tp-prod-cta" onclick="openTpDrawer('cls', '${safe(p.id)}')">${t('tp_review_product')}</button>
       </article>`;
     }).join('');
     return `<p class="tp-cls-intro">${t('tp_cls_intro')}</p>
@@ -1973,17 +1984,30 @@
         : '';
       const rows = visible.length ? visible.map(item => {
         const abbr = item.abbreviation ? `<span class="tp-abbr">${safe(item.abbreviation)}</span>` : '';
-        return `<button type="button" class="tp-row" onclick="openTpDrawer('doc', '${item.id}')">
-          <div><div class="tp-row-title">${abbr}<strong>${safe(reqFieldL(item, 'name'))}</strong></div>
+        return `<button type="button" class="tp-row tp-row-app-${safe(item.applicability)}" onclick="openTpDrawer('doc', '${item.id}')">
+          <div class="tp-row-main"><div class="tp-row-title"><strong>${safe(reqFieldL(item, 'name'))}</strong>${abbr}</div>
             <div class="tp-row-meta">${safe(reqFieldL(item, 'responsible'))}</div></div>
-          <div><span class="tp-pill ${safe(item.applicability)}">${safe(applicabilityLabel(item.applicability))}</span></div>
-          <div><span class="tp-pill">${safe(t('tp_status_' + item.prepStatus) || item.prepStatus)}</span></div>
-          <div class="mi-meta">${t('tp_details')} →</div>
+          <div class="tp-row-side">
+            <span class="tp-app-tag tp-app-${safe(item.applicability)}">${safe(applicabilityLabel(item.applicability))}</span>
+            <span class="tp-prep-chip${item.prepStatus === 'ready' ? ' is-ready' : ''}">${safe(t('tp_status_' + item.prepStatus) || item.prepStatus)}</span>
+            ${TP_ROW_CHEVRON}<span class="sr-only">${t('tp_details')}</span>
+          </div>
         </button>`;
       }).join('') : `<p class="mi-empty-inline">${t('tp_none_for_case')}</p>`;
+      const stagePct = total ? Math.round((done / total) * 100) : 0;
       return `<details class="tp-stage-panel"${open}>
-        <summary><span>${stageLabels[stage]}</span>
-          <span class="mi-meta">${total} · ${t('tp_stage_progress', { done, total })}${dormant ? ' · ' + t('tp_stage_na', { n: docs.length }) : ''}</span></summary>
+        <summary>
+          <span class="tp-stage-head-main">
+            <span class="tp-stage-name">${stageLabels[stage]}</span>
+            <span class="tp-stage-bar" aria-hidden="true"><i style="width:${stagePct}%"></i></span>
+          </span>
+          <span class="tp-stage-meta">
+            <span>${t('tp_stage_progress', { done, total })}</span>
+            ${dormant ? `<span>${t('tp_stage_na', { n: docs.length })}</span>` : ''}
+            <span class="tp-group-count">${total}</span>
+            ${TP_ROW_CHEVRON}
+          </span>
+        </summary>
         <div class="tp-stage-body tp-rowlist">${naNote}${rows}</div>
       </details>`;
     }).join('');

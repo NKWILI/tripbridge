@@ -1509,7 +1509,6 @@
       <div class="insight trip-prep-guidance">
         <strong>${safe(guidance.title)}</strong>
         <p class="muted" style="font-size:12px;margin:6px 0 0">${safe(guidance.disclaimer || t('trip_prep_lead'))}</p>
-        ${guidance.sources?.length ? `<p class="travel-doc-sources" style="margin:8px 0 0">${guidance.sources.map(s => `<a href="${safe(s.url)}" target="_blank" rel="noopener">${safe(s.name)}</a>`).join(' · ')}</p>` : ''}
       </div>
       <div class="trip-prep-filters" role="tablist">
         ${filters.map(f => `<button type="button" class="trip-prep-filter ${prepFilter === f.id ? 'active' : ''}" onclick="setPrepFilter('${f.id}')">${f.label}</button>`).join('')}

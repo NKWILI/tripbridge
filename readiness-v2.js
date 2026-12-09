@@ -9,7 +9,6 @@
   let readySelected = {};
   let readySentFlash = {};
   let readyLastPartnerId = null;
-  let readyAdvanceTimer = null;
 
   function ac() {
     const c = typeof ensureCase === 'function' ? ensureCase() : null;
@@ -39,10 +38,6 @@
 
   function isGuided() {
     return !!(window.TBPresentation && window.TBPresentation.isGuided && window.TBPresentation.isGuided());
-  }
-
-  function preferReducedMotion() {
-    try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; }
   }
 
   function profileRoleLabel(pr, partner) {
@@ -373,13 +368,9 @@
   }
 
   function checkLinksBlock(item, meta, pr) {
-    const links = TB.registerCheckLinks ? TB.registerCheckLinks(item.id) : [];
+    // Registry links live in the Resource library (resources.js).
     const ask = readyItemText(item.id, 'ask', metaField(meta, 'ask'), pr) || metaField(meta, 'ask');
-    const linkHtml = links.map(l => {
-      const hint = l.hintKey ? t(l.hintKey) : '';
-      return `<a class="rx-reg-link" href="${safe(l.url)}" target="_blank" rel="noopener noreferrer">${safe(l.label)}</a>${hint ? `<span class="rx-muted"> — ${safe(hint)}</span>` : ''}`;
-    }).join('<br>');
-    return `<div class="rx-check-links">${linkHtml}${ask ? `<p class="rx-ask-text" style="margin-top:8px">${safe(ask)}</p>` : ''}</div>`;
+    return ask ? `<div class="rx-check-links"><p class="rx-ask-text">${safe(ask)}</p></div>` : '';
   }
 
   function renderReadyItem(partner, item, meta, pr, c, source) {
@@ -915,8 +906,10 @@
     if (isGuided()) {
       const card = root.querySelector(`[data-item="${itemId}"]`);
       if (card && card.classList.contains('rx-card')) {
+        const oldGroup = card.querySelector('.rx-g-ans');
+        if (oldGroup) oldGroup.outerHTML = answerButtonsGuided(partnerId, item, pr);
+        // outerHTML detaches the old node: anchor later inserts on the new one.
         const group = card.querySelector('.rx-g-ans');
-        if (group) group.outerHTML = answerButtonsGuided(partnerId, item, pr);
         const ask = card.querySelector('.rx-ask');
         const askHtml = askInline(partner, item, meta, pr, sourceOf(item, catalog));
         if (ask && askHtml) ask.outerHTML = askHtml;
@@ -1040,24 +1033,14 @@
     TB.syncActionPlan(c, companyId, partnerCountry(companyId), partnerOpts(companyId));
     touchCase(c); persist();
 
-    const next = TB.assessmentResponseFromItem(item);
-    replaceItemRow(companyId, itemId);
+    // Guided view: re-render so the question rail counters stay current; the
+    // step does not change. Compact view: patch the row in place.
+    if (isGuided()) renderPartnerReadiness();
+    else replaceItemRow(companyId, itemId);
     const btn = document.querySelector(focusSel);
     if (btn && typeof btn.focus === 'function') try { btn.focus({ preventScroll: true }); } catch (e) { btn.focus(); }
-
-    if (isGuided() && (next === 'confirmed' || next === 'not_applicable')) {
-      if (readyAdvanceTimer) clearTimeout(readyAdvanceTimer);
-      const delay = preferReducedMotion() ? 0 : 250;
-      readyAdvanceTimer = setTimeout(() => {
-        const pid = String(companyId);
-        const queue = guidedQueue(ensureReady(ac(), companyId), catalogFor(companyId));
-        const curStep = readyStep[pid] || 0;
-        if (curStep < queue.length) {
-          readyStep[pid] = Math.min(queue.length, curStep + 1);
-          renderPartnerReadiness();
-        }
-      }, delay);
-    }
+    // Answering never moves to the next question: every answer behaves the same
+    // and the user moves on with the Next button.
   };
 
   window.setPartnerReadyItemNotes = function (companyId, itemId, notes) {

@@ -17,6 +17,7 @@ Both apply to every change. Nothing in them relaxes the rules below.
 | `workspace.js` | setup, market intelligence, trade preparation, partner discovery, company profile |
 | `comms.js` | readiness UI, communication, meeting packs |
 | `trip-maps.js`, `followup.js`, `journey-guide.js`, `culture.js`, `presentation.js` | one module per journey area; `presentation.js` holds the German / Indonesian views |
+| `resources.js` | Resource library page: every official portal, read from the data files; journey steps link to it instead of listing portals |
 | `market-data.js`, `trade-data.js`, `companies-data.js` | research data — every value carries a status and a source |
 | `i18n.js` | `en`, `de`, `id` string blocks; `t(key, vars)` |
 | `smoke-test.mjs` | headless acceptance checks of `case-engine.js` |
@@ -39,7 +40,7 @@ code read**.
 4. **Browser** — for any UI change: `node tests/browser-gate.mjs`. Exit 0.
    It serves the repo itself, runs setup in both directions (plus a
    three-product case and the local-only demo button) and visits all
-   nine pages at **360, 768 and 1440 px** in EN, DE and ID; it fails on any
+   ten pages at **360, 768 and 1440 px** in EN, DE and ID; it fails on any
    page error, horizontal overflow or raw i18n key. Needs Chrome installed
    (`playwright` is in `node_modules`). The two `Failed to load resource … 404`
    console errors on load are known and ignored. The gate does not judge

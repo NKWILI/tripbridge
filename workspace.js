@@ -553,10 +553,23 @@
     return presentationNext(rec.bannerTitle, rec.bannerBody || '');
   }
 
+  /** Sorted series with every year between the first and last present. A year the
+   *  research does not report becomes { valueUsd: null, missing: true } — shown as
+   *  "No data", never estimated. */
+  function withAllYears(series) {
+    const sorted = (series || []).slice().sort((a, b) => a.year - b.year);
+    if (sorted.length < 2) return sorted;
+    const out = [];
+    for (let y = sorted[0].year; y <= sorted[sorted.length - 1].year; y++) {
+      out.push(sorted.find(p => p.year === y) || { year: y, valueUsd: null, missing: true });
+    }
+    return out;
+  }
+
   function renderBilateralTradeChart(bt, corridorKey, title) {
     const dir = bt && bt.directions && bt.directions[corridorKey];
     if (!dir || !Array.isArray(dir.series) || !dir.series.length) return '';
-    const series = [...dir.series].sort((a, b) => a.year - b.year);
+    const series = withAllYears(dir.series);
     const max = Math.max(...series.map(p => p.valueUsd || 0), 1);
     const loc = typeof window.uiLocale === 'function' ? window.uiLocale() : 'en';
     const baseline = series[0];
@@ -570,6 +583,13 @@
     const latestDelta = vsBaseline(latest);
     const vsLabel = t('mi_vs_year', { year: baseline.year });
     const cols = series.map((p, i) => {
+      if (p.missing) {
+        return `<div class="mx-col missing" style="--h:100%;--i:${i}" tabindex="0" aria-label="${safe(`${p.year}: ${t('mi_no_data')}`)}">
+        <span class="mx-tip" role="tooltip"><b>${t('mi_no_data')}</b></span>
+        <div class="mx-bar-track"><span class="mx-bar-val">${t('mi_no_data')}</span><div class="mx-bar"></div></div>
+        <span class="mx-year">${p.year}</span>
+      </div>`;
+      }
       const pct = Math.max(4, ((p.valueUsd || 0) / max) * 100);
       const d = vsBaseline(p);
       const label = `${p.year}: ${formatTradeUsd(p.valueUsd)}${d == null ? '' : ` (${fmtPct(d)} ${vsLabel})`}`;
@@ -581,7 +601,7 @@
     }).join('');
     const table = `<table class="mx-table"><caption class="sr-only">${safe(title)}</caption>
       <thead><tr><th scope="col">${t('mi_year')}</th><th scope="col">${t('mi_value')}</th><th scope="col">${t('mi_change')}</th></tr></thead>
-      <tbody>${series.map(p => { const d = vsBaseline(p); return `<tr><td>${p.year}</td><td>${safe(formatTradeUsd(p.valueUsd))}</td><td class="${d == null ? '' : d >= 0 ? 'up' : 'down'}">${fmtPct(d)}${d == null ? '' : ` <small>${vsLabel}</small>`}</td></tr>`; }).join('')}</tbody></table>`;
+      <tbody>${series.map(p => { const d = vsBaseline(p); return `<tr><td>${p.year}</td><td>${p.missing ? t('mi_no_data') : safe(formatTradeUsd(p.valueUsd))}</td><td class="${d == null ? '' : d >= 0 ? 'up' : 'down'}">${fmtPct(d)}${d == null ? '' : ` <small>${vsLabel}</small>`}</td></tr>`; }).join('')}</tbody></table>`;
     return `<div class="mx-chart-block mi-trade-chart-block">
       <div class="mx-chart-head">
         <div><h4 class="mi-subhead">${safe(title)} ${intelStatusPill('research_reported')}</h4>
@@ -621,16 +641,6 @@
     renderPartners();
   }
 
-  function verifiedSourcesHtml(intel) {
-    const sources = (intel.sources || []).filter(s => s && s.status === 'verified' && s.url);
-    if (!sources.length) return '';
-    return `<div class="mi-sources" aria-label="${t('mi_official_sources')}">
-      <p class="mi-sources-label">${t('mi_official_sources')}</p>
-      <div class="mi-sources-links">${sources.slice(0, 4).map(s =>
-        `<a href="${safe(s.url)}" target="_blank" rel="noopener">${safe(s.name)}</a>`).join('')}</div>
-    </div>`;
-  }
-
   function intelStatusLabel(status) {
     if (status === 'research_reported') return t('mi_research_reported');
     if (status === 'team_assessment') return t('mi_team_assessment');
@@ -653,9 +663,7 @@
     if (sourcing) {
       return {
         sectionTitle: c.objective === 'find_supplier' ? t('mi_sec_sourcing_bulk') : t('mi_sec_sourcing'),
-        lead: t('mi_dist_sourcing_lead', { product, country: c.targetCountry, home: c.originCountry }),
         productLead: null,
-        showCaseNotes: false,
         channels: [
           { type: t('mi_ch_foreign_suppliers'), relevance: t('mi_ch_foreign_suppliers_s', { country: c.targetCountry }) },
           { type: t('mi_ch_product_availability'), relevance: t('mi_ch_product_availability_s', { product }) },
@@ -675,6 +683,7 @@
       ];
     const channels = rawChannels.map(ch => ({
       ...ch,
+      rawType: ch.type,
       type: typeof channelTypeL === 'function' ? channelTypeL(ch.type) : ch.type,
       relevance: ch.relevanceKey
         ? lt(ch.relevanceKey, ch.relevance, ch.relevanceVars || {})
@@ -705,9 +714,7 @@
       : null;
     return {
       sectionTitle: t('mi_sec_distribution'),
-      lead: t('mi_dist_mfr_lead', { product, country: countryLabel(c.targetCountry) }),
       productLead,
-      showCaseNotes: c.targetCountry === 'Indonesia',
       channels,
       opportunities: (intel.opportunities || []).filter(o => o.status !== 'unavailable').slice(0, 3),
       challenges: (intel.risks || []).filter(r => r.status !== 'unavailable').slice(0, 3)
@@ -716,44 +723,50 @@
 
   const MX_ICONS = {"overview": "<path d=\"M4 19V9M10 19V5M16 19v-7M22 19H2\"/>", "competitors": "<circle cx=\"9\" cy=\"8\" r=\"3.2\"/><path d=\"M3.5 19c.6-3 2.9-4.8 5.5-4.8s4.9 1.8 5.5 4.8\"/><circle cx=\"17\" cy=\"9\" r=\"2.4\"/><path d=\"M15.8 14.4c2.4-.2 4.3 1.3 4.8 4\"/>", "channels": "<path d=\"M3 7h13l-3-3M21 17H8l3 3\"/>", "strategy": "<path d=\"M5 21V4M5 4h11l-2 4 2 4H5\"/>", "lock": "<rect x=\"5\" y=\"11\" width=\"14\" height=\"9\" rx=\"2\"/><path d=\"M8 11V8a4 4 0 0 1 8 0v3\"/>"};
   const mxIcon = (id, s = 16) => `<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${MX_ICONS[id] || ''}</svg>`;
+  /* Lucide icons (ISC), one per product family; same library as trip-maps.js — no emoji */
+  const PRODUCT_ICON_PATHS = {
+    braking: '<circle cx="12" cy="12" r="10"/><path d="M6 12c0-1.7.7-3.2 1.8-4.2"/><circle cx="12" cy="12" r="2"/><path d="M18 12c0 1.7-.7 3.2-1.8 4.2"/>',
+    filtration: '<path d="M10 20a1 1 0 0 0 .553.895l2 1A1 1 0 0 0 14 21v-7a2 2 0 0 1 .517-1.341L21.74 4.67A1 1 0 0 0 21 3H3a1 1 0 0 0-.742 1.67l7.225 7.989A2 2 0 0 1 10 14z"/>',
+    suspension: '<path d="M12 2v20"/><path d="m8 18 4 4 4-4"/><path d="m8 6 4-4 4 4"/>',
+    other: '<path d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z"/><path d="M12 22V12"/><path d="m3.3 7 7.703 4.734a2 2 0 0 0 1.994 0L20.7 7"/><path d="m7.5 4.27 9 5.15"/>'
+  };
+  function productIcon(groupKey, size = 22) {
+    const MD = window.TBMarketData;
+    const def = MD && (MD.PRODUCT_GROUPS || []).find(x => x.productGroup === groupKey);
+    const fam = def && PRODUCT_ICON_PATHS[def.family] ? def.family : 'other';
+    return `<span class="mx-picon fam-${fam}" aria-hidden="true"><svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${PRODUCT_ICON_PATHS[fam]}</svg></span>`;
+  }
+  const ST_ICONS = {
+    win: '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>',
+    watch: '<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/>'
+  };
+  const glIconStatic = k => `<span class="mx-gl-ic is-${k}" aria-hidden="true"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ST_ICONS[k]}</svg></span>`;
+  const mxAccOpen = new Set(['fact', 'idea']);
+  window.mxAccToggle = function (el) {
+    if (el.open) mxAccOpen.add(el.dataset.acc); else mxAccOpen.delete(el.dataset.acc);
+  };
   let marketTab = 'mx-overview';
   let marketProductKey = null;
 
   /** Item 1: every research group of the case side by side — latest value and change, never a sum. */
   function productStripHtml(c, groups, activeGroup, corridorKey, groupLabel) {
-    const loc = typeof window.uiLocale === 'function' ? window.uiLocale() : 'en';
-    const MD = window.TBMarketData;
-    const covers = g => {
-      const def = MD && (MD.PRODUCT_GROUPS || []).find(x => x.productGroup === g.key);
-      if (!def) return '';
-      const names = def.productIds.map(id => productLabelL(id, id)).join(' & ');
-      return t('mi_group_covers', { products: names, hs: def.hsHeadings.join(' + ') });
-    };
-    const allOn = !activeGroup;
-    const allCard = `<button type="button" class="mx-pcard mx-pcard-all${allOn ? ' active' : ''}" aria-pressed="${allOn}" data-key="all" onclick="setMarketProduct(this.dataset.key)">
-        <span class="mx-pcard-name">${t('mi_all_products_tab')}</span>
-        <span class="mx-pcard-val">${groups.length} <small>${t('mi_all_products_compare')}</small></span>
-      </button>`;
-    const cards = allCard + groups.map(g => {
+    const cards = groups.map(g => {
       const gi = TB.getMarketIntelligence(c, { productId: g.products[0].id });
-      const { last, baseline, delta } = latestAndChange(gi, corridorKey);
-      const series = (corridorKey && gi.bilateralTrade && gi.bilateralTrade.directions && gi.bilateralTrade.directions[corridorKey] && gi.bilateralTrade.directions[corridorKey].series) || [];
-      const sorted = series.slice().sort((a, b) => a.year - b.year);
-      const max = Math.max(...sorted.map(p => p.valueUsd || 0), 1);
-      const spark = sorted.map(p => `<i style="--h:${Math.max(8, Math.round((p.valueUsd / max) * 100))}%"></i>`).join('');
+      const { last } = latestAndChange(gi, corridorKey);
       const on = !!activeGroup && g.key === activeGroup.key;
-      return `<button type="button" class="mx-pcard${on ? ' active' : ''}" aria-pressed="${on}" data-key="${safe(g.key)}" onclick="setMarketProduct(this.dataset.key)">
-        <span class="mx-pcard-name">${safe(groupLabel(g))}</span>
-        ${covers(g) ? `<span class="mx-pcard-covers">${safe(covers(g))}</span>` : ''}
-        ${last ? `<span class="mx-pcard-val">${safe(formatTradeUsd(last.valueUsd))} <small>${safe(String(last.year))}</small></span>
-          <span class="mx-pcard-prov">${intelStatusPill('research_reported')}</span>
-          <span class="mx-pcard-foot"><span class="mx-spark" aria-hidden="true">${spark}</span>${delta == null ? '' : `<span class="mx-pcard-delta ${delta >= 0 ? 'up' : 'down'}">${delta >= 0 ? '+' : '−'}${Math.abs(delta).toLocaleString(loc, { maximumFractionDigits: 1, minimumFractionDigits: 1 })}% ${safe(t('mi_vs_year', { year: baseline.year }))}</span>`}</span>`
+      return `<button type="button" class="mx-pcard${on ? ' active' : ''}" aria-pressed="${on}" data-key="${safe(g.key)}" onclick="setMarketProduct(${on ? "'all'" : 'this.dataset.key'})"${on ? ` title="${safe(t('mi_compare_all_hint'))}"` : ''}>
+        <span class="mx-pcard-name">${productIcon(g.key)}<span>${safe(groupLabel(g))}</span></span>
+        ${last ? `<span class="mx-pcard-val">${safe(formatTradeUsd(last.valueUsd))} <small>${safe(String(last.year))}</small></span>`
           : `<span class="mx-pcard-val muted">${t('mi_research_pending')}</span>`}
       </button>`;
     }).join('');
+    const back = activeGroup ? `<button type="button" class="mx-compare-all" onclick="setMarketProduct('all')">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18M9 4v16"/></svg>
+        <span>${t('mi_compare_all', { n: groups.length })}</span>
+      </button>` : '';
     return `<section class="mx-products" aria-label="${t('mi_products_in_case')}">
+      ${back ? `<div class="mx-products-bar">${back}</div>` : ''}
       <div class="mx-products-row">${cards}</div>
-      <p class="mx-detail-for">${t('mi_details_for')} <strong>${safe(activeGroup ? groupLabel(activeGroup) : t('mi_all_products_tab'))}</strong>${activeGroup ? '' : ` · ${t('mi_pick_card_hint')}`}</p>
     </section>`;
   }
   /** Latest value vs the earliest year in the same series — one baseline so products can be compared. */
@@ -769,29 +782,49 @@
   }
 
   /** "All products": one row per research group — never summed. */
-  function compareProductsHtml(groupIntel, corridorKey, groupLabel) {
+  function compareProductsHtml(groupIntel, corridorKey, groupLabel, opts = {}) {
     const loc = typeof window.uiLocale === 'function' ? window.uiLocale() : 'en';
     const MD = window.TBMarketData;
-    const rows = groupIntel.map(({ g, gi }) => {
+    const data = groupIntel.map(({ g, gi }) => {
       const def = MD && (MD.PRODUCT_GROUPS || []).find(x => x.productGroup === g.key);
       const { last, baseline, delta } = latestAndChange(gi, corridorKey);
       const comps = (gi.competitors || []).filter(x => x.name && (x.status === 'verified' || x.status === 'research_reported')).map(x => x.name);
-      return `<tr>
-        <td><strong>${safe(groupLabel(g))}</strong>${def ? `<small>${safe(def.productIds.map(id => productLabelL(id, id)).join(' & '))}</small>` : ''}</td>
-        <td data-label="HS">${def ? safe(def.hsHeadings.join(' + ')) : '—'}</td>
-        <td data-label="${t('mi_compare_value')}">${last ? `${safe(formatTradeUsd(last.valueUsd))} <small>${safe(String(last.year))}</small> ${intelStatusPill('research_reported')}` : t('mi_research_pending')}</td>
-        <td data-label="${t('mi_change')}" class="${delta == null ? '' : delta >= 0 ? 'up' : 'down'}">${delta == null ? '—' : `${delta >= 0 ? '+' : '−'}${Math.abs(delta).toLocaleString(loc, { maximumFractionDigits: 1, minimumFractionDigits: 1 })}% <small>${safe(t('mi_vs_year', { year: baseline.year }))}</small>`}</td>
-        <td data-label="${t('mi_sec_competitors')}">${comps.length ? safe(comps.join(', ')) : t('mi_research_pending')}</td>
-      </tr>`;
-    }).join('');
-    return `<div class="table-scroll" role="region" aria-label="${t('mi_all_products_tab')}" tabindex="0"><table class="mi-table mx-comp mx-compare">
-      <thead><tr><th scope="col">${t('tp_product')}</th><th scope="col">HS</th><th scope="col">${t('mi_compare_value')}</th><th scope="col">${t('mi_change')}</th><th scope="col">${t('mi_sec_competitors')}</th></tr></thead>
+      const a = gi.distributionLead && gi.distributionLead.assessment;
+      const shortKey = a && a.textKey ? a.textKey + '_short' : '';
+      const shortTxt = shortKey ? lt(shortKey, null) : '';
+      const insight = shortTxt && shortTxt !== shortKey ? shortTxt : (a && (a.textKey || a.text) ? (a.textKey ? lt(a.textKey, a.text || '') : a.text) : '');
+      return { g, def, last, baseline, delta, comps, insight };
+    });
+    // Years shared by every row move into the column header instead of repeating per row.
+    const same = arr => arr.length && arr.every(v => v === arr[0]) ? arr[0] : null;
+    const lastYear = same(data.filter(d => d.last).map(d => d.last.year));
+    const baseYear = same(data.filter(d => d.delta != null).map(d => d.baseline.year));
+    const showInsight = !opts.sourcing && data.some(d => d.insight);
+    let qSeq = 0;
+    const q = (term, text) => { const id = `mxq-${++qSeq}`; return `<span class="mx-q"><button type="button" class="mx-q-btn" aria-label="${safe(t('mi_q_label', { term }))}" aria-describedby="${id}">?</button><span class="mx-q-tip" role="tooltip" id="${id}">${safe(text)}</span></span>`; };
+    const fmtPct = v => `${v >= 0 ? '+' : '−'}${Math.abs(v).toLocaleString(loc, { maximumFractionDigits: 1, minimumFractionDigits: 1 })}%`;
+    const valueHead = lastYear ? t('mi_compare_value_year', { year: lastYear }) : t('mi_compare_value');
+    const changeHead = baseYear ? t('mi_change_since', { year: baseYear }) : t('mi_change');
+    const rows = data.map(d => `<tr>
+        <th scope="row"><strong class="mx-cmp-name">${productIcon(d.g.key, 18)}<span>${safe(groupLabel(d.g))}</span></strong>${d.def ? `<small class="mx-cmp-hs">HS ${d.def.hsHeadings.map(h => `<span class="mx-nw">${safe(h)}</span>`).join(' ')} ${q('HS', t('mi_q_hs'))}</small>` : ''}</th>
+        <td data-label="${safe(valueHead)}" class="mx-cmp-num">${d.last ? `${safe(formatTradeUsd(d.last.valueUsd))}${lastYear ? '' : ` <small>${safe(String(d.last.year))}</small>`}` : t('mi_research_pending')}</td>
+        <td data-label="${safe(changeHead)}" class="mx-cmp-num ${d.delta == null ? '' : d.delta >= 0 ? 'up' : 'down'}">${d.delta == null ? '—' : `<span aria-hidden="true">${d.delta >= 0 ? '▲' : '▼'}</span> ${fmtPct(d.delta)}${baseYear ? '' : ` <small>${safe(t('mi_vs_year', { year: d.baseline.year }))}</small>`}`}</td>
+        ${showInsight ? `<td data-label="${t('mi_key_insight')}" class="mx-cmp-insight">${d.insight ? safe(d.insight) : '—'}${d.comps.length ? `<div class="mx-cmp-inline"><span>${t('mi_main_competitors')}</span><ul class="mx-cmp-comps">${d.comps.map(n => `<li>${safe(n)}</li>`).join('')}</ul></div>` : ''}</td>` : ''}
+        <td data-label="${t('mi_main_competitors')}" class="mx-cmp-col-comps">${d.comps.length ? `<ul class="mx-cmp-comps">${d.comps.map(n => `<li>${safe(n)}</li>`).join('')}</ul>` : t('mi_research_pending')}</td>
+      </tr>`).join('');
+    return `<div class="table-scroll mx-cmp-wrap" role="region" aria-label="${t('mi_all_products_tab')}" tabindex="0"><table class="mi-table mx-comp mx-compare${showInsight ? ' has-insight' : ''}">
+      <thead><tr><th scope="col">${t('tp_product')}</th><th scope="col">${safe(valueHead)} ${q(valueHead, t('mi_q_value', { dir: opts.dir || '' }))}</th><th scope="col">${safe(changeHead)} ${q(changeHead, t('mi_q_change'))}</th>${showInsight ? `<th scope="col">${t('mi_key_insight')} ${q(t('mi_key_insight'), t('mi_q_insight'))}</th>` : ''}<th scope="col" class="mx-cmp-col-comps">${t('mi_main_competitors')}</th></tr></thead>
       <tbody>${rows}</tbody></table></div>`;
   }
 
   window.setMarketProduct = function (key) {
+    const toAll = key === 'all' && marketProductKey !== 'all';
     marketProductKey = key;
     renderMarket();
+    // Keep keyboard users in place: back on the card they chose, or on the first card after "compare all".
+    const sel = toAll ? '.mx-pcard' : `.mx-pcard[data-key="${CSS.escape(key)}"]`;
+    const el = document.querySelector('#market ' + sel);
+    if (el) el.focus({ preventScroll: true });
   };
   // Sticky mobile tabs sit under the (sticky) top bar, whose height changes with width.
   (function trackTopbar() {
@@ -821,6 +854,9 @@
       tab.tabIndex = on ? 0 : -1;
       if (on && focus === 'tab') tab.focus();
     });
+    const railLinks = [...root.querySelectorAll('[data-mx-target]')];
+    const activeIdx = railLinks.findIndex(a => a.dataset.mxTarget === id);
+    railLinks.forEach((a, i) => a.classList.toggle('done', i < activeIdx));
     root.querySelectorAll('[data-mx-target]').forEach(a => {
       const on = a.dataset.mxTarget === id;
       a.classList.toggle('active', on);
@@ -833,7 +869,7 @@
     // Bring the new section's top into view only when it starts above the viewport.
     if (top < head) window.scrollTo({ top: Math.max(0, top + window.scrollY - head - 8), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
     if (focus === 'heading') {
-      const h = root.querySelector(`#${id} .mi-section-title`);
+      const h = root.querySelector(`.mx-head[data-for="${id}"] .mi-section-title`) || root.querySelector(`#${id} .mi-section-title`);
       if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); }
     }
   };
@@ -873,6 +909,9 @@
       tab.tabIndex = on ? 0 : -1;
       if (on && focus === 'tab') tab.focus();
     });
+    const railLinks = [...root.querySelectorAll('[data-mx-target]')];
+    const activeIdx = railLinks.findIndex(a => a.dataset.mxTarget === id);
+    railLinks.forEach((a, i) => a.classList.toggle('done', i < activeIdx));
     root.querySelectorAll('[data-mx-target]').forEach(a => {
       const on = a.dataset.mxTarget === id;
       a.classList.toggle('active', on);
@@ -900,6 +939,40 @@
     e.preventDefault();
     setTradeTab(tabs[n].dataset.mxTab, 'tab');
   };
+
+  /** Case identity card for page headers: a made-up logo built from the company's
+   *  initials (no real brand), the company name, the goods corridor and the goal. */
+  const CI_PALETTES = [['#0f6f68', '#14a092'], ['#17324d', '#2f6690'], ['#5b3d8a', '#8a62c4'], ['#8a4b12', '#c7792a']];
+  let caseLogoSeq = 0;
+  function caseLogoSvg(name, size = 52) {
+    const clean = String(name || '').replace(/\b(GmbH|AG|KG|PT|Tbk|CV|Ltd|Co|Inc)\b\.?/gi, '').trim();
+    const words = clean.split(/[\s\-_.]+/).filter(Boolean);
+    const initials = ((words[0] || '?')[0] + (words[1] ? words[1][0] : (words[0] || '').slice(1, 2))).toUpperCase();
+    let h = 0; for (const ch of String(name || '')) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+    const [a, b] = CI_PALETTES[h % CI_PALETTES.length];
+    // Unique per drawing: the same logo can sit in a hidden page header too, and a
+    // gradient referenced from a display:none subtree does not paint.
+    const gid = 'ciG' + h.toString(36) + '_' + (++caseLogoSeq);
+    return `<svg class="ci-logo" width="${size}" height="${size}" viewBox="0 0 52 52" aria-hidden="true" focusable="false">
+      <defs><linearGradient id="${gid}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${b}"/><stop offset="1" stop-color="${a}"/></linearGradient></defs>
+      <rect width="52" height="52" rx="14" fill="url(#${gid})"/>
+      <path d="M11 44c4-6 9-9 15-9s11 3 15 9" fill="none" stroke="#fff" stroke-opacity=".28" stroke-width="2.4" stroke-linecap="round"/>
+      <text x="26" y="23" text-anchor="middle" dominant-baseline="middle" font-family="Outfit, system-ui, sans-serif" font-size="18" font-weight="800" fill="#fff" letter-spacing=".5">${safe(initials)}</text>
+    </svg>`;
+  }
+  function caseIdentityHtml(c, from, to) {
+    const code = x => (x === 'Germany' ? 'DE' : x === 'Indonesia' ? 'ID' : '');
+    const name = c.companyName || t('mi_your_company');
+    const country = x => `<span class="ci-country"><b>${code(x) || '—'}</b><span>${safe(countryLabel(x) || x || '—')}</span></span>`;
+    return `<div class="ci-card">
+      ${caseLogoSvg(name)}
+      <div class="ci-body">
+        <strong class="ci-name">${safe(name)}</strong>
+        <div class="ci-route" aria-label="${safe(`${countryLabel(from) || from} → ${countryLabel(to) || to}`)}">${country(from)}<svg class="ci-arrow" width="18" height="10" viewBox="0 0 18 10" aria-hidden="true"><path d="M1 5h15M12 1l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>${country(to)}</div>
+        <span class="ci-goal">${t('ci_goal')}: <b>${safe(objectiveLabel(c.objective))}</b></span>
+      </div>
+    </div>`;
+  }
 
   function renderMarket() {
     const wrap = byId('marketWorkspace');
@@ -954,14 +1027,6 @@
     const tradeChartHtml = (!needsProduct && !needsCorridor && bt && corridorKey)
       ? renderBilateralTradeChart(bt, corridorKey, `${t('mi_bilateral_trade')} · ${tradeDir}`)
       : '';
-    const statLimits = (!needsProduct && bt)
-      ? `<p class="mi-meta mi-stat-limitations">${t('mi_stat_limitations')}${bt.scopeNote ? ` ${safe(bt.scopeNote)}` : ''}${bt.source && bt.source.url ? ` <a href="${safe(bt.source.url)}" target="_blank" rel="noopener">${safe(bt.source.name || bt.source.document || 'Source')}</a>` : ''}</p>`
-      : '';
-    // Background reading, collapsed. The official sources below it stay visible (claims gate).
-    const marketContextHtml = (!needsProduct && Array.isArray(intel.marketContext) && intel.marketContext.length)
-      ? `<details class="mx-more"><summary>${t('mi_market_context')}</summary><div class="mx-context"><ul class="mi-list compact">${intel.marketContext.map(n =>
-          `<li><span class="mi-dot"></span><div>${safe(intelTextL(n))}</div></li>`).join('')}</ul></div></details>`
-      : '';
 
     const detailProduct = allMode ? product : (activeGroup && groups.length > 1 ? groupLabel(activeGroup) : product);
     const groupIntel = allMode ? groups.map(g => ({ g, gi: TB.getMarketIntelligence(c, { productId: g.products[0].id }) })) : [];
@@ -972,8 +1037,6 @@
       dist.opportunities = [];
       dist.challenges = [];
       if (groupIntel.length) {
-        const anyCase = groupIntel.some(({ gi }) => distributionContent(c, gi, '').showCaseNotes);
-        dist.showCaseNotes = anyCase || dist.showCaseNotes;
       }
     }
     const strategyTitle = sourcing ? t('mi_sourcing_strategy') : t('mi_entry_strategy');
@@ -1011,16 +1074,9 @@
         : (sourcing
           ? t('mi_arrow_sourcing', { country: focusCountry })
           : safe(focusCountry));
-      const fromLabel = countryLabel(goodsFrom) || goodsFrom;
-      const toLabel = countryLabel(goodsTo) || goodsTo;
       byId('marketPageLead').innerHTML = (needsProduct || needsCorridor)
         ? `<strong>${safe(c.companyName || t('mi_your_company'))} → ${arrowTarget}</strong><br>${meta}${cityLine}`
-        : `<p class="mx-lead-context">${t('mi_page_context', {
-            company: safe(c.companyName || t('mi_your_company')),
-            from: safe(fromLabel),
-            to: safe(toLabel),
-            goal: safe(objectiveLabel(c.objective))
-          })}</p>`;
+        : caseIdentityHtml(c, goodsFrom, goodsTo);
     }
 
     const guided = presentationGuided();
@@ -1064,25 +1120,23 @@
       const prev = secs[i - 1], next = secs[i + 1];
       const btn = (s, dir) => `<button type="button" class="mx-pager-btn ${dir}" onclick="setMarketTab('${s[0]}', 'heading')">
           ${dir === 'prev' ? '<span aria-hidden="true">←</span>' : ''}<span><small>${t(dir === 'prev' ? 'mi_pager_prev' : 'mi_pager_next')}</small><b class="mx-pager-name">${safe(s[1])}</b></span>${dir === 'next' ? '<span aria-hidden="true">→</span>' : ''}</button>`;
-      return `<div class="mx-pager">
+      return `<div class="mx-pager" data-for="${id}">
         ${prev ? btn(prev, 'prev') : '<span></span>'}
         <span class="mx-pager-step">${t('mi_step_of', { n: i + 1, total: secs.length })}</span>
         ${next ? btn(next, 'next') : '<span></span>'}
       </div>`;
     };
 
-    // All-products: short bilateral disclaimer (claims gate). Single-product: chart scope + Comtrade link.
-    const overviewLimits = allMode
-      ? `<p class="mi-meta mi-stat-limitations">${t('mi_stat_limitations')} ${t('mi_stat_limitations_all')}</p>`
-      : ((!needsProduct && tradeChartHtml) ? statLimits : '');
 
     wrap.innerHTML = `<div class="mx" data-tab="${marketTab}">
       <nav class="mx-rail" aria-label="${t('mi_rail_title')}">
         <p class="mx-rail-title">${t('mi_rail_title')}</p>
-        <ol>${secs.map(([id, label], i) => `<li><a href="#${id}" data-mx-target="${id}" class="${id === marketTab ? 'active' : ''}"${id === marketTab ? ' aria-current="step"' : ''} onclick="event.preventDefault();setMarketTab('${id}', 'heading')"><span>${String(i + 1).padStart(2, '0')}</span>${safe(label)}</a></li>`).join('')}</ol>
+        <ol>${secs.map(([id, label], i) => `<li><a href="#${id}" data-mx-target="${id}" class="${id === marketTab ? 'active' : (i < secs.findIndex(s => s[0] === marketTab) ? 'done' : '')}"${id === marketTab ? ' aria-current="step"' : ''} onclick="event.preventDefault();setMarketTab('${id}', 'heading')"><span>${String(i + 1).padStart(2, '0')}</span>${safe(label)}</a></li>`).join('')}</ol>
       </nav>
 
       <div class="mx-main">
+      <div class="mx-pagers">${secs.map(([id]) => pager(id)).join('')}</div>
+      <div class="mx-heads"><div class="mx-head" data-for="mx-overview">${secHead(1, t('mi_sec_overview'), needsProduct ? t('mi_product_missing_meta') : '')}</div><div class="mx-head" data-for="mx-distribution">${secHead(2, dist.sectionTitle, needsProduct ? t('mi_product_missing_meta') : '')}</div><div class="mx-head" data-for="mx-strategy">${secHead(3, strategyTitle, '')}</div></div>
       ${groups.length > 1 ? productStripHtml(c, groups, allMode ? null : activeGroup, corridorKey, groupLabel) : ''}
       <div class="mx-tabs" role="tablist" aria-label="${t('mi_tabs_label')}" onkeydown="marketTabKey(event)">
         ${tabs.map(([id, ic, label]) => `<button type="button" role="tab" class="mx-tab" id="tab-${id}" data-mx-tab="${id}" aria-controls="${id}" aria-selected="${id === marketTab}" tabindex="${id === marketTab ? 0 : -1}" onclick="setMarketTab('${id}')">${mxIcon(ic, 15)}<span>${safe(label)}</span></button>`).join('')}
@@ -1093,93 +1147,109 @@
       ${outsideScopeBanner}
 
       <section class="mx-sec mi-section${act('mx-overview')}" id="mx-overview" aria-labelledby="tab-mx-overview" style="--i:0">
-        ${secHead(1, t('mi_sec_overview'), needsProduct ? t('mi_product_missing_meta') : '')}
-        ${!needsProduct ? `<p class="mi-provenance-legend">${t('mi_provenance_legend')}</p>` : ''}
-        ${pager('mx-overview')}
         ${miGuidedIntro}
         ${guided ? miNext : ''}
-        ${allMode ? compareProductsHtml(groupIntel, corridorKey, groupLabel) : `<div class="mx-panel mx-overview-chart">${!needsProduct && tradeChartHtml ? tradeChartHtml : emptyPanel(needsProduct ? t('mi_product_missing_meta') : (needsCorridor ? t('mi_corridor_missing_meta') : t('mi_research_pending')))}</div>`}
-        ${overviewLimits}
-        ${marketContextHtml}
-        ${!needsProduct && !researchMissing ? verifiedSourcesHtml(intel) : ''}
+        ${allMode ? compareProductsHtml(groupIntel, corridorKey, groupLabel, { dir: (typeof countryLabel === 'function' ? `${countryLabel(goodsFrom)} → ${countryLabel(goodsTo)}` : tradeDir), sourcing: ['find_manufacturer', 'find_supplier', 'find_tech_partner'].includes(c.objective) }) : `<div class="mx-panel mx-overview-chart">${!needsProduct && tradeChartHtml ? tradeChartHtml : emptyPanel(needsProduct ? t('mi_product_missing_meta') : (needsCorridor ? t('mi_corridor_missing_meta') : t('mi_research_pending')))}</div>`}
         ${!guided ? miNext : ''}
       </section>
 
       <section class="mx-sec mi-section${act('mx-distribution')}" id="mx-distribution" aria-labelledby="tab-mx-distribution" style="--i:1">
-        ${secHead(2, dist.sectionTitle, needsProduct ? t('mi_product_missing_meta') : safe(dist.lead))}
-        ${!needsProduct ? `<p class="mi-provenance-legend">${t('mi_provenance_legend')}</p>` : ''}
-        ${needsProduct ? '' : `<div class="mx-dist">
-          <div>
-            ${!sourcing && !allMode && dist.productLead
-              ? (() => {
-                const leadSourceHtml = (part) => {
-                  if (!part || !part.source) return '';
-                  const src = part.source;
-                  const name = src.name || src.document || '';
-                  const link = src.url
-                    ? `<a href="${safe(src.url)}" target="_blank" rel="noopener">${safe(name)}</a>`
-                    : safe(name);
-                  const scope = src.scope ? ` · ${safe(src.scope)}` : '';
-                  return `<span class="mi-meta mx-lead-source">${link}${scope}</span>`;
-                };
-                const para = (part) => part && part.text
-                  ? `<p class="mx-dist-product-lead">${intelStatusPill(part.status)}<span>${safe(part.text)}</span>${leadSourceHtml(part)}</p>`
-                  : '';
-                const sourcedParas = Array.isArray(dist.productLead.sourced)
-                  ? dist.productLead.sourced.map(para).join('')
-                  : para(dist.productLead.sourced);
-                return `${sourcedParas}${para(dist.productLead.assessment)}`;
-              })()
-              : ''}
-            <h4 class="mi-subhead">${sourcing ? t('mi_supplier_channels') : t('mi_channels')}</h4>
-            ${!sourcing && !allMode && dist.channels.length
-              ? `<p class="mi-meta mx-dist-status">${intelStatusPill('team_assessment')}</p>`
-              : ''}
-            ${allMode ? `<p class="mx-pick-hint">${t('mi_channels_pick_product')}</p>` : `<ol class="mx-channels">${dist.channels.map(ch => `<li><strong>${safe(ch.type)}</strong><span>${safe(ch.relevance)}</span></li>`).join('')}</ol>`}
-          </div>
-          <div class="mx-oc">
-            <div>
-              <h4 class="mi-subhead">${t('mi_opportunities')}</h4>
-              ${allMode
-                ? `<p class="mx-pick-hint">${t('mi_opportunities_pick_product')}</p>`
-                : `<ul class="mx-points plus">${dist.opportunities.length
-                  ? dist.opportunities.map(o => `<li>${intelStatusPill(o.status)}<span>${safe(intelTextL(o))}</span></li>`).join('')
-                  : `<li class="none">${pending}</li>`}</ul>`}
-            </div>
-            <div>
-              <h4 class="mi-subhead">${t('mi_challenges')}</h4>
-              ${allMode
-                ? `<p class="mx-pick-hint">${t('mi_challenges_pick_product')}</p>`
-                : `<ul class="mx-points minus">${dist.challenges.length
-                  ? dist.challenges.map(r => `<li>${intelStatusPill(r.status)}<span>${safe(intelTextL(r))}</span></li>`).join('')
-                  : `<li class="none">${pending}</li>`}</ul>`}
-            </div>
-          </div>
-        </div>
-        ${!sourcing && dist.showCaseNotes ? `<aside class="mx-dist-case" aria-label="${t('mi_dist_case_title')}">
-          <h4 class="mi-subhead">${t('mi_dist_case_title')}</h4>
-          <ul class="mx-points">
-            <li><span>${safe(t('mi_dist_case_import'))}</span></li>
-            <li>${intelStatusPill('verified')}<span>${safe(t('mi_dist_case_cepa'))}</span></li>
-          </ul>
-        </aside>` : ''}`}
-        ${pager('mx-distribution')}
+        ${needsProduct ? '' : (() => {
+            const GL_ICONS = {
+              fact: '<path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/>',
+              idea: '<path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/>',
+              importer: '<path d="M12 10.189V14"/><path d="M12 2v3"/><path d="M19 13V7a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v6"/><path d="M19.38 20A11.6 11.6 0 0 0 21 14l-8.188-3.639a2 2 0 0 0-1.624 0L3 14a11.6 11.6 0 0 0 2.81 7.76"/><path d="M2 21c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1s1.2 1 2.5 1c2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/>',
+              distributor: '<path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/>',
+              wholesaler: '<path d="M22 8.35V20a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8.35A2 2 0 0 1 3.26 6.5l8-3.2a2 2 0 0 1 1.48 0l8 3.2A2 2 0 0 1 22 8.35Z"/><path d="M6 18h12"/><path d="M6 14h12"/><rect width="12" height="12" x="6" y="10"/>',
+              retailer: '<path d="m2 7 4.41-4.41A2 2 0 0 1 7.83 2h8.34a2 2 0 0 1 1.42.59L22 7"/><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="M15 22v-4a2 2 0 0 0-2-2h-2a2 2 0 0 0-2 2v4"/><path d="M2 7h20"/><path d="M22 7v3a2 2 0 0 1-2 2a2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 16 12a2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 12 12a2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 8 12a2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 4 12a2 2 0 0 1-2-2V7"/>',
+              workshop: '<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.106-3.105c.32-.322.863-.22.983.218a6 6 0 0 1-8.259 7.057l-7.91 7.91a1 1 0 0 1-2.999-3l7.91-7.91a6 6 0 0 1 7.057-8.259c.438.12.54.662.219.984z"/>',
+              channel: '<circle cx="12" cy="12" r="9"/><path d="m10 8 4 4-4 4"/>',
+              start: '<path d="M13 4h3a2 2 0 0 1 2 2v14"/><path d="M2 20h3"/><path d="M13 20h9"/><path d="M10 12v.01"/><path d="M13 4.562v16.157a1 1 0 0 1-1.242.97L5 20V5.562a2 2 0 0 1 1.515-1.94l4-1A2 2 0 0 1 13 4.561Z"/>',
+              win: '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>',
+              watch: '<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/>'
+            };
+            const glIcon = (k, size = 16) => `<span class="mx-gl-ic is-${k}" aria-hidden="true"><svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${GL_ICONS[k]}</svg></span>`;
+          if (allMode) {
+            // Overview: one compact card per product, a few words per line; the full text is one click away.
+            const shortL = o => {
+              if (o && o.textKey) {
+                const k = o.textKey + '_short';
+                const v = lt(k, null, o.textVars);
+                if (v && v !== k) return v;
+              }
+              return String(intelTextL(o) || '').split(/\s[—–]\s|[;.]\s/)[0].replace(/\.$/, '');
+            };
+            const cards = groupIntel.map(({ g, gi }) => {
+              const gd = distributionContent(c, gi, groupLabel(g));
+              const ch = gd.channels[0], opp = gd.opportunities[0], risk = gd.challenges[0];
+              const rows = [
+                ch && { k: 'start', label: 'mi_glance_start', text: ch.type, status: ch.status || 'team_assessment' },
+                opp && { k: 'win', label: 'mi_glance_win', text: shortL(opp), status: opp.status },
+                risk && { k: 'watch', label: 'mi_glance_watch', text: shortL(risk), status: risk.status }
+              ].filter(Boolean);
+              const st = [...new Set(rows.map(r => r.status).filter(Boolean))];
+              const shared = st.length === 1 ? st[0] : '';
+              return `<article class="mx-gl-card">
+                <header class="mx-gl-head">${productIcon(g.key)}<h4>${safe(groupLabel(g))}</h4></header>
+                ${rows.length ? `<ul class="mx-gl-list">${rows.map(r => `<li class="is-${r.k}">${glIcon(r.k)}<div><span class="mx-gl-label">${t(r.label)}</span><span class="mx-gl-text">${safe(r.text)}</span>${shared ? '' : intelStatusPill(r.status)}</div></li>`).join('')}</ul>` : `<p class="mx-gl-none">${pending}</p>`}
+                <button type="button" class="mx-gl-more" data-key="${safe(g.key)}" onclick="setMarketProduct(this.dataset.key)">${t('mi_glance_details')}<span aria-hidden="true">→</span></button>
+                ${shared ? `<p class="mx-gl-status">${intelStatusPill(shared)}</p>` : ''}
+              </article>`;
+            }).join('');
+            return `<div class="mx-gl">${cards}</div>`;
+          }
+          const sourcedParts = dist.productLead ? [].concat(dist.productLead.sourced || []).filter(p => p && p.text) : [];
+          const assess = dist.productLead && dist.productLead.assessment && dist.productLead.assessment.text ? dist.productLead.assessment : null;
+          const chKind = raw => { const r = String(raw || '').toLowerCase();
+            return r.includes('import') ? 'importer' : r.includes('distribut') ? 'distributor' : r.includes('wholesal') ? 'wholesaler' : r.includes('retail') ? 'retailer' : r.includes('workshop') || r.includes('repair') ? 'workshop' : 'channel'; };
+          const sharedStatus = items => { const st = [...new Set(items.map(i => i.status).filter(Boolean))]; return st.length === 1 ? st[0] : ''; };
+          // Each block opens and closes; which ones are open survives re-renders (product or language switch).
+          const acc = (key, k, title, n, status, body) => `<details class="mx-acc is-${k}" data-acc="${key}"${mxAccOpen.has(key) ? ' open' : ''} ontoggle="mxAccToggle(this)">
+            <summary>${glIcon(k, 18)}<span class="mx-acc-title">${title}${n ? ` <span class="mx-dist-count">${n}</span>` : ''}</span>${status ? `<span class="mx-acc-status">${intelStatusPill(status)}</span>` : ''}<span class="mx-acc-chev" aria-hidden="true"></span></summary>
+            <div class="mx-acc-body">${body}</div>
+          </details>`;
+          const list = items => {
+            const shared = sharedStatus(items);
+            return { shared, html: `<ul class="mx-acc-list">${items.length ? items.map(o => `<li>${shared ? '' : intelStatusPill(o.status)}${safe(intelTextL(o))}</li>`).join('') : `<li class="none">${pending}</li>`}</ul>` };
+          };
+          const parts = [];
+          if (!sourcing && sourcedParts.length) {
+            const sh = sharedStatus(sourcedParts);
+            parts.push(acc('fact', 'fact', t('mi_dd_fact'), 0, sh, sourcedParts.map(p => `<p>${sh ? '' : intelStatusPill(p.status)}${safe(p.text)}</p>`).join('')));
+          }
+          if (!sourcing && assess) parts.push(acc('idea', 'idea', t('mi_dd_meaning'), 0, assess.status, `<p>${safe(assess.text)}</p>`));
+          const opp = list(dist.opportunities), risk = list(dist.challenges);
+          parts.push(acc('win', 'win', t('mi_opportunities'), dist.opportunities.length, opp.shared, opp.html));
+          parts.push(acc('watch', 'watch', t('mi_challenges'), dist.challenges.length, risk.shared, risk.html));
+          const chTitle = sourcing ? t('mi_supplier_channels') : t('mi_dd_channels_title');
+          parts.push(acc('channels', 'channel', chTitle, dist.channels.length, sourcing ? '' : (sharedStatus(dist.channels) || 'team_assessment'),
+            `${sourcing ? '' : `<p class="mx-acc-help">${t('mi_dd_channels_help', { country: countryLabel(c.targetCountry) })}</p>`}
+            <ol class="mx-dd-channels">${dist.channels.map(ch => `<li>${glIcon(chKind(ch.rawType || ch.type), 18)}<div><strong>${safe(ch.type)}</strong><span>${safe(ch.relevance || '')}</span></div></li>`).join('')}</ol>`));
+          return `<div class="mx-accs">${parts.join('')}</div>`;
+        })()}
       </section>
 
       <section class="mx-sec mi-section${act('mx-strategy')}" id="mx-strategy" aria-labelledby="tab-mx-strategy" style="--i:2">
-        ${secHead(3, strategyTitle, t('mi_entry_lead_simple'))}
-        ${pager('mx-strategy')}
-        <div class="mx-strategy">
-          <div>
-            <p class="mx-strategy-current">${t('mi_selected_strategy')}: <strong>${c.entryStrategy ? safe(strategyLabel(c.entryStrategy)) : t('mi_select_strategy')}</strong></p>
-          </div>
-          <div class="mx-options" role="radiogroup" aria-label="${t('mi_strategy_pick')}">
-            ${strategies.map(s => `
-              <button type="button" role="radio" class="strategy-opt mx-option ${c.entryStrategy === s.id ? 'selected' : ''}" onclick="selectEntryStrategy('${s.id}')" aria-checked="${c.entryStrategy === s.id}">
-                <span class="mx-radio" aria-hidden="true"></span>
-                <span><h4>${safe(s.title)}</h4><p>${safe(s.how)}</p></span>
-              </button>`).join('')}
-          </div>
+        ${groups.length > 1 ? `<div class="mx-st-scope">
+          <p><strong>${t('mi_st_scope', { n: groups.length })}</strong> ${t('mi_st_scope_note')}</p>
+          <ul class="mx-st-chips">${groups.map(g => `<li>${productIcon(g.key, 16)}<span>${safe(groupLabel(g))}</span></li>`).join('')}</ul>
+        </div>` : ''}
+        <div class="mx-st-grid" role="radiogroup" aria-label="${t('mi_strategy_pick')}">
+          ${strategies.map(s => {
+            const on = c.entryStrategy === s.id;
+            const pros = s.pros ? lt(`mi_strat_${s.id}_pros`, s.pros) : '';
+            const risks = s.risks ? lt(`mi_strat_${s.id}_risks`, s.risks) : '';
+            const check = s.investigate ? lt(`mi_strat_${s.id}_check`, s.investigate.join(', ')) : '';
+            return `<button type="button" role="radio" class="strategy-opt mx-st-card${on ? ' selected' : ''}" onclick="selectEntryStrategy('${s.id}')" aria-checked="${on}">
+              <span class="mx-st-top"><span class="mx-radio" aria-hidden="true"></span><span class="mx-st-name">${safe(s.title)}</span>${on ? `<span class="mx-st-badge">${t('mi_st_selected')}</span>` : ''}</span>
+              <span class="mx-st-how">${safe(s.how)}</span>
+              ${pros || risks ? `<span class="mx-st-pr">
+                ${pros ? `<span class="mx-st-row is-win">${glIconStatic('win')}<span><b>${t('mi_st_pros')}</b>${safe(pros)}</span></span>` : ''}
+                ${risks ? `<span class="mx-st-row is-watch">${glIconStatic('watch')}<span><b>${t('mi_st_risks')}</b>${safe(risks)}</span></span>` : ''}
+              </span>` : ''}
+              ${check ? `<span class="mx-st-check"><b>${t('mi_st_check')}</b> ${safe(check)}</span>` : ''}
+            </button>`;
+          }).join('')}
         </div>
       </section>
 
@@ -1805,6 +1875,8 @@
     back.setAttribute('aria-hidden', 'false');
   }
 
+  const TP_ROW_CHEVRON = '<svg class="tp-row-chev" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M6 3.5 10.5 8 6 12.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
   function renderRequirementsUi(prep) {
     const items = prep.requirements || [];
     const q = (tpReqFilters.q || '').trim().toLowerCase();
@@ -1829,16 +1901,18 @@
     const clsReady = tpClassificationReady(prep);
     const planLines = TP_ACTION_GROUPS
       .filter(g => counts[g.id] > 0)
-      .map(g => `<li>${tpActionIcon(g.icon, 14)}<span>${t(g.key)}</span><em>${counts[g.id]} ${t('tp_plan_open')}</em></li>`)
+      .map(g => `<li><strong>${counts[g.id]}<small>${t('tp_plan_open')}</small></strong><span>${tpActionIcon(g.icon, 14)}${t(g.key)}</span></li>`)
       .join('');
 
     const summary = `<div class="tp-plan-card">
-      <h3>${t('tp_plan_title')}</h3>
-      <p class="mi-meta">${t('tp_plan_prep_note')}</p>
+      <div class="tp-plan-head">
+        <h3>${t('tp_plan_title')}</h3>
+        <p class="mi-meta">${t('tp_plan_prep_note')}</p>
+      </div>
       <ul class="tp-plan-list">${planLines}</ul>
       ${!clsReady ? `<div class="tp-plan-rec">
-        <strong>${t('tp_plan_cls_title')}</strong>
-        <p>${t('tp_plan_cls_body')}</p>
+        <div><strong>${t('tp_plan_cls_title')}</strong>
+        <p>${t('tp_plan_cls_body')}</p></div>
         <button type="button" class="btn small" onclick="setTradeTab('tp-classification')">${t('tp_plan_cls_cta')}</button>
       </div>` : ''}
     </div>`;
@@ -1881,13 +1955,13 @@
         const appliesSubset = Array.isArray(item.appliesTo) && item.appliesTo.length
           && item.appliesTo.length < tpProductNames.size;
         const applies = appliesSubset && tpProductNames.size > 1
-          ? `<div class="tp-row-meta">${t('tp_applies_to')}: ${item.appliesTo.map(id => tpProductNames.get(id) || id).join(', ')}</div>`
+          ? `<span class="tp-row-meta">${t('tp_applies_to')}: ${item.appliesTo.map(id => tpProductNames.get(id) || id).join(', ')}</span>`
           : '';
         const shockLead = shockIds.includes(item.id) && !shockNoteShown
           ? ((shockNoteShown = true), shockNoteHtml)
           : '';
         const dep = meta.dependsOnCls && !clsReady
-          ? `<div class="tp-row-dep">${t('tp_dep_cls_short')}</div>`
+          ? `<span class="tp-row-dep">${t('tp_dep_cls_short')}</span>`
           : '';
         let cta = '';
         if (primary === 'open_source' && item.sourceUrl) {
@@ -1898,17 +1972,19 @@
           cta = `<span class="tp-row-cta muted">${safe(tpPrimaryActionLabel(primary))}</span>`;
         }
         const prepReady = item.prepStatus === 'ready' ? ' ready' : '';
-        return `${shockLead}<button type="button" class="tp-row tp-row-action${prepReady}" onclick="openTpDrawer('req', '${item.id}')">
+        return `${shockLead}<button type="button" class="tp-row tp-row-action tp-row-app-${safe(item.applicability)}${prepReady}" onclick="openTpDrawer('req', '${item.id}')">
           <div class="tp-row-main">
             <div class="tp-row-title"><strong>${safe(tpActionTitle(item))}</strong>${abbr}</div>
-            <div class="tp-row-meta">${safe(reqFieldL(item, 'responsible'))}</div>
-            ${applies}${dep}
-            <div class="tp-app-muted">${safe(applicabilityLabel(item.applicability))}</div>
+            <div class="tp-row-metaline">
+              <span class="tp-row-meta">${safe(reqFieldL(item, 'responsible'))}</span>
+              ${applies}${dep}
+              <span class="tp-app-muted">${safe(applicabilityLabel(item.applicability))}</span>
+            </div>
           </div>
           <div class="tp-row-side">
-            <span class="tp-prep-chip">${safe(t('tp_status_' + item.prepStatus) || item.prepStatus)}</span>
             ${cta}
-            <span class="mi-meta">${t('tp_details')} →</span>
+            <span class="tp-prep-chip${item.prepStatus === 'ready' ? ' is-ready' : ''}">${safe(t('tp_status_' + item.prepStatus) || item.prepStatus)}</span>
+            ${TP_ROW_CHEVRON}<span class="sr-only">${t('tp_details')}</span>
           </div>
         </button>`;
       }).join('');
@@ -1928,8 +2004,10 @@
     const products = prep.products || [];
     const prog = { done: products.filter(p => p.status === 'verified_with_evidence' || p.status === 'user_proposed').length, total: products.length };
     const progress = products.length
-      ? `<div class="mi-metric-grid" style="margin-bottom:12px">
-          <div class="mi-metric-card"><span>${t('tp_cls_progress_line')}</span><strong>${prog.done}/${prog.total}</strong></div>
+      ? `<div class="tp-cls-progress">
+          <strong>${prog.done}/${prog.total}</strong>
+          <span>${t('tp_cls_progress_line')}</span>
+          <span class="tp-stage-bar" aria-hidden="true"><i style="width:${prog.total ? Math.round(prog.done / prog.total * 100) : 0}%"></i></span>
         </div>`
       : '';
     const cards = products.map(p => {
@@ -1942,19 +2020,21 @@
       const chips = (p.hsCandidates || []).map(h =>
         `<span class="tp-cand-chip"><b>${safe(h.code)}</b><em>${safe(hsFieldL(h.code, 'label', h.label))}</em></span>`
       ).join('') || `<span class="mi-meta">${t('tp_no_candidates')}</span>`;
+      const done = p.status === 'verified_with_evidence' || p.status === 'user_proposed';
       return `<article class="tp-prod-card">
-        <div><h4>${safe(name)}</h4><p class="mi-meta">${safe(cat || '')}</p></div>
+        <div class="tp-prod-head">
+          <div><h4>${safe(name)}</h4><p class="mi-meta">${safe(cat || '')}</p></div>
+          <span class="tp-prep-chip${done ? ' is-ready' : ''}">${safe(t('tp_cls_' + p.status) || p.status)}</span>
+        </div>
+        ${p.hsCode ? `<p class="tp-prod-code">${safe(p.hsCode)}</p>` : ''}
         <div><div class="mi-subhead">${t('tp_cand_research')}</div><div class="tp-cand-chips">${chips}</div>
           ${criterionText ? `<p class="tp-dual-note">${safe(criterionText)}</p>` : ''}</div>
-        <div><span class="tp-pill">${safe(t('tp_cls_' + p.status) || p.status)}</span>
-          ${p.hsCode ? `<span class="mi-meta"> · ${safe(p.hsCode)}</span>` : ''}</div>
-        <button type="button" class="btn small" onclick="openTpDrawer('cls', '${safe(p.id)}')">${t('tp_review_product')}</button>
+        <button type="button" class="btn small tp-prod-cta" onclick="openTpDrawer('cls', '${safe(p.id)}')">${t('tp_review_product')}</button>
       </article>`;
     }).join('');
     return `<p class="tp-cls-intro">${t('tp_cls_intro')}</p>
       ${progress}
-      <div class="tp-card-grid">${cards}</div>
-      <div class="tp-links">${(prep.classification.links || []).map(l => `<a href="${safe(l.url)}" target="_blank" rel="noopener">${safe(l.name)} ↗</a>`).join('')}</div>`;
+      <div class="tp-card-grid">${cards}</div>`;
   }
 
   function renderDocumentsUi(prep, stageLabels) {
@@ -1973,17 +2053,30 @@
         : '';
       const rows = visible.length ? visible.map(item => {
         const abbr = item.abbreviation ? `<span class="tp-abbr">${safe(item.abbreviation)}</span>` : '';
-        return `<button type="button" class="tp-row" onclick="openTpDrawer('doc', '${item.id}')">
-          <div><div class="tp-row-title">${abbr}<strong>${safe(reqFieldL(item, 'name'))}</strong></div>
+        return `<button type="button" class="tp-row tp-row-app-${safe(item.applicability)}" onclick="openTpDrawer('doc', '${item.id}')">
+          <div class="tp-row-main"><div class="tp-row-title"><strong>${safe(reqFieldL(item, 'name'))}</strong>${abbr}</div>
             <div class="tp-row-meta">${safe(reqFieldL(item, 'responsible'))}</div></div>
-          <div><span class="tp-pill ${safe(item.applicability)}">${safe(applicabilityLabel(item.applicability))}</span></div>
-          <div><span class="tp-pill">${safe(t('tp_status_' + item.prepStatus) || item.prepStatus)}</span></div>
-          <div class="mi-meta">${t('tp_details')} →</div>
+          <div class="tp-row-side">
+            <span class="tp-app-tag tp-app-${safe(item.applicability)}">${safe(applicabilityLabel(item.applicability))}</span>
+            <span class="tp-prep-chip${item.prepStatus === 'ready' ? ' is-ready' : ''}">${safe(t('tp_status_' + item.prepStatus) || item.prepStatus)}</span>
+            ${TP_ROW_CHEVRON}<span class="sr-only">${t('tp_details')}</span>
+          </div>
         </button>`;
       }).join('') : `<p class="mi-empty-inline">${t('tp_none_for_case')}</p>`;
+      const stagePct = total ? Math.round((done / total) * 100) : 0;
       return `<details class="tp-stage-panel"${open}>
-        <summary><span>${stageLabels[stage]}</span>
-          <span class="mi-meta">${total} · ${t('tp_stage_progress', { done, total })}${dormant ? ' · ' + t('tp_stage_na', { n: docs.length }) : ''}</span></summary>
+        <summary>
+          <span class="tp-stage-head-main">
+            <span class="tp-stage-name">${stageLabels[stage]}</span>
+            <span class="tp-stage-bar" aria-hidden="true"><i style="width:${stagePct}%"></i></span>
+          </span>
+          <span class="tp-stage-meta">
+            <span>${t('tp_stage_progress', { done, total })}</span>
+            ${dormant ? `<span>${t('tp_stage_na', { n: docs.length })}</span>` : ''}
+            <span class="tp-group-count">${total}</span>
+            ${TP_ROW_CHEVRON}
+          </span>
+        </summary>
         <div class="tp-stage-body tp-rowlist">${naNote}${rows}</div>
       </details>`;
     }).join('');
@@ -2048,7 +2141,6 @@
       gsp && gsp.indonesiaLeavesGsp && { label: t('tp_cepa_gsp_exit'), date: gsp.indonesiaLeavesGsp, status: gsp.status }
     ].filter(Boolean).map(e => ({ ...e, done: e.date <= todayIso }));
     const lastVerified = cepaFull.lastVerified || cepa.lastVerified || '';
-    const sources = cepaFull.sources || cepa.sources || [];
     return `<div class="cepa">
       <section class="cepa-status" aria-labelledby="cepa-status-h">
         <div class="cepa-status-head">
@@ -2100,9 +2192,6 @@
             ${benefitLink}
             ${sourceTag(benefitStatus)}
           </div>
-        </details>
-        <details class="mx-more"><summary>${t('tp_cepa_expand_sources')}${sources.length ? ` <span class="cepa-count">${sources.length}</span>` : ''}</summary>
-          <div class="cepa-more-body"><div class="tp-links">${sources.map(s => `<a href="${safe(s.url)}" target="_blank" rel="noopener">${safe(s.name)} ↗</a>`).join('')}</div></div>
         </details>
       </div>
     </div>`;
@@ -2348,12 +2437,7 @@
         ? t('tp_product_missing')
         : (prep.needsCorridor
           ? safe(prep.corridorMessage || t('tp_corridor_incomplete'))
-          : `<p class="mx-lead-context">${t('mi_page_context', {
-            company: safe(c.companyName || t('mi_your_company')),
-            from: safe(fromLabel),
-            to: safe(toLabel),
-            goal: safe(objectiveLabel(c.objective))
-          })}</p>`);
+          : caseIdentityHtml(c, prep.exportOrigin || c.originCountry, prep.importDestination || c.targetCountry));
     }
 
     const cls = prep.classification;
@@ -2414,7 +2498,7 @@
     wrap.innerHTML = `<div class="mx tp" data-tab="${tradeTab}">
       <nav class="mx-rail" aria-label="${t('tp_rail_title')}">
         <p class="mx-rail-title">${t('tp_rail_title')}</p>
-        <ol>${secs.map(([id, label], i) => `<li><a href="#${id}" data-mx-target="${id}" class="${id === tradeTab ? 'active' : ''}"${id === tradeTab ? ' aria-current="step"' : ''} onclick="event.preventDefault();setTradeTab('${id}', 'heading')"><span>${String(i + 1).padStart(2, '0')}</span>${safe(label)}</a></li>`).join('')}</ol>
+        <ol>${secs.map(([id, label], i) => `<li><a href="#${id}" data-mx-target="${id}" class="${id === tradeTab ? 'active' : (i < secs.findIndex(s => s[0] === tradeTab) ? 'done' : '')}"${id === tradeTab ? ' aria-current="step"' : ''} onclick="event.preventDefault();setTradeTab('${id}', 'heading')"><span>${String(i + 1).padStart(2, '0')}</span>${safe(label)}</a></li>`).join('')}</ol>
       </nav>
 
       <div class="mx-main">
@@ -2603,7 +2687,7 @@
       </div>`;
     }).join('');
     bar.style.display = 'block';
-    bar.innerHTML = `<div class="partner-shortlist-head"><strong>${t('pd_my_shortlist')} (${ids.length})</strong></div>${rows}${hidden ? `<p class="mi-meta" style="margin:8px 0 0">${t('pd_shortlist_other_corridor', { n: hidden })}</p>` : ''}`;
+    bar.innerHTML = `<div class="partner-shortlist-head"><strong>${t('pd_my_shortlist')} (${ids.length})</strong><button type="button" class="btn small cta-mint" onclick="assessPartnerReadiness(${ids[0]})">${t('pd_assess')} →</button></div>${rows}${hidden ? `<p class="mi-meta" style="margin:8px 0 0">${t('pd_shortlist_other_corridor', { n: hidden })}</p>` : ''}`;
   }
 
   function pdRoleScopeKey(objective) {
@@ -2771,7 +2855,7 @@
         ${co.productCoverageNote ? `<p class="partner-card-line mi-meta">${safe(co.productCoverageNote)}</p>` : ''}
         <div class="partner-card-actions" onclick="event.stopPropagation()">
           <button class="btn small" onclick="openCompany(${co.id})">${t('view_entreprise')}</button>
-          <button class="btn small outline" onclick="togglePartnerShortlist(${co.id})">${shortlisted ? t('pd_remove_shortlist') : t('pd_shortlist_btn')}</button>
+          <button type="button" class="bookmark-btn${shortlisted ? ' on' : ''}" aria-pressed="${shortlisted}" aria-label="${safe(shortlisted ? t('pd_remove_shortlist') : t('pd_shortlist_btn'))}" title="${safe(shortlisted ? t('pd_remove_shortlist') : t('pd_shortlist_btn'))}" onclick="togglePartnerShortlist(${co.id})"><svg width="18" height="18" viewBox="0 0 24 24" fill="${shortlisted ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z"></path></svg></button>
         </div>
       </div>`;
     }).join('') : `<div class="empty">${t('no_profiles')}</div>`;
@@ -3300,12 +3384,6 @@
           ${objectives.map(o => `<button type="button" role="radio" class="onboard-option obx-radio ${d.goal === o.id ? 'selected' : ''}" aria-checked="${d.goal === o.id}" onclick="onboardSelectObjective('${o.id}')">
             <span class="obx-mono">${obIcon('target', 18)}</span><span class="obx-radio-text"><strong>${safe(objectiveLabel(o.id) || o.label)}</strong><small>${t('ob_obj_hint')}</small></span><span class="obx-dot" aria-hidden="true"></span></button>`).join('') || `<div class="notice">${t('ob_need_biz_type')}</div>`}
         </div>`}
-        <div class="obx-grid2" ${st()}>
-          <div class="obx-field"><label for="onboardTargetCountry">${t('ob_target_country')}</label><input id="onboardTargetCountry" value="${countryLabel(targetCountry)}" disabled></div>
-          <div class="obx-field"><label for="onboardCity">${t('ob_city_label')}</label>
-            <select class="onboard-select" id="onboardCity" onchange="onboardingDraft.targetCity=this.value;${live}">${obCityChoices().map(([v, label]) => `<option value="${v}" ${d.targetCity === v ? 'selected' : ''}>${label}</option>`).join('')}</select>
-          </div>
-        </div>
         <div class="obx-field" ${st()}><label id="onboardCaseProdLabel">${t('ob_case_products')}</label>
           <div class="onboard-chiprow" role="group" aria-labelledby="onboardCaseProdLabel">
             ${products.length ? products.map(p => {

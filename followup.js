@@ -20,7 +20,7 @@
 
  function partnerOpts(companyId) {
  const co = companies.find(x => x.id === companyId || x.id === Number(companyId));
- return { partnerType: co?.type || '' };
+ return TB.readinessOptsFor ? TB.readinessOptsFor(co, ac()) : { partnerType: (co && co.type) || '' };
  }
 
  function resolveCompany(id) {

@@ -1866,4 +1866,20 @@ assert(/Vertrag unterzeichnet/.test(I18N.de.rx_later_hidden_one), 'DE later-stag
   assert(TB.isBerlinBrakeTechDemoCase(dc), 'Demo DE→ID: recognised as the existing Berlin BrakeTech demo case');
 }
 
+// ——— Readiness role follows the case goal for dual-role companies ———
+{
+  const all = ctx.window.companies || [];
+  const astra = all.find(x => /Astra Otoparts/.test(x.name));
+  assert(astra && astra.type === 'Manufacturing partner', 'Role: Astra listed as manufacturing partner');
+  assert(TB.companyBusinessTypes(astra).includes('distributor'), 'Role: Astra also tagged as distributor');
+  const dist = TB.createCase({ objective: 'find_distributor', originCountry: 'Germany', targetCountry: 'Indonesia' });
+  const mfr = TB.createCase({ objective: 'find_manufacturer', originCountry: 'Germany', targetCountry: 'Indonesia' });
+  assert(TB.readinessPartnerType(astra, dist) === 'Distribution partner', 'Role: find_distributor assesses a dual-role company as distributor');
+  assert(TB.readinessPartnerType(astra, mfr) === 'Manufacturing partner', 'Role: find_manufacturer keeps the manufacturer role');
+  assert(TB.defaultPartnerReadiness('Indonesia', TB.readinessOptsFor(astra, dist)).profile === 'distributor', 'Role: distributor question list for Astra in a distributor case');
+  const pureDist = all.find(x => x.country === 'Indonesia' && x.type === 'Distribution partner' && !TB.companyBusinessTypes(x).includes('manufacturer'));
+  assert(pureDist && TB.readinessPartnerType(pureDist, mfr) === 'Distribution partner', 'Role: a company without the wanted role keeps its own type');
+  assert(TB.readinessPartnerType(astra, null) === 'Manufacturing partner', 'Role: no case falls back to the listed type');
+}
+
 console.log('\nAll readiness + onboarding + market intelligence + trade preparation + partner discovery + communication + trip planning + follow-up + journey guide + research integration + Phase 3 presentation acceptance checks passed.');

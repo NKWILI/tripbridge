@@ -2595,55 +2595,50 @@
   function renderPartnerShortlistBar(c) {
     const bar = byId('partnerShortlistBar');
     if (!bar) return;
+    const icon = (n, s) => (typeof tbIcon === 'function' ? tbIcon(n, s) : '');
     const target = TB.resolveCaseTradeContext(c).targetPartnerCountry || '';
     const all = c.shortlistedPartners || [];
     const ids = all.filter(id => { const co = findCompanyById(id); return co && (!target || co.country === target); });
     const hidden = all.length - ids.length;
-    if (!ids.length) {
-      bar.style.display = hidden ? 'block' : 'none';
-      bar.innerHTML = hidden ? `<p class="mi-meta" style="margin:0">${t('pd_shortlist_other_corridor', { n: hidden })}</p>` : '';
-      return;
-    }
+    const n = ids.length;
     const rows = ids.map(id => {
       const co = findCompanyById(id);
       if (!co) return '';
-      const active = c.selectedPartners[0] === id || c.selectedPartners[0] === co.id || String(c.selectedPartners[0]) === String(id);
-      return `<div class="partner-shortlist-row${active ? ' assessing' : ''}">
-        <div class="partner-shortlist-name">
-          ${typeof companyLogoHtml === 'function' ? companyLogoHtml(co, { className: 'company-logo company-logo-sm' }) : ''}
-          <div>
-          <strong>${safe(co.name.replace(' (FICTIONAL)', ''))}</strong>
-          <span class="muted">${safe(co.city)}, ${safe(countryLabel(co.country))} · ${safe(co.type)}${active ? ` · ${t('pd_assessing')}` : ''}</span>
-          </div>
-        </div>
-        <div class="partner-shortlist-actions">
-          <button class="btn small outline" onclick="openCompany(${id})">${t('view_entreprise')}</button>
-          <button class="btn small" onclick="assessPartnerReadiness(${id})">${t('pd_assess')}</button>
-          <button class="btn small outline" onclick="removePartnerShortlist(${id})">${t('pd_remove_shortlist')}</button>
-        </div>
-      </div>`;
+      const name = co.name.replace(' (FICTIONAL)', '');
+      const active = String(c.selectedPartners[0]) === String(id) || String(c.selectedPartners[0]) === String(co.id);
+      return `<li class="pd-side-row${active ? ' assessing' : ''}">
+        ${typeof companyLogoHtml === 'function' ? companyLogoHtml(co, { className: 'company-logo company-logo-sm' }) : ''}
+        <button type="button" class="pd-side-name" onclick="openCompany(${co.id})"><strong>${safe(name)}</strong><span>${safe(co.city)}${active ? ` · ${safe(t('pd_assessing'))}` : ''}</span></button>
+        <button type="button" class="pd-side-remove" aria-label="${safe(t('pd_side_remove', { name }))}" title="${safe(t('pd_remove_shortlist'))}" onclick="removePartnerShortlist(${co.id})">${icon('x', 18)}</button>
+      </li>`;
     }).join('');
-    bar.style.display = 'block';
-    bar.innerHTML = `<div class="partner-shortlist-head"><strong>${t('pd_my_shortlist')} (${ids.length})</strong><button type="button" class="btn small cta-mint" onclick="assessPartnerReadiness(${ids[0]})">${t('pd_assess')} →</button></div>${rows}${hidden ? `<p class="mi-meta" style="margin:8px 0 0">${t('pd_shortlist_other_corridor', { n: hidden })}</p>` : ''}`;
+    const countLabel = n <= 3 ? `${n}/3` : String(n);
+    bar.style.display = '';
+    bar.innerHTML = `<div class="pd-side-head">${icon('bookmark', 20)}<strong>${safe(t('pd_side_title'))}</strong><span class="pd-side-count" aria-label="${safe(t('pd_side_count_aria', { n }))}">${countLabel}</span></div>
+      ${n ? `<ul class="pd-side-list">${rows}</ul>` : `<p class="pd-side-empty">${safe(t('pd_side_empty'))}</p>`}
+      ${hidden ? `<p class="pd-side-note">${safe(t('pd_shortlist_other_corridor', { n: hidden }))}</p>` : ''}
+      <button type="button" class="btn pd-side-cta"${n ? ` onclick="assessPartnerReadiness(${ids[0]})"` : ' disabled aria-disabled="true"'}>${safe(t('pd_side_assess'))} ${icon('arrow-right', 18)}</button>`;
   }
 
-  function pdRoleScopeKey(objective) {
-    if (objective === 'find_distributor') return 'pd_role_scope_distributor';
-    if (objective === 'find_manufacturer') return 'pd_role_scope_manufacturer';
-    if (objective === 'find_supplier' || objective === 'find_buyers') return 'pd_role_scope_both';
-    return 'pd_role_scope_both';
+  /** Case-product coverage of one company: tick = listed, dashed = same category only, dash = not listed. */
+  function caseProductCoverage(co, c) {
+    return (TB.caseProductEntries(c) || []).filter(p => p.id && !p.custom).map(p => ({
+      p,
+      level: typeof TB.productMatchLevel === 'function' ? TB.productMatchLevel(co, c, p) : 'none'
+    }));
   }
-
-  function pdCountryAdj(country) {
-    if (country === 'Indonesia') return t('pd_adj_indonesia');
-    if (country === 'Germany') return t('pd_adj_germany');
-    return countryLabel(country) || country || '';
+  function coverageChipsHtml(cov) {
+    if (!cov || !cov.length) return '';
+    const icon = (n, s) => (typeof tbIcon === 'function' ? tbIcon(n, s) : '');
+    return `<ul class="pd-covs" aria-label="${safe(t('pd_cov_label'))}">${cov.map(({ p, level }) => {
+      const label = productLabelL(p.id, p.label);
+      const state = level === 'exact' ? 'yes' : level === 'category' ? 'near' : 'no';
+      const srText = t(state === 'yes' ? 'pd_cov_yes' : state === 'near' ? 'pd_cov_near' : 'pd_cov_no');
+      return `<li class="pd-cov is-${state}">${state === 'yes' ? icon('check', 15) : state === 'near' ? icon('circle-dashed', 15) : icon('minus', 15)}<span>${safe(label)}</span><span class="sr-only">— ${safe(srText)}</span></li>`;
+    }).join('')}</ul>`;
   }
-
-  window.setPdIgnoreRoleFilter = function (on) {
-    pdIgnoreRoleFilter = !!on;
-    renderPartners();
-  };
+  window.partnerCoverageChipsHtml = (co, c) => coverageChipsHtml(caseProductCoverage(co, c));
+  window.pdTypeLabel = pdTypeLabel;
 
   function renderPartners() {
     const c = ensureCase();
@@ -2663,17 +2658,13 @@
 
     if (byId('partnersPageTitle')) byId('partnersPageTitle').textContent = partnersPageTitleForObjective();
     if (byId('partnersPageLead')) {
-      const meta = `${safe(product)}${category ? ` · ${safe(category)}` : ''} · ${safe(objectiveLabel(c.objective))}`;
-      const cityLine = cityPref
-        ? `<br>${safe(t('pd_preferred_city_sort', { city: cityPref, country: partnerCountryLabel }))}`
-        : '';
-      byId('partnersPageLead').innerHTML = `<strong>${safe(c.companyName || t('mi_your_company'))} → ${safe(partnerCountryLabel)}</strong><br>${meta}${cityLine}`;
+      byId('partnersPageLead').innerHTML = caseIdentityHtml(c, c.originCountry, partnerCountry || c.targetCountry);
     }
     const pdGuided = presentationGuided();
     const dirToggleHost = byId('partnerDirectoryToggle');
     if (dirToggleHost) {
       // One directory (public sources). The former research/demo toggle filtered nothing.
-      dirToggleHost.innerHTML = `<p class="pd-source-line">${t('src_note')}</p>${pdGuided
+      dirToggleHost.innerHTML = `${pdGuided
         ? `<div class="pres-guided-banner notice mi-status-banner" style="margin-top:10px" role="note">${t('pd_guided_intro')}</div>${guidedRecommendationCard()}`
         : ''}`;
     }
@@ -2690,6 +2681,8 @@
     if (!filterCountry) {
       const roleBanner = byId('partnerRoleBanner');
       if (roleBanner) roleBanner.innerHTML = '';
+      if (byId('pdListHead')) byId('pdListHead').innerHTML = '';
+      if (byId('partnerShortlistBar')) byId('partnerShortlistBar').innerHTML = '';
       if (byId('companyGrid')) {
         byId('companyGrid').innerHTML = `<div class="notice">${safe(tradeCtx.message || t('pd_corridor_incomplete'))} <button class="btn small" style="margin-left:8px" onclick="openOnboarding(true)">${t('mi_complete_setup')}</button></div>`;
       }
@@ -2743,60 +2736,79 @@
 
     renderPartnerShortlistBar(c);
 
+    // The role filter follows the case goal; no banner (removed on request).
     const roleBanner = byId('partnerRoleBanner');
-    if (roleBanner) {
-      if (roleTypes && roleTypes.length && totalInCountry > 0) {
-        const adj = pdCountryAdj(filterCountry);
-        const goal = objectiveLabel(c.objective);
-        if (pdIgnoreRoleFilter) {
-          roleBanner.innerHTML = `<div class="pd-role-banner-inner" role="status">
-            <span>${safe(t('pd_showing_all', { shown: rows.length, total: totalInCountry, adj }))}</span>
-            <button type="button" class="btn small outline" onclick="setPdIgnoreRoleFilter(false)">${safe(t('pd_show_filtered'))}</button>
-          </div>`;
-        } else {
-          roleBanner.innerHTML = `<div class="pd-role-banner-inner" role="status">
-            <span>${safe(t('pd_showing_filtered', {
-              shown: rows.length,
-              total: totalInCountry,
-              adj,
-              roleScope: t(pdRoleScopeKey(c.objective)),
-              goal
-            }))}</span>
-            <button type="button" class="btn small outline" onclick="setPdIgnoreRoleFilter(true)">${safe(t('pd_show_all', { total: totalInCountry }))}</button>
-          </div>`;
-        }
-      } else {
-        roleBanner.innerHTML = '';
-      }
+    if (roleBanner) roleBanner.innerHTML = '';
+
+    const icon = (n, s) => (typeof tbIcon === 'function' ? tbIcon(n, s) : '');
+    // Coverage of the case's own products, from the engine's match level — no invented score.
+    const covOf = co => caseProductCoverage(co, c);
+    const scored = rows.map(r => {
+      const cov = covOf(r.co);
+      return { ...r, cov, exactN: cov.filter(x => x.level === 'exact').length, catN: cov.filter(x => x.level === 'category').length };
+    });
+    const bestExact = scored.reduce((m, r) => Math.max(m, r.exactN), 0);
+    // "Best match" only when one partner clearly covers more of the case's products than all others.
+    const leaders = scored.filter(r => r.exactN === bestExact);
+    const bestRow = scored.length > 1 && bestExact > 0 && leaders.length === 1 ? leaders[0] : null;
+
+    // Summary + product chips (the chips drive the hidden #partnerProduct select).
+    const head = byId('pdListHead');
+    if (head) {
+      const prodSel = byId('partnerProduct');
+      const opts = prodSel ? Array.from(prodSel.options) : [];
+      const roles = (TB.partnerTypesForObjective(c.objective) || []).map(pdTypeLabel).join(', ');
+      head.innerHTML = `<div class="pd-summary"><p><strong>${safe(t('pd_summary_n', { n: rows.length, country: partnerCountryLabel }))}</strong>${roles ? `<span> · ${safe(roles)}</span>` : ''}</p>
+        <button type="button" class="linklike" onclick="openOnboarding(true)">${safe(t('pd_change_in_setup'))}</button></div>
+        ${opts.length > 1 ? `<div class="pd-chips" role="group" aria-label="${safe(t('pd_chips_label'))}">${opts.map(o => {
+          const on = o.value === prodSel.value;
+          return `<button type="button" class="pd-chip${on ? ' on' : ''}" aria-pressed="${on}" onclick="setPdProductChip('${safe(o.value)}')">${safe(o.textContent)}</button>`;
+        }).join('')}</div>` : ''}`;
     }
 
     const grid = byId('companyGrid');
     if (!grid) return;
-    grid.className = 'companies mi-partner-grid';
-    grid.innerHTML = rows.length ? rows.map(({ co, fit }) => {
+    grid.className = 'companies mi-partner-grid pd-grid';
+    grid.innerHTML = scored.length ? scored.map(row => {
+      const { co, cov, exactN, catN } = row;
       const shortlisted = TB.isShortlisted(c, co.id);
-      const dirBadge = t('src_badge');
-      const prodReason = (fit.reasons || []).find(r => r.id === 'product');
-      const matchLine = prodReason
-        ? fitReasonL(prodReason, co, c, fit)
-        : `${t('pd_products')}: ${productLabelsForCompany(co, fit)}`;
-      return `<div class="card mi-partner-card companycard${shortlisted ? ' shortlisted' : ''}">
+      const name = co.name.replace(' (FICTIONAL)', '');
+      const y = cov.length;
+      let badge = '';
+      if (y > 1 && exactN) badge = t('pd_badge_n_of', { n: exactN, total: y });
+      else if (exactN) badge = t('pd_badge_exact');
+      else if (catN) badge = t('pd_badge_category');
+      const best = row === bestRow;
+      const badges = `${best ? `<span class="pd-badge pd-badge-best">${icon('star', 15)}${safe(t('pd_badge_best'))}</span>` : ''}${badge ? `<span class="pd-badge${exactN ? ' is-match' : ''}">${safe(badge)}</span>` : ''}`;
+      const chips = coverageChipsHtml(cov);
+      return `<article class="card mi-partner-card companycard pd-card${shortlisted ? ' shortlisted' : ''}${best ? ' is-best' : ''}" aria-label="${safe(name)}">
+        ${badges ? `<div class="pd-badges">${badges}</div>` : ''}
         <div class="company">
           ${typeof companyLogoHtml === 'function' ? companyLogoHtml(co) : `<div class="company-logo">${safe(co.initials)}</div>`}
           <div class="info">
-            <strong>${safe(co.name.replace(' (FICTIONAL)', ''))}</strong>
-            <small>${safe(co.city)}, ${safe(countryLabel(co.country))} · ${safe(pdTypeLabel(co.type))} · ${safe(dirBadge)}</small>
+            <strong>${safe(name)}</strong>
+            <small>${icon('map-pin', 15)}<span>${safe(co.city)}, ${safe(countryLabel(co.country))} · ${safe(pdTypeLabel(co.type))}</span></small>
           </div>
         </div>
-        <p class="partner-card-line partner-card-match">${safe(matchLine)}</p>
-        ${co.productCoverageNote ? `<p class="partner-card-line mi-meta">${safe(co.productCoverageNote)}</p>` : ''}
-        <div class="partner-card-actions" onclick="event.stopPropagation()">
-          <button class="btn small" onclick="openCompany(${co.id})">${t('view_entreprise')}</button>
-          <button type="button" class="bookmark-btn${shortlisted ? ' on' : ''}" aria-pressed="${shortlisted}" aria-label="${safe(shortlisted ? t('pd_remove_shortlist') : t('pd_shortlist_btn'))}" title="${safe(shortlisted ? t('pd_remove_shortlist') : t('pd_shortlist_btn'))}" onclick="togglePartnerShortlist(${co.id})"><svg width="18" height="18" viewBox="0 0 24 24" fill="${shortlisted ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z"></path></svg></button>
+        ${chips}
+        ${co.productCoverageNote ? `<p class="pd-desc">${safe(co.productCoverageNote)}</p>` : ''}
+        <div class="pd-card-actions">
+          <button type="button" class="btn small pd-sl-btn${shortlisted ? ' on' : ''}" aria-pressed="${shortlisted}" onclick="togglePartnerShortlist(${co.id})">${icon(shortlisted ? 'bookmark-check' : 'bookmark', 18)}${safe(shortlisted ? t('pd_card_shortlisted') : t('pd_card_shortlist'))}</button>
+          <button type="button" class="linklike pd-view" onclick="openCompany(${co.id})">${safe(t('view_entreprise'))} ${icon('arrow-right', 16)}</button>
         </div>
-      </div>`;
+      </article>`;
     }).join('') : `<div class="empty">${t('no_profiles')}</div>`;
   }
+
+  window.setPdProductChip = function setPdProductChip(value) {
+    const sel = byId('partnerProduct');
+    if (!sel) return;
+    sel.value = value;
+    sel.dataset.userSet = '1';
+    renderPartners();
+    const btn = Array.from(document.querySelectorAll('#pdListHead .pd-chip')).find(b => b.getAttribute('aria-pressed') === 'true');
+    if (btn) btn.focus();
+  };
 
   function togglePartnerShortlist(id) {
     const c = ensureCase();
@@ -2839,7 +2851,7 @@
     TB.shortlistPartner(c, storeId);
     c.selectedPartners = [storeId];
     const country = co?.country || (c.originCountry === 'Indonesia' ? 'Germany' : 'Indonesia');
-    const readinessOpts = { partnerType: co?.type || '' };
+    const readinessOpts = TB.readinessOptsFor(co, c);
     if (!c.partnerReadiness[storeId] && !c.partnerReadiness[id]) {
       c.partnerReadiness[storeId] = TB.defaultPartnerReadiness(country, readinessOpts);
     } else {
@@ -3613,9 +3625,53 @@
     return `<section class="cp-culture cp-culture-de" aria-labelledby="cpSrcTitle">
       <div class="cp-culture-head"><span class="cp-view-chip">${t('cp_view_de')}</span>${why}</div>
       <h2 id="cpSrcTitle">${t('cp_src_title')}</h2>
-      <ul class="cp-checks">${checks.map(([key, ok]) => `<li class="${ok ? 'ok' : 'no'}"><span>${t(key)}</span><strong>${ok ? t('cp_src_checked') : t('cp_src_not_checked')}</strong></li>`).join('')}</ul>
+      <p class="cp-src-lead">${t('cp_src_lead2')}</p>
+      <ul class="cp-checks">${checks.map(([key, ok]) => `<li class="${ok ? 'ok' : 'no'}"><span>${t(key)}</span><strong>${ok ? t('cp_src_found') : t('cp_src_open')}</strong></li>`).join('')}</ul>
       ${sources.length ? `<p class="cp-sources"><b>${t('cp_sources_list')}:</b> ${sources.map(src => `<a href="${safe(src.url)}" target="_blank" rel="noopener">${safe(src.name || src.url)}</a>`).join(' · ')}</p>` : ''}
       <p class="cp-why">${t('cp_src_legal')}</p>
+    </section>`;
+  };
+
+
+  /**
+   * Profile → Partnership Readiness bridge. Mirrors readiness-v2.js exactly:
+   * the quick check (screening items) grouped by answer source, then full due diligence.
+   * Reads saved answers only; never writes readiness state.
+   */
+  window.companyReadinessPreviewHtml = function (company) {
+    const c = ensureCase();
+    const icon = (n, s) => (typeof tbIcon === 'function' ? tbIcon(n, s) : '');
+    const catalog = TB.partnerReadinessCatalog(company.country, TB.readinessOptsFor(company, c))
+      .filter(m => m.category !== 'post_appointment');
+    const saved = (c.partnerReadiness || {})[company.id] || (c.partnerReadiness || {})[Number(company.id)];
+    const savedItems = new Map(((saved && saved.items) || []).map(i => [i.id, i]));
+    const answered = m => !!TB.assessmentResponseFromItem(savedItems.get(m.id));
+    const quick = catalog.filter(m => TB.assessmentStageForItem(m.id) === 'screening');
+    const order = (TB.ANSWER_SOURCE_ORDER || ['research', 'check', 'partner']).filter(x => x !== 'later');
+    const groups = order.map(src => ({ src, items: quick.filter(m => TB.answerSourceForItem(m.id, { category: m.category }) === src) }))
+      .filter(g => g.items.length);
+    const quickDone = quick.filter(answered).length;
+    const fullDone = catalog.filter(answered).length;
+    const steps = groups.map((g, i) => {
+      const done = g.items.filter(answered).length;
+      const complete = done === g.items.length;
+      return `<li class="cp-rp-step${complete ? ' is-done' : ''}">
+        <span class="cp-rp-num" aria-hidden="true">${complete ? icon('check', 16) : i + 1}</span>
+        <span class="cp-rp-step-text"><strong>${safe(t('pr_group_' + g.src))}</strong><small>${safe(t('cp_rp_step_' + g.src))}</small></span>
+        <span class="cp-rp-count">${done}/${g.items.length}</span>
+      </li>`;
+    }).join('') + `<li class="cp-rp-step"><span class="cp-rp-num" aria-hidden="true">${groups.length + 1}</span>
+        <span class="cp-rp-step-text"><strong>${safe(t('rx_review_title'))}</strong><small>${safe(t('cp_rp_step_review'))}</small></span></li>`;
+    const started = fullDone > 0;
+    return `<section class="cp-rp card" aria-labelledby="cpRpTitle">
+      <h2 id="cpRpTitle">${safe(t('cp_rp_title'))}</h2>
+      <p class="cp-rp-lead">${safe(started
+        ? t('cp_rp_lead_started', { done: quickDone, total: quick.length })
+        : t('cp_rp_lead', { total: quick.length }))}</p>
+      <div class="cp-rp-stagehead"><span>${safe(t('rx_quick'))} · ${quick.length}</span></div>
+      <ol class="cp-rp-steps">${steps}</ol>
+      <button type="button" class="btn cp-rp-cta" onclick="assessPartnerReadiness(${company.id})">${safe(t(started ? 'cp_rp_cta_continue' : 'cp_rp_cta'))} ${icon('arrow-right', 18)}</button>
+      <p class="cp-rp-note">${safe(t('cp_rp_note_full', { full: t('rx_full'), n: catalog.length, done: fullDone }))}</p>
     </section>`;
   };
 

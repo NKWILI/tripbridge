@@ -23,7 +23,7 @@
 
   function partnerOpts(companyId) {
     const co = companies.find(x => x.id === companyId);
-    return { partnerType: co?.type || '' };
+    return TB.readinessOptsFor ? TB.readinessOptsFor(co, ac()) : { partnerType: (co && co.type) || '' };
   }
 
   function ensureReady(c, companyId) {
@@ -141,6 +141,15 @@
     return ids.map(companyById).filter(Boolean);
   }
 
+  /** Partners of this case in the current direction (shortlist + selected), for the switcher. */
+  function commsPartnerList(c, partner) {
+    if (!c) return [];
+    const target = TB.resolveCaseTradeContext ? TB.resolveCaseTradeContext(c).targetPartnerCountry : c.targetCountry;
+    const list = shortlistedCompanies(c).filter(co => !target || co.country === target);
+    if (partner && !list.some(co => Number(co.id) === Number(partner.id))) list.unshift(partner);
+    return list;
+  }
+
   /** Prefer existing selection; auto-pick only when exactly one shortlisted partner and none selected. */
   function ensureCommsPartnerContext(c) {
     if (!c) return null;
@@ -172,7 +181,8 @@
     touchCase(c);
     persist();
     renderComms();
-    toast(t('cm_partner_selected'));
+    const btn = document.querySelector('#commsCaseStrip .rx-switch-btn.on');
+    if (btn) btn.focus();
   };
 
   function partnershipLabel(c) {
@@ -188,6 +198,13 @@
     return primary ? (primary.customLabel || primary.label) : (c.productDescription || '');
   }
 
+  /** All case products in the UI language — display only (selectedProductLabel feeds saved pitch text). */
+  function caseProductsLabelL(c) {
+    const entries = TB.caseProductEntries ? TB.caseProductEntries(c).filter(p => p && (p.id || p.customLabel)) : [];
+    if (!entries.length) return selectedProductLabel(c);
+    return entries.map(p => (p.custom || typeof productLabelL !== 'function') ? (p.customLabel || p.label || '') : productLabelL(p.id, p.label)).filter(Boolean).join(', ');
+  }
+
   window.showCommsTab = function (tab) {
     const allowed = ['chat', 'docs', 'call', 'meetings', 'prep'];
     const key = allowed.includes(tab) ? tab : 'chat';
@@ -196,7 +213,11 @@
       const el = byId(map[k]);
       if (el) el.style.display = k === key ? '' : 'none';
     });
-    document.querySelectorAll('#commsTabs .tab').forEach(b => b.classList.toggle('active', b.dataset.comms === key));
+    document.querySelectorAll('#commsTabs .tab').forEach(b => {
+      const on = b.dataset.comms === key;
+      b.classList.toggle('active', on);
+      if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+    });
     if (key === 'chat') renderCommsChat();
     if (key === 'docs') renderCommsDocs();
     if (key === 'call') renderCommsCall();
@@ -216,27 +237,35 @@
     }
     const tabs = document.querySelectorAll('#commsTabs .tab');
     const tabNodes = [...document.querySelectorAll('#commsTabs .tab')];
+    const tabIcon = { chat: 'meetings', docs: 'clipboard-list', call: 'video', meetings: 'calendar', prep: 'lightbulb' };
     tabNodes.forEach(btn => {
       const k = btn.dataset.comms;
-      if (k === 'chat') btn.textContent = t('cm_tab_chat');
-      if (k === 'docs') btn.textContent = t('cm_tab_docs');
-      if (k === 'call') btn.textContent = t('cm_tab_call');
-      if (k === 'meetings') btn.textContent = t('cm_tab_meetings');
-      if (k === 'prep') btn.textContent = t('cm_tab_prep');
+      const label = t('cm_tab_' + k);
+      btn.innerHTML = `${typeof tbIcon === 'function' ? tbIcon(tabIcon[k], 18) : ''}<span>${safe(label)}</span>`;
     });
 
     const strip = byId('commsCaseStrip');
     if (strip) {
-      if (!partner) {
-        strip.innerHTML = '';
-      } else {
-        strip.innerHTML = `<div class="case-strip"><div><strong>${safe(c.companyName || t('mi_your_company'))} → ${safe(partner.name.replace(' (FICTIONAL)', ''))}</strong>
-          <div class="muted">${safe(product)} · ${safe(partner.country)} · ${safe(partnershipLabel(c))} · <span class="demo-tag">${t('pd_fictional')}</span></div></div>
-          <button class="btn small outline" onclick="go('readiness')">${t('cm_open_readiness')}</button></div>`;
-      }
+      const list = commsPartnerList(c, partner);
+      strip.innerHTML = partner && list.length > 1
+        ? `<div class="rx-switch cm-switch" role="group" aria-label="${safe(t('rx_switch_label'))}">
+            <span class="rx-switch-label">${safe(t('rx_switch_label'))}</span>
+            ${list.map(co => {
+              const on = Number(co.id) === Number(partner.id);
+              return `<button type="button" class="rx-switch-btn${on ? ' on' : ''}" aria-pressed="${on}" onclick="selectCommsPartner(${co.id})"><span class="rx-switch-name">${safe(co.name.replace(' (FICTIONAL)', ''))}</span></button>`;
+            }).join('')}
+          </div>`
+        : '';
+    }
+    if (byId('commsPageLead') && partner) {
+      byId('commsPageLead').innerHTML = `<span class="cm-lead-pair">${safe(c.companyName || t('mi_your_company'))} → ${safe(partner.name.replace(' (FICTIONAL)', ''))}</span>
+        <span class="cm-lead-meta">${safe(caseProductsLabelL(c))} · ${safe(countryLabel(partner.country))}</span>
+        <button type="button" class="linklike cm-lead-link" onclick="go('readiness')">${safe(t('cm_open_readiness'))}</button>`;
     }
 
     const tabsEl = byId('commsTabs');
+    const layoutEl = tabsEl && tabsEl.closest('.cm-layout');
+    if (layoutEl) layoutEl.classList.toggle('no-nav', !partner);
     if (!partner) {
       if (tabsEl) tabsEl.style.display = 'none';
       ['commsChat', 'commsDocs', 'commsCall', 'commsMeetings', 'commsPrep'].forEach(id => {
@@ -327,8 +356,7 @@
     touchCase(c);
     const activeCo = companies.find(x => Number(x.id) === Number(activeChatPartner));
 
-    node.innerHTML = `<div class="comms-shell">
-      <div class="comms-threads">${partners.map(p => `<button class="comms-thread ${Number(p.id) === Number(activeChatPartner) ? 'active' : ''}" onclick="openChatThread(${p.id})"><strong>${safe(p.name.replace(' (FICTIONAL)', ''))}</strong><small>${safe(p.city)} · ${t('cm_simulated')}</small></button>`).join('')}</div>
+    node.innerHTML = `<div class="comms-shell cm-chat">
       <div class="comms-pane">
         <div class="comms-banner">${t('cm_chat_banner')}</div>
         <div class="comms-callbar" role="toolbar" aria-label="${t('cm_call_toolbar')}">
@@ -336,7 +364,6 @@
           <button type="button" class="btn small outline" onclick="startCommsCall(${activeChatPartner},'audio')">${t('cm_start_audio')}</button>
           <span class="mi-meta">${t('cm_call_demo_note')}</span>
         </div>
-        <p class="mi-meta" style="margin:0;padding:8px 12px">${safe(c.companyName)} → ${safe(activeCo?.name?.replace(' (FICTIONAL)', '') || '')} · ${safe(selectedProductLabel(c))}</p>
         <div class="comms-msgs" id="commsMsgs">${conv.messages.map(m => `<div class="msg ${m.from === 'me' ? 'me' : 'them'}">${safe(m.text)}<span class="meta">${m.from === 'me' ? t('cm_you') : t('cm_sim_partner')}${m.kind === 'doc_request' ? ` · ${t('cm_doc_msg')}` : ''} · ${new Date(m.ts).toLocaleString(typeof window.uiLocale === 'function' ? window.uiLocale() : undefined)}</span></div>`).join('')}</div>
         ${pendingDocRequest && Number(pendingDocRequest.companyId) === Number(activeChatPartner) ? `<div class="notice" style="margin:0;border-radius:0">${t('cm_draft_ready')}</div>` : ''}
         <div class="comms-compose">

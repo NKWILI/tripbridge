@@ -1869,8 +1869,8 @@ a.tp-row-cta:focus-visible{outline:2px solid var(--teal);outline-offset:2px;bord
 .tp-stage-body>.tp-row:last-child{border-bottom:0}
 @media (prefers-reduced-motion:reduce){.tp-row,.tp-row-chev{transition:none}.tp-row:hover .tp-row-chev{transform:none}}
 /* Case identity card in the Market / Trade page headers */
-#market .pagehead,#trade .pagehead{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px 32px}
-#market .pagehead h1,#trade .pagehead h1{flex:1 1 420px;min-width:0;margin:0}
+#market .pagehead,#trade .pagehead,#partners .pagehead{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px 32px}
+#market .pagehead h1,#trade .pagehead h1,#partners .pagehead h1{flex:1 1 420px;min-width:0;margin:0}
 .pagehead-lead{flex:0 1 auto;min-width:0;font-size:13px;line-height:1.6;color:var(--obx-sub)}
 .pagehead-lead strong{color:var(--obx-ink)}
 .ci-card{display:flex;align-items:center;gap:16px;padding:16px 20px 16px 16px;border:1px solid var(--obx-line);border-radius:var(--radius);background:linear-gradient(135deg,#fff 0%,#f4faf8 100%);box-shadow:var(--shadow);min-width:300px;max-width:440px}
@@ -2137,7 +2137,6 @@ a.tp-row-cta:focus-visible{outline:2px solid var(--teal);outline-offset:2px;bord
 .partner-filter-note{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 12px;flex:1 1 320px}
 .partner-filter-note .mi-meta{margin:0}
 .pd-searching{font-size:14px;color:var(--obx-ink)}
-.pd-source-line{margin:0 0 4px;font-size:12px;color:var(--obx-sub)}
 .pd-role-banner{margin:0 0 12px}
 .pd-role-banner-inner{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 14px;padding:12px 14px;border:1px solid var(--obx-line);border-radius:12px;background:#f7fbfa;font-size:13px;line-height:1.45;color:var(--obx-ink)}
 .pd-role-banner-inner .btn{flex:0 0 auto}
@@ -2595,6 +2594,267 @@ button.tp-tl-step.is-sel .tp-tl-text strong{color:var(--navy)}
 #trade .tp-footer h3{font-size:18px}
 #trade .tp-footer p{font-size:15px}
 #trade .tp-footer .btn{font-size:15.5px}
+/* Partner Discovery: larger, readable type (scoped to the page, same scale as Trade Preparation) */
+#partners .partner-filters label{font-size:14px}
+#partners .partner-filters select{font-size:16px;min-height:46px}
+#partners .partner-filter-note{font-size:15px;line-height:1.5}
+#partners .pd-searching{font-size:16px}
+#partners .partner-filter-note .mi-meta{font-size:14.5px}
+#partners .partner-filter-note .linklike{font-size:15px}
+#partners .pd-role-banner-inner{font-size:15.5px;line-height:1.5}
+#partners .pd-role-banner-inner .btn{font-size:15px;min-height:42px}
+#partners .partner-shortlist-bar{font-size:15px}
+#partners .companycard .info strong{font-size:18px;line-height:1.3}
+#partners .companycard .info small{font-size:14.5px;line-height:1.45}
+#partners .mi-partner-card p{font-size:14.5px;line-height:1.5}
+#partners .mi-partner-card .partner-card-match{font-size:15px}
+#partners .partner-card-actions .btn{font-size:15px;min-height:42px}
+#partners .bookmark-btn{width:44px;height:44px}
+#partners .empty{font-size:16px}
+#partnerFilters[hidden]{display:none}
+.pd-side:empty{display:none}
+.pd-layout{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:24px;align-items:start;margin-top:8px}
+.pd-main{min-width:0}
+.pd-summary{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:6px 16px;margin-bottom:12px}
+.pd-summary p{margin:0;font-size:16.5px;color:var(--ink)}
+.pd-summary p span{color:var(--muted);font-size:15px}
+.pd-summary .linklike{font-size:15px}
+.pd-chips{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 6px}
+.pd-chip{border:1px solid #cfdde3;background:#fff;color:var(--ink);border-radius:999px;padding:9px 16px;font-size:15px;font-weight:600;min-height:42px;cursor:pointer;white-space:nowrap}
+.pd-chip:hover{border-color:#0d8d81}
+.pd-chip.on{background:var(--navy);border-color:var(--navy);color:#fff}
+.pd-chip:focus-visible,.pd-sl-btn:focus-visible,.pd-side-remove:focus-visible,.pd-side-name:focus-visible{outline:3px solid #0d8d81;outline-offset:2px}
+#partners .pd-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:14px}
+#partners .pd-card{padding:20px;gap:12px;border-radius:14px}
+#partners .pd-card.is-best{border-color:#0d8d81;box-shadow:0 0 0 1px #0d8d81}
+#partners .pd-card .company{padding:0;border:0}
+#partners .pd-card .info small{display:flex;align-items:flex-start;gap:5px;margin-top:2px}
+#partners .pd-card .info small .tb-ic{margin-top:3px}
+#partners .pd-card .info small span{min-width:0}
+#partners .pd-card .info small .tb-ic{flex-shrink:0}
+.pd-badges{display:flex;flex-wrap:wrap;gap:8px}
+.pd-badge{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:5px 12px;font-size:14px;font-weight:700;background:#eef2f5;color:#41566a}
+.pd-badge.is-match{background:#e6f5f1;color:#06695f}
+.pd-badge-best{background:#fff4dc;color:#7a4f00}
+.pd-badge-best .tb-ic{fill:currentColor}
+.pd-covs{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.pd-cov{display:inline-flex;align-items:center;gap:6px;border-radius:8px;padding:6px 10px;font-size:14.5px;border:1px solid var(--line)}
+.pd-cov.is-yes{background:#f1faf7;border-color:#bfe3da;color:#06695f;font-weight:600}
+.pd-cov.is-near{background:#fff;border-style:dashed;color:#41566a}
+.pd-cov.is-no{background:#f6f8fa;color:#7a8794}
+#partners .pd-card .pd-desc{font-size:15px;line-height:1.5;color:var(--muted);margin:0;min-height:0}
+.pd-card-actions{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-top:auto;padding-top:4px}
+#partners .pd-sl-btn{display:inline-flex;align-items:center;gap:8px;font-size:15px;min-height:44px;padding:0 18px;background:#fff;color:var(--navy);border:1px solid var(--navy)}
+#partners .pd-sl-btn.on{background:#e6f5f1;border-color:#0d8d81;color:#06695f}
+#partners .pd-view{display:inline-flex;align-items:center;gap:6px;font-size:15px;font-weight:600;min-height:44px}
+.pd-side{position:sticky;top:96px;border:1px solid var(--line);border-radius:14px;background:#fff;padding:18px;display:flex;flex-direction:column;gap:12px}
+.pd-side-head{display:flex;align-items:center;gap:8px;color:var(--navy)}
+.pd-side-head strong{font-size:17px;flex:1}
+.pd-side-count{font-size:15px;font-weight:700;background:#eef2f5;border-radius:999px;padding:3px 10px;color:#41566a}
+.pd-side-empty,.pd-side-note{margin:0;font-size:15px;line-height:1.5;color:var(--muted)}
+.pd-side-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
+.pd-side-row{display:flex;align-items:center;gap:10px;padding:6px 0;border-top:1px solid #eef2f5}
+.pd-side-row:first-child{border-top:0}
+.pd-side-name{flex:1;min-width:0;text-align:left;background:none;border:0;padding:4px 0;cursor:pointer;display:flex;flex-direction:column;color:var(--ink)}
+.pd-side-name strong{font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pd-side-name span{font-size:14px;color:var(--muted)}
+.pd-side-row.assessing .pd-side-name span{color:#06695f;font-weight:600}
+.pd-side-remove{width:44px;height:44px;flex-shrink:0;display:grid;place-items:center;border:0;background:none;border-radius:10px;color:#7a8794;cursor:pointer}
+.pd-side-remove:hover{background:#f6f8fa;color:var(--ink)}
+.pd-side-cta{display:inline-flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:48px;font-size:16px}
+.pd-side-cta[disabled]{opacity:.5;cursor:not-allowed}
+@media (max-width:1100px){
+  .pd-layout{grid-template-columns:minmax(0,1fr)}
+  #partners .pd-grid{grid-template-columns:1fr}
+  .pd-side{position:sticky;top:auto;bottom:0;z-index:5;border-radius:14px 14px 0 0;box-shadow:0 -6px 20px #1d304522;flex-direction:row;flex-wrap:wrap;align-items:center;padding:12px 16px;gap:10px;margin:0 -4px}
+  .pd-side-head{flex:1 1 0;min-width:0}
+  .pd-side-head strong{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .pd-side-list,.pd-side-empty,.pd-side-note{display:none}
+  .pd-side-cta{width:auto;flex:0 0 auto;padding:0 18px}
+}
+@media (max-width:700px){
+  .pd-chips{flex-wrap:nowrap;overflow-x:auto;margin:0 -16px 6px;padding:0 16px 4px;scrollbar-width:none}
+  .pd-chips::-webkit-scrollbar{display:none}
+  #partners .pd-card{padding:16px}
+  .pd-side-head strong{font-size:16px}
+}
+@media (max-width:420px){
+  .pd-side-head strong{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+  .pd-side-cta{font-size:15px;padding:0 14px}
+}
+
+/* Partner profile (Partner Discovery subpage): same larger type */
+#company .cp-meta span{font-size:15px}
+#company .cp-meta .tag{font-size:14px}
+#company .cp-view-chip{font-size:13.5px}
+#company .cp-culture-head .linklike{font-size:14.5px}
+#company .ok span,#company .no span{font-size:15px}
+#company .ok strong,#company .no strong{font-size:14px}
+#company .cp-sources b,#company .cp-sources a{font-size:14.5px}
+#company .cp-why{font-size:15px;line-height:1.5}
+#company h4.mi-subhead{font-size:14.5px}
+#company .pd-next-questions,#company .pd-next-questions b{font-size:15px;line-height:1.55}
+#company .btn.small{font-size:14.5px;min-height:42px}
+/* Communication: side menu + fixed-height conversation */
+.cm-layout{display:grid;grid-template-columns:230px minmax(0,1fr);gap:20px;align-items:start}
+.cm-nav{display:flex;flex-direction:column;gap:4px;position:sticky;top:96px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:8px}
+.cm-nav .tab{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:0;border-radius:10px;background:none;padding:12px 14px;min-height:46px;font-size:15.5px;font-weight:600;color:var(--ink);cursor:pointer}
+.cm-nav .tab:hover{background:#f2f6f8}
+.cm-nav .tab.active{background:var(--navy);color:#fff}
+.cm-nav .tab:focus-visible{outline:3px solid #0d8d81;outline-offset:2px}
+.cm-main{min-width:0}
+.cm-layout.no-nav{grid-template-columns:1fr}
+#meetings .pagehead p#commsPageLead{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;font-size:16px}
+#meetings .cm-lead-pair{font-weight:700;color:var(--ink)}
+#meetings .cm-lead-meta{color:var(--muted);font-size:15px}
+#meetings .cm-lead-link{font-size:15px}
+#meetings .cm-switch{margin-bottom:14px}
+#meetings .comms-shell.cm-chat{display:block;min-height:0}
+#meetings .cm-chat .comms-pane{height:clamp(420px,calc(100vh - 290px),760px);min-height:0}
+#meetings .cm-chat .comms-msgs{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+#meetings .comms-banner{font-size:14px}
+#meetings .comms-callbar .btn{font-size:15px;min-height:42px}
+#meetings .comms-callbar .mi-meta{font-size:14px}
+#meetings .msg{font-size:15px;line-height:1.5}
+#meetings .msg .meta{font-size:13px}
+#meetings .comms-compose input{font-size:16px;min-height:46px}
+#meetings .comms-compose .btn{font-size:15.5px;min-height:46px}
+#meetings .comms-panel .card,#meetings .comms-panel p,#meetings .comms-panel li{font-size:15px;line-height:1.5}
+#meetings .comms-panel h3{font-size:18px}
+#meetings .comms-panel .btn.small{font-size:14.5px;min-height:42px}
+@media (max-width:980px){
+  .cm-layout{grid-template-columns:1fr;gap:12px}
+  .cm-nav{position:static;flex-direction:row;overflow-x:auto;padding:6px;scrollbar-width:none}
+  .cm-nav::-webkit-scrollbar{display:none}
+  .cm-nav .tab{width:auto;flex-shrink:0;white-space:nowrap;padding:10px 14px}
+  #meetings .cm-chat .comms-pane{height:clamp(380px,calc(100vh - 250px),680px)}
+}
+@media (max-width:700px){
+  #meetings .cm-switch{flex-wrap:nowrap;overflow-x:auto;margin:0 -16px 12px;padding:0 16px 4px}
+  .cm-nav .tab span{font-size:15px}
+}
+/* Readiness: type scale matched to Trade Preparation */
+#readiness .rx-badge{width:52px;height:52px;font-size:16px}
+#readiness .rx-h-name{font-size:22px;line-height:1.3}
+#readiness .rx-meta-line{font-size:15px;line-height:1.5}
+#readiness .rx-disclaimer{font-size:14px;line-height:1.5}
+#readiness .rx-banner{font-size:15px}
+#readiness .rx-stage button{font-size:15px;min-height:46px;padding:10px 18px}
+#readiness .rx-prog-label{font-size:15.5px}
+#readiness .rx-prog-meta{font-size:14px}
+#readiness .rx-nav-num{width:32px;height:32px;font-size:14px}
+#readiness .rx-nav-count{font-size:14px}
+#readiness .rx-side,#readiness .rx-side p{font-size:14.5px;line-height:1.5}
+#readiness .rx-side button{font-size:16px}
+#readiness .rx-card-head h2{font-size:22px}
+#readiness .rx-card-head .rx-mono{font-size:14px}
+#readiness .rx-group-lead,#readiness .rx-research-lead{font-size:15px;line-height:1.55}
+#readiness .rx-research-lead .btn{font-size:15px;min-height:42px}
+#readiness .rx-row-title{font-size:17px}
+#readiness .rx-row-q{font-size:15px;line-height:1.5}
+#readiness .rx-ref{font-size:13px}
+#readiness .rx-dir{font-size:15px;line-height:1.5}
+#readiness .rx-dir .pd-covs{margin:8px 0 4px}
+#readiness .rx-dir-label{font-size:14.5px}
+#readiness .rx-check-links,#readiness .rx-ask-text{font-size:15px;line-height:1.5}
+#readiness .rx-ans button{font-size:15px;min-height:46px;min-width:72px}
+#readiness .rx-g-ans button strong{font-size:16px}
+#readiness .rx-g-ans button span{font-size:14px}
+#readiness .rx-note label{font-size:14px}
+#readiness .rx-note textarea{font-size:15px}
+#readiness .rx-linkbtn{font-size:15px;min-height:42px}
+#readiness .rx-saved{font-size:14px;margin:0}
+#readiness .rx-card-tools-end{margin:16px 0 0}
+#readiness .rx-muted{font-size:14px}
+#readiness .rx-success{font-size:15px}
+#readiness .rx-preview{font-size:14.5px}
+#readiness .rx-chip{font-size:14px}
+#readiness .rx-toggle{font-size:14.5px}
+#readiness .rx-open-item .rx-pill{font-size:13.5px}
+#readiness .rx-pill-link{font-size:15px}
+#readiness .rx-later-heading{font-size:16px}
+#readiness .rx-why{font-size:15px;line-height:1.55}
+#readiness .rx-why strong{font-size:14px}
+#readiness .rx-g-title{font-size:15px}
+#readiness .rx-g-q{font-size:24px}
+#readiness .rx-foot .btn{font-size:15.5px;min-height:48px}
+/* Readiness: next-step actions after the check */
+.rx-next-actions{display:flex;flex-direction:column;gap:10px;margin-top:16px}
+.rx-next-actions .btn{min-height:48px;font-size:15.5px;width:100%}
+.rx-next-actions .rx-success{margin:0}
+.rx-nothing{margin:0;padding:12px 14px;border-radius:12px;background:#f4f7f9;font-size:15px;line-height:1.5;color:var(--ink)}
+/* Readiness: shortlisted-partner switcher */
+.rx-switch{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 16px}
+.rx-switch-label{font-size:13.5px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;color:var(--muted);margin-right:4px}
+.rx-switch-btn{display:inline-flex;align-items:center;gap:10px;min-height:44px;padding:0 14px;border:1px solid #cfdde3;border-radius:999px;background:#fff;color:var(--ink);font-size:15px;font-weight:600;cursor:pointer;max-width:100%}
+.rx-switch-btn:hover{border-color:#0d8d81}
+.rx-switch-btn.on{background:var(--navy);border-color:var(--navy);color:#fff}
+.rx-switch-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:260px}
+.rx-switch-count{font-size:13.5px;font-variant-numeric:tabular-nums;background:#eef2f5;color:#41566a;border-radius:999px;padding:2px 8px}
+.rx-switch-btn.on .rx-switch-count{background:#ffffff26;color:#fff}
+.rx-switch-btn.is-done .rx-switch-count{background:#e6f5f1;color:#06695f}
+.rx-switch-add{min-height:44px;padding:0 12px;border:1px dashed #b7c7d0;border-radius:999px;background:none;color:var(--teal-deep);font-size:15px;font-weight:600;cursor:pointer}
+.rx-switch-btn:focus-visible,.rx-switch-add:focus-visible{outline:3px solid #0d8d81;outline-offset:2px}
+@media (max-width:700px){
+  .rx-switch{flex-wrap:nowrap;overflow-x:auto;margin:0 -16px 14px;padding:0 16px 4px;scrollbar-width:none}
+  .rx-switch::-webkit-scrollbar{display:none}
+  .rx-switch-label{display:none}
+  .rx-switch-btn,.rx-switch-add{flex-shrink:0}
+  .rx-switch-name{max-width:180px}
+}
+/* Company profile: header card + view panel + readiness preview */
+#company .cp-back{font-size:15px}
+#company .cp-header.card{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px 24px;align-items:start;padding:24px;border-radius:16px;margin-bottom:18px}
+#company .cp-identity h1{font-size:30px}
+#company .cp-id-text{display:flex;flex-direction:column;gap:10px;min-width:0}
+#company .cp-meta{gap:6px;color:var(--muted)}
+#company .cp-meta .tb-ic{flex-shrink:0}
+#company .cp-meta2{margin-top:-4px;padding-left:22px}
+#company .cp-site{margin-left:8px;display:inline-flex;align-items:center;gap:4px;color:var(--teal-deep);font-weight:700;font-size:15px}
+#company .cp-actions{flex-wrap:nowrap}
+#company .cp-actions .btn{min-height:46px;font-size:15.5px;display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:0 20px;white-space:nowrap}
+#company .cp-lead{grid-column:1/-1;margin:0;font-size:16px;line-height:1.6;max-width:820px}
+#company .cp-more{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:6px 18px;padding-top:12px;border-top:1px solid var(--line);font-size:15px;color:var(--muted)}
+#company .cp-more .linklike{font-size:15px;min-height:40px}
+.cp-columns{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:18px;align-items:start}
+#company .cp-columns .cp-culture{margin:0;padding:22px;border-radius:16px}
+#company .cp-culture h2,.cp-rp h2{font-size:19px;margin:0 0 6px}
+#company .cp-src-lead,#company .cp-culture .mi-meta{font-size:15px;line-height:1.5;color:var(--muted);margin:0 0 12px}
+#company .cp-checks{max-width:none}
+#company .cp-checks li{padding:11px 0}
+#company .cp-who{font-size:15px}
+.cp-rp.card{padding:22px;border-radius:16px;border:1px solid #bfe3da;background:#fbfefd;display:flex;flex-direction:column;gap:14px}
+.cp-rp-lead{margin:0;font-size:15.5px;line-height:1.5;color:var(--ink)}
+.cp-rp-stagehead{font-size:13.5px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;color:#06695f}
+.cp-rp-steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
+.cp-rp-step{display:flex;align-items:flex-start;gap:12px;padding:10px 0;border-top:1px solid #e4ecef}
+.cp-rp-step:first-child{border-top:0}
+.cp-rp-num{width:28px;height:28px;border-radius:50%;flex-shrink:0;display:grid;place-items:center;background:#eef2f5;color:#41566a;font-weight:800;font-size:14px}
+.cp-rp-step.is-done .cp-rp-num{background:#17a18e;color:#fff}
+.cp-rp-step-text{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.cp-rp-step-text strong{font-size:15.5px;color:var(--ink)}
+.cp-rp-step-text small{font-size:14px;line-height:1.45;color:var(--muted)}
+.cp-rp-count{font-size:14px;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums;padding-top:3px}
+.cp-rp-cta{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;font-size:16px;width:100%}
+.cp-rp-note{margin:0;font-size:14px;line-height:1.5;color:var(--muted)}
+.cp-sticky{display:none}
+@media (max-width:1100px){
+  .cp-columns{grid-template-columns:1fr}
+  #company .cp-header.card{grid-template-columns:1fr}
+  #company .cp-actions{flex-wrap:wrap}
+}
+@media (max-width:700px){
+  #company .cp-header.card{padding:18px}
+  #company .cp-identity{flex-direction:column;gap:12px}
+  #company .cp-identity h1{font-size:24px}
+  #company .cp-checks li{flex-direction:column;gap:2px}
+  #company .cp-culture-head{flex-direction:column;align-items:flex-start}
+  #company .cp-actions .cp-assess{display:none}
+  #company .cp-actions .btn{flex:1}
+  .cp-sticky{display:block;position:sticky;bottom:0;z-index:5;margin:18px -4px 0;padding:12px 16px;background:#fff;border:1px solid var(--line);border-radius:14px 14px 0 0;box-shadow:0 -6px 20px #1d304522}
+  .cp-sticky .btn{width:100%;min-height:48px;font-size:16px;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+}
+
 .tp-applies{margin:4px 0 2px;font-size:12px;color:var(--obx-sub);display:flex;flex-wrap:wrap;gap:4px;align-items:center}
 .tp-applies span{padding:1px 7px;border-radius:99px;background:#eef3f6;color:var(--muted);font-weight:600}
 
@@ -2960,7 +3220,7 @@ html[data-presentation="id_guided"] .rx-root,html.profile-id-guided .rx-root{--r
 </style>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
 <script>/* Lucide icons (ISC licence): one source for sidebar and journey icons */
-window.TB_ICONS={"setup": "<path d=\"M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z\"/><path d=\"M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2\"/><path d=\"M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2\"/><path d=\"M10 6h4\"/><path d=\"M10 10h4\"/><path d=\"M10 14h4\"/><path d=\"M10 18h4\"/>", "market": "<path d=\"M3 3v16a2 2 0 0 0 2 2h16\"/><path d=\"M18 17V9\"/><path d=\"M13 17V5\"/><path d=\"M8 17v-3\"/>", "trade": "<path d=\"M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z\"/><path d=\"M14 2v4a2 2 0 0 0 2 2h4\"/><path d=\"m9 15 2 2 4-4\"/>", "partners": "<path d=\"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2\"/><circle cx=\"9\" cy=\"7\" r=\"4\"/><path d=\"M22 21v-2a4 4 0 0 0-3-3.87\"/><path d=\"M16 3.13a4 4 0 0 1 0 7.75\"/>", "readiness": "<path d=\"M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z\"/><path d=\"m9 12 2 2 4-4\"/>", "meetings": "<path d=\"M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z\"/>", "itinerary": "<path d=\"M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z\"/>", "followup": "<path d=\"M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8\"/><path d=\"M3 3v5h5\"/><path d=\"M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16\"/><path d=\"M16 16h5v5\"/>", "dashboard": "<rect width=\"7\" height=\"9\" x=\"3\" y=\"3\" rx=\"1\"/><rect width=\"7\" height=\"5\" x=\"14\" y=\"3\" rx=\"1\"/><rect width=\"7\" height=\"9\" x=\"14\" y=\"12\" rx=\"1\"/><rect width=\"7\" height=\"5\" x=\"3\" y=\"16\" rx=\"1\"/>", "resources": "<path d=\"m16 6 4 14\"/><path d=\"M12 6v14\"/><path d=\"M8 8v12\"/><path d=\"M4 4v16\"/>", "culture": "<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20\"/><path d=\"M2 12h20\"/>", "settings": "<path d=\"M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/>", "chevrons-left": "<path d=\"m11 17-5-5 5-5\"/><path d=\"m18 17-5-5 5-5\"/>", "chevrons-right": "<path d=\"m6 17 5-5-5-5\"/><path d=\"m13 17 5-5-5-5\"/>", "arrow-right": "<path d=\"M5 12h14\"/><path d=\"m12 5 7 7-7 7\"/>", "lock": "<rect width=\"18\" height=\"11\" x=\"3\" y=\"11\" rx=\"2\" ry=\"2\"/><path d=\"M7 11V7a5 5 0 0 1 10 0v4\"/>", "lightbulb": "<path d=\"M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5\"/><path d=\"M9 18h6\"/><path d=\"M10 22h4\"/>", "check": "<path d=\"M20 6 9 17l-5-5\"/>", "shield-check": "<path d=\"M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z\"/><path d=\"m9 12 2 2 4-4\"/>", "clipboard-list": "<rect width=\"8\" height=\"4\" x=\"8\" y=\"2\" rx=\"1\" ry=\"1\"/><path d=\"M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2\"/><path d=\"M12 11h4\"/><path d=\"M12 16h4\"/><path d=\"M8 11h.01\"/><path d=\"M8 16h.01\"/>"};
+window.TB_ICONS={"setup": "<path d=\"M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z\"/><path d=\"M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2\"/><path d=\"M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2\"/><path d=\"M10 6h4\"/><path d=\"M10 10h4\"/><path d=\"M10 14h4\"/><path d=\"M10 18h4\"/>", "market": "<path d=\"M3 3v16a2 2 0 0 0 2 2h16\"/><path d=\"M18 17V9\"/><path d=\"M13 17V5\"/><path d=\"M8 17v-3\"/>", "trade": "<path d=\"M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z\"/><path d=\"M14 2v4a2 2 0 0 0 2 2h4\"/><path d=\"m9 15 2 2 4-4\"/>", "partners": "<path d=\"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2\"/><circle cx=\"9\" cy=\"7\" r=\"4\"/><path d=\"M22 21v-2a4 4 0 0 0-3-3.87\"/><path d=\"M16 3.13a4 4 0 0 1 0 7.75\"/>", "readiness": "<path d=\"M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z\"/><path d=\"m9 12 2 2 4-4\"/>", "meetings": "<path d=\"M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z\"/>", "itinerary": "<path d=\"M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z\"/>", "followup": "<path d=\"M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8\"/><path d=\"M3 3v5h5\"/><path d=\"M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16\"/><path d=\"M16 16h5v5\"/>", "dashboard": "<rect width=\"7\" height=\"9\" x=\"3\" y=\"3\" rx=\"1\"/><rect width=\"7\" height=\"5\" x=\"14\" y=\"3\" rx=\"1\"/><rect width=\"7\" height=\"9\" x=\"14\" y=\"12\" rx=\"1\"/><rect width=\"7\" height=\"5\" x=\"3\" y=\"16\" rx=\"1\"/>", "resources": "<path d=\"m16 6 4 14\"/><path d=\"M12 6v14\"/><path d=\"M8 8v12\"/><path d=\"M4 4v16\"/>", "culture": "<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20\"/><path d=\"M2 12h20\"/>", "settings": "<path d=\"M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/>", "chevrons-left": "<path d=\"m11 17-5-5 5-5\"/><path d=\"m18 17-5-5 5-5\"/>", "chevrons-right": "<path d=\"m6 17 5-5-5-5\"/><path d=\"m13 17 5-5-5-5\"/>", "arrow-right": "<path d=\"M5 12h14\"/><path d=\"m12 5 7 7-7 7\"/>", "lock": "<rect width=\"18\" height=\"11\" x=\"3\" y=\"11\" rx=\"2\" ry=\"2\"/><path d=\"M7 11V7a5 5 0 0 1 10 0v4\"/>", "lightbulb": "<path d=\"M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5\"/><path d=\"M9 18h6\"/><path d=\"M10 22h4\"/>", "check": "<path d=\"M20 6 9 17l-5-5\"/>", "shield-check": "<path d=\"M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z\"/><path d=\"m9 12 2 2 4-4\"/>", "clipboard-list": "<rect width=\"8\" height=\"4\" x=\"8\" y=\"2\" rx=\"1\" ry=\"1\"/><path d=\"M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2\"/><path d=\"M12 11h4\"/><path d=\"M12 16h4\"/><path d=\"M8 11h.01\"/><path d=\"M8 16h.01\"/>", "video": "<path d=\"m16 13 5.223 3.482a.5.5 0 0 0 .777-.416V7.87a.5.5 0 0 0-.752-.432L16 10.5\"/><rect x=\"2\" y=\"6\" width=\"14\" height=\"12\" rx=\"2\"/>", "calendar": "<path d=\"M8 2v4\"/><path d=\"M16 2v4\"/><rect width=\"18\" height=\"18\" x=\"3\" y=\"4\" rx=\"2\"/><path d=\"M3 10h18\"/>", "star": "<path d=\"M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z\"/>", "map-pin": "<path d=\"M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0\"/><circle cx=\"12\" cy=\"10\" r=\"3\"/>", "bookmark": "<path d=\"m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z\"/>", "bookmark-check": "<path d=\"m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2Z\"/><path d=\"m9 10 2 2 4-4\"/>", "x": "<path d=\"M18 6 6 18\"/><path d=\"m6 6 12 12\"/>", "minus": "<path d=\"M5 12h14\"/>", "circle-dashed": "<path d=\"M10.1 2.182a10 10 0 0 1 3.8 0\"/><path d=\"M13.9 21.818a10 10 0 0 1-3.8 0\"/><path d=\"M17.609 3.721a10 10 0 0 1 2.69 2.7\"/><path d=\"M2.182 13.9a10 10 0 0 1 0-3.8\"/><path d=\"M20.279 17.609a10 10 0 0 1-2.7 2.69\"/><path d=\"M21.818 10.1a10 10 0 0 1 0 3.8\"/><path d=\"M3.721 6.391a10 10 0 0 1 2.7-2.69\"/><path d=\"M6.391 20.279a10 10 0 0 1-2.69-2.7\"/>"};
 window.tbIcon=function(name,size){size=size||18;return '<svg class="tb-ic" viewBox="0 0 24 24" width="'+size+'" height="'+size+'" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(window.TB_ICONS[name]||"")+'</svg>'};</script>
 </head><body><div class="app"><button type="button" class="sidebar-scrim" id="sidebarScrim" aria-label="Close menu"></button><aside class="sidebar" id="sidebar" aria-label="Primary navigation">
   <div class="sidebar-brand brand">
@@ -2994,9 +3254,9 @@ window.tbIcon=function(name,size){size=size||18;return '<svg class="tb-ic" viewB
 <section class="page active" id="dashboard"><div class="hero"><div><div class="eyebrow">AUTOMOTIVE COMPONENTS WORKSPACE</div><h1 id="heroTitle">Find Indonesian distributors before you fly.</h1><p id="heroDesc">Prepare market, trade and partner readiness for automotive components — then plan factory visits with fewer unknowns.</p><button class="btn cta-mint" onclick="go('partners')">Find automotive distributors →</button></div></div><section id="valueProp" class="vp" aria-labelledby="vpTitle"></section><div id="setupContext" class="setup-context" style="display:none"></div><div id="caseBar" class="case-bar" style="display:none"></div><div class="stats"><div class="card"><div class="stat-label">Demo partner profiles</div><div class="stat-value" id="countProfiles">6</div><div class="stat-note">Sample directory</div></div><div class="card"><div class="stat-label">Saved partners</div><div class="stat-value" id="countSaved">0</div><div class="stat-note">Your shortlist</div></div><div class="card"><div class="stat-label">Meeting requests</div><div class="stat-value" id="countMeetings">0</div><div class="stat-note">Your requests</div></div><div class="card"><div class="stat-label">Preparation completed</div><div class="stat-value" id="countReady">0%</div><div class="stat-note">Readiness checklist</div></div></div><div class="sectiontitle dash-journey-title"><h2>Your automotive journey</h2><span class="section-sub">Use the sidebar steps — one Partnership Case from setup to follow-up</span></div><div class="steps dash-journey-steps" aria-hidden="true"><div class="step" onclick="goJourneyStep('setup')"><div class="circle">1</div><strong>Setup</strong><small>Company & objective</small></div><div class="step" onclick="go('market')"><div class="circle">2</div><strong>Market</strong><small>Research demand</small></div><div class="step" onclick="go('trade')"><div class="circle">3</div><strong>Trade</strong><small>CEPA & requirements</small></div><div class="step" onclick="go('partners')"><div class="circle">4</div><strong>Partners</strong><small>Find & shortlist</small></div><div class="step" onclick="go('readiness')"><div class="circle">5</div><strong>Readiness</strong><small>Assess gaps</small></div><div class="step" onclick="go('meetings')"><div class="circle">6</div><strong>Communicate</strong><small>Docs & meetings</small></div><div class="step" onclick="go('itinerary')"><div class="circle">7</div><strong>Trip</strong><small>Optional visits</small></div><div class="step" onclick="go('followup')"><div class="circle">8</div><strong>Follow-up</strong><small>Negotiate</small></div></div><div class="grid2" style="margin-top:20px"><div class="card"><div class="split"><h3 style="margin:0">Suggested business partners</h3><button class="btn small outline" onclick="go('partners')">View all</button></div><div id="suggested"></div></div><div class="card"><h3 style="margin:0 0 10px">Preparation checklist</h3><p class="muted" style="font-size:12px">Get ready for a meaningful first meeting.</p><div id="dashchecks"></div><button class="btn small outline" style="margin-top:15px" onclick="go('readiness')">Open full checklist →</button></div></div></section>
 <section class="page" id="market"><div id="marketCaseStrip" style="display:none"></div><div class="pagehead"><h1 id="marketPageTitle">Market intelligence</h1><div id="marketPageLead" class="pagehead-lead"></div></div><div class="mi-toolbar" style="display:none" aria-hidden="true"><div><label for="marketSector">Sector</label><select class="field" id="marketSector" aria-label="Sector"><option value="Automotive components" selected>Automotive components</option></select></div><div><label for="marketDirection">Corridor</label><select class="field" id="marketDirection" aria-label="Trade corridor"><option>Germany → Indonesia</option><option>Indonesia → Germany</option></select></div></div><div id="marketWorkspace" class="mi-stack"></div></section>
 <section class="page" id="trade"><div id="tradeCaseStrip" style="display:none"></div><div class="pagehead"><h1 id="tradePageTitle">Trade Preparation</h1><div id="tradePageLead" class="pagehead-lead"></div></div><div id="tradeWorkspace" class="mi-stack"></div><div style="display:none" aria-hidden="true"><div id="tradeFrame"></div><div id="tradeNotice"></div><div id="cepaStatusBoard"></div><div id="classificationBox" class="cls-box"></div><div id="tradechecks" class="tcheck-list"></div><div id="tradeSummary"></div><span id="tradeChecksTitle"></span><span id="tradeCheckBadge"></span><span id="tradeCheckLead"></span><div id="tradeResources"></div><input id="productName"><input id="productUse"><input id="hsCodeInput"><select id="tradeDirection"><option>Export Germany → Indonesia</option><option>Export Indonesia → Germany</option></select><div id="tradeResult"></div></div></section>
-<section class="page" id="partners"><div class="pagehead"><h1 id="partnersPageTitle">Partner Discovery</h1><p id="partnersPageLead"></p></div><div class="toolbar partner-filters" id="partnerFilters"><div hidden><label for="partnerCategory">Product category</label><select id="partnerCategory" class="field" aria-label="Product category"><option value="all">All categories</option></select></div><div><label for="partnerProduct">Specific product</label><select id="partnerProduct" class="field" aria-label="Specific product"><option value="all">All products</option></select></div><div hidden><label for="partnerType">Partner type</label><select id="partnerType" class="field" aria-label="Partner role"><option value="all">All roles</option><option value="Distribution partner">Distributor / Importer</option><option value="Manufacturing partner">Manufacturer / Supplier</option><option value="Buyer">Buyer</option><option value="Technology supplier">Technology supplier</option><option value="Commercial agent">Agent</option><option value="Service partner">Service</option></select></div><div hidden><label for="partnerCountry">Country</label><select id="partnerCountry" class="field" aria-label="Partner country"><option value="Indonesia">Indonesia</option><option value="Germany">Germany</option></select></div><div hidden><label for="partnerCity">City / region</label><select id="partnerCity" class="field" aria-label="Partner city"><option value="all">Whole target country</option><option>Jakarta</option><option>Bekasi</option><option>Bandung</option><option>Karawang</option><option>Surabaya</option><option>Berlin</option><option>Stuttgart</option><option>Munich</option><option>Hamburg</option></select></div><div class="partner-filter-note" id="partnerFilterHint"></div></div><div id="partnerDirectoryToggle" style="margin-bottom:12px"></div><div id="partnerShortlistBar" class="partner-shortlist-bar" style="display:none"></div><div id="partnerRoleBanner" class="pd-role-banner"></div><div id="companyGrid" class="companies mi-partner-grid"></div><select id="partnerSector" class="field" style="display:none" aria-hidden="true"><option value="Automotive" selected>Automotive components</option></select></section>
+<section class="page" id="partners"><div class="pagehead"><h1 id="partnersPageTitle">Partner Discovery</h1><div id="partnersPageLead" class="pagehead-lead"></div></div><div class="toolbar partner-filters" id="partnerFilters" hidden><div hidden><label for="partnerCategory">Product category</label><select id="partnerCategory" class="field" aria-label="Product category"><option value="all">All categories</option></select></div><div><label for="partnerProduct">Specific product</label><select id="partnerProduct" class="field" aria-label="Specific product"><option value="all">All products</option></select></div><div hidden><label for="partnerType">Partner type</label><select id="partnerType" class="field" aria-label="Partner role"><option value="all">All roles</option><option value="Distribution partner">Distributor / Importer</option><option value="Manufacturing partner">Manufacturer / Supplier</option><option value="Buyer">Buyer</option><option value="Technology supplier">Technology supplier</option><option value="Commercial agent">Agent</option><option value="Service partner">Service</option></select></div><div hidden><label for="partnerCountry">Country</label><select id="partnerCountry" class="field" aria-label="Partner country"><option value="Indonesia">Indonesia</option><option value="Germany">Germany</option></select></div><div hidden><label for="partnerCity">City / region</label><select id="partnerCity" class="field" aria-label="Partner city"><option value="all">Whole target country</option><option>Jakarta</option><option>Bekasi</option><option>Bandung</option><option>Karawang</option><option>Surabaya</option><option>Berlin</option><option>Stuttgart</option><option>Munich</option><option>Hamburg</option></select></div><div class="partner-filter-note" id="partnerFilterHint"></div></div><div id="partnerDirectoryToggle" style="margin-bottom:12px"></div><div class="pd-layout"><div class="pd-main"><div id="pdListHead" class="pd-list-head"></div><div id="partnerRoleBanner" class="pd-role-banner"></div><div id="companyGrid" class="companies mi-partner-grid"></div></div><aside id="partnerShortlistBar" class="pd-side" aria-label="Shortlist"></aside></div><select id="partnerSector" class="field" style="display:none" aria-hidden="true"><option value="Automotive" selected>Automotive components</option></select></section>
 <section class="page" id="company"><div id="companyProfile"></div></section>
-<section class="page" id="meetings"><div id="commsCaseStrip"></div><div class="pagehead"><h1 id="commsPageTitle">Communication</h1><p id="commsPageLead">Exchange information, request evidence and prepare meetings for the selected partner.</p></div><div class="tabs" id="commsTabs"><button class="tab active" data-comms="chat" onclick="showCommsTab('chat')">Conversation</button><button class="tab" data-comms="docs" onclick="showCommsTab('docs')">Document requests</button><button class="tab" data-comms="call" onclick="showCommsTab('call')">Video call</button><button class="tab" data-comms="meetings" onclick="showCommsTab('meetings')">Meetings</button><button class="tab" data-comms="prep" onclick="showCommsTab('prep')">Meeting preparation</button></div><div id="commsChat" class="comms-panel"></div><div id="commsDocs" class="comms-panel" style="display:none"></div><div id="commsCall" class="comms-panel" style="display:none"></div><div id="commsMeetings" class="comms-panel" style="display:none"><div class="card"><div class="split"><h3 style="margin:0" id="meetingsListTitle">Your meetings</h3><button class="btn small outline" onclick="go('partners')">Find partners</button></div><div id="meetingList"></div></div><div id="meetingScheduler" style="margin-top:12px"></div></div><div id="commsPrep" class="comms-panel" style="display:none"><div id="commsPrepWorkspace"></div><div id="commsPitch" style="display:none" aria-hidden="true"><input id="pitchName"><textarea id="pitchOffer"></textarea><textarea id="pitchAsk"></textarea><div id="pitchOutput"></div></div><div id="commsPack" style="display:none" aria-hidden="true"></div></div><div id="commsVideo" class="comms-panel" style="display:none" aria-hidden="true"></div><div id="commsHistory" class="comms-panel" style="display:none" aria-hidden="true"></div></section>
+<section class="page" id="meetings"><div id="commsCaseStrip"></div><div class="pagehead"><h1 id="commsPageTitle">Communication</h1><p id="commsPageLead">Exchange information, request evidence and prepare meetings for the selected partner.</p></div><div class="cm-layout"><nav class="cm-nav" id="commsTabs" aria-label="Communication"><button class="tab active" data-comms="chat" onclick="showCommsTab('chat')">Conversation</button><button class="tab" data-comms="docs" onclick="showCommsTab('docs')">Document requests</button><button class="tab" data-comms="call" onclick="showCommsTab('call')">Video call</button><button class="tab" data-comms="meetings" onclick="showCommsTab('meetings')">Meetings</button><button class="tab" data-comms="prep" onclick="showCommsTab('prep')">Meeting preparation</button></nav><div class="cm-main"><div id="commsChat" class="comms-panel"></div><div id="commsDocs" class="comms-panel" style="display:none"></div><div id="commsCall" class="comms-panel" style="display:none"></div><div id="commsMeetings" class="comms-panel" style="display:none"><div class="card"><div class="split"><h3 style="margin:0" id="meetingsListTitle">Your meetings</h3><button class="btn small outline" onclick="go('partners')">Find partners</button></div><div id="meetingList"></div></div><div id="meetingScheduler" style="margin-top:12px"></div></div><div id="commsPrep" class="comms-panel" style="display:none"><div id="commsPrepWorkspace"></div><div id="commsPitch" style="display:none" aria-hidden="true"><input id="pitchName"><textarea id="pitchOffer"></textarea><textarea id="pitchAsk"></textarea><div id="pitchOutput"></div></div><div id="commsPack" style="display:none" aria-hidden="true"></div></div><div id="commsVideo" class="comms-panel" style="display:none" aria-hidden="true"></div><div id="commsHistory" class="comms-panel" style="display:none" aria-hidden="true"></div></div></div></section>
 <section class="page" id="itinerary"><div id="tripCaseStrip"></div><div class="pagehead"><h1 id="tripPageTitle">Business Trip</h1><p id="tripPageLead">Plan the confirmed in-person visit — agenda first, then travel prep.</p></div><div id="tripWorkspace" class="mi-stack"></div><div style="display:none" aria-hidden="true"><select id="tripCity"><option>Jakarta</option><option>Bekasi</option><option>Bandung</option><option>Surabaya</option><option>Stuttgart</option><option>Berlin</option><option>Hamburg</option><option>Munich</option></select><input type="date" id="tripDate"><select id="tripDays"><option value="2">2</option><option value="3">3</option><option value="4">4</option></select><select id="tripStart"><option value="hotel">hotel</option><option value="airport">airport</option></select><div id="tripOutput"></div></div></section>
 <section class="page" id="readiness"><div id="readyCaseStrip"></div><div class="pagehead"><h1 id="readinessTitle">Partnership readiness</h1><p id="readinessDesc">Select a potential partner from Partner Discovery to start an assessment.</p></div><div id="readinessNotice" class="notice" style="display:none" aria-hidden="true"></div><div id="partnerReadyWorkspace"></div><div style="display:none" aria-hidden="true"><strong id="readyPercent">0%</strong><div class="progress"><div id="readyBar" style="width:0%"></div></div><div id="readychecks"></div></div></section>
 <section class="page" id="followup"><div id="fuCaseStrip"></div><div class="pagehead"><h1 id="fuPageTitle">Partnership Follow-up</h1><p id="fuPageLead">Track meeting outcomes, actions, negotiations and partnership status after discussions with a potential partner.</p></div><div id="followupWorkspace" class="mi-stack"></div></section>
@@ -3482,25 +3742,36 @@ function renderCompanyProfile(){
  if(c.capacity||c.response)insightCards.push(`<div class="card"><div class="feature-icon" aria-hidden="true">+</div><h3>${t('additional')}</h3><p>${c.capacity?`<strong>${t('capacity')}</strong> ${safe(c.capacity)}<br>`:''}${c.response?`<strong>${t('response')}</strong> ${safe(c.response)}`:''}</p></div>`);
  const cc=ensureCase();
  const profileShortlisted=(typeof TB!=='undefined'&&TB.isShortlisted)?TB.isShortlisted(cc,c.id):saved;
+ const ic=(n,sz)=>typeof tbIcon==='function'?tbIcon(n,sz):'';
+ const name=(c.name||'').replace(' (FICTIONAL)','');
+ const typeLbl=typeof pdTypeLabel==='function'?pdTypeLabel(c.type):c.type;
+ const site=c.website?`<a class="cp-site" href="${safe(c.website)}" target="_blank" rel="noopener">${t('pd_website')} ${ic('arrow-right',14)}</a>`:'';
+ const coverage=markets.length?`<span>${t('pd_coverage')}: ${markets.slice(0,6).map(safe).join(', ')}</span>`:'';
+ const chips=typeof partnerCoverageChipsHtml==='function'?partnerCoverageChipsHtml(c,cc):'';
+ const assessBtn=`<button class="btn cp-assess" onclick="assessPartnerReadiness(${c.id})">${t('cp_rp_cta')} ${ic('arrow-right',18)}</button>`;
  byId('companyProfile').innerHTML=`
  <button class="cp-back" onclick="go('partners')">${t('back_partners')}</button>
- <div class="cp-header">
-  <div class="cp-identity">${typeof companyLogoHtml==='function'?companyLogoHtml(c,{className:'cp-logo'}):`<div class="cp-logo">${safe(c.initials||'—')}</div>`}<div>
-   <h1>${safe((c.name||'').replace(' (FICTIONAL)',''))}</h1>
-   <div class="cp-meta"><span>${safe(c.city)}, ${countryLabel(c.country)}</span><span>·</span><span class="tag">${sectorLabel(c.sector)}</span><span class="tag amber">${safe(c.type)}</span></div>
+ <div class="cp-header card">
+  <div class="cp-identity">${typeof companyLogoHtml==='function'?companyLogoHtml(c,{className:'cp-logo'}):`<div class="cp-logo">${safe(c.initials||'—')}</div>`}<div class="cp-id-text">
+   <h1>${safe(name)}</h1>
+   <div class="cp-meta">${ic('map-pin',16)}<span>${safe(c.city)}, ${countryLabel(c.country)} · ${safe(typeLbl)}</span>${site}</div>
+   ${coverage?`<div class="cp-meta cp-meta2">${coverage}</div>`:''}
+   ${chips}
   </div></div>
   <div class="cp-actions">
-   <button class="btn outline" onclick="togglePartnerShortlist(${c.id});renderCompanyProfile()">${profileShortlisted?t('pd_remove_shortlist'):t('pd_shortlist_btn')}</button>
-   <button class="btn outline" onclick="assessPartnerReadiness(${c.id})">${t('pd_assess')}</button>
-   <button class="btn outline" onclick="openCepaForPartner(${c.id})">${t('company_cepa_cta')}</button>
-   <button class="btn" onclick="openMeeting(${c.id})">${t('request_meeting')}</button>
+   <button class="btn outline pd-sl-btn${profileShortlisted?' on':''}" aria-pressed="${profileShortlisted}" onclick="togglePartnerShortlist(${c.id});renderCompanyProfile()">${ic(profileShortlisted?'bookmark-check':'bookmark',18)}${profileShortlisted?t('pd_card_shortlisted'):t('pd_card_shortlist')}</button>
+   ${assessBtn}
   </div>
+  ${c.desc?`<p class="cp-lead">${safe(c.desc)}</p>`:''}
+  <div class="cp-more"><span>${t('cp_more_label')}</span><button type="button" class="linklike" onclick="openMeeting(${c.id})">${t('request_meeting')}</button><button type="button" class="linklike" onclick="openCepaForPartner(${c.id})">${t('company_cepa_cta')}</button></div>
  </div>
- <p class="cp-lead">${safe(c.desc||'')}</p>
- ${typeof companyCulturePanelHtml==='function'?companyCulturePanelHtml(c):''}
- ${typeof companyCepaGapsHtml==='function'?companyCepaGapsHtml(c):''}
+ <div class="cp-columns">
+  <div class="cp-col-view">${typeof companyCulturePanelHtml==='function'?companyCulturePanelHtml(c):''}</div>
+  <div class="cp-col-rp">${typeof companyReadinessPreviewHtml==='function'?companyReadinessPreviewHtml(c):''}</div>
+ </div>
  ${chartHtml}
  ${insightCards.length?`<h2 class="cp-insights-title">${t('insights')}</h2><div class="cp-grid">${insightCards.join('')}</div>`:''}
+ <div class="cp-sticky">${assessBtn}</div>
 `;
 }
 let meetingCompany=null;let pendingMeetingId=null;

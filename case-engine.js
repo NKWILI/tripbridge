@@ -954,6 +954,29 @@
  return wantedBt.some(w => bt.includes(w));
  }
 
+ /**
+ * Partner type the readiness question list is chosen from. A company listed under one
+ * role but also tagged with the role the case goal asks for (e.g. a manufacturing group
+ * that also distributes, in a find_distributor case) is assessed in the role the user
+ * is looking for. Otherwise its listed type is kept.
+ */
+ const GOAL_ROLE = {
+ find_distributor: { type: 'Distribution partner', bt: ['distributor', 'wholesaler'] },
+ find_manufacturer: { type: 'Manufacturing partner', bt: ['manufacturer'] }
+ };
+ function readinessPartnerType(company, c) {
+ const listed = (company && company.type) || '';
+ const goal = c && GOAL_ROLE[c.objective];
+ if (!company || !goal) return listed;
+ const wanted = partnerTypesForObjective(c.objective) || [];
+ if (wanted.includes(listed)) return listed;
+ const bt = companyBusinessTypes(company);
+ return goal.bt.some(b => bt.includes(b)) ? goal.type : listed;
+ }
+ function readinessOptsFor(company, c) {
+ return { partnerType: readinessPartnerType(company, c) };
+ }
+
  /** Default partner-type filter value for a case objective (dropdown option value). */
  function defaultPartnerTypeForObjective(objective) {
  const wanted = partnerTypesForObjective(objective) || [];
@@ -3501,7 +3524,7 @@
  function buildQualificationMeetingPack(c, partner, opts = {}) {
  ensureCaseShape(c);
  const country = partner?.country || (c.originCountry === 'Indonesia' ? 'Germany' : 'Indonesia');
- const gap = buildGapAnalysis(c, partner?.id, country, { partnerType: partner?.type, ...opts });
+ const gap = buildGapAnalysis(c, partner?.id, country, { ...readinessOptsFor(partner, c), ...opts });
  const missingDocs = gap.rows
  .filter(r =>
  r.response === 'missing' ||
@@ -3598,6 +3621,8 @@
  defaultTradeTasks,
  defaultInvestTasks,
  partnerReadinessCatalog,
+ readinessPartnerType,
+ readinessOptsFor,
  defaultPartnerReadiness,
  migratePartnerReadiness,
  normalizeReadyStatus,

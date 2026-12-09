@@ -1689,6 +1689,7 @@
     back.innerHTML = '';
   }
 
+  const hsPlain = code => String(code || '').replace(/\./g, '');
   function openTpDrawer(kind, id) {
     tpDrawerState = { kind, id };
     renderTradeWorkspace();
@@ -1822,42 +1823,27 @@
       const criterionKey = p.id ? ('hs_' + p.id + '_criterion') : '';
       const criterionText = criterionKey && typeof lt === 'function' ? lt(criterionKey, '') : '';
       const dualNote = (p.hsCandidates || []).length > 1 && criterionText
-        ? `<p class="tp-dual-note">${safe(criterionText)}</p>`
+        ? `<p class="tp-dual-note">${safe(criterionText.replace(/(\d{4})\.(\d{2})/g, '$1$2'))}</p>`
         : '';
       const cands = (p.hsCandidates || []).map(h => `
         <button type="button" class="tp-cand${p.hsCode && p.hsCode.startsWith(h.code) ? ' on' : ''}" data-pid="${safe(p.id)}" data-code="${safe(h.code)}" onclick="setProductHs(this.dataset.pid, this.dataset.code)">
-          <b>${safe(h.code)}</b>
+          <b>${safe(hsPlain(h.code))}</b>
           <span>${safe(hsFieldL(h.code, 'label', h.label))}</span>
-          ${h.scope ? `<small>${safe(hsFieldL(h.code, 'scope', h.scope))}</small>` : ''}
         </button>`).join('') || `<span class="mi-meta">${t('tp_no_candidates')}</span>`;
       const evidenceBlock = hasCode ? `
-        <div class="formgroup tp-evidence-row">
-          <label for="tpDrawerEvidence">${t('tp_cls_evidence')}</label>
-          <div class="tp-evidence-fields">
-            <input id="tpDrawerEvidence" class="tp-note" value="${safe(p.evidenceNote || '')}" placeholder="${t('tp_cls_evidence_ph')}" onchange="setProductClsField('${safe(p.id)}', 'evidenceNote', this.value)">
-            <input id="tpDrawerFile" type="file" aria-label="${t('tp_cls_evidence_file')}" onchange="setProductClsFile('${safe(p.id)}', this)">
-          </div>
-          ${p.evidenceFileName ? `<p class="mi-meta">${t('tp_cls_evidence_attached')}: ${safe(p.evidenceFileName)}</p>` : ''}
-          <p class="mi-meta">${t('tp_cls_binding_note')}</p>
-        </div>
-        <label class="tp-verify-check">
-          <input type="checkbox" id="tpDrawerVerified" ${verified ? 'checked' : ''} ${canVerify ? '' : 'disabled'}
+        <div class="tp-cls-ruling"><h4>${t('tp_cls_ruling_title')}</h4><p>${t('tp_cls_ruling_short')}</p></div>
+        ${canVerify ? `<label class="tp-verify-check">
+          <input type="checkbox" id="tpDrawerVerified" ${verified ? 'checked' : ''}
             onchange="setProductClsVerified('${safe(p.id)}', this.checked)">
           <span>${t('tp_cls_specialist_check')}</span>
-        </label>
-        ${!canVerify ? `<p class="mi-meta">${t('tp_cls_evidence_required')}</p>` : ''}` : '';
+        </label>` : ''}` : '';
       body = `
-        <p class="mi-meta">${t('tp_cls_panel_lead')}</p>
+        <p class="mi-meta">${t('tp_cls_panel_lead_short')}</p>
         <div><h4>${t('tp_category')}</h4><p>${safe(cat || '—')}</p></div>
         <div><h4>${t('tp_cand_research')}</h4>${dualNote}<div class="tp-cands">${cands}</div></div>
-        <div class="formgroup"><label for="tpDrawerHs">${t('tp_proposed_hs')}</label>
-          <input id="tpDrawerHs" class="tp-note" value="${safe(p.hsCode || '')}" placeholder="${t('tp_hs_ph')}" onchange="setProductHsCode('${safe(p.id)}', this.value)"></div>
         <div class="formgroup"><label for="tpDrawerUse">${t('tp_product_use')}</label>
           <input id="tpDrawerUse" class="tp-note" value="${safe(p.productUse || '')}" placeholder="${t('tp_use_ph')}" onchange="setProductClsField('${safe(p.id)}', 'productUse', this.value)">
           <p class="mi-meta">${t('tp_product_use_help')}</p></div>
-        <div class="formgroup"><label for="tpDrawerReason">${t('tp_hs_reason')}</label>
-          <textarea id="tpDrawerReason" class="tp-note" rows="3" placeholder="${t('tp_hs_reason_ph')}" onchange="setProductClsField('${safe(p.id)}', 'hsReason', this.value)">${safe(p.hsReason || '')}</textarea>
-          <p class="mi-meta">${t('tp_hs_reason_help')}</p></div>
         ${evidenceBlock}
         <div class="tp-links">${(prep.classification.links || []).map(l => `<a href="${safe(l.url)}" target="_blank" rel="noopener">${safe(l.name)} ↗</a>`).join('')}</div>`;
     } else {
@@ -2013,12 +1999,8 @@
     const cards = products.map(p => {
       const name = p.custom ? p.label : productLabelL(p.id, p.label);
       const cat = typeof categoryLabelL === 'function' ? categoryLabelL(p.categoryId, p.categoryLabel) : p.categoryLabel;
-      const criterionKey = p.id ? ('hs_' + p.id + '_criterion') : '';
-      const criterionText = (p.hsCandidates || []).length > 1 && criterionKey && typeof lt === 'function'
-        ? lt(criterionKey, '')
-        : '';
       const chips = (p.hsCandidates || []).map(h =>
-        `<span class="tp-cand-chip"><b>${safe(h.code)}</b><em>${safe(hsFieldL(h.code, 'label', h.label))}</em></span>`
+        `<span class="tp-cand-chip"><b>${safe(hsPlain(h.code))}</b><em>${safe(hsFieldL(h.code, 'label', h.label))}</em></span>`
       ).join('') || `<span class="mi-meta">${t('tp_no_candidates')}</span>`;
       const done = p.status === 'verified_with_evidence' || p.status === 'user_proposed';
       return `<article class="tp-prod-card">
@@ -2026,14 +2008,13 @@
           <div><h4>${safe(name)}</h4><p class="mi-meta">${safe(cat || '')}</p></div>
           <span class="tp-prep-chip${done ? ' is-ready' : ''}">${safe(t('tp_cls_' + p.status) || p.status)}</span>
         </div>
-        ${p.hsCode ? `<p class="tp-prod-code">${safe(p.hsCode)}</p>` : ''}
+        ${p.hsCode ? `<p class="tp-prod-code">${safe(hsPlain(p.hsCode))}</p>` : ''}
         <div><div class="mi-subhead">${t('tp_cand_research')}</div><div class="tp-cand-chips">${chips}</div>
-          ${criterionText ? `<p class="tp-dual-note">${safe(criterionText)}</p>` : ''}</div>
+</div>
         <button type="button" class="btn small tp-prod-cta" onclick="openTpDrawer('cls', '${safe(p.id)}')">${t('tp_review_product')}</button>
       </article>`;
     }).join('');
-    return `<p class="tp-cls-intro">${t('tp_cls_intro')}</p>
-      ${progress}
+    return `${progress}
       <div class="tp-card-grid">${cards}</div>`;
   }
 
@@ -2476,8 +2457,7 @@
 
     const clsBody = (prep.products || []).length
       ? productClassificationHtml(prep)
-      : `<p class="tp-cls-intro">${t('tp_cls_intro')}</p>
-        <div class="tp-form-row">
+      : `<div class="tp-form-row">
           <div class="formgroup"><label for="tpHsCode">${t('tp_proposed_hs')}</label><input id="tpHsCode" value="${safe(cls.hsCode || '')}" placeholder="${t('tp_hs_ph')}"></div>
           <div class="formgroup"><label for="tpProductUse">${t('tp_product_use')}</label><input id="tpProductUse" value="${safe(cls.productUse || '')}" placeholder="${t('tp_use_ph')}"></div>
           <button class="btn" onclick="saveTradeClassification()">${t('tp_save_cls')}</button>

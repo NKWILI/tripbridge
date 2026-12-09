@@ -1787,8 +1787,9 @@ img,svg,video,canvas,iframe{max-width:100%}
 .tp-rowlist>.tp-group-note{margin:0;max-width:none;padding:10px 18px;background:#f8fafb;border-bottom:1px solid var(--obx-line)}
 .tp-req-honesty{margin:0 0 12px;font-size:13px;line-height:1.5;color:var(--obx-sub);max-width:72ch}
 .tp-ask-tag{display:inline-block;margin-left:6px;padding:2px 7px;border-radius:6px;background:#eef3f7;color:var(--muted);font-size:12px;font-weight:650;letter-spacing:0;text-transform:none;vertical-align:middle}
-.tp-evidence-row .tp-evidence-fields{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.tp-evidence-row .tp-evidence-fields .tp-note{flex:1;min-width:160px}
+.tp-cls-ruling{padding:14px 16px;border-radius:12px;background:#f4f8f7;border:1px solid var(--obx-line)}
+.tp-cls-ruling h4{margin:0 0 4px}
+.tp-cls-ruling p{margin:0;font-size:14px;line-height:1.5;color:var(--obx-sub)}
 .tp-verify-check{display:flex;align-items:flex-start;gap:8px;margin:4px 0 8px;font-size:13.5px;color:var(--navy);cursor:pointer}
 .tp-verify-check input{margin-top:3px}
 .tp-rowlist{display:flex;flex-direction:column;gap:0}
@@ -1852,7 +1853,6 @@ a.tp-row-cta:focus-visible{outline:2px solid var(--teal);outline-offset:2px;bord
 .pack-meeting-label{display:block;font-weight:600;margin-bottom:4px;color:var(--navy)}
 .pack-meeting p{margin:0 0 8px}
 .card .mi-subhead{margin-top:16px}
-.tp-cls-intro{margin:0 0 14px;padding:12px 14px;border-radius:10px;background:#f4f8f7;border:1px solid var(--obx-line);font-size:13px;line-height:1.55;color:var(--obx-ink);max-width:72ch}
 .tp-cand small{display:block;font-size:12px;line-height:1.35;color:var(--obx-sub);margin-top:2px}
 .tp-stage-panel{border:1px solid var(--obx-line);border-radius:var(--radius-sm);background:#fff;margin:0 0 14px;overflow:hidden}
 .tp-stage-panel>summary{cursor:pointer;list-style:none;display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;padding:16px 18px;min-height:48px;font-weight:700;color:var(--navy)}
@@ -2421,6 +2421,8 @@ a.tp-row-cta:focus-visible{outline:2px solid var(--teal);outline-offset:2px;bord
 .jx-step.is-viewing .jx-dot{background:#5fd3c3;border-color:#5fd3c3;color:#06231f;box-shadow:0 0 0 4px #5fd3c32e}
 .jx-step.is-recommended .jx-dot{border-color:#5fd3c3;color:#e8fbf7}
 .jx-step.status-optional .jx-dot{color:#cfe1e8;border-style:dashed}
+.jx-dot svg{display:block}
+.jx-dot{width:28px;height:28px}
 .jx-text{display:grid;gap:3px;min-width:0;padding-top:3px}
 .jx-title{font-size:13.5px;font-weight:700;line-height:1.3;color:#f3f8fa}
 .jx-step.status-pending:not(.is-viewing):not(.is-recommended) .jx-title,.jx-step.status-optional .jx-title{color:#d3e2e9;font-weight:600}
@@ -2439,33 +2441,56 @@ a.tp-row-cta:focus-visible{outline:2px solid var(--teal);outline-offset:2px;bord
 .sidebar-scroll::-webkit-scrollbar{width:6px}.sidebar-scroll::-webkit-scrollbar-thumb{background:#ffffff33;border-radius:6px}
 .sidebar-scroll::-webkit-scrollbar-button{display:none}
 
-/* ---------- Journey sidebar: 64 px rail (desktop, collapsed) ---------- */
-.nav .nav-ic,.setup-link .nav-ic{display:inline-block;width:18px;text-align:center;margin-right:10px}
+/* ---------- Journey sidebar: icons (Lucide) and the 72 px icon rail (desktop, collapsed) ---------- */
+.nav .nav-ic,.setup-link .nav-ic{display:inline-grid;place-items:center;width:20px;height:20px;margin-right:10px;flex:none;vertical-align:-4px}
+.nav .nav-ic svg,.setup-link .nav-ic svg{display:block}
+.jx-ic{display:none}
+.sidebar-collapse-btn{display:inline-grid;place-items:center}
+.jx-next-arrow{display:inline-grid;place-items:center}
+.rail-tip{position:fixed;z-index:1000;pointer-events:none;padding:6px 10px;border-radius:8px;background:#0b1c28;color:#f2f8fa;font-size:13px;font-weight:600;line-height:1.3;white-space:nowrap;box-shadow:0 6px 20px rgba(0,0,0,.28);transform:translateY(-50%);opacity:0;transition:opacity .12s}
+.rail-tip.show{opacity:1}
+.rail-tip:before{content:'';position:absolute;left:-4px;top:50%;width:8px;height:8px;background:inherit;transform:translateY(-50%) rotate(45deg)}
+@media (prefers-reduced-motion:reduce){.rail-tip{transition:none}}
 @media(min-width:981px){
   .mobilemenu{display:none!important}
   .sidebar{transition:width .22s var(--ease),transform .22s var(--ease)}
-  body.sidebar-collapsed .sidebar{transform:none;width:64px!important;min-width:64px;pointer-events:auto;padding-left:6px;padding-right:6px;overflow:visible}
-  body.sidebar-collapsed .main{margin-left:64px!important}
-  body.sidebar-collapsed .sidebar-brand{flex-direction:column;gap:10px;padding:6px 0 12px;align-items:center}
+  body.sidebar-collapsed .sidebar{transform:none;width:72px!important;min-width:72px;pointer-events:auto;padding-left:12px;padding-right:12px;overflow:visible}
+  body.sidebar-collapsed .main{margin-left:72px!important}
+  body.sidebar-collapsed .sidebar-brand{flex-direction:column;gap:12px;padding:4px 0 14px;align-items:center}
   body.sidebar-collapsed .sidebar-brand>div:not(.logo){display:none}
-  body.sidebar-collapsed .sidebar-collapse-btn{margin:0}
-  body.sidebar-collapsed .nav-label,
+  body.sidebar-collapsed .sidebar-collapse-btn{margin:0;width:40px;height:32px;min-width:0;min-height:0;border-radius:8px;border-color:#ffffff24;background:transparent;color:#b8ccd7}
+  body.sidebar-collapsed .sidebar-collapse-btn:hover{background:#ffffff14;color:#fff}
   body.sidebar-collapsed .jx-bar,body.sidebar-collapsed .jx-bar-text,
   body.sidebar-collapsed .jx-text,
   body.sidebar-collapsed .nav-tx,
   body.sidebar-collapsed .jx-next-ctx,body.sidebar-collapsed .jx-next-label{display:none}
-  body.sidebar-collapsed .jx-head{padding:0 0 10px;display:grid;place-items:center}
+  /* group labels become thin dividers */
+  body.sidebar-collapsed .nav-label{display:block;height:1px;margin:12px 6px;padding:0;font-size:0;line-height:0;background:#ffffff1f;overflow:hidden}
+  body.sidebar-collapsed #journeyNavLabel{display:none}
+  body.sidebar-collapsed .jx-head{padding:0 0 12px;display:grid;place-items:center}
   body.sidebar-collapsed .jx-ring{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;
     background:conic-gradient(#5fd3c3 calc(var(--p) * 1%),#ffffff24 0);}
-  body.sidebar-collapsed .jx-ring span{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:#10283a;font-family:var(--mono,monospace);font-size:12px;font-weight:700;color:#e8f2f6}
-  body.sidebar-collapsed .jx-steps{padding:0}
-  body.sidebar-collapsed .jx-steps li:not(:last-child):after{left:25px;top:32px;bottom:-4px}
-  body.sidebar-collapsed .jx-step{grid-template-columns:1fr;justify-items:center;padding:5px 0}
-  body.sidebar-collapsed .jx-step.is-viewing{box-shadow:none;background:transparent}
-  body.sidebar-collapsed .nav,body.sidebar-collapsed .setup-link{justify-content:center;padding:10px 0;text-align:center}
-  body.sidebar-collapsed .nav .nav-ic,body.sidebar-collapsed .setup-link .nav-ic{margin:0}
-  body.sidebar-collapsed .jx-next{padding:10px 0 4px}
-  body.sidebar-collapsed .jx-next-btn{justify-content:center;padding:10px 0}
+  body.sidebar-collapsed .jx-ring span{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:#10283a;font-family:var(--font);font-size:11px;font-weight:700;color:#e8f2f6}
+  body.sidebar-collapsed .jx-steps{padding:0;display:grid;gap:4px}
+  body.sidebar-collapsed .jx-steps li:after{display:none!important}
+  body.sidebar-collapsed .jx-step{display:grid;place-items:center;grid-template-columns:1fr;width:48px;height:44px;margin:0 auto;padding:0;border-radius:10px;color:#9fb6c3}
+  body.sidebar-collapsed .jx-step:hover{background:#ffffff12;color:#fff}
+  body.sidebar-collapsed .jx-dot{display:none}
+  body.sidebar-collapsed .jx-ic{display:grid;place-items:center;position:relative;width:24px;height:24px}
+  body.sidebar-collapsed .jx-step.status-completed{color:#7fdccf}
+  body.sidebar-collapsed .jx-step.is-recommended{color:#e8fbf7;box-shadow:inset 0 0 0 1.5px #5fd3c380}
+  body.sidebar-collapsed .jx-step.is-viewing{background:#5fd3c3;color:#06231f;box-shadow:none}
+  body.sidebar-collapsed .jx-step.status-optional{opacity:.6}
+  body.sidebar-collapsed .jx-ic-badge{position:absolute;right:-7px;bottom:-5px;display:grid;place-items:center;width:15px;height:15px;border-radius:50%;background:#2bb3a2;color:#06231f;box-shadow:0 0 0 2px #10283a}
+  body.sidebar-collapsed .jx-ic-badge svg{width:9px;height:9px}
+  body.sidebar-collapsed .jx-step.is-viewing .jx-ic-badge{background:#06231f;color:#5fd3c3;box-shadow:0 0 0 2px #5fd3c3}
+  body.sidebar-collapsed .nav,body.sidebar-collapsed .setup-link{display:grid;place-items:center;width:48px;height:44px;min-height:0;margin:2px auto;padding:0;border-radius:10px;border:0;background:transparent;color:#9fb6c3}
+  body.sidebar-collapsed .nav:hover,body.sidebar-collapsed .setup-link:hover{background:#ffffff12;color:#fff}
+  body.sidebar-collapsed .nav.active{background:#ffffff1f;color:#fff;box-shadow:inset 3px 0 0 #5fd3c3}
+  body.sidebar-collapsed .nav .nav-ic,body.sidebar-collapsed .setup-link .nav-ic{margin:0;width:22px;height:22px}
+  body.sidebar-collapsed .nav .nav-ic svg,body.sidebar-collapsed .setup-link .nav-ic svg{width:21px;height:21px}
+  body.sidebar-collapsed .jx-next{padding:10px 0 4px;display:grid;place-items:center}
+  body.sidebar-collapsed .jx-next-btn{display:grid;place-items:center;width:48px;height:44px;padding:0;border-radius:10px}
 }
 
 /* ---------- Journey sidebar: header shows the active case; readable small text ---------- */
@@ -2720,11 +2745,14 @@ html[data-presentation="id_guided"] .rx-root,html.profile-id-guided .rx-root{--r
 }
 </style>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+<script>/* Lucide icons (ISC licence): one source for sidebar and journey icons */
+window.TB_ICONS={"setup": "<path d=\"M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z\"/><path d=\"M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2\"/><path d=\"M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2\"/><path d=\"M10 6h4\"/><path d=\"M10 10h4\"/><path d=\"M10 14h4\"/><path d=\"M10 18h4\"/>", "market": "<path d=\"M3 3v16a2 2 0 0 0 2 2h16\"/><path d=\"M18 17V9\"/><path d=\"M13 17V5\"/><path d=\"M8 17v-3\"/>", "trade": "<path d=\"M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z\"/><path d=\"M14 2v4a2 2 0 0 0 2 2h4\"/><path d=\"m9 15 2 2 4-4\"/>", "partners": "<path d=\"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2\"/><circle cx=\"9\" cy=\"7\" r=\"4\"/><path d=\"M22 21v-2a4 4 0 0 0-3-3.87\"/><path d=\"M16 3.13a4 4 0 0 1 0 7.75\"/>", "readiness": "<path d=\"M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z\"/><path d=\"m9 12 2 2 4-4\"/>", "meetings": "<path d=\"M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z\"/>", "itinerary": "<path d=\"M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z\"/>", "followup": "<path d=\"M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8\"/><path d=\"M3 3v5h5\"/><path d=\"M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16\"/><path d=\"M16 16h5v5\"/>", "dashboard": "<rect width=\"7\" height=\"9\" x=\"3\" y=\"3\" rx=\"1\"/><rect width=\"7\" height=\"5\" x=\"14\" y=\"3\" rx=\"1\"/><rect width=\"7\" height=\"9\" x=\"14\" y=\"12\" rx=\"1\"/><rect width=\"7\" height=\"5\" x=\"3\" y=\"16\" rx=\"1\"/>", "resources": "<path d=\"m16 6 4 14\"/><path d=\"M12 6v14\"/><path d=\"M8 8v12\"/><path d=\"M4 4v16\"/>", "culture": "<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20\"/><path d=\"M2 12h20\"/>", "settings": "<path d=\"M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/>", "chevrons-left": "<path d=\"m11 17-5-5 5-5\"/><path d=\"m18 17-5-5 5-5\"/>", "chevrons-right": "<path d=\"m6 17 5-5-5-5\"/><path d=\"m13 17 5-5-5-5\"/>", "arrow-right": "<path d=\"M5 12h14\"/><path d=\"m12 5 7 7-7 7\"/>"};
+window.tbIcon=function(name,size){size=size||18;return '<svg class="tb-ic" viewBox="0 0 24 24" width="'+size+'" height="'+size+'" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(window.TB_ICONS[name]||"")+'</svg>'};</script>
 </head><body><div class="app"><button type="button" class="sidebar-scrim" id="sidebarScrim" aria-label="Close menu"></button><aside class="sidebar" id="sidebar" aria-label="Primary navigation">
   <div class="sidebar-brand brand">
     <div class="logo" aria-hidden="true"><svg class="logo-mark" viewBox="0 0 32 32" width="22" height="22" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M7 23V15.5M25 23V15.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M7 15.5C11.8 9.2 20.2 9.2 25 15.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle class="span" cx="7" cy="15.5" r="2.3"/><circle class="span" cx="25" cy="15.5" r="2.3"/></svg></div>
     <div>TripBridge<small id="sidebarCase">Germany ↔ Indonesia</small></div>
-    <button type="button" class="sidebar-collapse-btn" id="sidebarCollapseBtn" onclick="toggleSidebar()" aria-label="Close sidebar" title="Close sidebar">«</button>
+    <button type="button" class="sidebar-collapse-btn" id="sidebarCollapseBtn" onclick="toggleSidebar()" aria-label="Close sidebar" title="Close sidebar"></button>
   </div>
   <div class="sidebar-scroll">
     <div class="nav-label" id="journeyNavLabel">PARTNERSHIP JOURNEY</div>
@@ -2966,15 +2994,15 @@ function applyStaticI18n(){
  document.querySelectorAll('.lang-btn').forEach(b=>b.classList.toggle('active',b.dataset.lang===state.lang));
  const scrim=byId('sidebarScrim'); if(scrim) scrim.setAttribute('aria-label',t('sidebar_close_menu'));
  if(typeof syncSidebarToggleUi==='function') syncSidebarToggleUi();
- const navIcon={dashboard:'◫',market:'◈',trade:'▤',partners:'◎',meetings:'▦',itinerary:'⌁',readiness:'✓',followup:'↺',culture:'◇',resources:'⧉'};
- document.querySelectorAll('.nav').forEach(btn=>{const p=btn.dataset.page;const label=t('nav_'+p);btn.innerHTML=`<span class="nav-ic" aria-hidden="true">${navIcon[p]||'•'}</span><span class="nav-tx">${label}</span>`;btn.title=label;btn.setAttribute('aria-label',label)});
+ const navIcon=p=>tbIcon(window.TB_ICONS[p]?p:'dashboard',18);
+ document.querySelectorAll('.nav').forEach(btn=>{const p=btn.dataset.page;const label=t('nav_'+p);btn.innerHTML=`<span class="nav-ic" aria-hidden="true">${navIcon(p)}</span><span class="nav-tx">${label}</span>`;btn.title=label;btn.setAttribute('aria-label',label)});
  const journeyLabel=document.getElementById('journeyNavLabel');
  if(journeyLabel)journeyLabel.textContent=t('jg_nav_label');
  const navLabels=[...document.querySelectorAll('.nav-label')].filter(el=>el.id!=='journeyNavLabel');
  if(navLabels[0])navLabels[0].textContent=t('nav_workspace');
  if(navLabels[1])navLabels[1].textContent=t('nav_prep');
  if(typeof window.renderJourneyGuide==='function')window.renderJourneyGuide();
- {const sl=document.querySelector('.setup-link');sl.innerHTML='<span class="nav-ic" aria-hidden="true">⚙</span><span class="nav-tx">'+t('edit_setup')+'</span>';sl.title=t('edit_setup');sl.setAttribute('aria-label',t('edit_setup'))}
+ {const sl=document.querySelector('.setup-link');sl.innerHTML='<span class="nav-ic" aria-hidden="true">'+tbIcon('settings',18)+'</span><span class="nav-tx">'+t('edit_setup')+'</span>';sl.title=t('edit_setup');sl.setAttribute('aria-label',t('edit_setup'))}
 
  document.querySelector('.edit-setup').textContent=t('edit_setup_short');
  const role=byId('role');const rv=role.value;role.innerHTML=`<option value="german">${t('role_german')}</option><option value="indonesian">${t('role_indonesian')}</option>`;role.value=rv;
@@ -3112,7 +3140,7 @@ function syncSidebarToggleUi(){
   if(collapse){
     collapse.setAttribute('aria-label',open?t('sidebar_close'):t('sidebar_open'));
     collapse.title=open?t('sidebar_close'):t('sidebar_open');
-    collapse.textContent=open?'«':'»';
+    collapse.innerHTML=tbIcon(open?'chevrons-left':'chevrons-right',18);
   }
 }
 function closeSidebar(){
@@ -3154,6 +3182,24 @@ window.closeMobileNav=closeMobileNav;
 window.openSidebarNav=openSidebarNav;
 byId('mobilemenu').onclick=toggleSidebar;byId('sidebarScrim')?.addEventListener('click',closeSidebar);
 try{if(!isMobileNav()&&localStorage.getItem(SIDEBAR_KEY)==='rail')document.body.classList.add('sidebar-collapsed')}catch(e){}
+/* Collapsed rail: a label tooltip beside each icon (hover and keyboard focus) */
+(function railTips(){
+  const sb=byId('sidebar'); if(!sb) return;
+  const tip=document.createElement('div'); tip.className='rail-tip'; tip.setAttribute('role','tooltip'); document.body.appendChild(tip);
+  const label=el=>{const raw=el.getAttribute('aria-label')||el.getAttribute('title')||'';return raw.replace(/^\d+\.\s*/,'')};
+  const show=e=>{
+    if(!document.body.classList.contains('sidebar-collapsed')||isMobileNav()) return;
+    const el=e.target.closest('button'); if(!el||!sb.contains(el)) return;
+    const text=label(el); if(!text) return;
+    if(el.title){el.dataset.railTitle=el.title;el.removeAttribute('title')}
+    const r=el.getBoundingClientRect(); tip.textContent=text;
+    tip.style.left=(r.right+12)+'px'; tip.style.top=(r.top+r.height/2)+'px'; tip.classList.add('show');
+  };
+  const hide=e=>{tip.classList.remove('show');const el=e&&e.target&&e.target.closest&&e.target.closest('button');if(el&&el.dataset.railTitle){el.title=el.dataset.railTitle;delete el.dataset.railTitle}};
+  sb.addEventListener('mouseover',show); sb.addEventListener('focusin',show);
+  sb.addEventListener('mouseout',hide); sb.addEventListener('focusout',hide);
+  window.addEventListener('scroll',hide,true);
+})();
 syncSidebarToggleUi();
 window.addEventListener('resize',()=>{
   if(!isMobileNav()){

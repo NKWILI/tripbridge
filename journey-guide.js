@@ -300,10 +300,12 @@
       : (recommended ? tt('jg_status_recommended') : (locked ? tt('jg_locked') : statusLabel(step.status)));
     const cls = ['jx-step', 'status-' + step.status, step.isViewing ? 'is-viewing' : '', recommended && !step.isViewing ? 'is-recommended' : '']
       .filter(Boolean).join(' ');
-    const dot = step.status === 'completed' ? ICON_CHECK : (locked ? ICON_LOCK : String(step.index));
+    // Each step shows its own icon; done = filled circle, current = bright ring (no numbers).
+    const dot = typeof window.tbIcon === 'function' ? window.tbIcon(step.id, 15) : (step.status === 'completed' ? ICON_CHECK : (locked ? ICON_LOCK : String(step.index)));
     return `<li${step.status === 'completed' ? ' class="done-link"' : ''}><button type="button" class="${cls}" data-journey="${step.id}" onclick="goJourneyStep('${step.id}')"
         ${step.isViewing ? 'aria-current="step"' : ''} aria-label="${escapeHtml(`${step.index}. ${title} — ${statusText}`)}" title="${escapeHtml(`${title} — ${desc}`)}">
       <span class="jx-dot" aria-hidden="true">${dot}</span>
+      <span class="jx-ic" aria-hidden="true">${typeof window.tbIcon === 'function' ? window.tbIcon(step.id, 20) : ''}${step.status === 'completed' ? `<span class="jx-ic-badge">${ICON_CHECK}</span>` : ''}</span>
       <span class="jx-text">
         <span class="jx-title">${escapeHtml(title)}</span>
         ${showDesc ? `<span class="jx-desc">${escapeHtml(desc)}</span>` : ''}
@@ -322,7 +324,7 @@
     return `<div class="jx-next">
         ${context ? `<p class="jx-next-ctx" title="${escapeHtml(context)}"><span>${escapeHtml(tt('jg_next_short'))}</span>${escapeHtml(context)}</p>` : ''}
         <button type="button" class="btn jx-next-btn" onclick="${click}" title="${escapeHtml(label)}">
-          <span class="jx-next-label">${escapeHtml(label)}</span><span aria-hidden="true">→</span></button>
+          <span class="jx-next-label">${escapeHtml(label)}</span><span class="jx-next-arrow" aria-hidden="true">${typeof window.tbIcon === 'function' ? window.tbIcon('arrow-right', 18) : '→'}</span></button>
       </div>`;
   }
 

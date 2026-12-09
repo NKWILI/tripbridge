@@ -25,7 +25,7 @@
 
   function partnerOpts(companyId) {
     const co = (typeof companies !== 'undefined' ? companies : []).find(x => x.id === companyId || x.id === Number(companyId));
-    return { partnerType: (co && co.type) || '' };
+    return TB.readinessOptsFor ? TB.readinessOptsFor(co, ac()) : { partnerType: (co && co.type) || '' };
   }
 
   function ensureReady(c, companyId) {
@@ -257,6 +257,12 @@
   }
 
   function localizedProduct(c) {
+    const entries = TB.caseProductEntries ? TB.caseProductEntries(c).filter(p => p && (p.id || p.customLabel)) : [];
+    if (entries.length > 1) {
+      return entries.map(p => (p.custom || typeof productLabelL !== 'function')
+        ? (p.customLabel || p.label || '')
+        : productLabelL(p.id, p.label)).filter(Boolean).join(', ');
+    }
     const primary = TB.primaryCaseProduct ? TB.primaryCaseProduct(c) : null;
     if (primary) {
       if (typeof productLabelL === 'function') return productLabelL(primary, primary.customLabel || primary.label || '');
@@ -270,6 +276,47 @@
     return typeof countryLabel === 'function' ? countryLabel(country) : country;
   }
 
+  /** Quick-check progress of one partner, read-only (no readiness record is created). */
+  function quickProgress(c, co) {
+    const catalog = TB.partnerReadinessCatalog(partnerCountry(co.id), partnerOpts(co.id))
+      .filter(m => m.category !== 'post_appointment' && TB.assessmentStageForItem(m.id) === 'screening');
+    const saved = c.partnerReadiness[co.id] || c.partnerReadiness[String(co.id)];
+    const items = new Map(((saved && saved.items) || []).map(i => [i.id, i]));
+    const done = catalog.filter(m => !!TB.assessmentResponseFromItem(items.get(m.id))).length;
+    return { done, total: catalog.length };
+  }
+
+  /** One tab per shortlisted partner (current direction) — answers stay with each partner. */
+  function renderPartnerSwitch(c, partner) {
+    const list = shortlistedInDirection(c);
+    if (!list.some(co => String(co.id) === String(partner.id))) list.unshift(partner);
+    const tabs = list.map(co => {
+      const on = String(co.id) === String(partner.id);
+      const p = quickProgress(c, co);
+      const name = displayName(co);
+      return `<button type="button" class="rx-switch-btn${on ? ' on' : ''}${p.total && p.done === p.total ? ' is-done' : ''}" aria-pressed="${on}"
+        aria-label="${safe(t('rx_switch_aria', { name, done: p.done, total: p.total }))}" onclick="readySwitchPartner(${co.id})">
+        <span class="rx-switch-name">${safe(name)}</span><span class="rx-switch-count" aria-hidden="true">${p.done}/${p.total}</span></button>`;
+    }).join('');
+    const add = list.length < 3
+      ? `<button type="button" class="rx-switch-add" onclick="go('partners')">+ ${safe(t('rx_switch_add'))}</button>`
+      : '';
+    return `<div class="rx-switch" role="group" aria-label="${safe(t('rx_switch_label'))}">
+      <span class="rx-switch-label">${safe(t('rx_switch_label'))}</span>${tabs}${add}</div>`;
+  }
+
+  window.readySwitchPartner = function (companyId) {
+    const c = ac();
+    const co = companies.find(x => x.id === companyId || x.id === Number(companyId));
+    if (!c || !co) return;
+    c.selectedPartners = [co.id];
+    ensureReady(c, co.id);
+    touchCase(c); persist();
+    window.renderPartnerReadiness();
+    const btn = document.querySelector('.rx-switch-btn.on');
+    if (btn) btn.focus();
+  };
+
   function renderHeader(c, partner, pr, opts) {
     const product = localizedProduct(c);
     const country = localizedCountry(partner.country);
@@ -280,7 +327,7 @@
       ? `<p class="rx-banner" role="status">${t('pr_earlier_direction')}</p>`
       : '';
     const meta = [product, role, country, source].filter(Boolean).join(' · ');
-    return `${banner}<div class="rx-header">
+    return `${banner}${renderPartnerSwitch(c, partner)}<div class="rx-header">
       <div class="rx-badge" aria-hidden="true">${safe(partnerInitials(partner))}</div>
       <div style="flex:1;min-width:0">
         <h2 class="rx-h-name">${safe(ours)} → ${safe(displayName(partner))}</h2>
@@ -333,7 +380,9 @@
   }
 
   function evidenceValue(item) {
-    return (item.notes && String(item.notes).trim()) || (item.evidenceNote && String(item.evidenceNote).trim()) || '';
+    const v = (item.notes && String(item.notes).trim()) || (item.evidenceNote && String(item.evidenceNote).trim()) || '';
+    // case-engine.js stores this English default when "Yes" is chosen; show it in the UI language.
+    return v === 'Self-reported / Not independently verified' ? t('rx_self_reported_default') : v;
   }
 
   function noteBlock(partnerId, item, guided) {
@@ -361,7 +410,32 @@
     </div>`;
   }
 
+  /** Directory answers built in the UI language; other items fall back to the engine text. */
+  function localizedPrefill(partner, c, itemId) {
+    const name = displayName(partner);
+    if (itemId === 'company_identity') {
+      const type = typeof pdTypeLabel === 'function' ? pdTypeLabel(partner.type) : partner.type;
+      return { text: [name, partner.city, localizedCountry(partner.country), type].filter(Boolean).join(' · ') };
+    }
+    if (itemId === 'product_match' && typeof partnerCoverageChipsHtml === 'function') {
+      const chips = partnerCoverageChipsHtml(partner, c);
+      if (chips) return { html: chips, text: partner.productCoverageNote ? String(partner.productCoverageNote) : '' };
+    }
+    if (itemId === 'coverage') {
+      const markets = (Array.isArray(partner.markets) ? partner.markets : []).filter(Boolean);
+      const listed = markets.length ? markets.join(', ') : [partner.city, localizedCountry(partner.country)].filter(Boolean).join(', ');
+      const place = [c && c.targetCity && c.targetCity !== 'all' ? c.targetCity : '', localizedCountry(c && c.targetCountry)].filter(Boolean).join(', ');
+      return { text: [listed, place ? t('rx_case_focus', { place }) : ''].filter(Boolean).join(' · ') };
+    }
+    return null;
+  }
+
   function researchPrefill(partner, item, c) {
+    const loc = localizedPrefill(partner, c, item.id);
+    if (loc) {
+      if (!loc.html && !loc.text) return `<p class="rx-dir">${t('pr_dir_confirm')}</p>`;
+      return `<div class="rx-dir"><span class="rx-dir-label">${t('pr_dir_confirm')}</span>${loc.html || ''}${loc.text ? `<p>${safe(loc.text)}</p>` : ''}</div>`;
+    }
     const text = TB.directoryPrefill ? TB.directoryPrefill(partner, c, item.id) : '';
     if (!text) return `<p class="rx-dir">${t('pr_dir_confirm')}</p>`;
     return `<div class="rx-dir"><span class="rx-dir-label">${t('pr_dir_confirm')}</span><p>${safe(text)}</p></div>`;
@@ -467,6 +541,28 @@
     }).join('')}</div>`;
   }
 
+  /**
+   * Next-step buttons once questions are answered, shared by both views.
+   * Open questions → send them; none open → say so and offer the next real step.
+   */
+  function nextStepActions(partnerId, pr, catalog) {
+    const nSel = [...selectedSet(partnerId)].filter(id => typeof id === 'string').length;
+    const nOpen = openItems(pr, catalog).length;
+    const sent = !!readySentFlash[String(partnerId)];
+    const diligenceLeft = readyAssessmentStage === 'screening'
+      ? (pr.items || []).filter(i => i.category !== 'post_appointment' && TB.assessmentStageForItem(i.id) !== 'screening').length
+      : 0;
+    const commsBtn = primary => `<button type="button" class="btn${primary ? '' : ' outline'}" onclick="continueToCommunication(${partnerId})">${t('rx_go_comms')}</button>`;
+    const fullBtn = primary => diligenceLeft
+      ? `<button type="button" class="btn${primary ? '' : ' outline'}" onclick="readyContinueDiligence(${partnerId})">${t('rx_continue_full', { n: diligenceLeft })}</button>`
+      : '';
+    if (sent) return `<div class="rx-success">${t('rx_send_ok')}</div>${commsBtn(true)}${fullBtn(false)}`;
+    // Nothing open: say so; the next real step is the full check (if any), else Communication.
+    if (!nOpen) return `<p class="rx-nothing">${t('rx_nothing_to_send')}</p>${fullBtn(true)}${commsBtn(!diligenceLeft)}`;
+    const sendLabel = nSel === 1 ? t('rx_send_one') : t('rx_send', { n: nSel });
+    return `<button type="button" class="btn rx-send" ${nSel ? '' : 'disabled'} onclick="sendReadyCombinedRequest(${partnerId})">${nSel ? sendLabel : t('rx_send_disabled')}</button>${fullBtn(false)}`;
+  }
+
   function renderReviewPage(partnerId, pr, catalog, prog) {
     const set = selectedSet(partnerId);
     const nSel = [...set].filter(id => typeof id === 'string').length;
@@ -480,11 +576,9 @@
       <div class="rx-card-head"><h2>${t('rx_review_title')}</h2></div>
       ${leadHtml}
       ${later ? `<p class="rx-muted">${pluralize('rx_later_hidden', later, { n: later })}</p>` : ''}
-      ${sent ? `<div class="rx-success">${t('rx_send_ok')} <button type="button" class="rx-linkbtn" onclick="continueToCommunication(${partnerId})">${t('rx_send_open_docs')}</button></div>` : ''}
+      <div class="rx-next-actions">${nextStepActions(partnerId, pr, catalog)}</div>
       <div class="rx-foot">
         <button type="button" class="btn outline" onclick="readyGoPage(${partnerId},-1)">${t('rx_back')}</button>
-        <button type="button" class="btn rx-send" ${nSel ? '' : 'disabled'} title="${nSel ? '' : t('rx_send_disabled')}"
-          onclick="sendReadyCombinedRequest(${partnerId})">${sent ? t('rx_sent') : (nSel === 1 ? t('rx_send_one') : t('rx_send', { n: nSel || 0 }))}</button>
       </div>
     </div>`;
   }
@@ -512,13 +606,13 @@
         <h2>${safe(title)}</h2>
         <span class="rx-mono">${t('rx_page_of', { n: pageIdx + 1, total: pages.length })}</span>
       </div>
-      <div class="rx-card-tools">
-        ${unanswered ? `<button type="button" class="rx-linkbtn" onclick="readyMarkRestNa(${partner.id})">${t('rx_mark_rest_na')}</button>` : ''}
-      </div>
       ${page.kind === 'source' ? groupLeadHtml(page.id, partner) : ''}
       ${page.items.map(item => renderReadyItem(partner, item, catalog.find(x => x.id === item.id) || item, pr, c, page.id)).join('')}
       ${laterHtml}
-      <p class="rx-saved">${t('rx_saved_auto')}</p>
+      <div class="rx-card-tools rx-card-tools-end">
+        <p class="rx-saved">${t('rx_saved_auto')}</p>
+        ${unanswered ? `<button type="button" class="rx-linkbtn" onclick="readyMarkRestNa(${partner.id})">${t('rx_mark_rest_na')}</button>` : ''}
+      </div>
       <div class="rx-foot">
         <button type="button" class="btn outline" ${pageIdx === 0 ? 'disabled' : ''} onclick="readyGoPage(${partner.id},-1)">${t('rx_back')}</button>
         <button type="button" class="btn" onclick="readyGoPage(${partner.id},1)">${nextLabel}</button>
@@ -619,20 +713,17 @@
         ${renderOpenList(partner.id, pr, catalog)}
         <p class="rx-muted" style="margin:10px 0 6px">${t('rx_msg_preview')}</p>
         <div class="rx-preview">${safe(messagePreview(partner.id, pr, catalog))}</div>
-        <button type="button" class="btn" style="width:100%;margin-top:10px;min-height:48px" onclick="sendReadyCombinedRequest(${partner.id})">${t('rx_send_msg')}</button>
-        ${readySentFlash[pid] ? `<div class="rx-success" style="margin-top:10px">${t('rx_send_ok')}</div>` : ''}
+        ${openItems(pr, catalog).length && !readySentFlash[pid]
+          ? `<button type="button" class="btn" style="width:100%;margin-top:10px;min-height:48px" onclick="sendReadyCombinedRequest(${partner.id})">${t('rx_send_msg')}</button>`
+          : `<button type="button" class="btn" style="width:100%;margin-top:10px;min-height:48px" disabled aria-disabled="true">${t('rx_send_msg')}</button>
+             ${readySentFlash[pid] ? `<p class="rx-muted" style="margin:8px 0 0">${t('rx_send_ok')}</p>` : ''}`}
       </aside>`;
       return `${renderHeader(c, partner, pr, headerOpts)}${renderStageSwitch(pr)}
         <div class="rx-g-layout">
           <aside class="rx-side rx-g-side">${guidedTopicList(partner.id, pr, catalog, queue)}</aside>
           <div class="rx-card">
             <h2 class="rx-g-q">${t(readyAssessmentStage === 'screening' ? 'rx_quick_done_title' : 'rx_full_done_title')}</h2>
-            <div style="display:flex;flex-direction:column;gap:10px;margin-top:16px">
-              <button type="button" class="btn" onclick="readyOpenSheet(${partner.id})">${t('rx_review_msg')}</button>
-              ${readyAssessmentStage === 'screening' && diligenceLeft
-                ? `<button type="button" class="btn outline" onclick="readyContinueDiligence(${partner.id})">${t('rx_continue_full', { n: diligenceLeft })}</button>`
-                : ''}
-            </div>
+            <div class="rx-next-actions">${nextStepActions(partner.id, pr, catalog)}</div>
             <p class="rx-saved">${t('rx_saved_auto')}</p>
           </div>
           ${right}
@@ -694,7 +785,6 @@
     });
     const order = (TB.ANSWER_SOURCE_ORDER || ['research', 'check', 'partner']).filter(s => s !== 'later');
     const shown = order.filter(sid => (bySrc[sid] || []).length);
-    const openN = openItems(pr, catalog).length;
     const topics = shown.map((sid, i) => {
       const rows = bySrc[sid];
       const done = rows.every(r => TB.assessmentResponseFromItem(r.item));
@@ -706,14 +796,9 @@
           <span class="rx-nav-count">${rows.filter(r => TB.assessmentResponseFromItem(r.item)).length}/${rows.length}</span>
         </button></li>`;
     }).join('');
-    const review = `<li><button type="button" onclick="readyOpenSheet(${partnerId})">
-        <span class="rx-nav-num">${shown.length + 1}</span>
-        <span>${safe(t('rx_review_title'))}</span>
-        <span class="rx-nav-count">${pluralize('rx_open_count', openN, { n: openN })}</span>
-      </button></li>`;
     return `<p class="rx-prog-label">${t('rx_checked', { a: progressBits(pr, catalog).assessed, b: progressBits(pr, catalog).total })}</p>
       <p class="rx-disclaimer" style="margin:0 0 8px">${t('pr_not_assessed_counter')}</p>
-      <ol class="rx-nav">${topics}${review}</ol>`;
+      <ol class="rx-nav">${topics}</ol>`;
   }
 
   function renderSheet(partnerId, pr, catalog) {

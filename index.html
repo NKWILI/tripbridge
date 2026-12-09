@@ -506,8 +506,6 @@ html[data-culture="id"] .pres-next-action,html.profile-id-guided .pres-next-acti
 .trip-context-main strong{color:var(--ink)}
 .trip-context-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .trip-time-home{display:block;font-size:12px;color:var(--muted);font-weight:500;margin-top:2px}
-.trip-day{display:flex;flex-direction:column;gap:10px;margin-bottom:12px}
-.trip-day-label{font-size:12px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
 .trip-day-block{display:flex;flex-direction:column;gap:8px}
 .trip-day-part{margin:0;font-size:12px;font-weight:750;color:var(--navy)}
 .trip-details-nudge{margin:0 0 12px;padding:10px 12px;border:1px solid #efd7a8;border-radius:var(--radius-sm);background:#fff6e8;color:#8a5a12;font-size:12px;line-height:1.4}
@@ -2695,6 +2693,171 @@ button.tp-tl-step.is-sel .tp-tl-text strong{color:var(--navy)}
 #company h4.mi-subhead{font-size:14.5px}
 #company .pd-next-questions,#company .pd-next-questions b{font-size:15px;line-height:1.55}
 #company .btn.small{font-size:14.5px;min-height:42px}
+/* Meetings: format cards, progress path, one next step */
+.cm-fmt{border:0;margin:0 0 14px;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.cm-fmt legend{font-size:14px;font-weight:700;margin-bottom:8px;padding:0}
+.cm-fmt-card{position:relative;display:block;cursor:pointer}
+.cm-fmt-card input{position:absolute;opacity:0;pointer-events:none}
+.cm-fmt-body{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;align-items:center;border:1.5px solid #cfdde3;border-radius:12px;padding:14px;background:#fff;height:100%}
+.cm-fmt-body .tb-ic{grid-row:1/3;color:#41566a}
+.cm-fmt-body strong{font-size:16px}
+.cm-fmt-body small{font-size:14px;line-height:1.45;color:var(--muted)}
+.cm-fmt-card input:checked+.cm-fmt-body{border-color:#0d8d81;background:#f1faf7;box-shadow:0 0 0 1px #0d8d81}
+.cm-fmt-card input:checked+.cm-fmt-body .tb-ic{color:#06695f}
+.cm-fmt-card input:focus-visible+.cm-fmt-body{outline:3px solid #0d8d81;outline-offset:2px}
+.cm-meet{align-items:flex-start;gap:18px}
+.cm-meet-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.cm-meet-top{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
+.cm-meet-top strong{font-size:17px}
+.cm-meet-status{font-size:13px;font-weight:700;border-radius:999px;padding:3px 10px;background:#eef2f5;color:#41566a}
+.cm-meet-status.is-confirmed{background:#e6f5f1;color:#06695f}
+.cm-meet-status.is-completed{background:#e8f0fb;color:#1f4f8a}
+.cm-meet-status.is-cancelled{background:#fdecea;color:#9a2f1f}
+.cm-meet-agenda{margin:2px 0 0;font-size:15px;line-height:1.5}
+.cm-meet-link,.cm-meet-loc{font-size:14.5px}
+.cm-path{list-style:none;margin:8px 0 2px;padding:0;display:flex;flex-wrap:wrap;gap:4px 0;font-size:13.5px;color:var(--muted)}
+.cm-path li{display:inline-flex;align-items:center}
+.cm-path li+li::before{content:'';width:16px;height:1px;background:#c4d2da;margin:0 6px}
+.cm-path li.is-done{color:#06695f}
+.cm-path li.is-now span{color:#fff;background:var(--navy);border-radius:999px;padding:3px 10px;font-weight:700}
+.cm-meet-actions{display:flex;flex-direction:column;align-items:stretch;gap:8px;min-width:210px}
+.cm-meet-actions .btn{min-height:44px;font-size:15px}
+.cm-meet-actions .linklike{font-size:14.5px;text-align:center;min-height:36px}
+.cm-meet-more summary{cursor:pointer;font-size:14.5px;color:var(--muted);text-align:center;list-style:none;padding:6px 0}
+.cm-meet-more summary::-webkit-details-marker{display:none}
+.cm-meet-more-list{display:flex;flex-direction:column;gap:4px;padding-top:4px}
+.cm-meet-more-list .linklike{text-align:center}
+.cm-meet-more-list .is-danger{color:#9a2f1f}
+.trip-state{max-width:680px;margin:8px 0 0;padding:28px;border:1px solid var(--line);border-radius:16px;background:#fff}
+.trip-state h2{margin:0 0 8px;font-size:22px;letter-spacing:-.3px}
+.trip-state p{margin:0 0 18px;font-size:16px;line-height:1.55;color:var(--muted)}
+.trip-state-actions{display:flex;flex-wrap:wrap;gap:10px}
+.trip-state-actions .btn{min-height:46px;font-size:15.5px}
+@media (max-width:700px){
+  .cm-fmt{grid-template-columns:1fr}
+  .cm-meet{flex-direction:column}
+  .cm-meet-actions{width:100%;min-width:0}
+  .trip-state{padding:20px}
+}
+/* Business trip: header, plan beside map, day-by-day timeline */
+.trip-hero{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px 28px;align-items:end;padding:20px 22px;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface);box-shadow:var(--shadow)}
+.trip-hero-main{min-width:0}
+.trip-hero-eyebrow{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--teal-deep)}
+.trip-hero-title{margin:6px 0 2px;font-size:26px;line-height:1.15;letter-spacing:-.02em;color:var(--navy);overflow-wrap:anywhere}
+.trip-hero-sub{margin:0;font-size:14px;color:var(--muted)}
+.trip-hero-facts{list-style:none;margin:14px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.trip-hero-facts li{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:999px;background:var(--surface-soft);border:1px solid var(--line);font-size:13px;font-weight:650;color:var(--ink)}
+.trip-hero-facts svg{color:var(--teal-deep);flex:0 0 auto}
+.trip-hero-actions{display:flex;flex-direction:column;align-items:stretch;gap:8px;min-width:220px;max-width:300px}
+.trip-hero-actions .linklike{text-align:center;font-size:14px}
+.trip-hero-ready{display:inline-flex;align-items:center;justify-content:center;gap:6px;font-size:14px;font-weight:700;color:var(--teal-deep)}
+.trip-hero-more summary{cursor:pointer;list-style:none;text-align:center;font-size:14px;color:var(--muted);padding:2px 0}
+.trip-hero-more summary::-webkit-details-marker{display:none}
+.trip-hero-more summary:focus-visible{outline:2px solid var(--focus);outline-offset:2px;border-radius:6px}
+.trip-hero-more-list{display:flex;flex-direction:column;align-items:center;gap:6px;padding-top:6px}
+.trip-plan{display:flex;flex-direction:column;gap:12px}
+.trip-map-toggle{align-self:flex-start;display:inline-flex;align-items:center;gap:6px}
+.trip-plan-map{display:none}
+.trip-plan.map-open .trip-plan-map{display:block}
+.trip-plan .trip-map{height:min(60vh,420px);min-height:260px}
+.trip-plan-list{min-width:0}
+@media(min-width:1000px){
+  .trip-plan{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,42%);grid-template-areas:"list map";gap:20px;align-items:start}
+  .trip-map-toggle{display:none}
+  .trip-plan-list{grid-area:list}
+  .trip-plan-map,.trip-plan.map-open .trip-plan-map{grid-area:map;display:block;position:sticky;top:calc(var(--topbar-h) + 16px)}
+  .trip-plan .trip-map{height:clamp(320px,calc(100vh - 340px),560px)}
+  .trip-plan-map .trip-focus-bar{flex-direction:column;align-items:stretch}
+  .trip-plan-map .trip-focus-actions .btn{flex:1 1 auto;justify-content:center;text-align:center}
+}
+.trip-day{display:flex;flex-direction:column;gap:8px;margin:4px 0 14px}
+.trip-day-head{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 10px;padding-bottom:6px;border-bottom:1px solid var(--line)}
+.trip-day-num{font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--teal-deep)}
+.trip-day-label{margin:0;font-size:15px;font-weight:800;color:var(--navy)}
+.trip-day-tag{margin-left:auto;padding:2px 9px;border-radius:999px;background:var(--mint);color:var(--teal-deep);font-size:12px;font-weight:700}
+.trip-day-free{margin:0;font-size:13px;color:var(--muted)}
+.trip-nearby-head{display:flex;flex-direction:column;gap:2px}
+.trip-hero-facts li.is-action{padding:0}
+.trip-hero-facts li.is-action button{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border:0;background:none;font:inherit;color:inherit;cursor:pointer;border-radius:999px;min-height:32px}
+.trip-hero-facts li.is-action button:hover{background:var(--mint)}
+.trip-hero-facts li.is-action button:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.trip-hero-facts li.is-todo{border-style:dashed;border-color:#c59b52;background:#fffaf3}
+.trip-hero-facts li.is-todo svg{color:#8a5a12}
+.trip-hotel{display:flex;flex-direction:column;gap:10px;margin:4px 0 6px;padding:14px;border:1px solid #c9e3dc;border-radius:var(--radius-sm);background:#fff;box-shadow:0 1px 2px rgba(16,37,60,.06)}
+.trip-hotel-head{display:flex;align-items:flex-start;gap:12px}
+.trip-hotel-head strong{font-size:15px;color:var(--navy)}
+.trip-hotel-lead{font-size:12px;color:var(--muted);line-height:1.4}
+.trip-hotel-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}
+.trip-hotel-card{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:var(--radius-sm);overflow:hidden;background:var(--surface-soft)}
+.trip-hotel-media{position:relative;background:#e8eef3}
+.trip-hotel-media img{display:block;width:100%;height:120px;object-fit:cover}
+.trip-hotel-badge{position:absolute;left:8px;top:8px;padding:2px 8px;border-radius:999px;background:rgba(16,37,60,.82);color:#fff;font-size:11.5px;font-weight:700}
+.trip-hotel-body{display:flex;flex-direction:column;gap:4px;padding:10px 12px 12px;flex:1}
+.trip-hotel-body strong{font-size:14px;color:var(--navy);line-height:1.3}
+.trip-hotel-where{font-size:12.5px;color:var(--muted);line-height:1.4}
+.trip-hotel-price{font-size:12.5px;font-weight:700;color:var(--ink)}
+.trip-hotel-features{list-style:none;margin:2px 0 4px;padding:0;display:flex;flex-wrap:wrap;gap:4px}
+.trip-hotel-features li{font-size:11.5px;font-weight:650;padding:2px 7px;border-radius:999px;background:#fff;border:1px solid var(--line);color:#3d5568}
+.trip-hotel-actions{margin-top:auto;display:flex;flex-wrap:wrap;gap:6px}
+.trip-hotel-own summary{cursor:pointer;width:fit-content;font-size:13px;font-weight:700;color:var(--teal-deep);text-decoration:underline;text-underline-offset:3px;list-style:none;min-height:32px;display:inline-flex;align-items:center}
+.trip-hotel-own summary::-webkit-details-marker{display:none}
+.trip-hotel-own .trip-leg-row{margin-top:6px}
+.trip-hotel-note{margin:0;font-size:12px;color:var(--muted);line-height:1.4}
+.trip-hotel-booked{display:flex;align-items:flex-start;gap:12px}
+.trip-hotel-thumb{flex:0 0 96px;width:96px;height:72px;object-fit:cover;border-radius:10px}
+.trip-hotel-booked-main{display:flex;flex-direction:column;gap:2px;min-width:0}
+.trip-hotel-booked-main strong{font-size:15px;color:var(--navy)}
+.trip-hotel-status{width:fit-content;margin-top:4px;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:700;background:#fff3e3;color:#8a5a12}
+.trip-hotel-status.is-requested{background:#eef3f7;color:#2f4b63}
+.trip-hotel-status.is-confirmed{background:var(--mint);color:var(--teal-deep)}
+.trip-hotel-line{margin:0;font-size:13px;color:var(--ink)}
+.trip-hotel-ref{display:flex;flex-direction:column;gap:6px}
+.trip-hotel-ref label{font-size:12px;font-weight:700;color:var(--muted)}
+.trip-hotel-request>summary{width:fit-content;list-style:none}
+.trip-hotel-request>summary::-webkit-details-marker{display:none}
+.trip-hotel-request-body{margin-top:10px;display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+.trip-hotel-request-grid{display:grid;grid-template-columns:repeat(2,minmax(0,160px));gap:10px}
+.trip-hotel-request-grid .formgroup{margin:0}
+.trip-hotel-check{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--ink)}
+.trip-hotel-foot{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px}
+.trip-hotel-foot .linklike{font-size:13px}
+@media(max-width:560px){.trip-hotel{padding:12px}.trip-hotel-list{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:80%;overflow-x:auto;scroll-snap-type:x mandatory}.trip-hotel-card{scroll-snap-align:start}.trip-hotel-request-grid{grid-template-columns:1fr 1fr}}
+.trip-near-added{display:inline-flex;align-items:center;gap:4px;font-size:13px;font-weight:700;color:var(--teal-deep)}
+.trip-suggest{margin:6px 0 0 40px;display:flex;flex-direction:column;gap:8px;padding:12px;border:1px solid var(--line);border-radius:var(--radius-sm);background:var(--surface-soft)}
+.trip-suggest-head{display:flex;align-items:flex-start;gap:10px}
+.trip-suggest-icon{flex:0 0 28px;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:#fff3e3;color:#8a5a12}
+.trip-suggest-head strong{display:block;font-size:14px;color:var(--navy)}
+.trip-suggest-lead{display:block;font-size:12px;color:var(--muted);line-height:1.4}
+.trip-suggest-row{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(150px,1fr);gap:10px;overflow-x:auto;padding-bottom:2px;scroll-snap-type:x mandatory}
+.trip-suggest-row .trip-near-card,.trip-plan .trip-near-card{grid-template-columns:1fr;scroll-snap-align:start;background:#fff}
+.trip-suggest-row .trip-near-card-media img,.trip-plan .trip-near-card-media img{height:110px;min-height:0;max-height:none}
+.trip-suggest-row .trip-near-card-media,.trip-plan .trip-near-card-media{min-height:0}
+.trip-plan .trip-near-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px}
+@media(max-width:560px){.trip-suggest{margin-left:0}.trip-suggest-row{grid-auto-columns:78%}}
+.trip-timeline{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px;position:relative}
+.trip-timeline::before{content:"";position:absolute;left:13px;top:16px;bottom:16px;width:2px;background:var(--line)}
+.trip-timeline>li{position:relative;min-width:0}
+.trip-leg>summary,.trip-leg.is-static{display:flex;align-items:center;gap:12px;padding:8px 8px 8px 0;list-style:none;border-radius:var(--radius-sm)}
+.trip-leg>summary{cursor:pointer;touch-action:manipulation}
+.trip-leg>summary::-webkit-details-marker{display:none}
+.trip-leg>summary:hover{background:#f4f8f7}
+.trip-leg>summary:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.trip-leg-icon{flex:0 0 28px;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:#fff;border:2px solid var(--teal);color:var(--teal-deep);position:relative;z-index:1}
+.trip-leg.is-todo .trip-leg-icon{border-style:dashed;border-color:#9fb3c2;color:var(--muted)}
+.trip-leg-main{display:flex;flex-direction:column;gap:1px;min-width:0;flex:1}
+.trip-leg-kicker{font-size:12px;font-weight:700;color:var(--muted)}
+.trip-leg-main strong{font-size:14px;font-weight:700;color:var(--navy);overflow-wrap:anywhere}
+.trip-leg.is-todo .trip-leg-main strong{font-weight:600;color:var(--muted)}
+.trip-leg-edit{font-size:13px;font-weight:700;color:var(--teal-deep);white-space:nowrap}
+.trip-leg-form{margin:2px 0 10px 40px;display:flex;flex-direction:column;gap:6px}
+.trip-leg-form label{font-size:12px;font-weight:700;color:var(--muted)}
+.trip-leg-row{display:flex;flex-wrap:wrap;gap:8px}
+.trip-leg-row input{flex:1 1 180px;min-width:0;min-height:40px;padding:8px 10px;border:1px solid var(--line);border-radius:var(--radius-sm);font:inherit;background:#fff;color:var(--ink)}
+@media(max-width:700px){
+  .trip-hero{grid-template-columns:1fr;padding:16px}
+  .trip-hero-title{font-size:22px}
+  .trip-hero-actions{min-width:0;max-width:none}
+}
 /* Communication: side menu + fixed-height conversation */
 .cm-layout{display:grid;grid-template-columns:230px minmax(0,1fr);gap:20px;align-items:start}
 .cm-nav{display:flex;flex-direction:column;gap:4px;position:sticky;top:96px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:8px}
@@ -3256,7 +3419,7 @@ window.tbIcon=function(name,size){size=size||18;return '<svg class="tb-ic" viewB
 <section class="page" id="trade"><div id="tradeCaseStrip" style="display:none"></div><div class="pagehead"><h1 id="tradePageTitle">Trade Preparation</h1><div id="tradePageLead" class="pagehead-lead"></div></div><div id="tradeWorkspace" class="mi-stack"></div><div style="display:none" aria-hidden="true"><div id="tradeFrame"></div><div id="tradeNotice"></div><div id="cepaStatusBoard"></div><div id="classificationBox" class="cls-box"></div><div id="tradechecks" class="tcheck-list"></div><div id="tradeSummary"></div><span id="tradeChecksTitle"></span><span id="tradeCheckBadge"></span><span id="tradeCheckLead"></span><div id="tradeResources"></div><input id="productName"><input id="productUse"><input id="hsCodeInput"><select id="tradeDirection"><option>Export Germany → Indonesia</option><option>Export Indonesia → Germany</option></select><div id="tradeResult"></div></div></section>
 <section class="page" id="partners"><div class="pagehead"><h1 id="partnersPageTitle">Partner Discovery</h1><div id="partnersPageLead" class="pagehead-lead"></div></div><div class="toolbar partner-filters" id="partnerFilters" hidden><div hidden><label for="partnerCategory">Product category</label><select id="partnerCategory" class="field" aria-label="Product category"><option value="all">All categories</option></select></div><div><label for="partnerProduct">Specific product</label><select id="partnerProduct" class="field" aria-label="Specific product"><option value="all">All products</option></select></div><div hidden><label for="partnerType">Partner type</label><select id="partnerType" class="field" aria-label="Partner role"><option value="all">All roles</option><option value="Distribution partner">Distributor / Importer</option><option value="Manufacturing partner">Manufacturer / Supplier</option><option value="Buyer">Buyer</option><option value="Technology supplier">Technology supplier</option><option value="Commercial agent">Agent</option><option value="Service partner">Service</option></select></div><div hidden><label for="partnerCountry">Country</label><select id="partnerCountry" class="field" aria-label="Partner country"><option value="Indonesia">Indonesia</option><option value="Germany">Germany</option></select></div><div hidden><label for="partnerCity">City / region</label><select id="partnerCity" class="field" aria-label="Partner city"><option value="all">Whole target country</option><option>Jakarta</option><option>Bekasi</option><option>Bandung</option><option>Karawang</option><option>Surabaya</option><option>Berlin</option><option>Stuttgart</option><option>Munich</option><option>Hamburg</option></select></div><div class="partner-filter-note" id="partnerFilterHint"></div></div><div id="partnerDirectoryToggle" style="margin-bottom:12px"></div><div class="pd-layout"><div class="pd-main"><div id="pdListHead" class="pd-list-head"></div><div id="partnerRoleBanner" class="pd-role-banner"></div><div id="companyGrid" class="companies mi-partner-grid"></div></div><aside id="partnerShortlistBar" class="pd-side" aria-label="Shortlist"></aside></div><select id="partnerSector" class="field" style="display:none" aria-hidden="true"><option value="Automotive" selected>Automotive components</option></select></section>
 <section class="page" id="company"><div id="companyProfile"></div></section>
-<section class="page" id="meetings"><div id="commsCaseStrip"></div><div class="pagehead"><h1 id="commsPageTitle">Communication</h1><p id="commsPageLead">Exchange information, request evidence and prepare meetings for the selected partner.</p></div><div class="cm-layout"><nav class="cm-nav" id="commsTabs" aria-label="Communication"><button class="tab active" data-comms="chat" onclick="showCommsTab('chat')">Conversation</button><button class="tab" data-comms="docs" onclick="showCommsTab('docs')">Document requests</button><button class="tab" data-comms="call" onclick="showCommsTab('call')">Video call</button><button class="tab" data-comms="meetings" onclick="showCommsTab('meetings')">Meetings</button><button class="tab" data-comms="prep" onclick="showCommsTab('prep')">Meeting preparation</button></nav><div class="cm-main"><div id="commsChat" class="comms-panel"></div><div id="commsDocs" class="comms-panel" style="display:none"></div><div id="commsCall" class="comms-panel" style="display:none"></div><div id="commsMeetings" class="comms-panel" style="display:none"><div class="card"><div class="split"><h3 style="margin:0" id="meetingsListTitle">Your meetings</h3><button class="btn small outline" onclick="go('partners')">Find partners</button></div><div id="meetingList"></div></div><div id="meetingScheduler" style="margin-top:12px"></div></div><div id="commsPrep" class="comms-panel" style="display:none"><div id="commsPrepWorkspace"></div><div id="commsPitch" style="display:none" aria-hidden="true"><input id="pitchName"><textarea id="pitchOffer"></textarea><textarea id="pitchAsk"></textarea><div id="pitchOutput"></div></div><div id="commsPack" style="display:none" aria-hidden="true"></div></div><div id="commsVideo" class="comms-panel" style="display:none" aria-hidden="true"></div><div id="commsHistory" class="comms-panel" style="display:none" aria-hidden="true"></div></div></div></section>
+<section class="page" id="meetings"><div id="commsCaseStrip"></div><div class="pagehead"><h1 id="commsPageTitle">Communication</h1><p id="commsPageLead">Exchange information, request evidence and prepare meetings for the selected partner.</p></div><div class="cm-layout"><nav class="cm-nav" id="commsTabs" aria-label="Communication"><button class="tab active" data-comms="chat" onclick="showCommsTab('chat')">Conversation</button><button class="tab" data-comms="docs" onclick="showCommsTab('docs')">Document requests</button><button class="tab" data-comms="call" onclick="showCommsTab('call')">Video call</button><button class="tab" data-comms="meetings" onclick="showCommsTab('meetings')">Meetings</button><button class="tab" data-comms="prep" onclick="showCommsTab('prep')">Meeting preparation</button></nav><div class="cm-main"><div id="commsChat" class="comms-panel"></div><div id="commsDocs" class="comms-panel" style="display:none"></div><div id="commsCall" class="comms-panel" style="display:none"></div><div id="commsMeetings" class="comms-panel" style="display:none"><div class="card"><div class="split"><h3 style="margin:0" id="meetingsListTitle">Your meetings</h3></div><div id="meetingList"></div></div><div id="meetingScheduler" style="margin-top:12px"></div></div><div id="commsPrep" class="comms-panel" style="display:none"><div id="commsPrepWorkspace"></div><div id="commsPitch" style="display:none" aria-hidden="true"><input id="pitchName"><textarea id="pitchOffer"></textarea><textarea id="pitchAsk"></textarea><div id="pitchOutput"></div></div><div id="commsPack" style="display:none" aria-hidden="true"></div></div><div id="commsVideo" class="comms-panel" style="display:none" aria-hidden="true"></div><div id="commsHistory" class="comms-panel" style="display:none" aria-hidden="true"></div></div></div></section>
 <section class="page" id="itinerary"><div id="tripCaseStrip"></div><div class="pagehead"><h1 id="tripPageTitle">Business Trip</h1><p id="tripPageLead">Plan the confirmed in-person visit — agenda first, then travel prep.</p></div><div id="tripWorkspace" class="mi-stack"></div><div style="display:none" aria-hidden="true"><select id="tripCity"><option>Jakarta</option><option>Bekasi</option><option>Bandung</option><option>Surabaya</option><option>Stuttgart</option><option>Berlin</option><option>Hamburg</option><option>Munich</option></select><input type="date" id="tripDate"><select id="tripDays"><option value="2">2</option><option value="3">3</option><option value="4">4</option></select><select id="tripStart"><option value="hotel">hotel</option><option value="airport">airport</option></select><div id="tripOutput"></div></div></section>
 <section class="page" id="readiness"><div id="readyCaseStrip"></div><div class="pagehead"><h1 id="readinessTitle">Partnership readiness</h1><p id="readinessDesc">Select a potential partner from Partner Discovery to start an assessment.</p></div><div id="readinessNotice" class="notice" style="display:none" aria-hidden="true"></div><div id="partnerReadyWorkspace"></div><div style="display:none" aria-hidden="true"><strong id="readyPercent">0%</strong><div class="progress"><div id="readyBar" style="width:0%"></div></div><div id="readychecks"></div></div></section>
 <section class="page" id="followup"><div id="fuCaseStrip"></div><div class="pagehead"><h1 id="fuPageTitle">Partnership Follow-up</h1><p id="fuPageLead">Track meeting outcomes, actions, negotiations and partnership status after discussions with a potential partner.</p></div><div id="followupWorkspace" class="mi-stack"></div></section>

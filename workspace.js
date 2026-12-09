@@ -3004,6 +3004,46 @@
     toast(t('toast_cm_meet_confirmed'));
   }
 
+  function meetStatusL(status) {
+    const key = 'cm_meet_status_' + String(status || '').toLowerCase();
+    const v = t(key);
+    return v === key ? String(status || '') : v;
+  }
+
+  /** Proposed → Confirmed → (Plan trip, in person only) → Completed → Follow-up. */
+  function meetPathHtml(m) {
+    if (m.status === 'Cancelled') return '';
+    const steps = ['proposed', 'confirmed'].concat(m.format === 'in_person' ? ['trip'] : [], ['completed', 'followup']);
+    const st = m.status === 'Confirmed' ? (m.format === 'in_person' ? 'trip' : 'completed')
+      : m.status === 'Completed' ? 'followup' : 'confirmed';
+    const cur = steps.indexOf(st);
+    return `<ol class="cm-path" aria-label="${safe(t('cm_path_label'))}">${steps.map((k, i) =>
+      `<li class="${i < cur ? 'is-done' : i === cur ? 'is-now' : ''}"${i === cur ? ' aria-current="step"' : ''}><span>${safe(t('cm_path_' + k))}</span></li>`).join('')}</ol>`;
+  }
+
+  /** The single next-step button for a meeting. */
+  function meetNextHtml(m, format) {
+    if (m.status === 'Draft' || m.status === 'Requested' || m.status === 'Proposed') {
+      return `<button class="btn small" onclick="confirmMeeting(${m.id})">${t('cm_meet_confirm')}</button>`;
+    }
+    if (m.status === 'Confirmed' && !format) {
+      return `<button class="btn small" onclick="setMeetingFormat(${m.id},'in_person')">${t('cm_meet_set_in_person')}</button>
+        <button class="btn small outline" onclick="setMeetingFormat(${m.id},'online')">${t('cm_meet_set_online')}</button>`;
+    }
+    if (m.status === 'Confirmed' && format === 'in_person') {
+      return `<button class="btn small" onclick="go('itinerary')">${t('cm_next_plan_trip')}</button>
+        <button type="button" class="linklike" onclick="setMeetingStatus(${m.id},'Completed')">${t('cm_meet_complete')}</button>`;
+    }
+    if (m.status === 'Confirmed') {
+      return `<button class="btn small" onclick="setMeetingStatus(${m.id},'Completed')">${t('cm_meet_complete')}</button>
+        <button type="button" class="linklike" onclick="joinMeetingCall(${m.id})">${t('cm_join_demo_call')}</button>`;
+    }
+    if (m.status === 'Completed') {
+      return `<button class="btn small" onclick="go('followup')">${t('cm_next_followup')}</button>`;
+    }
+    return '';
+  }
+
   function renderMeetings() {
     const list = byId('meetingList');
     if (!list) return;
@@ -3024,30 +3064,30 @@
         : format === 'in_person' ? t('cm_meet_in_person')
           : t('cm_meet_format_unknown');
       const tripOk = TB.isTripEligibleMeeting(m);
-      return `<div class="listrow"><div>
-        <strong>${safe(m.title || co?.name || t('cm_meet_untitled'))}</strong>
-        <small>${safe(m.date)} ${safe(m.time || '')}${co ? ` · ${safe(t('trip_partner_based', { place: co.city }))}` : ''} · ${formatLabel}</small>
-        ${m.zonesLabel ? `<div class="mi-meta">${safe(m.zonesLabel)}</div>` : ''}
-        <div style="font-size:12px;margin-top:5px">${safe(m.agenda || m.objective || '')}</div>
-        <span class="tag amber">${safe(m.status)}</span>
-        ${!format && m.status === 'Confirmed' ? `<p class="mi-meta" style="margin:6px 0 0">${t('cm_meet_set_format')}</p>` : ''}
-        ${m.link ? `<div style="font-size:12px;margin-top:4px"><a href="${safe(m.link)}" target="_blank" rel="noopener">${t('cm_meet_open_link')}</a></div>` : ''}
-        ${m.location ? `<div style="font-size:12px;margin-top:4px">${t('cm_meet_location')}: ${safe(m.location)}</div>` : ''}
-        ${m.notes ? `<p style="font-size:12px">${t('notes_label')}: ${safe(m.notes)}</p>` : ''}
-      </div><div style="display:grid;gap:7px">
-        ${m.status === 'Draft' || m.status === 'Requested' || m.status === 'Proposed' ? `<button class="btn small" onclick="confirmMeeting(${m.id})">${t('cm_meet_confirm')}</button>` : ''}
-        ${m.status === 'Confirmed' && !format ? `<button class="btn small" onclick="setMeetingFormat(${m.id},'in_person')">${t('cm_meet_set_in_person')}</button>
-        <button class="btn small outline" onclick="setMeetingFormat(${m.id},'online')">${t('cm_meet_set_online')}</button>` : ''}
-        ${(format === 'online' || !format) && m.status !== 'Cancelled' && m.status !== 'Completed' ? `<button class="btn small outline" onclick="joinMeetingCall(${m.id})">${t('cm_join_demo_call')}</button>` : ''}
-        ${m.status === 'Confirmed' ? `<button class="btn small${format ? '' : ' outline'}" onclick="setMeetingStatus(${m.id},'Completed')">${t('cm_meet_complete')}</button>` : ''}
-        ${tripOk ? `<button class="btn small outline" onclick="go('itinerary')">${t('cm_pack_trip')}</button>` : ''}
-        ${m.status !== 'Cancelled' && m.status !== 'Completed' ? `<button class="btn small outline" onclick="setMeetingStatus(${m.id},'Cancelled')">${t('cm_meet_cancel')}</button>` : ''}
-        <div class="meet-nav-links">
-          ${tripOk ? `<button type="button" class="linklike" onclick="openFactoryPrep(${m.id})">${t('cm_meet_factory')}</button>` : ''}
-          <button type="button" class="linklike" onclick="go('followup')">${t('follow_up')}</button>
+      return `<div class="listrow cm-meet">
+        <div class="cm-meet-main">
+          <div class="cm-meet-top"><strong>${safe(m.title || co?.name || t('cm_meet_untitled'))}</strong><span class="cm-meet-status is-${safe(String(m.status || '').toLowerCase())}">${safe(meetStatusL(m.status))}</span></div>
+          <small>${safe(m.date)} ${safe(m.time || '')}${co ? ` · ${safe(t('trip_partner_based', { place: co.city }))}` : ''} · ${formatLabel}</small>
+          ${m.zonesLabel ? `<div class="mi-meta">${safe(m.zonesLabel)}</div>` : ''}
+          ${m.agenda || m.objective ? `<p class="cm-meet-agenda">${safe(m.agenda || m.objective)}</p>` : ''}
+          ${meetPathHtml(m)}
+          ${!format && m.status === 'Confirmed' ? `<p class="mi-meta" style="margin:6px 0 0">${t('cm_meet_set_format')}</p>` : ''}
+          ${m.link ? `<a class="cm-meet-link" href="${safe(m.link)}" target="_blank" rel="noopener">${t('cm_meet_open_link')}</a>` : ''}
+          ${m.location ? `<div class="cm-meet-loc">${t('cm_meet_location')}: ${safe(m.location)}</div>` : ''}
+          ${m.notes ? `<p class="cm-meet-agenda">${t('notes_label')}: ${safe(m.notes)}</p>` : ''}
         </div>
-        <button class="btn small outline is-danger" onclick="deleteMeeting(${m.id})">${t('remove')}</button>
-      </div></div>`;
+        <div class="cm-meet-actions">
+          ${meetNextHtml(m, format)}
+          <details class="cm-meet-more">
+            <summary>${t('cm_meet_more')}</summary>
+            <div class="cm-meet-more-list">
+              ${tripOk ? `<button type="button" class="linklike" onclick="openFactoryPrep(${m.id})">${t('cm_meet_factory')}</button>` : ''}
+              ${m.status !== 'Cancelled' && m.status !== 'Completed' ? `<button type="button" class="linklike" onclick="setMeetingStatus(${m.id},'Cancelled')">${t('cm_meet_cancel')}</button>` : ''}
+              <button type="button" class="linklike is-danger" onclick="deleteMeeting(${m.id})">${t('remove')}</button>
+            </div>
+          </details>
+        </div>
+      </div>`;
     }).join('') : `<div class="empty">${t('no_meetings')}</div>`) + previousHtml;
   }
 

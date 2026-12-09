@@ -882,13 +882,16 @@
       <p class="muted" style="margin:0 0 12px;font-size:12px">${t('cm_meet_lead')}</p>
       <div class="formrow">
         <div class="formgroup"><label>${t('cm_meet_title')}</label><input id="meetTitle" placeholder="${t('cm_meet_title_ph')}"></div>
-        <div class="formgroup"><label>${t('cm_meet_format')}</label>
-          <select id="meetFormat" onchange="toggleMeetFormatFields()">
-            <option value="online">${t('cm_meet_online')}</option>
-            <option value="in_person">${t('cm_meet_in_person')}</option>
-          </select>
-        </div>
       </div>
+      <fieldset class="cm-fmt">
+        <legend>${t('cm_meet_format')}</legend>
+        <input type="hidden" id="meetFormat" value="online">
+        ${[['online', 'video', 'cm_fmt_online_d'], ['in_person', 'map-pin', 'cm_fmt_in_person_d']].map(([v, ic, d]) => `
+        <label class="cm-fmt-card">
+          <input type="radio" name="meetFormatChoice" value="${v}" ${v === 'online' ? 'checked' : ''} onchange="setMeetFormat('${v}')">
+          <span class="cm-fmt-body">${typeof tbIcon === 'function' ? tbIcon(ic, 20) : ''}<strong>${t(v === 'online' ? 'cm_meet_online' : 'cm_meet_in_person')}</strong><small>${t(d)}</small></span>
+        </label>`).join('')}
+      </fieldset>
       <div class="formrow">
         <div class="formgroup"><label for="meetWhen">${t('cm_meet_when')}</label><input type="datetime-local" id="meetWhen" required aria-describedby="meetWhenErr" oninput="previewVideoZones();this.removeAttribute('aria-invalid');byId('meetWhenErr').hidden=true">
           <p class="field-error" id="meetWhenErr" role="alert" hidden>${t('cm_meet_when_required')}</p></div>
@@ -905,6 +908,27 @@
       <div class="formgroup"><label>${t('cm_meet_agenda')}</label><textarea id="meetAgenda" rows="3" placeholder="${t('cm_meet_agenda_ph')}"></textarea></div>
       <button class="btn" onclick="proposeBusinessMeeting()">${t('cm_meet_save')}</button>
     </div>`;
+  };
+
+  window.setMeetFormat = function (fmt) {
+    const v = fmt === 'in_person' ? 'in_person' : 'online';
+    if (byId('meetFormat')) byId('meetFormat').value = v;
+    document.querySelectorAll('input[name="meetFormatChoice"]').forEach(r => { r.checked = r.value === v; });
+    toggleMeetFormatFields();
+  };
+
+  /** Open Communication › Meetings, optionally with a format preset (used by Business Trip Planning). */
+  window.openMeetingsTab = function (fmt) {
+    go('meetings');
+    showCommsTab('meetings');
+    if (fmt) {
+      setMeetFormat(fmt);
+      const title = byId('meetTitle');
+      if (title) { title.scrollIntoView({ block: 'center' }); title.focus({ preventScroll: true }); }
+    } else {
+      const list = byId('meetingList');
+      if (list) list.scrollIntoView({ block: 'start' });
+    }
   };
 
   window.toggleMeetFormatFields = function () {

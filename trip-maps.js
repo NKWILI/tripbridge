@@ -7,12 +7,13 @@
   let focusedStopId = null; /* meeting id or manual:<id> — shared list+map focus */
   let mapMarkerByStop = {};
   let pendingScrollToMap = false;
-  let nearbyCategory = 'stay'; /* stay | dining | after */
+  let nearbyCategory = 'dining'; /* dining | stay | after */
   let highlightedNearbyId = null;
   let prepOpenAreas = null; /* Set of open checklist areas; null = not opened yet this visit */
   let nearbyOpen = false;
   let prepFilter = 'all';
   let prepShowOptional = {};
+  let tripMapOpen = false; /* phones: map is a toggle; desktop: always beside the plan */
 
   const PREP_REQUIRED = {
     passport: 1, visa: 1, flight: 1, hotel: 1, meeting_pack: 1, checkin: 1,
@@ -248,6 +249,541 @@
     return t('cm_label_distributor');
   }
 
+  /**
+   * Why there is no trip yet, and the one thing to do next.
+   * none → propose in person · pending → confirm it · online only → no trip needed · done → follow-up.
+   */
+  function tripStateHtml(c) {
+    const all = (window.state.meetings || []).filter(m => TBCase.meetingBelongsToCase(m, c?.id) && m.status !== 'Cancelled');
+    const pending = all.find(m => m.format === 'in_person' && m.status !== 'Confirmed' && m.status !== 'Completed');
+    const done = all.find(m => m.format === 'in_person' && m.status === 'Completed');
+    const btn = (label, onclick, outline) => `<button type="button" class="btn${outline ? ' outline' : ''}" onclick="${onclick}">${label}</button>`;
+    let title, body, actions;
+    if (pending) {
+      const co = meetingCompany(pending);
+      const pname = co?.name ? displayPlaceName(co.name) : '';
+      title = pname ? t('trip_st_pending_t', { partner: pname }) : t('trip_st_pending_t0');
+      body = t('trip_st_pending_b', { title: pending.title || '', date: pending.date || '' });
+      actions = btn(t('trip_st_open_meeting'), 'openMeetingsTab()');
+    } else if (done) {
+      title = t('trip_st_done_t');
+      body = t('trip_st_done_b');
+      actions = btn(t('trip_st_followup'), "go('followup')") + btn(t('trip_st_propose'), "openMeetingsTab('in_person')", true);
+    } else if (all.length) {
+      title = t('trip_st_online_t');
+      body = t('trip_st_online_b');
+      actions = btn(t('trip_st_followup'), "go('followup')") + btn(t('trip_st_propose'), "openMeetingsTab('in_person')", true);
+    } else if (!(c?.selectedPartners || []).length) {
+      title = t('trip_st_none_t');
+      body = t('trip_st_nopartner_b');
+      actions = btn(t('trip_st_choose_partner'), "go('partners')");
+    } else {
+      title = t('trip_st_none_t');
+      body = t('trip_st_none_b');
+      actions = btn(t('trip_st_propose'), "openMeetingsTab('in_person')");
+    }
+    return `<div class="trip-state">
+      <h2>${safe(title)}</h2>
+      <p>${safe(body)}</p>
+      <div class="trip-state-actions">${actions}</div>
+    </div>`;
+  }
+
+  /* ---------- dates, time zones, icons ---------- */
+  const LOCALES = { en: 'en-GB', de: 'de-DE', id: 'id-ID' };
+  function uiLocale() { return LOCALES[(window.state && state.lang) || 'en'] || 'en-GB'; }
+  function isoOk(iso) { return /^\d{4}-\d{2}-\d{2}$/.test(String(iso || '')); }
+  function isoToUtcMs(iso) { const p = iso.split('-').map(Number); return Date.UTC(p[0], p[1] - 1, p[2]); }
+  function addDaysIso(iso, n) { return new Date(isoToUtcMs(iso) + n * 86400000).toISOString().slice(0, 10); }
+  function daysBetweenIso(a, b) { return Math.round((isoToUtcMs(b) - isoToUtcMs(a)) / 86400000); }
+  function todayIso() {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  }
+
+  /** A calendar date in the interface language. Plain text (Intl output), escape before use in HTML. */
+  function fmtDay(iso, opts) {
+    if (!isoOk(iso)) return String(iso || '');
+    try {
+      return new Intl.DateTimeFormat(uiLocale(), { timeZone: 'UTC', ...(opts || { weekday: 'short', day: 'numeric', month: 'short' }) })
+        .format(new Date(isoToUtcMs(iso)));
+    } catch (_) { return iso; }
+  }
+
+  function fmtRange(a, b) {
+    if (!isoOk(a)) return '';
+    if (!isoOk(b) || a === b) return fmtDay(a, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+    return `${fmtDay(a, { day: 'numeric', month: 'short' })} – ${fmtDay(b, { day: 'numeric', month: 'short', year: 'numeric' })}`;
+  }
+
+  function zoneOffsetMin(tz, ms) {
+    try {
+      const p = new Intl.DateTimeFormat('en-CA', {
+        timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
+      }).formatToParts(new Date(ms));
+      const g = k => Number(p.find(x => x.type === k)?.value || 0);
+      return Math.round((Date.UTC(g('year'), g('month') - 1, g('day'), g('hour'), g('minute')) - ms) / 60000);
+    } catch (_) { return 0; }
+  }
+
+  /** The instant of a wall-clock date + time in a zone (the meeting is stored as business-local time). */
+  function wallToUtcMs(date, time, tz) {
+    if (!isoOk(date)) return null;
+    const hm = String(time || '12:00').split(':').map(Number);
+    const guess = isoToUtcMs(date) + ((hm[0] || 0) * 60 + (hm[1] || 0)) * 60000;
+    let ms = guess - zoneOffsetMin(tz, guess) * 60000;
+    ms = guess - zoneOffsetMin(tz, ms) * 60000;
+    return ms;
+  }
+
+  function fmtClock(ms, tz) {
+    try {
+      return new Intl.DateTimeFormat(uiLocale(), { timeZone: tz, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(ms));
+    } catch (_) { return ''; }
+  }
+
+  function isoInZone(ms, tz) {
+    try {
+      return new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(ms));
+    } catch (_) { return ''; }
+  }
+
+  function countryName(country) {
+    return typeof countryLabel === 'function' ? countryLabel(country) : country;
+  }
+
+  /* Lucide stroke icons, from the shared path table below */
+  function tripIcon(key, size) {
+    const s = size || 16;
+    return `<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${DOC_SVG_PATHS[key] || DOC_SVG_PATHS.file}</svg>`;
+  }
+
+  /* ---------- A. trip header ---------- */
+  function tzDiffText(homeCountry, destCountry, refMs) {
+    if (!homeCountry || !destCountry || homeCountry === destCountry) return '';
+    const ms = refMs || Date.now();
+    const diff = (zoneOffsetMin(zoneForCountry(destCountry), ms) - zoneOffsetMin(zoneForCountry(homeCountry), ms)) / 60;
+    const vars = { place: cityLabelForCountry(destCountry), home: cityLabelForCountry(homeCountry), h: String(Math.abs(diff)) };
+    if (!diff) return t('trip_hero_tz_same', vars);
+    return t(diff > 0 ? 'trip_hero_tz_ahead' : 'trip_hero_tz_behind', vars);
+  }
+
+  function countdownText(iso) {
+    if (!isoOk(iso)) return '';
+    const n = daysBetweenIso(todayIso(), iso);
+    if (n < 0) return t('trip_hero_past');
+    if (n === 0) return t('trip_hero_today');
+    if (n === 1) return t('trip_hero_tomorrow');
+    return t('trip_hero_in_days', { n });
+  }
+
+  /** Required items done, and the next one. A host does not travel: only the visit confirmations count. */
+  function prepProgress(c, plan, meetings, partner, hostMode) {
+    const areas = buildPrepAreas(c, plan, meetings, partner).filter(a => !hostMode || a.id === 'visit');
+    let done = 0;
+    let total = 0;
+    areas.forEach(a => a.items.filter(i => i.priority === 'required').forEach(i => {
+      total += 1;
+      if (isPrepDone(prepStatusOf(plan, i))) done += 1;
+    }));
+    return { done, total, next: findNextPrepAction(plan, areas, true) };
+  }
+
+  function renderTripHeroHtml(c, partner, dest, meetings, plan, opts) {
+    const hostMode = !!opts.hostMode;
+    const homeCountry = opts.homeCountry;
+    const m = meetings[0];
+    const last = meetings[meetings.length - 1];
+    const co = meetingCompany(m) || partner;
+    const partnerName = displayPlaceName(co?.name || partner?.name || '');
+    const prog = prepProgress(c, plan, meetings, partner, hostMode);
+    const range = hostMode
+      ? fmtRange(m.date, last.date)
+      : fmtRange(plan.arrivalDate || m.date, plan.departureDate || last.date);
+    const countdown = countdownText(hostMode ? m.date : (plan.arrivalDate || m.date));
+    const tz = hostMode ? '' : tzDiffText(homeCountry, dest.country, wallToUtcMs(m.date, m.time, zoneForCountry(dest.country)));
+    const facts = [
+      range && { icon: 'calendar', text: range },
+      countdown && { icon: 'clock', text: countdown },
+      tz && { icon: 'globe', text: tz },
+      !hostMode && (() => {
+        const h = tripHotel(plan);
+        const nights = h ? hotelStay(plan).nights : '';
+        return { icon: 'building', text: h ? [displayPlaceName(h.name), nights].filter(Boolean).join(' · ') : t('trip_hero_no_hotel'), action: 'goTripHotel()', todo: !h };
+      })(),
+      prog.total && { icon: 'check', text: t('trip_hero_prep', { done: prog.done, total: prog.total }) }
+    ].filter(Boolean);
+    const next = prog.next
+      ? `<button type="button" class="btn" onclick="openTripPrepArea('${safe(prog.next.areaId)}')">${safe(t('trip_hero_next', { item: prepItemLabel(prog.next) }))}</button>`
+      : `<span class="trip-hero-ready">${tripIcon('check')}<span>${t('trip_hero_all_ready')}</span></span>`;
+    const title = hostMode
+      ? safe(t('trip_hero_host_title', { partner: partnerName }))
+      : `${safe(countryName(homeCountry))} → ${safe(dest.city)}`;
+    const sub = hostMode
+      ? [productLabel(c), dest.city].filter(Boolean).join(' · ')
+      : [partnerName, productLabel(c)].filter(Boolean).join(' · ');
+    return `<section class="trip-hero" aria-labelledby="tripHeroTitle">
+      <div class="trip-hero-main">
+        <span class="trip-hero-eyebrow">${tripIcon(hostMode ? 'handshake' : 'plane', 14)}<span>${hostMode ? t('trip_hero_host_eyebrow') : t('trip_hero_eyebrow')}</span></span>
+        <h2 class="trip-hero-title" id="tripHeroTitle">${title}</h2>
+        ${sub ? `<p class="trip-hero-sub">${safe(sub)}</p>` : ''}
+        <ul class="trip-hero-facts" aria-label="${t('trip_hero_facts')}">
+          ${facts.map(f => f.action
+            ? `<li class="is-action${f.todo ? ' is-todo' : ''}"><button type="button" onclick="${f.action}">${tripIcon(f.icon)}<span>${safe(f.text)}</span></button></li>`
+            : `<li>${tripIcon(f.icon)}<span>${safe(f.text)}</span></li>`).join('')}
+        </ul>
+      </div>
+      <div class="trip-hero-actions">
+        ${next}
+        <button type="button" class="linklike" onclick="openMeetingsTab()">${t('trip_back_meeting')}</button>
+        <button type="button" class="linklike" onclick="openFactoryPrep(${Number(m.id)})">${t('trip_open_visit')}</button>
+      </div>
+    </section>`;
+  }
+
+  window.openTripPrepArea = function (areaId) {
+    prepOpenAreas = new Set(areaId ? [String(areaId)] : []);
+    activeTripTab = 'prep';
+    renderTripPlanning();
+    const tabs = document.querySelector('#tripWorkspace .tabs');
+    if (tabs && tabs.scrollIntoView) {
+      try { tabs.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (_) {}
+    }
+  };
+
+  /* ---------- C. travel legs on the timeline ---------- */
+  function tripLegs(plan) {
+    const n = plan.travelNotes || {};
+    const a = isoOk(plan.arrivalDate) ? plan.arrivalDate : '';
+    const d = isoOk(plan.departureDate) ? plan.departureDate : a;
+    const legs = [
+      { id: 'flight_out', date: a, order: 1, icon: 'plane', title: t('trip_leg_flight_out'), value: n.flights || '', field: 'flights', prep: 'flight', ph: t('trip_leg_add_flight') },
+      { id: 'transfer', date: a, order: 2, icon: 'car', title: t('trip_leg_transfer'), value: n.transfers || '', field: 'transfers', prep: 'airport_transfer', ph: t('trip_leg_add_transfer') }
+    ];
+    if (n.hotel) {
+      legs.push({ id: 'checkout', date: isoOk(n.checkOut) ? n.checkOut : d, order: 97, icon: 'building', title: t('trip_leg_checkout'), value: n.hotel, readonly: true });
+    }
+    legs.push({ id: 'flight_back', date: d, order: 98, icon: 'plane', title: t('trip_leg_flight_back'), value: n.flightBack || '', field: 'flightBack', prep: 'flight', ph: t('trip_leg_add_flight_back') });
+    return legs;
+  }
+
+  function renderLegHtml(leg) {
+    const set = !!leg.value;
+    const head = `<span class="trip-leg-icon">${tripIcon(leg.icon, 16)}</span>
+      <span class="trip-leg-main">
+        <span class="trip-leg-kicker">${safe(leg.title)}</span>
+        <strong>${safe(set ? leg.value : leg.ph)}</strong>
+      </span>`;
+    if (leg.readonly) return `<div class="trip-leg is-set is-static">${head}</div>`;
+    const inputId = 'tripLeg_' + leg.id;
+    return `<details class="trip-leg ${set ? 'is-set' : 'is-todo'}">
+      <summary>${head}<span class="trip-leg-edit">${set ? t('trip_leg_edit') : t('trip_leg_add')}</span></summary>
+      <div class="trip-leg-form">
+        <label for="${inputId}">${safe(leg.title)}</label>
+        <div class="trip-leg-row">
+          <input id="${inputId}" value="${safe(leg.raw != null ? leg.raw : leg.value)}" placeholder="${safe(t('trip_leg_ph_' + leg.id))}" maxlength="200"
+            onkeydown="if(event.key==='Enter'){event.preventDefault();saveTripLeg('${leg.field}','${leg.prep}','${inputId}')}">
+          <button type="button" class="btn small" onclick="saveTripLeg('${leg.field}','${leg.prep}','${inputId}')">${t('trip_leg_save')}</button>
+        </div>
+      </div>
+    </details>`;
+  }
+
+  /* ---------- Hotels: choose a partner hotel (demo), request it, see it on the map ---------- */
+  /* Demo traits for the fictional hotels in NEARBY_DEMO — illustrative, not real offers. */
+  const HOTEL_DEMO_TRAITS = [
+    { price: 'trip_price_mid', features: ['trip_hf_meeting_room', 'trip_hf_invoice', 'trip_hf_breakfast'] },
+    { price: 'trip_price_upper', features: ['trip_hf_shuttle', 'trip_hf_meeting_room', 'trip_hf_wifi'] },
+    { price: 'trip_price_budget', features: ['trip_hf_quiet', 'trip_hf_invoice', 'trip_hf_breakfast'] }
+  ];
+
+  function demoHotels(dest) {
+    return nearbyPlacesFor(dest, 'stay').map((p, i) => ({ ...p, ...HOTEL_DEMO_TRAITS[i % HOTEL_DEMO_TRAITS.length] }));
+  }
+
+  function kmBetween(a, b) {
+    if (!a || !b || a.lat == null || b.lat == null) return null;
+    const r = Math.PI / 180;
+    const dLat = (b.lat - a.lat) * r;
+    const dLng = (b.lng - a.lng) * r;
+    const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(dLng / 2) ** 2;
+    return 6371 * 2 * Math.asin(Math.sqrt(h));
+  }
+
+  function fmtKm(km) {
+    try { return new Intl.NumberFormat(uiLocale(), { maximumFractionDigits: 1 }).format(km); } catch (_) { return km.toFixed(1); }
+  }
+
+  function nightsText(a, b) {
+    if (!isoOk(a) || !isoOk(b)) return '';
+    const n = daysBetweenIso(a, b);
+    if (n <= 0) return '';
+    return n === 1 ? t('trip_nights_one') : t('trip_nights', { n });
+  }
+
+  /** The chosen hotel. A hotel typed before this step existed (travelNotes only) counts as one the user booked. */
+  function tripHotel(plan) {
+    if (plan.hotel && plan.hotel.name) return plan.hotel;
+    const n = plan.travelNotes || {};
+    if (n.hotel) return { own: true, name: n.hotel, area: n.hotelArea || '', status: n.bookingRef ? 'confirmed' : 'chosen', ref: n.bookingRef || '' };
+    return null;
+  }
+
+  function hotelStay(plan) {
+    const n = plan.travelNotes || {};
+    const a = isoOk(n.checkIn) ? n.checkIn : plan.arrivalDate;
+    const d = isoOk(n.checkOut) ? n.checkOut : plan.departureDate;
+    return { a, d, nights: nightsText(a, d), range: fmtRange(a, d) };
+  }
+
+  function hotelCardHtml(h, meetingPoint, partnerName) {
+    const km = kmBetween(h, meetingPoint);
+    const where = [h.area, km != null ? t('trip_hotel_dist', { km: fmtKm(km), place: partnerName }) : ''].filter(Boolean).join(' · ');
+    return `<article class="trip-hotel-card">
+      <div class="trip-hotel-media"><img src="${safe(h.image)}" alt="" loading="lazy" decoding="async" width="320" height="180">
+        <span class="trip-hotel-badge">${t('trip_hotel_partner')}</span></div>
+      <div class="trip-hotel-body">
+        <strong>${safe(displayPlaceName(h.name))}</strong>
+        <span class="trip-hotel-where">${safe(where)}</span>
+        <span class="trip-hotel-price">${t(h.price)}</span>
+        <ul class="trip-hotel-features">${h.features.map(f => `<li>${t(f)}</li>`).join('')}</ul>
+        <div class="trip-hotel-actions">
+          <button type="button" class="btn small" onclick="selectTripHotel('${safe(h.id)}')">${t('trip_hotel_select')}</button>
+          <button type="button" class="btn small outline" onclick="showHotelOnMap('${safe(h.id)}')">${t('trip_show_on_map')}</button>
+        </div>
+      </div>
+    </article>`;
+  }
+
+  function hotelStatusActionsHtml(h) {
+    if (h.status === 'confirmed') {
+      return h.ref ? `<p class="trip-hotel-line">${safe(t('trip_hotel_ref_line', { ref: h.ref }))}</p>` : '';
+    }
+    const refForm = `<div class="trip-hotel-ref">
+        <label for="tripHotelRef">${t('trip_hotel_ref')}</label>
+        <div class="trip-leg-row">
+          <input id="tripHotelRef" maxlength="80" value="${safe(h.ref || '')}" placeholder="${t('trip_hotel_ref_ph')}">
+          <button type="button" class="btn small" onclick="confirmTripHotel()">${t('trip_hotel_mark_confirmed')}</button>
+        </div>
+      </div>`;
+    if (h.own || h.status === 'requested') {
+      const req = h.request
+        ? `<p class="trip-hotel-line">${safe([t('trip_room_' + h.request.room), t('trip_hotel_guests_n', { n: h.request.guests }), h.request.invoice ? t('trip_hf_invoice') : ''].filter(Boolean).join(' · '))}</p>`
+        : '';
+      return req + refForm;
+    }
+    return `<details class="trip-hotel-request">
+      <summary class="btn">${t('trip_hotel_request')}</summary>
+      <div class="trip-hotel-request-body">
+        <div class="trip-hotel-request-grid">
+          <div class="formgroup"><label for="tripHotelGuests">${t('trip_hotel_guests')}</label>
+            <input id="tripHotelGuests" type="number" min="1" max="9" value="1"></div>
+          <div class="formgroup"><label for="tripHotelRoom">${t('trip_hotel_room')}</label>
+            <select id="tripHotelRoom"><option value="single">${t('trip_room_single')}</option><option value="double">${t('trip_room_double')}</option></select></div>
+        </div>
+        <label class="trip-hotel-check"><input id="tripHotelInvoice" type="checkbox" checked> ${t('trip_hotel_invoice')}</label>
+        <button type="button" class="btn small" onclick="requestTripHotel()">${t('trip_hotel_send')}</button>
+      </div>
+    </details>`;
+  }
+
+  /** Day 1: the hotel step — a picker until a hotel is chosen, then a booking card with its status. */
+  function renderHotelStepHtml(plan, dest, meetings) {
+    const co = meetings[0] ? meetingCompany(meetings[0]) : null;
+    const meetingPoint = co && co.lat != null ? { lat: co.lat, lng: co.lng } : null;
+    const partnerName = displayPlaceName(co?.name || '');
+    const h = tripHotel(plan);
+    const icon = `<span class="trip-leg-icon">${tripIcon('building', 16)}</span>`;
+    if (!h) {
+      return `<section class="trip-hotel" id="tripHotel" aria-labelledby="tripHotelTitle">
+        <div class="trip-hotel-head">${icon}
+          <span class="trip-leg-main">
+            <span class="trip-leg-kicker">${t('trip_leg_checkin')}</span>
+            <strong id="tripHotelTitle">${t('trip_hotel_choose_t')}</strong>
+            <span class="trip-hotel-lead">${t('trip_hotel_choose_b')}</span>
+          </span>
+        </div>
+        <div class="trip-hotel-list">${demoHotels(dest).map(x => hotelCardHtml(x, meetingPoint, partnerName)).join('')}</div>
+        <details class="trip-hotel-own">
+          <summary>${t('trip_hotel_own')}</summary>
+          <div class="trip-leg-row">
+            <input id="tripHotelOwn" maxlength="120" placeholder="${t('trip_leg_ph_checkin')}" aria-label="${t('trip_leg_ph_checkin')}">
+            <button type="button" class="btn small" onclick="saveOwnHotel()">${t('trip_leg_save')}</button>
+          </div>
+        </details>
+        <p class="trip-hotel-note">${t('trip_hotel_demo_note')}</p>
+      </section>`;
+    }
+    const stay = hotelStay(plan);
+    const km = kmBetween(h, meetingPoint);
+    const where = [h.area, km != null ? t('trip_hotel_dist', { km: fmtKm(km), place: partnerName }) : ''].filter(Boolean).join(' · ');
+    const status = h.status === 'confirmed' ? 'confirmed' : h.status === 'requested' ? 'requested' : 'chosen';
+    return `<section class="trip-hotel is-chosen" id="tripHotel" aria-labelledby="tripHotelTitle">
+      <div class="trip-hotel-booked">
+        ${h.image ? `<img class="trip-hotel-thumb" src="${safe(h.image)}" alt="" loading="lazy" decoding="async" width="160" height="120">` : icon}
+        <div class="trip-hotel-booked-main">
+          <span class="trip-leg-kicker">${t('trip_hotel_your')}${h.own ? ` · ${t('trip_hotel_own_badge')}` : ` · ${t('trip_hotel_partner')}`}</span>
+          <strong id="tripHotelTitle">${safe(displayPlaceName(h.name))}</strong>
+          ${where ? `<span class="trip-hotel-where">${safe(where)}</span>` : ''}
+          ${stay.range ? `<span class="trip-hotel-where">${safe([stay.nights, stay.range].filter(Boolean).join(' · '))}</span>` : ''}
+          <span class="trip-hotel-status is-${status}">${t('trip_hotel_st_' + status)}</span>
+        </div>
+      </div>
+      ${hotelStatusActionsHtml(h)}
+      <div class="trip-hotel-foot">
+        <button type="button" class="linklike" onclick="changeTripHotel()">${t('trip_hotel_change')}</button>
+        ${h.own ? '' : `<span class="trip-hotel-note">${t('trip_hotel_demo_note')}</span>`}
+      </div>
+    </section>`;
+  }
+
+  function hotelSaved(c, plan, msgKey) {
+    plan.updatedAt = new Date().toISOString();
+    touchCase(c); persist();
+    if (msgKey) toast(t(msgKey));
+    activeTripTab = 'agenda';
+    renderTripPlanning();
+    const el = byId('tripHotel');
+    if (el && el.scrollIntoView) { try { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (_) {} }
+  }
+
+  function syncHotelNotes(plan) {
+    const h = plan.hotel;
+    plan.travelNotes = plan.travelNotes || {};
+    plan.travelNotes.hotel = h ? h.name : '';
+    plan.travelNotes.hotelArea = h ? (h.area || '') : '';
+    plan.travelNotes.bookingRef = h ? (h.ref || '') : '';
+    if (h) {
+      if (!isoOk(plan.travelNotes.checkIn) && isoOk(plan.arrivalDate)) plan.travelNotes.checkIn = plan.arrivalDate;
+      if (!isoOk(plan.travelNotes.checkOut) && isoOk(plan.departureDate)) plan.travelNotes.checkOut = plan.departureDate;
+      plan.travelPrep.hotel = 'prepared';
+      if (plan.travelNotes.checkIn && plan.travelNotes.checkOut) plan.travelPrep.checkin = 'prepared';
+      if (h.area) plan.travelPrep.hotel_area = 'prepared';
+    }
+  }
+
+  window.selectTripHotel = function (id) {
+    const c = ac();
+    if (!c) return;
+    const plan = ensureTripPlan(c);
+    const dest = destinationFromMeetings(c, eligibleMeetings(c));
+    const h = demoHotels(dest).find(x => x.id === id);
+    if (!h) return;
+    plan.hotel = { id: h.id, name: displayPlaceName(h.name), area: h.area, lat: h.lat, lng: h.lng, image: h.image, status: 'chosen', ref: '', own: false };
+    // A stay added earlier from the nearby list is now the hotel itself
+    plan.activities = (plan.activities || []).filter(a => !(a.nearbyId && a.type === 'lodging'));
+    syncHotelNotes(plan);
+    plan.startKey = 'my_hotel';
+    hotelSaved(c, plan, 'toast_trip_hotel_chosen');
+  };
+
+  window.saveOwnHotel = function () {
+    const c = ac();
+    if (!c) return;
+    const name = String(byId('tripHotelOwn')?.value || '').trim().slice(0, 120);
+    if (!name) return;
+    const plan = ensureTripPlan(c);
+    plan.hotel = { own: true, name, area: '', status: 'chosen', ref: '' };
+    syncHotelNotes(plan);
+    if (plan.startKey === 'my_hotel') plan.startKey = '';
+    hotelSaved(c, plan, 'toast_trip_hotel_chosen');
+  };
+
+  window.requestTripHotel = function () {
+    const c = ac();
+    if (!c) return;
+    const plan = ensureTripPlan(c);
+    if (!plan.hotel) return;
+    const guests = Math.min(9, Math.max(1, Number(byId('tripHotelGuests')?.value) || 1));
+    const room = byId('tripHotelRoom')?.value === 'double' ? 'double' : 'single';
+    plan.hotel.request = { guests, room, invoice: !!byId('tripHotelInvoice')?.checked, at: new Date().toISOString() };
+    plan.hotel.status = 'requested';
+    hotelSaved(c, plan, 'toast_trip_hotel_requested');
+  };
+
+  window.confirmTripHotel = function () {
+    const c = ac();
+    if (!c) return;
+    const plan = ensureTripPlan(c);
+    if (!plan.hotel) plan.hotel = tripHotel(plan);
+    if (!plan.hotel) return;
+    plan.hotel.ref = String(byId('tripHotelRef')?.value || '').trim().slice(0, 80);
+    plan.hotel.status = 'confirmed';
+    syncHotelNotes(plan);
+    if (plan.hotel.ref) plan.travelPrep.hotel_ref = 'prepared';
+    hotelSaved(c, plan, 'toast_trip_hotel_confirmed');
+  };
+
+  window.changeTripHotel = function () {
+    const c = ac();
+    if (!c) return;
+    const plan = ensureTripPlan(c);
+    plan.hotel = null;
+    syncHotelNotes(plan);
+    if (plan.startKey === 'my_hotel') plan.startKey = '';
+    hotelSaved(c, plan, '');
+  };
+
+  window.showHotelOnMap = function (id) {
+    nearbyCategory = 'stay';
+    showNearbyOnMap(id);
+  };
+
+  window.goTripHotel = function () {
+    activeTripTab = 'agenda';
+    renderTripPlanning();
+    const el = byId('tripHotel');
+    if (el && el.scrollIntoView) { try { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (_) {} }
+  };
+
+  /** Filling in a leg is the booking note; it also ticks the matching Preparation item. */
+  window.saveTripLeg = function (field, prepId, inputId) {
+    if (!['flights', 'flightBack', 'transfers'].includes(field)) return;
+    const c = ac();
+    if (!c) return;
+    const plan = ensureTripPlan(c);
+    const val = String(byId(inputId)?.value || '').trim().slice(0, 200);
+    plan.travelNotes = plan.travelNotes || {};
+    plan.travelNotes[field] = val;
+    if (val && prepId && plan.travelPrep[prepId] !== 'prepared') plan.travelPrep[prepId] = 'prepared';
+    plan.updatedAt = new Date().toISOString();
+    touchCase(c); persist();
+    toast(t('toast_trip_leg_saved'));
+    renderTripPlanning();
+  };
+
+  /* ---------- B. plan and map side by side ---------- */
+  function renderPlanSplitHtml(c, meetings, plan, dest, opts) {
+    return `<div class="trip-plan${tripMapOpen ? ' map-open' : ''}" id="tripPlan">
+      <button type="button" class="btn small outline trip-map-toggle" aria-controls="tripPlanMap" aria-expanded="${tripMapOpen ? 'true' : 'false'}"
+        onclick="toggleTripMap()">${tripIcon('map')}<span>${tripMapOpen ? t('trip_map_hide') : t('trip_map_show')}</span></button>
+      <aside class="trip-plan-map" id="tripPlanMap" aria-label="${t('trip_sec_map')}">
+        <div class="trip-map-block">${renderMapShellHtml(dest, plan)}</div>
+      </aside>
+      <div class="trip-plan-list">${renderAgendaPanelHtml(c, meetings, plan, dest, opts)}</div>
+    </div>`;
+  }
+
+  function mapPaneVisible() {
+    const el = byId('tripPlanMap');
+    return !!(el && el.offsetParent !== null);
+  }
+
+  window.toggleTripMap = function () {
+    tripMapOpen = !tripMapOpen;
+    const wrap = byId('tripPlan');
+    if (!wrap) { renderTripPlanning(); return; }
+    wrap.classList.toggle('map-open', tripMapOpen);
+    const btn = wrap.querySelector('.trip-map-toggle');
+    if (btn) {
+      btn.setAttribute('aria-expanded', tripMapOpen ? 'true' : 'false');
+      const label = btn.querySelector('span');
+      if (label) label.textContent = tripMapOpen ? t('trip_map_hide') : t('trip_map_show');
+    }
+    if (tripMapOpen) setTimeout(() => { if (mapPaneVisible()) renderTripMap(); }, 30);
+    else destroyMap();
+  };
+
   function eligibleMeetings(c) {
     return TBCase.tripEligibleMeetings(window.state.meetings || [], c?.id);
   }
@@ -312,43 +848,35 @@
     return null;
   }
 
-  function formatInZone(dateObj, timeZone, opts) {
-    try {
-      return new Intl.DateTimeFormat('en-GB', {
-        timeZone,
-        dateStyle: opts?.dateStyle || 'medium',
-        timeStyle: opts?.timeStyle || 'short'
-      }).format(dateObj);
-    } catch (_) {
-      return '';
-    }
-  }
-
   function formatLocalTime(m, destCountry, opts) {
     const destTz = zoneForCountry(destCountry);
     const destCity = cityLabelForCountry(destCountry);
     const homeCountry = opts?.homeCountry || null;
-    const homeTz = homeCountry ? zoneForCountry(homeCountry) : null;
-    const utc = meetingUtcDate(m);
+    const timeOnly = !!opts?.timeOnly;
+    let ms = (m?.date && m?.time) ? wallToUtcMs(m.date, m.time, destTz) : null;
+    if (ms == null) {
+      const utc = meetingUtcDate(m);
+      if (utc) ms = utc.getTime();
+    }
 
-    let primary = '';
-    // Prefer stored appointment wall clock — never reinterpret via browser zone
+    let primary;
     if (m?.date && m?.time) {
-      primary = `${safe(m.date)} ${safe(m.time)} · ${safe(destCity)}`;
-    } else if (utc) {
-      primary = `${safe(formatInZone(utc, destTz))} · ${safe(destCity)}`;
+      primary = timeOnly
+        ? `${safe(m.time)} · ${safe(destCity)}`
+        : `${safe(fmtDay(m.date))} · ${safe(m.time)} · ${safe(destCity)}`;
+    } else if (ms != null) {
+      primary = `${safe(fmtDay(isoInZone(ms, destTz)))} · ${safe(fmtClock(ms, destTz))} · ${safe(destCity)}`;
     } else if (m?.proposedAt) {
       primary = `${safe(String(m.proposedAt).replace('T', ' ').slice(0, 16))} · ${safe(destCity)}`;
     } else {
       primary = '—';
     }
 
-    if (homeCountry && homeTz && homeCountry !== destCountry && utc) {
-      const homeCity = cityLabelForCountry(homeCountry);
-      const homeLine = formatInZone(utc, homeTz);
-      if (homeLine) {
-        return `${primary}<span class="trip-time-home">${safe(t('trip_your_time', { place: homeCity, when: homeLine }))}</span>`;
-      }
+    if (homeCountry && homeCountry !== destCountry && ms != null) {
+      const homeTz = zoneForCountry(homeCountry);
+      const homeDay = isoInZone(ms, homeTz);
+      const when = fmtClock(ms, homeTz) + (homeDay !== isoInZone(ms, destTz) ? ` (${fmtDay(homeDay)})` : '');
+      return `${primary}<span class="trip-time-home">${safe(t('trip_your_time', { place: cityLabelForCountry(homeCountry), when }))}</span>`;
     }
     return primary;
   }
@@ -365,11 +893,13 @@
     return 'evening';
   }
 
-  function seedTripDatesFromMeetings(plan, meetings) {
-    const dates = (meetings || []).map(m => m.date).filter(Boolean).sort();
+  /** First visit: a traveller arrives the day before the first meeting and leaves the day after the last; a host needs only the visit days. */
+  function seedTripDatesFromMeetings(plan, meetings, hostMode) {
+    const dates = (meetings || []).map(m => m.date).filter(isoOk).sort();
     if (!dates.length) return plan;
-    if (!plan.arrivalDate) plan.arrivalDate = dates[0];
-    if (!plan.departureDate) plan.departureDate = dates[dates.length - 1];
+    const pad = hostMode ? 0 : 1;
+    if (!plan.arrivalDate) plan.arrivalDate = addDaysIso(dates[0], -pad);
+    if (!plan.departureDate) plan.departureDate = addDaysIso(dates[dates.length - 1], pad);
     return plan;
   }
 
@@ -392,6 +922,7 @@
 
   function destroyMap() {
     if (map) {
+      try { map.stop(); map.closePopup(); map.off(); } catch (e) {}
       try { map.remove(); } catch (e) {}
       map = null;
       markersLayer = null;
@@ -459,11 +990,6 @@
     return stop && stop.lat != null && stop.lng != null;
   }
 
-  function directionsUrl(start, stop) {
-    if (!stopHasCoords(stop) || !start) return '';
-    return `https://www.google.com/maps/dir/?api=1&origin=${start.lat},${start.lng}&destination=${stop.lat},${stop.lng}`;
-  }
-
   function mapIsLive() {
     try {
       return !!(map && map.getContainer && document.body.contains(map.getContainer()));
@@ -499,6 +1025,10 @@
 
   function scrollMapIntoView() {
     const el = byId('tripMap');
+    if (el && el.getBoundingClientRect) {
+      const r = el.getBoundingClientRect();
+      if (r.height && r.top >= 0 && r.bottom <= (window.innerHeight || 0)) return;
+    }
     if (el && el.scrollIntoView) {
       try { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (_) {
         try { el.scrollIntoView(true); } catch (__) {}
@@ -545,6 +1075,11 @@
   }
 
   function resolveStart(plan, country) {
+    if (plan.startKey === 'my_hotel') {
+      const h = plan.hotel;
+      if (h && h.lat != null && h.lng != null) return { name: h.name, lat: h.lat, lng: h.lng, mine: true };
+      plan.startKey = '';
+    }
     const opts = startOptionsFor(country);
     let key = plan.startKey;
     if (!DEMO_STARTS[key] || (DEMO_STARTS[key].country && DEMO_STARTS[key].country !== country && key !== 'hotel' && key !== 'airport')) {
@@ -558,6 +1093,7 @@
 
   window.setTripTab = function (id) {
     if (!['agenda', 'map', 'details', 'prep'].includes(id)) return;
+    if (id === 'map') { tripMapOpen = true; id = 'agenda'; }
     activeTripTab = id;
     renderTripPlanning();
   };
@@ -565,7 +1101,8 @@
   window.openTripMapPage = function (rawId) {
     if (rawId) focusedStopId = String(rawId);
     pendingScrollToMap = true;
-    activeTripTab = 'map';
+    tripMapOpen = true;
+    activeTripTab = 'agenda';
     renderTripPlanning();
   };
 
@@ -589,9 +1126,9 @@
     const dest = destinationFromMeetings(c, meetings);
     plan.destinationCity = dest.city;
     plan.destinationCountry = dest.country;
-    seedTripDatesFromMeetings(plan, meetings);
     const hostMode = isHostRole(c, dest);
     const homeCountry = homeCountryOf(c);
+    seedTripDatesFromMeetings(plan, meetings, hostMode);
 
     if (!plan.purpose) {
       plan.purpose = t('trip_purpose_default', {
@@ -601,71 +1138,32 @@
     }
 
     if (byId('tripPageTitle')) byId('tripPageTitle').textContent = t('itinerary_h1');
+    // The trip header (or the state card) says where things stand; the page lead would repeat it.
     if (byId('tripPageLead')) {
-      byId('tripPageLead').innerHTML = meetings.length
-        ? `${safe(c.companyName || t('mi_your_company'))} → ${destLabel(dest)}`
-        : safe(t('trip_empty_lead'));
+      byId('tripPageLead').textContent = '';
+      byId('tripPageLead').hidden = true;
     }
-
-    // No duplicate case-strip hero — context lives in the pagehead + slim action row
-    const strip = byId('tripCaseStrip');
-    if (strip) {
-      if (!meetings.length) {
-        strip.innerHTML = '';
-      } else {
-        const partnerName = safe(displayPlaceName(partner?.name || meetingCompany(meetings[0])?.name || ''));
-        const focusMeeting = meetings[0];
-        const focusCo = meetingCompany(focusMeeting);
-        const start = resolveStart(plan, dest.country);
-        const dirStop = {
-          lat: focusCo?.lat, lng: focusCo?.lng
-        };
-        const dir = (dirStop.lat != null && dirStop.lng != null)
-          ? `https://www.google.com/maps/dir/?api=1&origin=${start.lat},${start.lng}&destination=${dirStop.lat},${dirStop.lng}`
-          : '';
-        let cta = '';
-        if (hostMode) {
-          cta = `<button type="button" class="btn small" onclick="setTripTab('prep')">${t('trip_host_confirm_cta')}</button>
-            <button type="button" class="btn small outline" onclick="openTripMapPage('${safe(String(focusMeeting.id))}')">${t('trip_open_map')}</button>`;
-        } else {
-          cta = `<button type="button" class="btn small" onclick="openTripMapPage('${safe(String(focusMeeting.id))}')">${t('trip_open_map')}</button>`;
-          if (dir) cta += `<a class="btn small outline" href="${dir}" target="_blank" rel="noopener">${t('trip_directions')}</a>`;
-          cta += `<button type="button" class="btn small outline" onclick="openFactoryPrep(${focusMeeting.id})">${t('trip_open_visit')}</button>`;
-        }
-        strip.innerHTML = `<div class="trip-context-bar">
-          <div class="trip-context-main">
-            <strong>${destLabel(dest)}</strong>
-            <span class="muted"> · ${partnerName} · ${safe(productLabel(c))}${hostMode ? ` · ${t('trip_host_badge')}` : ''}</span>
-          </div>
-          <div class="trip-context-actions">${cta}</div>
-        </div>`;
-      }
-    }
+    if (byId('tripCaseStrip')) byId('tripCaseStrip').innerHTML = '';
 
     const node = byId('tripWorkspace');
     if (!node) return;
 
     if (!meetings.length) {
       destroyMap();
-      node.innerHTML = `<div class="empty pr-empty">
-        <strong style="display:block;color:var(--ink);font-size:16px;margin-bottom:6px">${t('trip_empty_title')}</strong>
-        ${t('trip_empty_body')}<br>
-        <button class="btn" style="margin-top:14px" onclick="go('meetings')">${t('trip_open_comms')}</button>
-      </div>`;
+      node.innerHTML = tripStateHtml(c);
       return;
     }
 
     const tabs = [
-      { id: 'agenda', label: t('trip_sec_agenda'), hint: t('trip_sec_agenda_hint') },
-      { id: 'map', label: t('trip_sec_map'), hint: t('trip_sec_map_hint') },
+      { id: 'agenda', label: t('trip_sec_plan'), hint: t('trip_sec_agenda_hint') },
       { id: 'details', label: t('trip_sec_details'), hint: t('trip_sec_details_hint') },
       { id: 'prep', label: t('trip_sec_prep_combined'), hint: t('trip_sec_prep_hint') }
     ];
+    if (activeTripTab === 'map') { tripMapOpen = true; activeTripTab = 'agenda'; }
     if (!tabs.some(tab => tab.id === activeTripTab)) activeTripTab = 'agenda';
 
     const panels = {
-      agenda: () => renderAgendaPanelHtml(c, meetings, plan, dest, { hostMode, homeCountry }),
-      map: () => renderMapPanelHtml(c, meetings, plan, dest, { hostMode, homeCountry }),
+      agenda: () => renderPlanSplitHtml(c, meetings, plan, dest, { hostMode, homeCountry }),
       details: () => renderOverviewHtml(c, partner, dest, meetings, plan, { hostMode }),
       prep: () => renderPrepHtml(c, plan, dest, meetings, partner, { hostMode })
     };
@@ -674,6 +1172,7 @@
 
     destroyMap();
     node.innerHTML = `
+      ${renderTripHeroHtml(c, partner, dest, meetings, plan, { hostMode, homeCountry })}
       <div class="tabs" role="tablist" aria-label="${t('itinerary_h1')}">
         ${tabs.map(tab => `
           <button type="button" class="tab ${activeTripTab === tab.id ? 'active' : ''}"
@@ -693,8 +1192,9 @@
     if (byId('tripDate') && plan.arrivalDate) byId('tripDate').value = plan.arrivalDate;
     if (byId('tripStart')) byId('tripStart').value = plan.startKey;
 
-    if (activeTripTab === 'map') {
+    if (activeTripTab === 'agenda') {
       setTimeout(() => {
+        if (!mapPaneVisible()) { pendingScrollToMap = false; return; }
         renderTripMap();
         if (pendingScrollToMap) {
           pendingScrollToMap = false;
@@ -748,52 +1248,79 @@
     return 'lodging';
   }
 
+  /** Places already put on the plan are not suggested again. */
+  function addedNearbyIds() {
+    const c = ac();
+    const plan = c ? ensureTripPlan(c) : { activities: [] };
+    return new Set((plan.activities || []).map(x => x.nearbyId).filter(Boolean));
+  }
+
+  function nearbyCardHtml(p, opts) {
+    const active = highlightedNearbyId === p.id;
+    const added = opts.added.has(p.id);
+    const dateArg = opts.date ? `,'${safe(opts.date)}'` : '';
+    return `<article class="trip-near-card ${active ? 'is-active' : ''}" data-near-id="${safe(p.id)}">
+      <div class="trip-near-card-media">
+        <img src="${safe(p.image)}" alt="" loading="lazy" decoding="async" width="320" height="180">
+      </div>
+      <div class="trip-near-card-body">
+        <div class="trip-near-card-main">
+          <strong>${safe(displayPlaceName(p.name))}</strong>
+          <span class="trip-near-reason">${safe(t(p.reasonKey))} · ${safe(p.area)}</span>
+        </div>
+        <div class="trip-near-card-actions">
+          <button type="button" class="btn small outline" onclick="showNearbyOnMap('${safe(p.id)}')">${t('trip_show_on_map')}</button>
+          ${opts.stay
+            ? `<button type="button" class="btn small" onclick="selectTripHotel('${safe(p.id)}')">${t('trip_hotel_select')}</button>`
+            : added
+            ? `<span class="trip-near-added">${tripIcon('check', 14)}<span>${t('trip_near_on_plan')}</span></span>`
+            : `<button type="button" class="btn small" onclick="addNearbyToDay('${safe(p.id)}'${dateArg})">${t('trip_near_add')}</button>`}
+        </div>
+      </div>
+    </article>`;
+  }
+
+  /** Restaurant ideas right under a meeting day, the way trip apps suggest where to eat. */
+  function renderDayDiningHtml(dest, dateIso) {
+    const added = addedNearbyIds();
+    const places = nearbyPlacesFor(dest, 'dining').filter(p => !added.has(p.id));
+    if (!places.length) return '';
+    return `<div class="trip-suggest">
+      <div class="trip-suggest-head">
+        <span class="trip-suggest-icon">${tripIcon('utensils', 16)}</span>
+        <span><strong>${t('trip_suggest_dining_t')}</strong><span class="trip-suggest-lead">${t('trip_suggest_dining_b')}</span></span>
+      </div>
+      <div class="trip-suggest-row">${places.map(p => nearbyCardHtml(p, { added, date: dateIso })).join('')}</div>
+      <p class="trip-near-demo">${t('trip_near_demo')}</p>
+    </div>`;
+  }
+
   function renderNearbyHtml(dest, focus) {
-    if (!['stay', 'dining', 'after'].includes(nearbyCategory)) nearbyCategory = 'stay';
+    if (!['stay', 'dining', 'after'].includes(nearbyCategory)) nearbyCategory = 'dining';
     const places = nearbyPlacesFor(dest, nearbyCategory);
     const anchor = displayPlaceName(focus?.title || dest.city);
+    const added = addedNearbyIds();
     const chips = [
-      { id: 'stay', label: t('trip_near_stay') },
       { id: 'dining', label: t('trip_near_dining') },
+      { id: 'stay', label: t('trip_near_stay') },
       { id: 'after', label: t('trip_near_after') }
     ];
-    const cards = places.map(p => {
-      const dir = `https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}`;
-      const active = highlightedNearbyId === p.id;
-      return `<article class="trip-near-card ${active ? 'is-active' : ''}" data-near-id="${safe(p.id)}">
-        <div class="trip-near-card-media">
-          <img src="${safe(p.image)}" alt="" loading="lazy" decoding="async" width="320" height="180">
-        </div>
-        <div class="trip-near-card-body">
-          <div class="trip-near-card-main">
-            <strong>${safe(displayPlaceName(p.name))}</strong>
-            <span class="trip-near-reason">${safe(t(p.reasonKey))} · ${safe(p.area)}</span>
-            <span class="trip-near-demo">${t('trip_near_demo')}</span>
-          </div>
-          <div class="trip-near-card-actions">
-            <button type="button" class="btn small outline" onclick="showNearbyOnMap('${safe(p.id)}')">${t('trip_show_on_map')}</button>
-            <a class="btn small outline" href="${dir}" target="_blank" rel="noopener">${t('trip_directions')}</a>
-            <button type="button" class="btn small" onclick="addNearbyToDay('${safe(p.id)}')">${t('trip_near_add')}</button>
-          </div>
-        </div>
-      </article>`;
-    }).join('');
-    return `<details class="trip-nearby" id="tripNearby"${nearbyOpen ? ' open' : ''} ontoggle="tripNearbyToggled(this.open)">
-      <summary class="trip-nearby-summary">
-        <span>
-          <strong>${t('trip_near_title')}</strong>
-          <span class="trip-nearby-lead">${t('trip_near_lead', { place: anchor })}</span>
-        </span>
-      </summary>
+    const cards = places.map(p => nearbyCardHtml(p, { added, stay: nearbyCategory === 'stay' })).join('');
+    return `<section class="trip-nearby" id="tripNearby" aria-labelledby="tripNearbyTitle">
+      <div class="trip-nearby-head">
+        <h4 class="trip-subhead" id="tripNearbyTitle">${t('trip_near_title')}</h4>
+        <p class="trip-nearby-lead">${t('trip_near_lead', { place: anchor })}</p>
+      </div>
       <div class="trip-nearby-body">
         <div class="trip-near-chips" role="tablist" aria-label="${t('trip_near_title')}">
           ${chips.map(c => `<button type="button" class="trip-near-chip ${nearbyCategory === c.id ? 'active' : ''}"
             role="tab" aria-selected="${nearbyCategory === c.id ? 'true' : 'false'}"
-            onclick="event.preventDefault();setNearbyCategory('${c.id}')">${c.label}</button>`).join('')}
+            onclick="setNearbyCategory('${c.id}')">${c.label}</button>`).join('')}
         </div>
         <div class="trip-near-list">${cards || `<p class="empty" role="status">${t('trip_near_empty')}</p>`}</div>
+        <p class="trip-near-demo">${t('trip_near_demo')}</p>
       </div>
-    </details>`;
+    </section>`;
   }
 
   function refreshNearbyPanel() {
@@ -813,7 +1340,7 @@
   }
 
   window.setNearbyCategory = function (id) {
-    nearbyCategory = ['stay', 'dining', 'after'].includes(id) ? id : 'stay';
+    nearbyCategory = ['stay', 'dining', 'after'].includes(id) ? id : 'dining';
     highlightedNearbyId = null;
     refreshNearbyPanel();
     if (mapIsLive()) renderTripMap();
@@ -822,11 +1349,12 @@
   window.showNearbyOnMap = function (rawId) {
     highlightedNearbyId = String(rawId || '');
     pendingScrollToMap = true;
-    activeTripTab = 'map';
+    tripMapOpen = true;
+    activeTripTab = 'agenda';
     renderTripPlanning();
   };
 
-  window.addNearbyToDay = function (rawId) {
+  window.addNearbyToDay = function (rawId, dayIso) {
     const c = ac();
     if (!c) return;
     const plan = ensureTripPlan(c);
@@ -836,7 +1364,7 @@
     if (!place) return;
     const thread = buildVisitThread(meetings, plan);
     const focus = ensureFocusedStop(thread);
-    const date = focus?.date || plan.arrivalDate || new Date().toISOString().slice(0, 10);
+    const date = isoOk(dayIso) ? dayIso : (focus?.date || plan.arrivalDate || new Date().toISOString().slice(0, 10));
     const type = nearbyActivityType(place.category);
     plan.activities = plan.activities || [];
     if (plan.activities.some(a => a.nearbyId === place.id)) {
@@ -885,10 +1413,6 @@
       { label: t('trip_item_presentation'), done: prep.presentation === 'prepared' },
       { label: t('trip_item_catalogue'), done: prep.catalogue === 'prepared' }
     ];
-    const start = resolveStart(plan, dest.country);
-    const dir = (co?.lat != null && co?.lng != null)
-      ? `https://www.google.com/maps/dir/?api=1&origin=${start.lat},${start.lng}&destination=${co.lat},${co.lng}`
-      : '';
     return `<section class="trip-host-brief" aria-label="${t('trip_host_title')}">
       <div class="trip-host-head">
         <h4 class="trip-subhead">${t('trip_host_title')}</h4>
@@ -902,7 +1426,6 @@
       </div>
       <div class="trip-host-actions">
         <button type="button" class="btn small" onclick="openTripMapPage('${safe(String(m.id))}')">${t('trip_open_map')}</button>
-        ${dir ? `<a class="btn small outline" href="${dir}" target="_blank" rel="noopener">${t('trip_directions')}</a>` : ''}
         ${confirms.map(x => `<button type="button" class="btn small ${x.done ? 'outline' : ''}" onclick="setTravelPrepStatus('${x.id}','prepared')">${x.done ? '✓ ' : ''}${safe(x.label)}</button>`).join('')}
       </div>
       <div class="trip-host-visitor-prep">
@@ -910,29 +1433,6 @@
         <ul>${readyBits.map(b => `<li class="${b.done ? 'is-ready' : ''}">${b.done ? '✓' : '○'} ${safe(b.label)}</li>`).join('')}</ul>
       </div>
     </section>`;
-  }
-
-  function renderMapPanelHtml(c, meetings, plan, dest, opts) {
-    const homeCountry = (opts && opts.homeCountry) || homeCountryOf(c);
-    const thread = buildVisitThread(meetings, plan);
-    const focus = ensureFocusedStop(thread);
-    const start = resolveStart(plan, dest.country);
-    const dir = focus ? directionsUrl(start, focus) : '';
-    return `<div class="trip-map-page">
-      <div class="trip-map-page-head">
-        <div>
-          <h4 class="trip-subhead">${t('trip_sec_map')}</h4>
-          <p class="muted trip-map-page-lead">${t('trip_map_page_lead')}</p>
-        </div>
-        <div class="trip-map-page-actions">
-          <button type="button" class="btn small outline" onclick="setTripTab('agenda')">${t('trip_back_agenda')}</button>
-          ${dir ? `<a class="btn small" href="${dir}" target="_blank" rel="noopener">${t('trip_directions')}</a>` : ''}
-        </div>
-      </div>
-      <div class="trip-map-block">
-        ${renderMapShellHtml(dest, plan)}
-      </div>
-    </div>`;
   }
 
   function renderAgendaPanelHtml(c, meetings, plan, dest, opts) {
@@ -1023,7 +1523,7 @@
           <span class="trip-stop-main">
             <span class="trip-stop-kicker">${t('trip_stop_confirmed')}${hasPin ? '' : ` · ${t('trip_needs_map_pin')}`}</span>
             <strong class="trip-stop-title">${safe(stop.title)}</strong>
-            <span class="trip-stop-meta">${formatLocalTime(m, dest.country, { homeCountry })}</span>
+            <span class="trip-stop-meta">${formatLocalTime(m, dest.country, { homeCountry, timeOnly: true })}</span>
             <span class="trip-stop-loc">${locationLine(m, co)}</span>
           </span>
         </button>
@@ -1050,7 +1550,7 @@
         <span class="trip-stop-main">
           <span class="trip-stop-kicker">${t('trip_stop_manual')}${hasPin ? '' : ` · ${t('trip_needs_map_pin')}`}</span>
           <strong class="trip-stop-title">${safe(displayPlaceName(stop.title))}</strong>
-          <span class="trip-stop-meta">${safe(stop.date)} ${safe(stop.time)}</span>
+          <span class="trip-stop-meta">${safe(stop.time || '')}</span>
           <span class="trip-stop-loc">${stop.location ? safe(stop.location) : `<span class="tag amber">${t('trip_location_needed')}</span>`}</span>
         </span>
       </button>
@@ -1073,28 +1573,53 @@
     const thread = buildVisitThread(meetings, plan);
     ensureFocusedStop(thread);
 
-    const byDate = {};
-    thread.forEach(stop => {
-      const d = stop.date || 'undated';
-      if (!byDate[d]) byDate[d] = { morning: [], afternoon: [], evening: [] };
-      byDate[d][dayPartForHour(stopHour(stop))].push(stop);
-    });
-    const dateKeys = Object.keys(byDate).sort();
-    const dayHtml = dateKeys.map(dateKey => {
-      const parts = byDate[dateKey];
-      const blocks = ['morning', 'afternoon', 'evening']
-        .filter(p => parts[p].length)
-        .map(p => `<div class="trip-day-block" data-part="${p}">
-          <h5 class="trip-day-part">${t('trip_day_' + p)}</h5>
-          <div class="trip-stop-list" role="list">
-            ${parts[p].map(s => renderStopArticleHtml(s, dest, homeCountry)).join('')}
-          </div>
-        </div>`).join('');
-      return `<div class="trip-day">
-        <div class="trip-day-label">${dateKey === 'undated' ? t('trip_day_undated') : safe(dateKey)}</div>
-        ${blocks}
-      </div>`;
+    // Stops sort by time; arrival legs come before them, departure legs after.
+    const items = thread.map(st => ({
+      date: isoOk(st.date) ? st.date : '',
+      sort: '1' + (st.time || '12:00'),
+      meeting: st.kind === 'meeting',
+      dining: st.kind === 'manual' && st.activity?.type === 'dining',
+      html: renderStopArticleHtml(st, dest, homeCountry)
+    }));
+    if (!hostMode) {
+      tripLegs(plan).forEach(l => items.push({
+        date: l.date,
+        sort: (l.order < 50 ? '0' : '2') + String(l.order).padStart(2, '0'),
+        html: renderLegHtml(l)
+      }));
+      const stay = hotelStay(plan);
+      items.push({ date: isoOk(stay.a) ? stay.a : '', sort: '003', html: renderHotelStepHtml(plan, dest, meetings) });
+    }
+
+    const a = isoOk(plan.arrivalDate) ? plan.arrivalDate : '';
+    const d = isoOk(plan.departureDate) ? plan.departureDate : '';
+    const dates = new Set(items.map(i => i.date).filter(Boolean));
+    if (!hostMode && a && d && d >= a && daysBetweenIso(a, d) <= 21) {
+      for (let x = a; x <= d; x = addDaysIso(x, 1)) dates.add(x);
+    }
+    const timeline = list => `<ol class="trip-timeline">${list
+      .sort((x, y) => x.sort.localeCompare(y.sort))
+      .map(i => `<li>${i.html}</li>`).join('')}</ol>`;
+
+    const dayHtml = [...dates].sort().map(key => {
+      const list = items.filter(i => i.date === key);
+      const n = !hostMode && a && key >= a ? daysBetweenIso(a, key) + 1 : null;
+      const tag = hostMode ? '' : key === a ? t('trip_day_arrival') : key === d ? t('trip_day_departure') : '';
+      return `<section class="trip-day">
+        <header class="trip-day-head">
+          ${n ? `<span class="trip-day-num">${safe(t('trip_day_n', { n }))}</span>` : ''}
+          <h5 class="trip-day-label">${safe(fmtDay(key, { weekday: 'long', day: 'numeric', month: 'long' }))}</h5>
+          ${tag ? `<span class="trip-day-tag">${safe(tag)}</span>` : ''}
+        </header>
+        ${list.length ? timeline(list) + (list.some(i => i.meeting) && !list.some(i => i.dining) ? renderDayDiningHtml(dest, key) : '') : `<p class="trip-day-free">${t('trip_day_free')}
+          <button type="button" class="linklike" onclick="openTripActivityModal()">${t('trip_add_activity')}</button></p>`}
+      </section>`;
     }).join('');
+    const undated = items.filter(i => !i.date);
+    const undatedHtml = undated.length ? `<section class="trip-day">
+        <header class="trip-day-head"><h5 class="trip-day-label">${t('trip_day_undated')}</h5></header>
+        ${timeline(undated)}
+      </section>` : '';
 
     return `<div class="trip-stops-block">
       <div class="trip-stops-head">
@@ -1102,12 +1627,13 @@
         ${hostMode ? '' : `<button type="button" class="btn small outline" onclick="openTripActivityModal()">${t('trip_add_activity')}</button>`}
       </div>
       <p class="muted trip-itinerary-lead">${hostMode ? t('trip_host_schedule_lead') : t('trip_itinerary_lead')}</p>
-      ${thread.length ? dayHtml : `<div class="empty" role="status">${t('trip_itinerary_empty')}</div>`}
+      ${thread.length ? dayHtml + undatedHtml : `<div class="empty" role="status">${t('trip_itinerary_empty')}</div>`}
     </div>`;
   }
 
   function renderMapShellHtml(dest, plan) {
     const starts = startOptionsFor(dest.country);
+    if (plan.hotel && plan.hotel.lat != null) starts.unshift({ key: 'my_hotel', label: t('trip_start_my_hotel', { name: plan.hotel.name }) });
     return `<div class="trip-map-toolbar">
         <div class="trip-map-start">
           <label for="tripStartSelect">${t('trip_start_point')}</label>
@@ -1127,10 +1653,9 @@
       return `<p class="trip-focus-empty" role="status">${t('trip_map_no_stops')}</p>`;
     }
     const hasPin = stopHasCoords(stop);
-    const dir = directionsUrl(start, stop);
     const when = stop.kind === 'meeting'
       ? formatLocalTime(stop.meeting, dest.country, { homeCountry })
-      : `${safe(stop.date)} ${safe(stop.time)}`.trim();
+      : `${safe(fmtDay(stop.date))} ${safe(stop.time)}`.trim();
     const visitBtn = stop.kind === 'meeting'
       ? `<button type="button" class="btn small outline" onclick="openFactoryPrep(${stop.meeting.id})">${t('trip_open_visit')}</button>`
       : '';
@@ -1143,7 +1668,6 @@
         </div>
       </div>
       <div class="trip-focus-actions">
-        ${dir ? `<a class="btn small" href="${dir}" target="_blank" rel="noopener">${t('trip_directions')}</a>` : ''}
         ${visitBtn}
       </div>
     </div>`;
@@ -1186,6 +1710,10 @@
     bus: '<path d="M8 6v6"/><path d="M15 6v6"/><path d="M2 12h19.6"/><path d="M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2 0-.4-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4a2 2 0 0 0-2 2v10h3"/><circle cx="7" cy="18" r="2"/><path d="M9 18h5"/><circle cx="16" cy="18" r="2"/>',
     map: '<path d="M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z"/><path d="M15 5.764v15"/><path d="M9 3.236v15"/>',
     building: '<path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"/><path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2"/><path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"/><path d="M10 6h4"/><path d="M10 10h4"/><path d="M10 14h4"/><path d="M10 18h4"/>',
+    utensils: '<path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/>',
+    clock: '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
+    globe: '<circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/>',
+    check: '<path d="M21.801 10A10 10 0 1 1 17 3.335"/><path d="m9 11 3 3L22 4"/>',
     calendar: '<path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/>',
     pin: '<path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/>',
     receipt: '<path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8"/><path d="M12 17.5v-11"/>',
@@ -1554,7 +2082,7 @@
     }
     plan.updatedAt = new Date().toISOString();
     touchCase(c); persist();
-    if (field === 'startKey' && activeTripTab === 'map') renderTripMap();
+    if (field === 'startKey' && mapIsLive()) renderTripMap();
   };
 
   window.updateTripStayLine = function (value) {
@@ -1777,7 +2305,7 @@
       const routePts = [[start.lat, start.lng]];
 
       L.circleMarker([start.lat, start.lng], { radius: 8, color: '#2f7a81', fillColor: '#7dd3c7', fillOpacity: 0.9 })
-        .addTo(markersLayer).bindPopup(safe(displayPlaceName(start.name)) + '<br><em>' + t('trip_map_demo_start') + '</em>');
+        .addTo(markersLayer).bindPopup(safe(displayPlaceName(start.name)) + '<br><em>' + (start.mine ? t('trip_hotel_your') : t('trip_map_demo_start')) + '</em>');
       bounds.push([start.lat, start.lng]);
 
       thread.forEach(stop => {
@@ -1831,9 +2359,11 @@
         if (isHi) focusNearby = p;
       });
 
+      const live = map; /* timers below must not touch a map that a re-render already removed */
       if (focusNearby) {
-        map.setView([focusNearby.lat, focusNearby.lng], 13);
+        map.setView([focusNearby.lat, focusNearby.lng], 13, { animate: false });
         setTimeout(() => {
+          if (live !== map) return;
           try {
             markersLayer.eachLayer(layer => {
               if (layer.getLatLng && Math.abs(layer.getLatLng().lat - focusNearby.lat) < 1e-6) layer.openPopup();
@@ -1841,14 +2371,15 @@
           } catch (_) {}
         }, 160);
       } else if (focus && stopHasCoords(focus) && mapMarkerByStop[focus.id]) {
-        map.setView([focus.lat, focus.lng], 12);
+        map.setView([focus.lat, focus.lng], 12, { animate: false });
         setTimeout(() => {
+          if (live !== map) return;
           try { mapMarkerByStop[focus.id].openPopup(); } catch (_) {}
         }, 160);
       } else if (bounds.length > 1) {
-        map.fitBounds(bounds, { padding: [28, 28] });
+        map.fitBounds(bounds, { padding: [28, 28], animate: false });
       }
-      setTimeout(() => { try { map.invalidateSize(); } catch (_) {} }, 120);
+      setTimeout(() => { if (live === map) { try { map.invalidateSize(); } catch (_) {} } }, 120);
     } catch (e) {
       mapEl.innerHTML = `<div class="empty" style="padding:24px">${t('trip_map_failed')}</div>`;
     }

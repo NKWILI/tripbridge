@@ -111,13 +111,35 @@
     ).join('')}</div>`;
   }
 
+  const DEMO_LOCAL = ['127.0.0.1', 'localhost'].includes(location.hostname);
+
   function emptyHtml(c) {
     return `<div class="empty pr-empty">
       <strong class="prun-empty-title">${safe(t('prun_locked_title'))}</strong>
       ${safe(t('prun_locked_body'))}<br>
       <button class="btn" style="margin-top:14px" onclick="go('followup')">${safe(t('prun_go_followup'))}</button>
+      ${DEMO_LOCAL ? `<p class="prun-demo-note">${safe(t('prun_demo_note'))}</p>
+        <button type="button" class="btn small outline" onclick="loadDemoPartnership()">${safe(t('prun_demo_load'))}</button>` : ''}
     </div>`;
   }
+
+  /** Local demo only: a fictional partner in the target country with filled-in partnership data. */
+  window.loadDemoPartnership = function () {
+    if (!DEMO_LOCAL) return;
+    const c = ac();
+    if (!c) return;
+    const target = c.targetCountry || (c.originCountry === 'Indonesia' ? 'Germany' : 'Indonesia');
+    const partner = (window.companies || []).find(co => /FICTIONAL/.test(co.name) && co.country === target && Number(co.id) !== Number(c.selectedPartners[0] || -1))
+      || (window.companies || []).find(co => /FICTIONAL/.test(co.name) && co.country === target);
+    if (!partner) return;
+    TB.seedDemoPartnership(c, partner.id, todayIso());
+    runPartnerId = Number(partner.id);
+    runTab = 'overview';
+    save(c);
+    toast(t('toast_prun_demo', { partner: partnerName(partner) }));
+    window.renderPartnership();
+    if (typeof renderJourneyGuide === 'function') renderJourneyGuide();
+  };
 
   function headHtml(c, ids, partner) {
     const switcher = ids.length > 1

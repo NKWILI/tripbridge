@@ -3715,6 +3715,41 @@
  }
 
  /**
+ * Local demo only: fills a running partnership with fictional data relative to `today`
+ * so every tab of step 9 has something to show (late milestone, open shipment items,
+ * a registration due soon, an expired certificate, one open and one closed complaint).
+ */
+ function seedDemoPartnership(c, partnerId, today) {
+ const id = Number(partnerId);
+ const day = isoDay(today) || localDay();
+ const at = n => new Date(Date.parse(day + 'T00:00:00Z') + n * 86400000).toISOString().slice(0, 10);
+ ensureCaseShape(c);
+ shortlistPartner(c, id);
+ if (!c.selectedPartners.length) c.selectedPartners = [id];
+ setPartnershipStatus(c, id, 'partnership_active', 'Demo data');
+ c.partnerRun[id] = emptyPartnerRun({});
+ const plan = { samples: ['done', -60], trial_order: ['done', -30], first_shipment: ['in_progress', 5], quality_review: ['not_started', -2], reorder: ['not_started', 40], yearly_review: ['not_started', 300] };
+ Object.keys(plan).forEach(m => {
+ setRunMilestone(c, id, m, 'status', plan[m][0]);
+ setRunMilestone(c, id, m, 'date', at(plan[m][1]));
+ });
+ logRunContact(c, id, at(-10));
+ const sh1 = addRunShipment(c, id, { ref: 'SH-001', shipDate: at(-20), clearanceDate: at(-5) });
+ shipmentChecklist(c, sh1).forEach(d => {
+ if (d.kind === 'question') setShipmentItem(c, id, sh1.id, d.key, 'no');
+ else if (d.kind === 'status') setShipmentItem(c, id, sh1.id, d.key, 'done');
+ });
+ addRunShipment(c, id, { ref: 'SH-002', shipDate: at(10), clearanceDate: at(35) });
+ runDocumentCatalog(c, day).forEach((d, i) => {
+ const offset = d.registration ? (i === 0 ? 20 : 200) : (d.id === 'iatf' ? -10 : 400);
+ setRunDocument(c, id, d.id, 'expiry', at(offset));
+ });
+ addQualityEntry(c, id, { date: at(-40), shipmentRef: 'Samples', problem: 'Two sample parts outside the drawing tolerance.', cause: 'Old tool used for the sample run.', fix: 'New samples made with the series tool.', prevent: 'Tool check added before every sample run.', status: 'closed' });
+ addQualityEntry(c, id, { date: at(-3), shipmentRef: 'SH-001', problem: 'Noise on 40 brake pads at the incoming inspection.' });
+ return c.partnerRun[id];
+ }
+
+ /**
  * Bring forward open readiness/doc-request actions into followUpTasks without duplicates.
  * Completing a follow-up task does NOT close readiness gaps.
  */
@@ -4142,6 +4177,7 @@
  setReminderChannel,
  upcomingCalendar,
  runAlerts,
+ seedDemoPartnership,
  journeyProgressForCase,
  isSetupComplete,
  isBerlinBrakeTechDemoCase,

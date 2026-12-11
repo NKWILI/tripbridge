@@ -535,6 +535,7 @@
             <span class="rx-muted">${safe(sec)}</span>
           </div>
           ${note ? `<p class="rx-muted" style="margin:6px 0 0">${safe(note)}</p>` : ''}
+          ${typeof window.tbReadinessLessonChip === 'function' ? window.tbReadinessLessonChip(i.id) : ''}
         </div>
         <button type="button" class="rx-toggle ${on ? 'on' : ''}" onclick="toggleReadyRequestSelect(${partnerId},'${i.id}')">${on ? t('rx_in_request') : t('rx_add_request')}</button>
       </div>`;

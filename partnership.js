@@ -286,7 +286,7 @@
         <h2 id="prunShTitle">${safe(t('prun_sh_title'))}</h2>
         <button type="button" class="btn small" onclick="addShipment()">${safe(t('prun_sh_add'))}</button>
       </div>
-      <p class="muted">${safe(t(leadKey))}</p>
+      <p class="muted">${safe(t(leadKey))}</p> ${typeof window.tbLessonChip === 'function' ? `<div class="lx-chip-row">${window.tbLessonChip('p1')}</div>` : ''}
       ${run.shipments.length
         ? `<ul class="prun-sh-list">${run.shipments.map(sh => shipmentHtml(c, partnerId, sh)).join('')}</ul>`
         : `<p class="prun-sh-empty">${safe(t('prun_sh_empty'))}</p>`}
@@ -417,7 +417,7 @@
         <h2 id="prunQTitle">${safe(t('prun_q_title'))}</h2>
         <button type="button" class="btn small" onclick="addQualityEntryUi()">${safe(t('prun_q_add'))}</button>
       </div>
-      <p class="muted">${safe(t(g ? 'prun_q_lead_guided' : 'prun_q_lead'))}</p>
+      <p class="muted">${safe(t(g ? 'prun_q_lead_guided' : 'prun_q_lead'))}</p> ${typeof window.tbLessonChip === 'function' ? `<div class="lx-chip-row">${window.tbLessonChip('p2')}</div>` : ''}
       ${run.quality.length ? `<ul class="prun-q-list">${run.quality.map(q => `<li class="prun-q is-${q.status}">
         <div class="prun-q-head">
           <label class="prun-inline"><span>${safe(t('prun_q_date'))}</span>
@@ -441,7 +441,7 @@
     const range = e => e.start === e.end ? fmtDay(e.start) : `${fmtDay(e.start)} – ${fmtDay(e.end)}`;
     return `<section class="card prun-cal" aria-labelledby="prunCalTitle">
       <h2 id="prunCalTitle">${safe(t('prun_cal_title'))}</h2>
-      <p class="muted">${safe(t('prun_cal_lead'))}</p>
+      <p class="muted">${safe(t('prun_cal_lead'))}</p> ${typeof window.tbLessonChip === 'function' ? `<div class="lx-chip-row">${window.tbLessonChip('p4')}</div>` : ''}
       <ul class="prun-cal-list">${events.map(e => `<li class="prun-cal-item is-${e.kind}">
         <div class="prun-cal-date">${safe(range(e))}</div>
         <div class="prun-item-text">

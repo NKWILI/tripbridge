@@ -1994,4 +1994,36 @@ assert(/Vertrag unterzeichnet/.test(I18N.de.rx_later_hidden_one), 'DE later-stag
   }
 }
 
+// ——— Group B: Learn (slide videos) ———
+{
+  const lctx = { window: {}, console };
+  createContext(lctx);
+  runInContext(tradeSrc, lctx);
+  runInContext(calendarSrc, lctx);
+  runInContext(readFileSync('./learning-data.js', 'utf8'), lctx);
+  const LD = lctx.window.TBLearnData;
+  const OFF = lctx.window.TBTradeData.OFFICIAL;
+  assert(LD && LD.COURSES.length === 13, 'Learn: 13 videos');
+  assert(LD.SERIES_ORDER.every(sr => sr === 'free' ? LD.COURSES.filter(co => co.series === sr).length === 1 : LD.COURSES.filter(co => co.series === sr).length === 4), 'Learn: one free video and four per series');
+  assert(LD.COURSES.every(co => co.chapters.length === 4 && co.chapters.every(ch => ['en', 'de', 'id'].every(l => ch[l] && ch[l].t && ch[l].b))), 'Learn: every chapter has a title and text in en, de and id');
+  assert(LD.COURSES.every(co => ['en', 'de', 'id'].every(l => co.title[l] && co.desc[l])), 'Learn: every video has a title and description in en, de and id');
+  assert(LD.COURSES.every(co => co.sources.length && co.sources.every(k => OFF[k] || LD.LOCAL_SOURCES[k])), 'Learn: every source key resolves to an official or listed source');
+  assert(new Set(LD.COURSES.map(co => co.id)).size === LD.COURSES.length, 'Learn: video ids are unique');
+  const catalogIds = new Set();
+  for (const side of ['Indonesia', 'Germany']) for (const pt of ['Distribution partner', 'Supplier', 'Manufacturer']) {
+    const pr = TB.defaultPartnerReadiness(side, { partnerType: pt });
+    (pr.items || []).forEach(i => catalogIds.add(i.id));
+  }
+  assert(Object.keys(LD.READINESS_LESSONS).every(id => catalogIds.has(id)), 'Learn: every readiness id with a video exists in a readiness catalogue');
+  assert(Object.keys(LD.READINESS_LESSONS).every(id => ['Indonesia', 'Germany'].every(d => LD.course(LD.lessonForReadiness(id, d)))), 'Learn: every readiness link opens an existing video');
+  assert(LD.lessonForReadiness('import_customs', 'Indonesia') === 'd1' && LD.lessonForReadiness('import_customs', 'Germany') === 'i1', 'Learn: customs video follows the import destination');
+  assert(LD.planIncludesCourse('free', 'l0') && LD.planIncludesCourse('free', 'd1') && LD.planIncludesCourse('free', 'i1') && LD.planIncludesCourse('free', 'p1') && !LD.planIncludesCourse('free', 'd2'), 'Learn: free plan has the free video and the first of each series');
+  assert(LD.planIncludesCourse('intel', 'p1') && !LD.planIncludesCourse('intel', 'i3'), 'Learn: Trade Intelligence has the same videos as free');
+  assert(LD.planIncludesCourse('pass', 'd4') && LD.planIncludesCourse('pass', 'i4') && !LD.planIncludesCourse('pass', 'p2'), 'Learn: Partnership Pass adds the route series, not the after-partner series');
+  assert(LD.COURSES.every(co => LD.planIncludesCourse('annual', co.id)), 'Learn: Partnership Annual has every video');
+  assert(LD.seriesForCase({ originCountry: 'Indonesia' }) === 'id_de' && LD.seriesForCase({ originCountry: 'Germany' }) === 'de_id' && LD.seriesForCase({ role: 'indonesian' }) === 'id_de', 'Learn: series follows the company home country');
+  const text = JSON.stringify(LD.COURSES);
+  assert(!/\b\d+(\.\d+)?\s?%/.test(text), 'Learn: no duty rates or percentages in the videos');
+}
+
 console.log('\nAll readiness + onboarding + market intelligence + trade preparation + partner discovery + communication + trip planning + follow-up + journey guide + research integration + Phase 3 presentation acceptance checks passed.');

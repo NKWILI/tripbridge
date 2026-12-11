@@ -1,5 +1,5 @@
 /** Headless acceptance checks for Partnership Readiness, onboarding, market intelligence, trade prep. */
-import { readFileSync } from 'fs';
+import { readFileSync, existsSync } from 'fs';
 import { createContext, runInContext } from 'vm';
 
 const marketSrc = readFileSync('./market-data.js', 'utf8');
@@ -2024,6 +2024,18 @@ assert(/Vertrag unterzeichnet/.test(I18N.de.rx_later_hidden_one), 'DE later-stag
   assert(LD.seriesForCase({ originCountry: 'Indonesia' }) === 'id_de' && LD.seriesForCase({ originCountry: 'Germany' }) === 'de_id' && LD.seriesForCase({ role: 'indonesian' }) === 'id_de', 'Learn: series follows the company home country');
   const text = JSON.stringify(LD.COURSES);
   assert(!/\b\d+(\.\d+)?\s?%/.test(text), 'Learn: no duty rates or percentages in the videos');
+  // Step 1: thumbnails, previews, document links, recommendations
+  const REQ = lctx.window.TBTradeData.REQUIREMENTS;
+  assert(LD.previewOnly('free', 'd2') && !LD.previewOnly('free', 'd1') && !LD.previewOnly('pass', 'd2') && LD.previewOnly('pass', 'p2') && !LD.previewOnly('annual', 'p2'), 'Learn: locked videos are previews only, per plan');
+  assert(Object.entries(LD.REQUIREMENT_LESSONS).every(([rid, [cid, ch]]) => REQ.some(r => r.id === rid) && LD.course(cid) && LD.course(cid).chapters[ch]), 'Learn: every document link points to an existing requirement and chapter');
+  assert(Object.entries(LD.RESOURCE_LESSONS).every(([k, [cid, ch]]) => OFF[k] && LD.course(cid) && LD.course(cid).chapters[ch]), 'Learn: every portal link points to an official source and an existing chapter');
+  assert(LD.COURSES.every(co => LD.PHOTOS[co.thumb] && LD.KINDS.includes(co.kind)), 'Learn: every video has a thumbnail and a type');
+  assert(Object.values(LD.PHOTOS).every(p => existsSync(p.file) && p.author && /^CC (BY|BY-SA) \d\.\d$|^CC0|^Public domain$/.test(p.license) && /^https:\/\/commons\.wikimedia\.org\/wiki\/File:/.test(p.page) && (p.license === 'Public domain' ? !p.licenseUrl : /^https:\/\/creativecommons\.org\//.test(p.licenseUrl))), 'Learn: every thumbnail file exists with author, free licence and Commons link');
+  const rec = LD.recommend({ series: 'de_id', openLessons: ['p2'], step: 'trade', learned: { d1: '2026-12-12' }, exclude: ['l0'], limit: 4 });
+  assert(rec[0] === 'p2' && !rec.includes('l0') && !rec.includes('d1') && rec.length === 4, 'Learn: Up next puts open readiness topics first and skips the current and learned videos');
+  assert(LD.recommend({ series: 'id_de', step: 'trade', learned: {}, limit: 2 })[0] === 'i1', 'Learn: Up next follows the journey step and the series');
+  assert(JSON.stringify(LD.continueWatching({ d2: 1, i1: 0, l0: 3 }, { l0: '2026-12-12' })) === JSON.stringify(['d2', 'i1']), 'Learn: Continue watching lists started videos that are not finished');
+  assert(LD.COURSES.every(co => LD.chapterStarts(co)[0] === 0 && LD.totalSeconds(co) >= 28), 'Learn: chapter times start at 0:00 and every video has a duration');
 }
 
 console.log('\nAll readiness + onboarding + market intelligence + trade preparation + partner discovery + communication + trip planning + follow-up + journey guide + research integration + Phase 3 presentation acceptance checks passed.');

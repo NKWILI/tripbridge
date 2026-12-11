@@ -73,6 +73,7 @@
             <svg class="res-ext" width="14" height="14" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M6 3h7v7M13 3 5 11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
             <span class="sr-only">${esc(tr('res_new_tab'))}</span>
           </a>
+          ${typeof window.tbResourceLessonLink === 'function' ? window.tbResourceLessonLink(l.url) : ''}
         </li>`).join('')}</ul>
       </section>`).join('')}`;
   };

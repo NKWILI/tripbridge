@@ -25,7 +25,7 @@
 
   const COURSES = [
     {
-      id: 'l0', series: 'free', minutes: 3, sources: ['gsp', 'ecCepa', 'a2m'],
+      id: 'l0', thumb: 'port_id', kind: 'start', series: 'free', minutes: 3, sources: ['gsp', 'ecCepa', 'a2m'],
       title: { en: '1 January 2027: what changes for automotive parts between the EU and Indonesia', de: '1. Januar 2027: Was sich für Kfz-Teile zwischen der EU und Indonesien ändert', id: '1 Januari 2027: apa yang berubah untuk suku cadang otomotif antara UE dan Indonesia' },
       desc: { en: 'GSP ends, CEPA is signed but not yet in force. What it means for your next shipment.', de: 'Das APS endet, CEPA ist unterzeichnet, aber noch nicht in Kraft. Was das für Ihre nächste Sendung bedeutet.', id: 'GSP berakhir, CEPA sudah ditandatangani tetapi belum berlaku. Artinya bagi pengiriman Anda berikutnya.' },
       chapters: [
@@ -48,7 +48,7 @@
       ]
     },
     {
-      id: 'd1', series: 'de_id', minutes: 3, sources: ['oss', 'insw', 'beacukai'],
+      id: 'd1', thumb: 'port_id', kind: 'explainer', series: 'de_id', minutes: 3, sources: ['oss', 'insw', 'beacukai'],
       title: { en: 'Indonesian import rules: NIB, Lartas, SNI, BTKI', de: 'Indonesische Einfuhrregeln: NIB, Lartas, SNI, BTKI', id: 'Aturan impor Indonesia: NIB, Lartas, SNI, BTKI' },
       desc: { en: 'What your Indonesian importer must have before your parts can enter.', de: 'Was Ihr indonesischer Importeur braucht, bevor Ihre Teile einreisen können.', id: 'Apa yang harus dimiliki importir Indonesia sebelum suku cadang Anda bisa masuk.' },
       chapters: [
@@ -71,7 +71,7 @@
       ]
     },
     {
-      id: 'd2', series: 'de_id', minutes: 3, sources: ['culture', 'oss'],
+      id: 'd2', thumb: 'warehouse', kind: 'explainer', series: 'de_id', minutes: 3, sources: ['culture', 'oss'],
       title: { en: 'Finding and checking an Indonesian distributor', de: 'Einen indonesischen Händler finden und prüfen', id: 'Mencari dan memeriksa distributor Indonesia' },
       desc: { en: 'Coverage, licences and who decides: what to check before the first meeting.', de: 'Abdeckung, Lizenzen und wer entscheidet: was Sie vor dem ersten Treffen prüfen.', id: 'Cakupan, izin, dan siapa yang memutuskan: apa yang dicek sebelum pertemuan pertama.' },
       chapters: [
@@ -94,7 +94,7 @@
       ]
     },
     {
-      id: 'd3', series: 'de_id', minutes: 3, sources: ['culture', 'skb2027'],
+      id: 'd3', thumb: 'ketupat', kind: 'culture', series: 'de_id', minutes: 3, sources: ['culture', 'skb2027'],
       title: { en: 'Doing business in Indonesia: hierarchy, harmony, Ramadan', de: 'Geschäfte in Indonesien: Hierarchie, Harmonie, Ramadan', id: 'Berbisnis di Indonesia: hierarki, harmoni, Ramadan' },
       desc: { en: 'How meetings, feedback and timing work with Indonesian partners.', de: 'Wie Meetings, Rückmeldungen und Zeitplanung mit indonesischen Partnern funktionieren.', id: 'Cara rapat, umpan balik, dan waktu bekerja dengan mitra Indonesia.' },
       chapters: [
@@ -117,7 +117,7 @@
       ]
     },
     {
-      id: 'd4', series: 'de_id', minutes: 3, sources: ['culture'],
+      id: 'd4', thumb: 'jakarta', kind: 'culture', series: 'de_id', minutes: 3, sources: ['culture'],
       title: { en: 'Your first trip to Jakarta, Cikarang or Surabaya', de: 'Ihre erste Reise nach Jakarta, Cikarang oder Surabaya', id: 'Perjalanan pertama ke Jakarta, Cikarang, atau Surabaya' },
       desc: { en: 'Plan visits, buffers and the follow-up of a first business trip.', de: 'Besuche, Puffer und Nachbereitung einer ersten Geschäftsreise planen.', id: 'Rencanakan kunjungan, waktu cadangan, dan tindak lanjut perjalanan bisnis pertama.' },
       chapters: [
@@ -140,7 +140,7 @@
       ]
     },
     {
-      id: 'i1', series: 'id_de', minutes: 3, sources: ['a2m', 'zoll', 'gsp', 'ecCepa'],
+      id: 'i1', thumb: 'port_de', kind: 'explainer', series: 'id_de', minutes: 3, sources: ['a2m', 'zoll', 'gsp', 'ecCepa'],
       title: { en: 'Into the EU: CN code and origin after GSP', de: 'In die EU: KN-Code und Ursprung nach dem APS', id: 'Masuk ke UE: kode CN dan asal barang setelah GSP' },
       desc: { en: 'What a German importer needs from you for each shipment.', de: 'Was ein deutscher Importeur für jede Sendung von Ihnen braucht.', id: 'Apa yang dibutuhkan importir Jerman dari Anda untuk setiap pengiriman.' },
       chapters: [
@@ -163,7 +163,7 @@
       ]
     },
     {
-      id: 'i2', series: 'id_de', minutes: 3, sources: ['bafa'],
+      id: 'i2', thumb: 'brake', kind: 'explainer', series: 'id_de', minutes: 3, sources: ['bafa'],
       title: { en: 'What German automotive buyers expect', de: 'Was deutsche Automobilkunden erwarten', id: 'Yang diharapkan pembeli otomotif Jerman' },
       desc: { en: 'Quality certificates, sample approval and supply-chain questionnaires.', de: 'Qualitätszertifikate, Musterfreigabe und Fragebögen zur Lieferkette.', id: 'Sertifikat mutu, persetujuan sampel, dan kuesioner rantai pasok.' },
       chapters: [
@@ -186,7 +186,7 @@
       ]
     },
     {
-      id: 'i3', series: 'id_de', minutes: 3, sources: ['culture'],
+      id: 'i3', thumb: 'frankfurt', kind: 'culture', series: 'id_de', minutes: 3, sources: ['culture'],
       title: { en: 'German business culture: time, contracts, feedback', de: 'Deutsche Geschäftskultur: Zeit, Verträge, Rückmeldung', id: 'Budaya bisnis Jerman: waktu, kontrak, umpan balik' },
       desc: { en: 'How German partners plan, decide and give feedback.', de: 'Wie deutsche Partner planen, entscheiden und Rückmeldung geben.', id: 'Cara mitra Jerman merencanakan, memutuskan, dan memberi umpan balik.' },
       chapters: [
@@ -209,7 +209,7 @@
       ]
     },
     {
-      id: 'i4', series: 'id_de', minutes: 3, sources: ['automechanika', 'kemendag'],
+      id: 'i4', thumb: 'frankfurt', kind: 'explainer', series: 'id_de', minutes: 3, sources: ['automechanika', 'kemendag'],
       title: { en: 'Automechanika Frankfurt and the follow-up', de: 'Automechanika Frankfurt und die Nachbereitung', id: 'Automechanika Frankfurt dan tindak lanjutnya' },
       desc: { en: 'Prepare a German trade fair visit and turn contacts into meetings.', de: 'Einen Messebesuch in Deutschland vorbereiten und Kontakte in Termine verwandeln.', id: 'Siapkan kunjungan pameran di Jerman dan ubah kontak menjadi pertemuan.' },
       chapters: [
@@ -232,7 +232,7 @@
       ]
     },
     {
-      id: 'p1', series: 'after', minutes: 3, sources: ['runPage', 'beacukai', 'zoll'],
+      id: 'p1', thumb: 'port_de', kind: 'partnership', series: 'after', minutes: 3, sources: ['runPage', 'beacukai', 'zoll'],
       title: { en: 'Your first shipment, step by step', de: 'Ihre erste Sendung, Schritt für Schritt', id: 'Pengiriman pertama, langkah demi langkah' },
       desc: { en: 'From the trial order to customs clearance, with one checklist per shipment.', de: 'Vom Probeauftrag bis zur Zollabfertigung, mit einer Checkliste pro Sendung.', id: 'Dari pesanan percobaan sampai pengurusan bea cukai, dengan satu daftar periksa per pengiriman.' },
       chapters: [
@@ -255,7 +255,7 @@
       ]
     },
     {
-      id: 'p2', series: 'after', minutes: 3, sources: ['runPage'],
+      id: 'p2', thumb: 'brake', kind: 'partnership', series: 'after', minutes: 3, sources: ['runPage'],
       title: { en: 'Handling a quality complaint (8D)', de: 'Eine Reklamation bearbeiten (8D)', id: 'Menangani keluhan kualitas (8D)' },
       desc: { en: 'Problem, cause, fix, prevention: the order German buyers expect.', de: 'Problem, Ursache, Abhilfe, Vorbeugung: die Reihenfolge, die deutsche Kunden erwarten.', id: 'Masalah, penyebab, perbaikan, pencegahan: urutan yang diharapkan pembeli Jerman.' },
       chapters: [
@@ -278,7 +278,7 @@
       ]
     },
     {
-      id: 'p3', series: 'after', minutes: 3, sources: ['runPage'],
+      id: 'p3', thumb: 'warehouse', kind: 'partnership', series: 'after', minutes: 3, sources: ['runPage'],
       title: { en: 'The yearly partner review', de: 'Das Jahresgespräch mit dem Partner', id: 'Tinjauan tahunan bersama mitra' },
       desc: { en: 'Volumes, quality and terms: keep the partnership healthy every year.', de: 'Mengen, Qualität und Konditionen: die Partnerschaft jedes Jahr gesund halten.', id: 'Volume, kualitas, dan syarat: jaga kemitraan tetap sehat setiap tahun.' },
       chapters: [
@@ -301,7 +301,7 @@
       ]
     },
     {
-      id: 'p4', series: 'after', minutes: 3, sources: ['skb2027', 'runPage'],
+      id: 'p4', thumb: 'ketupat', kind: 'partnership', series: 'after', minutes: 3, sources: ['skb2027', 'runPage'],
       title: { en: 'Planning orders around Lebaran and German holidays', de: 'Aufträge rund um Lebaran und deutsche Feiertage planen', id: 'Merencanakan pesanan seputar Lebaran dan libur Jerman' },
       desc: { en: 'Use the calendar of both countries to avoid late deliveries.', de: 'Den Kalender beider Länder nutzen, um Verspätungen zu vermeiden.', id: 'Gunakan kalender kedua negara untuk menghindari keterlambatan.' },
       chapters: [
@@ -326,6 +326,50 @@
   ];
 
   const SERIES_ORDER = ['free', 'de_id', 'id_de', 'after'];
+  const KINDS = ['start', 'explainer', 'culture', 'partnership'];
+
+  /**
+   * Thumbnails: photos from Wikimedia Commons (free licences), stored in assets/learn/.
+   * Places and objects only, no faces and no company logos. Credits are shown under the player.
+   * All photos were cropped to 16:9 and resized (stated in the credit line).
+   */
+  const PHOTOS = {
+    port_id: { file: 'assets/learn/port-id.webp', title: 'Tanjung Priok container terminal 2006', author: 'Niels Johannes', license: 'CC BY-SA 4.0', licenseUrl: 'https://creativecommons.org/licenses/by-sa/4.0', page: 'https://commons.wikimedia.org/wiki/File:Tanjung_Priok_container_terminal_2006.jpg' },
+    port_de: { file: 'assets/learn/port-de.webp', title: 'Hamburg, Hafen -- 2016 -- 3090', author: 'Dietmar Rabich', license: 'CC BY-SA 4.0', licenseUrl: 'https://creativecommons.org/licenses/by-sa/4.0', page: 'https://commons.wikimedia.org/wiki/File:Hamburg,_Hafen_--_2016_--_3090.jpg' },
+    jakarta: { file: 'assets/learn/jakarta.webp', title: 'View of Jakarta skyline seen from Gambir Station', author: 'Sam Hidayat', license: 'CC BY-SA 4.0', licenseUrl: 'https://creativecommons.org/licenses/by-sa/4.0', page: 'https://commons.wikimedia.org/wiki/File:View_of_Jakarta_skyline_seen_from_Gambir_Station.jpg' },
+    frankfurt: { file: 'assets/learn/frankfurt.webp', title: 'Skyline Frankfurt am Main', author: 'Nicolas Scheuer', license: 'CC BY-SA 2.5', licenseUrl: 'https://creativecommons.org/licenses/by-sa/2.5', page: 'https://commons.wikimedia.org/wiki/File:Skyline_Frankfurt_am_Main.jpg' },
+    brake: { file: 'assets/learn/brake.webp', title: 'Hamulec tarczowy (disc brake in a car)', author: 'Julo', license: 'Public domain', licenseUrl: '', page: 'https://commons.wikimedia.org/wiki/File:Hamulec_tarczowy.jpg' },
+    warehouse: { file: 'assets/learn/warehouse.webp', title: 'Automatisches Hochregallager mit Regalbediengeräten', author: 'Gilgen Logistics AG', license: 'CC BY-SA 4.0', licenseUrl: 'https://creativecommons.org/licenses/by-sa/4.0', page: 'https://commons.wikimedia.org/wiki/File:Automatisches_Hochregallager_mit_Regalbedienger%C3%A4ten.jpg' },
+    ketupat: { file: 'assets/learn/ketupat.webp', title: 'Ketupat dengan sayur pepaya dan opor ayam', author: 'Midori', license: 'CC BY 3.0', licenseUrl: 'https://creativecommons.org/licenses/by/3.0', page: 'https://commons.wikimedia.org/wiki/File:Ketupat_dengan_sayur_pepaya_dan_opor_ayam.JPG' }
+  };
+
+  /** Trade-data requirement id → [video, chapter index] that explains it (Trade preparation cards). */
+  const REQUIREMENT_LESSONS = {
+    id_nib_api: ['d1', 0], id_api: ['d1', 0],
+    id_btki: ['d1', 1], id_pi: ['d1', 2], id_ls: ['d1', 2], id_sni: ['d1', 3],
+    de_cn_taric: ['i1', 0], de_eori: ['i1', 1], de_customs_declaration: ['i1', 1], de_gsp_rex: ['i1', 2],
+    de_iatf_iso: ['i2', 0]
+  };
+
+  /** Official portal (TBTradeData.OFFICIAL key) → [video, chapter index] (Resource library). */
+  const RESOURCE_LESSONS = {
+    oss: ['d1', 0], beacukai: ['d1', 1], insw: ['d1', 2],
+    a2m: ['i1', 0], zoll: ['i1', 1]
+  };
+
+  /** Journey step → videos for that step, by series of the case. */
+  const STEP_LESSONS = {
+    dashboard: { de_id: ['l0'], id_de: ['l0'] },
+    setup: { de_id: ['l0'], id_de: ['l0'] },
+    market: { de_id: ['l0'], id_de: ['l0'] },
+    trade: { de_id: ['d1'], id_de: ['i1'] },
+    partners: { de_id: ['d2'], id_de: ['i2'] },
+    readiness: { de_id: ['d2'], id_de: ['i2'] },
+    meetings: { de_id: ['d3'], id_de: ['i3'] },
+    itinerary: { de_id: ['d4'], id_de: ['i4'] },
+    followup: { de_id: ['d3'], id_de: ['i3'] },
+    partnership: { de_id: ['p1', 'p2', 'p4', 'p3'], id_de: ['p1', 'p2', 'p4', 'p3'] }
+  };
 
   /**
    * Readiness item id → the video that explains it (shown on open items).
@@ -364,6 +408,79 @@
     return plan === 'pass' && co.series !== 'after';
   }
 
+  /** Locked videos play chapter 1 as a preview, then show the plan card. */
+  function previewOnly(plan, courseId) {
+    return !!course(courseId) && !planIncludesCourse(plan, courseId);
+  }
+
+  /** Seconds a chapter plays at speed 1 (reading pace of the subtitle). */
+  function chapterSeconds(co, idx, lang) {
+    const ch = co && co.chapters[idx];
+    if (!ch) return 0;
+    const c2 = ch[lang] || ch.en;
+    const words = String(c2.t).split(/\s+/).length + String(c2.b).split(/\s+/).length;
+    return Math.max(7, Math.round(words * 0.38));
+  }
+
+  /** Start time of each chapter in seconds (English pace, for the chapter list). */
+  function chapterStarts(co) {
+    let acc = 0;
+    return co.chapters.map((_, i) => { const at = acc; acc += chapterSeconds(co, i, 'en'); return at; });
+  }
+
+  function totalSeconds(co) {
+    return co.chapters.reduce((sum, _, i) => sum + chapterSeconds(co, i, 'en'), 0);
+  }
+
+  function requirementLesson(reqId) {
+    const v = REQUIREMENT_LESSONS[reqId];
+    return v ? { id: v[0], chapter: v[1] } : null;
+  }
+
+  /** Requirement ids a video explains (Documents covered). */
+  function requirementsForCourse(courseId) {
+    return Object.keys(REQUIREMENT_LESSONS).filter(k => REQUIREMENT_LESSONS[k][0] === courseId);
+  }
+
+  function resourceLesson(officialKey) {
+    const v = RESOURCE_LESSONS[officialKey];
+    return v ? { id: v[0], chapter: v[1] } : null;
+  }
+
+  function stepLessons(step, series) {
+    const row = STEP_LESSONS[step];
+    return row ? (row[series] || []).slice() : [];
+  }
+
+  /**
+   * "Up next" / "Recommended": open readiness topics first, then the current step,
+   * then the series of the case; videos already learned go last.
+   * opts: { series, openLessons, step, learned, exclude, limit }
+   */
+  function recommend(opts) {
+    const o = opts || {};
+    const series = o.series || 'de_id';
+    const open = new Set(o.openLessons || []);
+    const step = new Set(stepLessons(o.step, series));
+    const learned = o.learned || {};
+    const exclude = new Set(o.exclude || []);
+    const score = co => (open.has(co.id) ? 8 : 0) + (step.has(co.id) ? 4 : 0)
+      + (co.series === series || co.series === 'free' ? 2 : co.series === 'after' ? 1 : 0)
+      - (learned[co.id] ? 20 : 0);
+    return COURSES.filter(co => !exclude.has(co.id))
+      .map((co, i) => ({ id: co.id, s: score(co), i }))
+      .sort((a, b) => b.s - a.s || a.i - b.i)
+      .slice(0, o.limit || 4)
+      .map(x => x.id);
+  }
+
+  /** Started but not finished, most advanced first. progress: { courseId: highest chapter index reached }. */
+  function continueWatching(progress, learned) {
+    const p = progress || {};
+    const l = learned || {};
+    return COURSES.filter(co => Number.isInteger(p[co.id]) && !l[co.id]).map(co => co.id);
+  }
+
   /** importDestination: 'Indonesia' | 'Germany' (from TBCase.importDestinationForCase). */
   function lessonForReadiness(itemId, importDestination) {
     const v = READINESS_LESSONS[itemId];
@@ -371,5 +488,9 @@
     return v || null;
   }
 
-  global.TBLearnData = { COURSES, SERIES_ORDER, LOCAL_SOURCES, READINESS_LESSONS, course, seriesForCase, planIncludesCourse, lessonForReadiness };
+  global.TBLearnData = {
+    COURSES, SERIES_ORDER, KINDS, PHOTOS, LOCAL_SOURCES, READINESS_LESSONS, REQUIREMENT_LESSONS, RESOURCE_LESSONS, STEP_LESSONS,
+    course, seriesForCase, planIncludesCourse, previewOnly, lessonForReadiness, requirementLesson, requirementsForCourse,
+    resourceLesson, stepLessons, recommend, continueWatching, chapterSeconds, chapterStarts, totalSeconds
+  };
 })(typeof window !== 'undefined' ? window : globalThis);

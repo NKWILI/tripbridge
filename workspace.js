@@ -1938,6 +1938,7 @@
           ${when ? `<div><dt>${ic('itinerary')}${t('tp_task_when')}</dt><dd>${safe(when)}</dd></div>` : ''}
         </dl>
         <div class="tp-task-tags"><span class="tp-task-tag">${safe(applicabilityLabel(item.applicability))}</span>${dep}${isDoc ? '' : applies}</div>
+        ${!isDoc && typeof window.tbRequirementLessonCard === 'function' ? window.tbRequirementLessonCard(item.id) : ''}
         <div class="tp-task-actions">
           ${link}
           <button type="button" class="btn small${done ? ' outline' : ''}" onclick="setPrepItemStatus('${item.id}', '${done ? 'not_started' : 'ready'}')">${done ? t('tp_task_mark_open') : `${ic('check')}${t('tp_task_mark_done')}`}</button>

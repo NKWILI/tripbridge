@@ -19,7 +19,7 @@ Both apply to every change. Nothing in them relaxes the rules below.
 | `trip-maps.js`, `followup.js`, `journey-guide.js`, `culture.js`, `presentation.js` | one module per journey area; `presentation.js` holds the German / Indonesian views |
 | `partnership.js` | step 9 "Run the partnership" (milestones, health, per-shipment checklist) and the demo plan badge; data model in `case-engine.js` |
 | `resources.js` | Resource library page: every official portal, read from the data files; journey steps link to it instead of listing portals |
-| `learning.js`, `learning-data.js` | Learn page: short slide videos (EN/DE/ID subtitles, sources, demo plan access) and the video links on readiness, trade, culture, trip and step 9; lesson text lives in `learning-data.js`, facts only from the data files |
+| `learning.js`, `learning-data.js`, `assets/learn/` | Learn: video library and watch page (EN/DE/ID subtitles, sources, chapter-1 preview for locked videos) and the video cards in each journey step; lesson text, photo credits and mappings live in `learning-data.js`, facts only from the data files; thumbnails are Wikimedia Commons photos (free licences, no faces or logos) |
 | `market-data.js`, `trade-data.js`, `companies-data.js`, `calendar-data.js` | research data — every value carries a status and a source |
 | `i18n.js` | `en`, `de`, `id` string blocks; `t(key, vars)` |
 | `smoke-test.mjs` | headless acceptance checks of `case-engine.js` |

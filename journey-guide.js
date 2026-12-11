@@ -14,7 +14,8 @@
     readiness: { titleKey: 'jg_step_readiness', descKey: 'jg_desc_readiness', nextKey: 'jg_next_readiness' },
     meetings: { titleKey: 'jg_step_comms', descKey: 'jg_desc_comms', nextKey: 'jg_next_comms' },
     itinerary: { titleKey: 'jg_step_trip', descKey: 'jg_desc_trip', nextKey: 'jg_next_trip' },
-    followup: { titleKey: 'jg_step_followup', descKey: 'jg_desc_followup', nextKey: 'jg_next_followup' }
+    followup: { titleKey: 'jg_step_followup', descKey: 'jg_desc_followup', nextKey: 'jg_next_followup' },
+    partnership: { titleKey: 'jg_step_partnership', descKey: 'jg_desc_partnership', nextKey: 'jg_next_partnership' }
   };
 
   function tt(key, vars) {
@@ -50,6 +51,7 @@
     if (status === 'completed') return tt('jg_status_done');
     if (status === 'current') return tt('jg_status_current');
     if (status === 'optional') return tt('jg_status_optional');
+    if (status === 'locked') return tt('jg_locked_partnership');
     return tt('jg_status_pending');
   }
 
@@ -103,7 +105,7 @@
   }
 
   function journeyFullyDone(progress) {
-    return progress.steps.every(s => s.status === 'completed' || s.status === 'optional');
+    return progress.steps.every(s => s.status === 'completed' || s.status === 'optional' || s.status === 'locked');
   }
 
   const IN_MODULE_FOCUS = {
@@ -114,7 +116,8 @@
     readiness: '#readinessWorkspace, .ready-item',
     meetings: '#commsChat, #commsTabs',
     itinerary: '#itinerary',
-    followup: '#followup'
+    followup: '#followup',
+    partnership: '#partnershipWorkspace'
   };
 
   /**
@@ -178,6 +181,7 @@
     let sequential = null;
     for (let i = viewIdx + 1; i < steps.length; i++) {
       if (steps[i].id === 'itinerary' && progress.tripOptional) continue;
+      if (steps[i].status === 'locked') continue;
       sequential = steps[i];
       break;
     }
@@ -200,7 +204,8 @@
     const blockers = steps.filter(s =>
       s.index < sequential.index &&
       s.status !== 'completed' &&
-      s.status !== 'optional'
+      s.status !== 'optional' &&
+      s.status !== 'locked'
     );
 
     if (blockers.length) {
@@ -291,13 +296,13 @@
   function renderStepButton(step, opts = {}) {
     const meta = STEP_META[step.id] || {};
     const title = tt(meta.titleKey);
-    const locked = step.status === 'optional';
+    const locked = step.status === 'optional' || step.status === 'locked';
     const recommended = step.isProgressCurrent && step.status !== 'completed';
     const showDesc = step.isViewing || (opts.guided && recommended);
     const desc = stepDesc(step);
     const action = opts.guided && recommended && !step.isViewing ? stepAction(step) : '';
     const statusText = step.isViewing ? tt('jg_status_active')
-      : (recommended ? tt('jg_status_recommended') : (locked ? tt('jg_locked') : statusLabel(step.status)));
+      : (recommended ? tt('jg_status_recommended') : (step.status === 'locked' ? tt('jg_locked_partnership') : (locked ? tt('jg_locked') : statusLabel(step.status))));
     const cls = ['jx-step', 'status-' + step.status, step.isViewing ? 'is-viewing' : '', recommended && !step.isViewing ? 'is-recommended' : '']
       .filter(Boolean).join(' ');
     // Each step shows its own icon; done = filled circle, current = bright ring (no numbers).
@@ -357,7 +362,7 @@
       const page = btn.dataset.page;
       const step = progress.steps.find(s => s.page === page);
       btn.classList.toggle('journey-nav-done', !!(step && step.status === 'completed'));
-      btn.classList.toggle('journey-nav-optional', !!(step && step.status === 'optional'));
+      btn.classList.toggle('journey-nav-optional', !!(step && (step.status === 'optional' || step.status === 'locked')));
     });
   }
 

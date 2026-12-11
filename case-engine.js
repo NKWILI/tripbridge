@@ -1385,6 +1385,7 @@
  else c.tripPlan = normalizeTripPlan(c.tripPlan);
  if (!c.factoryVisits) c.factoryVisits = {};
  if (!c.followUpTasks) c.followUpTasks = [];
+ if (!c.partnerRun || typeof c.partnerRun !== 'object') c.partnerRun = {};
  if (c.contactEmail == null) c.contactEmail = '';
  if (c.contactName == null) c.contactName = '';
  if (c.preferredLanguage == null) c.preferredLanguage = 'en';
@@ -2321,7 +2322,8 @@
  { id: 'readiness', page: 'readiness', index: 5 },
  { id: 'meetings', page: 'meetings', index: 6 },
  { id: 'itinerary', page: 'itinerary', index: 7, optional: true },
- { id: 'followup', page: 'followup', index: 8 }
+ { id: 'followup', page: 'followup', index: 8 },
+ { id: 'partnership', page: 'partnership', index: 9 }
  ];
 
  function caseMeetingsList(c, meetings) {
@@ -2571,21 +2573,30 @@
  readiness: readinessDone,
  meetings: commsDone,
  itinerary: tripDone,
- followup: followDone
+ followup: followDone,
+ partnership: false
  };
+ // Step 9 opens only once Follow-up records a signed agreement or an active partnership.
+ const runIds = c ? runPartnerIds(c) : [];
+ const runLocked = !runIds.length;
+ doneMap.partnership = !runLocked && runIds.some(id => {
+ const run = c.partnerRun && c.partnerRun[id];
+ return !!(run && run.milestones && run.milestones.first_shipment && run.milestones.first_shipment.status === 'done');
+ });
 
  // First incomplete, non-optional-skipped step is the progress "current"
  let progressCurrentId = 'setup';
  for (const step of JOURNEY_STEPS) {
  if (step.id === 'itinerary' && tripOptional) continue;
+ if (step.id === 'partnership' && runLocked) continue;
  if (!doneMap[step.id]) {
  progressCurrentId = step.id;
  break;
  }
  progressCurrentId = step.id; // all done → last step remains current
  }
- if (JOURNEY_STEPS.every(s => doneMap[s.id] || (s.id === 'itinerary' && tripOptional))) {
- progressCurrentId = 'followup';
+ if (JOURNEY_STEPS.every(s => doneMap[s.id] || (s.id === 'itinerary' && tripOptional) || (s.id === 'partnership' && runLocked))) {
+ progressCurrentId = runLocked ? 'followup' : 'partnership';
  }
 
  const pageToStep = {
@@ -2598,13 +2609,15 @@
  readiness: 'readiness',
  meetings: 'meetings',
  itinerary: 'itinerary',
- followup: 'followup'
+ followup: 'followup',
+ partnership: 'partnership'
  };
  const viewingId = pageToStep[currentPage] || null;
 
  const steps = JOURNEY_STEPS.map(meta => {
  let status = 'pending';
  if (meta.id === 'itinerary' && tripOptional && !tripDone) status = 'optional';
+ else if (meta.id === 'partnership' && runLocked) status = 'locked';
  else if (doneMap[meta.id]) status = 'completed';
  else if (meta.id === progressCurrentId) status = 'current';
  else status = 'pending';
@@ -2634,7 +2647,8 @@
  readiness: 'jg_need_readiness',
  meetings: 'jg_need_meetings',
  itinerary: 'jg_need_trip',
- followup: 'jg_need_followup'
+ followup: 'jg_need_followup',
+ partnership: 'jg_need_partnership'
  };
 
  return {
@@ -2644,7 +2658,8 @@
  viewingStepId: viewingId,
  nextStepId: nextPending && nextPending.status !== 'completed' ? nextPending.id : null,
  completedCount,
- totalCount: JOURNEY_STEPS.length,
+ // A locked step 9 is not counted until an agreement is signed.
+ totalCount: runLocked ? JOURNEY_STEPS.length - 1 : JOURNEY_STEPS.length,
  hasCase: !!c,
  setupComplete: setupDone,
  tripOptional,
@@ -3204,6 +3219,284 @@
  return pf;
  }
 
+ /* ——— Run the partnership (journey step 9): after an agreement is signed ——— */
+
+ /** Demo plans. Nothing is charged: the plan only decides which banner a page shows. */
+ const DEMO_PLANS = ['free', 'pass', 'annual', 'intel'];
+ function normalizeDemoPlan(v) {
+ return DEMO_PLANS.includes(v) ? v : 'free';
+ }
+ /** "Run the partnership" belongs to the Partnership Annual plan (soft paywall, demo only). */
+ function planIncludesRun(plan) {
+ return normalizeDemoPlan(plan) === 'annual';
+ }
+
+ const RUN_ACTIVE_STATUSES = ['agreement_signed', 'partnership_active'];
+ const RUN_MILESTONES = ['samples', 'trial_order', 'first_shipment', 'quality_review', 'reorder', 'yearly_review'];
+ const RUN_MILESTONE_STATUSES = ['not_started', 'in_progress', 'done'];
+ const SHIPMENT_ITEM_STATUSES = ['open', 'done', 'na'];
+ const SHIPMENT_QUESTION_ANSWERS = ['unsure', 'yes', 'no'];
+ /** Days without a recorded contact before the partnership needs attention. */
+ const RUN_CONTACT_GAP_DAYS = 45;
+ /** Last day on which Indonesian goods can clear EU customs under GSP: the day before
+ * trade-data.js CEPA.gspTransition.indonesiaLeavesGsp (Reg. (EU) 2025/1951). */
+ function gspLastClearanceDay() {
+ const td = tradeDataApi();
+ const leaves = td && td.CEPA && td.CEPA.gspTransition && isoDay(td.CEPA.gspTransition.indonesiaLeavesGsp);
+ if (!leaves) return '';
+ const d = new Date(Date.parse(leaves + 'T00:00:00Z') - 86400000);
+ return d.toISOString().slice(0, 10);
+ }
+
+ function cepaInForce() {
+ const td = tradeDataApi();
+ return !!(td && td.CEPA && td.CEPA.entryIntoForce && td.CEPA.entryIntoForce.status === 'in_force');
+ }
+
+ function localDay(d = new Date()) {
+ return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+ }
+
+ /** Source link for a checklist item: an OFFICIAL portal, or the source of a trade-data.js requirement. */
+ function runSource(officialKey, requirementId) {
+ const td = tradeDataApi();
+ if (requirementId && td && Array.isArray(td.REQUIREMENTS)) {
+ const r = td.REQUIREMENTS.find(x => x.id === requirementId);
+ if (r && r.sourceUrl) return { name: r.verificationSource || r.name, url: r.sourceUrl };
+ }
+ const o = td && td.OFFICIAL && td.OFFICIAL[officialKey];
+ return o ? { name: o.name, url: o.url } : null;
+ }
+
+ function isoDay(v) {
+ const s = String(v || '').slice(0, 10);
+ return /^\d{4}-\d{2}-\d{2}$/.test(s) ? s : '';
+ }
+
+ function daysBetweenIsoDays(fromIso, toIso) {
+ const a = Date.parse(fromIso + 'T00:00:00Z');
+ const b = Date.parse(toIso + 'T00:00:00Z');
+ if (Number.isNaN(a) || Number.isNaN(b)) return null;
+ return Math.round((b - a) / 86400000);
+ }
+
+ function normalizeShipment(seed = {}) {
+ const items = {};
+ const src = seed.items && typeof seed.items === 'object' ? seed.items : {};
+ Object.keys(src).forEach(k => {
+ const v = src[k];
+ if (SHIPMENT_ITEM_STATUSES.includes(v) || SHIPMENT_QUESTION_ANSWERS.includes(v)) items[k] = v;
+ });
+ // Ids are written into onclick attributes: accept only the generated format.
+ const validId = typeof seed.id === 'string' && /^sh-[a-z0-9]{3,20}$/.test(seed.id);
+ return {
+ id: validId ? seed.id : ('sh-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5)),
+ ref: String(seed.ref || '').slice(0, 60),
+ shipDate: isoDay(seed.shipDate),
+ clearanceDate: isoDay(seed.clearanceDate),
+ items,
+ createdAt: seed.createdAt || new Date().toISOString()
+ };
+ }
+
+ function emptyPartnerRun(seed = {}) {
+ const milestones = {};
+ const src = seed.milestones && typeof seed.milestones === 'object' ? seed.milestones : {};
+ RUN_MILESTONES.forEach(id => {
+ const m = src[id] || {};
+ milestones[id] = {
+ status: RUN_MILESTONE_STATUSES.includes(m.status) ? m.status : 'not_started',
+ date: isoDay(m.date),
+ note: String(m.note || '').slice(0, 500)
+ };
+ });
+ return {
+ milestones,
+ shipments: Array.isArray(seed.shipments) ? seed.shipments.slice(0, 50).map(normalizeShipment) : [],
+ lastContactAt: isoDay(seed.lastContactAt)
+ };
+ }
+
+ function partnerRunFor(c, partnerId) {
+ ensureCaseShape(c);
+ if (!c.partnerRun || typeof c.partnerRun !== 'object') c.partnerRun = {};
+ const id = Number(partnerId);
+ c.partnerRun[id] = emptyPartnerRun(c.partnerRun[id] || {});
+ return c.partnerRun[id];
+ }
+
+ /** True once Follow-up records a signed agreement or an active partnership with this partner. */
+ function isRunUnlocked(c, partnerId) {
+ if (!c || partnerId == null) return false;
+ const pf = c.partnerFollowUp && (c.partnerFollowUp[partnerId] || c.partnerFollowUp[Number(partnerId)]);
+ return !!(pf && RUN_ACTIVE_STATUSES.includes(pf.partnershipStatus));
+ }
+
+ /** Partner ids whose partnership can be run (agreement signed or active). */
+ function runPartnerIds(c) {
+ if (!c || !c.partnerFollowUp) return [];
+ return Object.keys(c.partnerFollowUp)
+ .filter(id => isRunUnlocked(c, id))
+ .map(Number)
+ .filter(id => !Number.isNaN(id));
+ }
+
+ function setRunMilestone(c, partnerId, milestoneId, field, value) {
+ if (!RUN_MILESTONES.includes(milestoneId)) return null;
+ const run = partnerRunFor(c, partnerId);
+ const m = run.milestones[milestoneId];
+ if (field === 'status' && RUN_MILESTONE_STATUSES.includes(value)) m.status = value;
+ else if (field === 'date') m.date = isoDay(value);
+ else if (field === 'note') m.note = String(value || '').slice(0, 500);
+ else return null;
+ return m;
+ }
+
+ function addRunShipment(c, partnerId, seed = {}) {
+ const run = partnerRunFor(c, partnerId);
+ const n = run.shipments.length + 1;
+ const sh = normalizeShipment({ ...seed, ref: seed.ref || ('SH-' + String(n).padStart(3, '0')) });
+ run.shipments.push(sh);
+ return sh;
+ }
+
+ function updateRunShipment(c, partnerId, shipmentId, field, value) {
+ const run = partnerRunFor(c, partnerId);
+ const sh = run.shipments.find(s => s.id === shipmentId);
+ if (!sh) return null;
+ if (field === 'ref') sh.ref = String(value || '').slice(0, 60);
+ else if (field === 'shipDate' || field === 'clearanceDate') sh[field] = isoDay(value);
+ else return null;
+ return sh;
+ }
+
+ function setShipmentItem(c, partnerId, shipmentId, itemKey, value) {
+ const run = partnerRunFor(c, partnerId);
+ const sh = run.shipments.find(s => s.id === shipmentId);
+ if (!sh) return null;
+ const def = shipmentChecklist(c, sh).find(i => i.key === itemKey);
+ if (!def || def.kind === 'info') return null;
+ const allowed = def.kind === 'question' ? SHIPMENT_QUESTION_ANSWERS : SHIPMENT_ITEM_STATUSES;
+ if (!allowed.includes(value)) return null;
+ sh.items[itemKey] = value;
+ return sh;
+ }
+
+ function removeRunShipment(c, partnerId, shipmentId) {
+ const run = partnerRunFor(c, partnerId);
+ const before = run.shipments.length;
+ run.shipments = run.shipments.filter(s => s.id !== shipmentId);
+ return run.shipments.length !== before;
+ }
+
+ /**
+ * Origin rule for goods entering the EU from Indonesia, by expected clearance date.
+ * Wording follows trade-data.js (CEPA.gspTransition, CEPA.entryIntoForce) — no duty rates.
+ */
+ function euOriginRuleFor(clearanceDate) {
+ const day = isoDay(clearanceDate);
+ const lastGsp = gspLastClearanceDay();
+ if (!day || !lastGsp) return 'no_date';
+ if (day <= lastGsp) return 'gsp_rex';
+ return cepaInForce() ? 'cepa' : 'mfn_until_cepa';
+ }
+
+ /**
+ * Checklist for one shipment. Depends on where the goods are imported (the case's
+ * trade direction) and, for imports into the EU, on the expected clearance date.
+ * Each item: { key, kind: 'status' | 'question' | 'info', labelKey, noteKey?, source: { name, url } }.
+ * 'info' items explain a rule and need no answer. Returns [] when the direction is unknown.
+ */
+ function shipmentChecklist(c, shipment) {
+ const dest = c ? importDestinationForCase(c) : null;
+ if (dest !== 'Indonesia' && dest !== 'Germany') return [];
+ const customs = runSource(dest === 'Indonesia' ? 'beacukai' : 'zoll');
+ const items = [
+ { key: 'invoice', kind: 'status', labelKey: 'prun_item_invoice', source: customs },
+ { key: 'packing', kind: 'status', labelKey: 'prun_item_packing', source: customs },
+ { key: 'transport', kind: 'status', labelKey: 'prun_item_transport', source: customs }
+ ];
+ if (dest === 'Indonesia') {
+ const inForce = cepaInForce();
+ items.push(
+ { key: 'btki', kind: 'status', labelKey: 'prun_item_btki', noteKey: 'prun_note_btki', source: runSource('insw') },
+ { key: 'importer_licence', kind: 'status', labelKey: 'prun_item_importer_licence', noteKey: 'prun_note_importer_licence', source: runSource('oss') },
+ { key: 'lartas', kind: 'status', labelKey: 'prun_item_lartas', noteKey: 'prun_note_lartas', source: runSource('insw') },
+ { key: 'sni', kind: 'question', labelKey: 'prun_item_sni', noteKey: 'prun_note_sni', source: runSource('insw') },
+ inForce
+ ? { key: 'origin_id', kind: 'status', labelKey: 'prun_item_origin_id_cepa', noteKey: 'prun_note_origin_id_cepa', source: runSource('ecCepa') }
+ : { key: 'origin_id', kind: 'info', labelKey: 'prun_item_origin_id', noteKey: 'prun_note_origin_id', source: runSource('ecCepa') }
+ );
+ } else {
+ const rule = euOriginRuleFor(shipment && shipment.clearanceDate);
+ items.push(
+ { key: 'cn', kind: 'status', labelKey: 'prun_item_cn', noteKey: 'prun_note_cn', source: runSource('a2m') },
+ { key: 'eori', kind: 'status', labelKey: 'prun_item_eori', noteKey: 'prun_note_eori', source: runSource('zoll', 'de_eori') },
+ { key: 'origin_eu', kind: 'status', labelKey: 'prun_item_origin_eu_' + rule, noteKey: 'prun_note_origin_eu_' + rule, source: runSource(rule === 'gsp_rex' ? 'gsp' : 'ecCepa'), rule }
+ );
+ }
+ return items;
+ }
+
+ /** Open items of a shipment: status items still 'open', questions still 'unsure'. */
+ function shipmentOpenItems(c, shipment) {
+ return shipmentChecklist(c, shipment).filter(def => {
+ if (def.kind === 'info') return false;
+ const v = shipment.items[def.key];
+ return def.kind === 'question' ? (!v || v === 'unsure') : (!v || v === 'open');
+ });
+ }
+
+ /** Most recent contact day with a partner: meetings, meeting outcomes, status changes, manual log. */
+ function lastRunContact(c, partnerId, meetings = []) {
+ const id = Number(partnerId);
+ const days = [];
+ caseMeetingsList(c, meetings)
+ .filter(m => Number(m.companyId) === id && m.status === 'Completed')
+ .forEach(m => days.push(isoDay(m.date)));
+ const pf = c.partnerFollowUp && c.partnerFollowUp[id];
+ if (pf) {
+ (pf.outcomes || []).forEach(o => days.push(isoDay(o.date)));
+ days.push(isoDay(pf.statusChangedAt));
+ }
+ const run = c.partnerRun && c.partnerRun[id];
+ if (run) days.push(isoDay(run.lastContactAt));
+ return days.filter(Boolean).sort().pop() || '';
+ }
+
+ /**
+ * Health of a running partnership. status: 'on_track' | 'attention'.
+ * reasons: [{ key, vars }] — i18n keys explaining every "attention" in words.
+ */
+ function partnershipHealth(c, partnerId, meetings = [], today) {
+ const day = isoDay(today) || localDay();
+ const run = partnerRunFor(c, partnerId);
+ const reasons = [];
+ const last = lastRunContact(c, partnerId, meetings);
+ if (!last) reasons.push({ key: 'prun_reason_no_contact', vars: {} });
+ else {
+ const gap = daysBetweenIsoDays(last, day);
+ if (gap != null && gap > RUN_CONTACT_GAP_DAYS) reasons.push({ key: 'prun_reason_contact_gap', vars: { days: gap } });
+ }
+ RUN_MILESTONES.forEach(id => {
+ const m = run.milestones[id];
+ if (m.status !== 'done' && m.date && m.date < day) {
+ reasons.push({ key: 'prun_reason_milestone_late', vars: { milestone: id, date: m.date } });
+ }
+ });
+ run.shipments.forEach(sh => {
+ const open = shipmentOpenItems(c, sh).length;
+ if (open) reasons.push({ key: 'prun_reason_shipment_open', vars: { ref: sh.ref, count: open } });
+ });
+ return { status: reasons.length ? 'attention' : 'on_track', reasons, lastContact: last };
+ }
+
+ function logRunContact(c, partnerId, day) {
+ const run = partnerRunFor(c, partnerId);
+ run.lastContactAt = isoDay(day) || localDay();
+ return run;
+ }
+
  /**
  * Bring forward open readiness/doc-request actions into followUpTasks without duplicates.
  * Completing a follow-up task does NOT close readiness gaps.
@@ -3598,6 +3891,26 @@
  investTaskMeta,
  nextAction,
  JOURNEY_STEPS,
+ DEMO_PLANS,
+ normalizeDemoPlan,
+ planIncludesRun,
+ RUN_MILESTONES,
+ RUN_MILESTONE_STATUSES,
+ SHIPMENT_ITEM_STATUSES,
+ SHIPMENT_QUESTION_ANSWERS,
+ partnerRunFor,
+ isRunUnlocked,
+ runPartnerIds,
+ setRunMilestone,
+ addRunShipment,
+ updateRunShipment,
+ setShipmentItem,
+ removeRunShipment,
+ shipmentChecklist,
+ shipmentOpenItems,
+ lastRunContact,
+ partnershipHealth,
+ logRunContact,
  journeyProgressForCase,
  isSetupComplete,
  isBerlinBrakeTechDemoCase,

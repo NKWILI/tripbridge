@@ -1237,10 +1237,11 @@ assert(fuSnap.followUpTasks.some(t => TB.normalizeFollowActionStatus(t.status) =
 assert(fuSnap.partnerFollowUp[1].partnershipStatus !== 'agreement_signed', 'No agreement automatically marked signed');
 
 // ——— Partnership Journey Guide progress ———
-assert(Array.isArray(TB.JOURNEY_STEPS) && TB.JOURNEY_STEPS.length === 8, 'Journey has eight steps');
+assert(Array.isArray(TB.JOURNEY_STEPS) && TB.JOURNEY_STEPS.length === 9, 'Journey has nine steps (step 9: Run the partnership)');
 const jEmpty = TB.journeyProgressForCase(null, [], { onboardingComplete: false, currentPage: 'dashboard' });
 assert(jEmpty.currentStepId === 'setup', 'Without a case, journey starts at Company Setup');
-assert(jEmpty.steps.every(s => s.status === 'pending' || s.status === 'current'), 'Empty journey has no completed steps from page visits');
+assert(jEmpty.steps.every(s => s.status === 'pending' || s.status === 'current' || s.status === 'locked'), 'Empty journey has no completed steps from page visits');
+assert(jEmpty.steps[8].status === 'locked' && jEmpty.totalCount === 8, 'Run the partnership is locked and not counted before an agreement');
 assert(jEmpty.steps[0].status === 'current', 'Setup is current before case exists');
 
 const jPads = TB.normalizeProductEntry({ id: 'brake_pads' });
@@ -1880,6 +1881,56 @@ assert(/Vertrag unterzeichnet/.test(I18N.de.rx_later_hidden_one), 'DE later-stag
   const pureDist = all.find(x => x.country === 'Indonesia' && x.type === 'Distribution partner' && !TB.companyBusinessTypes(x).includes('manufacturer'));
   assert(pureDist && TB.readinessPartnerType(pureDist, mfr) === 'Distribution partner', 'Role: a company without the wanted role keeps its own type');
   assert(TB.readinessPartnerType(astra, null) === 'Manufacturing partner', 'Role: no case falls back to the listed type');
+}
+
+// ——— Run the partnership (step 9) ———
+{
+  assert(TB.normalizeDemoPlan('nonsense') === 'free' && TB.planIncludesRun('annual') && !TB.planIncludesRun('pass'), 'Run: demo plan defaults to free; only Annual includes it');
+  const pads = TB.normalizeProductEntry({ id: 'brake_pads' });
+  const deId = TB.createCase({ companyName: 'Run DE', objective: 'find_distributor', originCountry: 'Germany', targetCountry: 'Indonesia', caseProducts: [pads], products: [pads] });
+  TB.ensureCaseShape(deId);
+  assert(!TB.isRunUnlocked(deId, 1), 'Run: locked before any agreement');
+  TB.setPartnershipStatus(deId, 1, 'agreement_signed');
+  assert(TB.isRunUnlocked(deId, 1) && TB.runPartnerIds(deId).includes(1), 'Run: unlocked once the agreement is signed');
+  const jp = TB.journeyProgressForCase(deId, [], { currentPage: 'partnership' });
+  assert(jp.steps[8].status !== 'locked' && jp.totalCount === 9, 'Run: step 9 counts once unlocked');
+
+  const sh = TB.addRunShipment(deId, 1, { shipDate: '2027-02-01', clearanceDate: '2027-03-01' });
+  const idKeys = TB.shipmentChecklist(deId, sh).map(i => i.key);
+  assert(['btki', 'importer_licence', 'lartas', 'sni', 'origin_id'].every(k => idKeys.includes(k)) && !idKeys.includes('cn'), 'Run: goods into Indonesia get the Indonesian import checklist');
+  assert(TB.shipmentChecklist(deId, sh).find(i => i.key === 'sni').kind === 'question', 'Run: SNI is a question, never assumed');
+  assert(TB.setShipmentItem(deId, 1, sh.id, 'sni', 'done') === null && TB.setShipmentItem(deId, 1, sh.id, 'sni', 'no'), 'Run: SNI accepts only yes / no / unsure');
+
+  const idDe = TB.createCase({ companyName: 'Run ID', objective: 'find_distributor', originCountry: 'Indonesia', targetCountry: 'Germany', caseProducts: [pads], products: [pads] });
+  TB.ensureCaseShape(idDe);
+  const early = TB.addRunShipment(idDe, 2, { clearanceDate: '2026-12-20' });
+  const late = TB.addRunShipment(idDe, 2, { clearanceDate: '2027-01-05' });
+  const none = TB.addRunShipment(idDe, 2, {});
+  const ruleOf = s => TB.shipmentChecklist(idDe, s).find(i => i.key === 'origin_eu').rule;
+  assert(ruleOf(early) === 'gsp_rex', 'Run: EU clearance up to 31 Dec 2026 uses GSP / REX');
+  assert(ruleOf(late) === (TD.CEPA.entryIntoForce.status === 'in_force' ? 'cepa' : 'mfn_until_cepa'), 'Run: EU clearance from 1 Jan 2027 follows the CEPA status, never GSP');
+  assert(ruleOf(none) === 'no_date', 'Run: no clearance date asks for one');
+  assert(TB.shipmentChecklist(idDe, late).some(i => i.key === 'cn') && !TB.shipmentChecklist(idDe, late).some(i => i.key === 'btki'), 'Run: goods into Germany get the EU checklist');
+  assert([deId, idDe].every(cc => TB.shipmentChecklist(cc, cc === deId ? sh : late).every(i => i.source && /^https:\/\//.test(i.source.url))), 'Run: every checklist item links an official source');
+  const originId = TB.shipmentChecklist(deId, sh).find(i => i.key === 'origin_id');
+  assert(TD.CEPA.entryIntoForce.status === 'in_force' ? originId.kind === 'status' : (originId.kind === 'info' && TB.setShipmentItem(deId, 1, sh.id, 'origin_id', 'done') === null), 'Run: CEPA origin for Indonesia is information only while CEPA is not in force');
+  assert(TB.shipmentChecklist(idDe, late).find(i => i.key === 'eori').source.url.includes('eori'), 'Run: EORI links the EU EORI page from trade-data.js');
+
+  const h0 = TB.partnershipHealth(deId, 1, [], '2027-01-10');
+  assert(h0.status === 'attention' && h0.reasons.some(r => r.key === 'prun_reason_shipment_open'), 'Run: open shipment documents need attention');
+  TB.logRunContact(deId, 1, '2027-01-01');
+  TB.shipmentChecklist(deId, sh).forEach(i => TB.setShipmentItem(deId, 1, sh.id, i.key, i.kind === 'question' ? 'no' : 'done'));
+  const h1 = TB.partnershipHealth(deId, 1, [], '2027-01-10');
+  assert(h1.status === 'on_track' && !h1.reasons.length, 'Run: on track when contact is recent and documents are done');
+  assert(TB.partnershipHealth(deId, 1, [], '2027-03-10').reasons.some(r => r.key === 'prun_reason_contact_gap'), 'Run: more than 45 days without contact needs attention');
+  TB.setRunMilestone(deId, 1, 'trial_order', 'date', '2027-01-05');
+  assert(TB.partnershipHealth(deId, 1, [], '2027-01-10').reasons.some(r => r.key === 'prun_reason_milestone_late'), 'Run: a passed milestone date needs attention');
+
+  const snap = JSON.parse(JSON.stringify(deId));
+  assert(TB.partnerRunFor(snap, 1).shipments.length === 1 && TB.partnerRunFor(snap, 1).milestones.trial_order.date === '2027-01-05', 'Run: shipments and milestones survive refresh');
+  const legacy = JSON.parse(JSON.stringify(deId)); delete legacy.partnerRun;
+  TB.ensureCaseShape(legacy);
+  assert(legacy.partnerRun && TB.partnerRunFor(legacy, 1).shipments.length === 0, 'Run: cases saved before step 9 load with empty partnership data');
 }
 
 console.log('\nAll readiness + onboarding + market intelligence + trade preparation + partner discovery + communication + trip planning + follow-up + journey guide + research integration + Phase 3 presentation acceptance checks passed.');

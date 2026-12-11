@@ -1980,4 +1980,18 @@ assert(/Vertrag unterzeichnet/.test(I18N.de.rx_later_hidden_one), 'DE later-stag
   assert(/^qe-/.test(TB.partnerRunFor(bad, 5).quality[0].id), 'Group A: tampered quality ids are replaced');
 }
 
+// ——— Local demo partnership data ———
+{
+  const pads = TB.normalizeProductEntry({ id: 'brake_pads' });
+  for (const [origin, target, pid] of [['Germany', 'Indonesia', 1], ['Indonesia', 'Germany', 9]]) {
+    const dc = TB.createCase({ companyName: 'Demo ' + origin, objective: 'find_distributor', originCountry: origin, targetCountry: target, caseProducts: [pads], products: [pads] });
+    TB.seedDemoPartnership(dc, pid, '2026-12-12');
+    const h = TB.partnershipHealth(dc, pid, [], '2026-12-12');
+    const keys = h.reasons.map(r => r.key);
+    assert(TB.isRunUnlocked(dc, pid) && h.status === 'attention', 'Demo data (' + origin + '): partnership unlocked and needs attention');
+    assert(keys.includes('prun_reason_milestone_late') && keys.includes('prun_reason_shipment_open') && keys.includes('prun_reason_quality_open') && keys.some(k => /_soon$|_expired$/.test(k) && /doc|reg/.test(k)), 'Demo data (' + origin + '): every kind of warning is shown');
+    assert(TB.partnerRunFor(dc, pid).shipments.length === 2 && TB.runAlerts(dc, pid, [], '2026-12-12').length > 0, 'Demo data (' + origin + '): shipments and alerts present');
+  }
+}
+
 console.log('\nAll readiness + onboarding + market intelligence + trade preparation + partner discovery + communication + trip planning + follow-up + journey guide + research integration + Phase 3 presentation acceptance checks passed.');

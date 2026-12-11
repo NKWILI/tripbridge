@@ -5,12 +5,14 @@ import { createContext, runInContext } from 'vm';
 const marketSrc = readFileSync('./market-data.js', 'utf8');
 const tradeSrc = readFileSync('./trade-data.js', 'utf8');
 const companiesSrc = readFileSync('./companies-data.js', 'utf8');
+const calendarSrc = readFileSync('./calendar-data.js', 'utf8');
 const engineSrc = readFileSync('./case-engine.js', 'utf8');
 const ctx = { window: {}, console };
 createContext(ctx);
 runInContext(marketSrc, ctx);
 runInContext(tradeSrc, ctx);
 runInContext(companiesSrc, ctx);
+runInContext(calendarSrc, ctx);
 runInContext(engineSrc, ctx);
 const TB = ctx.window.TBCase;
 const MD = ctx.window.TBMarketData;
@@ -1931,6 +1933,51 @@ assert(/Vertrag unterzeichnet/.test(I18N.de.rx_later_hidden_one), 'DE later-stag
   const legacy = JSON.parse(JSON.stringify(deId)); delete legacy.partnerRun;
   TB.ensureCaseShape(legacy);
   assert(legacy.partnerRun && TB.partnerRunFor(legacy, 1).shipments.length === 0, 'Run: cases saved before step 9 load with empty partnership data');
+}
+
+// ——— Group A: documents, quality, calendar alerts, reminders ———
+{
+  const CAL = ctx.window.TBCalendarData;
+  assert(CAL && CAL.EVENTS.every(e => e.status && e.source && e.source.name && e.start <= e.end), 'Group A: every calendar date has a status and a source');
+  assert(CAL.EVENTS.find(e => e.id === 'gsp_end').start === TD.CEPA.gspTransition.indonesiaLeavesGsp, 'Group A: GSP end in the calendar matches trade-data.js');
+  const pads = TB.normalizeProductEntry({ id: 'brake_pads' });
+  const de = TB.createCase({ companyName: 'GA DE', objective: 'find_distributor', originCountry: 'Germany', targetCountry: 'Indonesia', caseProducts: [pads], products: [pads] });
+  TB.ensureCaseShape(de);
+  TB.setPartnershipStatus(de, 5, 'agreement_signed');
+  const deDocs = TB.runDocumentCatalog(de);
+  assert(deDocs.find(d => d.id === 'nib').owner === 'partner' && deDocs.find(d => d.id === 'iatf').owner === 'us', 'Group A: German exporter holds IATF, the Indonesian importer holds the NIB');
+  const imp = TB.createCase({ companyName: 'GA DE buyer', objective: 'find_manufacturer', originCountry: 'Germany', targetCountry: 'Indonesia', caseProducts: [pads], products: [pads] });
+  TB.ensureCaseShape(imp);
+  assert(TB.importDestinationForCase(imp) === 'Germany', 'Group A: a German buyer imports into Germany');
+  const impDocsDec = TB.runDocumentCatalog(imp, '2026-12-12');
+  assert(impDocsDec.find(d => d.id === 'eori').owner === 'us' && impDocsDec.find(d => d.id === 'rex').owner === 'partner', 'Group A: German buyer holds EORI, the Indonesian supplier holds REX');
+  assert(!TB.runDocumentCatalog(imp, TD.CEPA.gspTransition.indonesiaLeavesGsp).some(d => d.id === 'rex'), 'Group A: REX is no longer tracked once Indonesia leaves the GSP');
+  assert(impDocsDec.find(d => d.id === 'eori').registration && !impDocsDec.find(d => d.id === 'iatf').registration, 'Group A: registrations get a re-check date, certificates an expiry date');
+  assert(TB.runDocumentStatus(undefined, '2027-01-10') === 'missing', 'Group A: an unrecorded document is missing, not "not needed"');
+  assert(TB.runDocumentStatus({ expiry: '2027-01-20' }, '2027-01-10') === 'soon' && TB.runDocumentStatus({ expiry: '2026-12-01' }, '2027-01-10') === 'expired' && TB.runDocumentStatus({}, '2027-01-10') === 'missing' && TB.runDocumentStatus({ notNeeded: true }, '2027-01-10') === 'na', 'Group A: document status missing / soon / expired / not needed');
+  TB.logRunContact(de, 5, '2027-01-08');
+  TB.setRunDocument(de, 5, 'nib', 'expiry', '2027-01-20');
+  const h = TB.partnershipHealth(de, 5, [], '2027-01-10');
+  assert(h.reasons.some(r => r.key === 'prun_reason_reg_soon'), 'Group A: a registration due for a re-check within 30 days needs attention');
+  assert(TB.setRunDocument(de, 5, 'unknown_doc', 'expiry', '2027-01-20') === null, 'Group A: only catalogue documents can be set');
+  const q = TB.addQualityEntry(de, 5, { problem: 'Noise on brake pads', shipmentRef: 'SH-001' });
+  assert(TB.partnershipHealth(de, 5, [], '2027-01-10').reasons.some(r => r.key === 'prun_reason_quality_open'), 'Group A: an open complaint needs attention');
+  TB.updateQualityEntry(de, 5, q.id, 'status', 'closed');
+  assert(!TB.partnershipHealth(de, 5, [], '2027-01-10').reasons.some(r => r.key === 'prun_reason_quality_open'), 'Group A: a closed complaint no longer needs attention');
+  const alerts = TB.runAlerts(de, 5, [], '2027-01-28');
+  assert(alerts.some(a => a.eventId === 'idul_fitri') && alerts.some(a => a.eventId === 'ramadan'), 'Group A: Ramadan and Idul Fitri alerts appear six weeks ahead');
+  assert(alerts.some(a => a.key === 'prun_alert_reg_expired'), 'Group A: an overdue registration re-check appears in the alerts');
+  assert(TB.runAlerts(de, 5, [], '2026-12-12').some(a => a.kind === 'rule' && a.intel), 'Group A: rule changes appear as Trade Intelligence alerts');
+  assert(TB.reminderChannelFor(de, 5) === 'email', 'Group A: German company defaults to email reminders');
+  const id = TB.createCase({ companyName: 'GA ID', objective: 'find_distributor', originCountry: 'Indonesia', targetCountry: 'Germany', caseProducts: [pads], products: [pads] });
+  TB.ensureCaseShape(id);
+  assert(TB.reminderChannelFor(id, 6) === 'whatsapp', 'Group A: Indonesian company defaults to WhatsApp reminders');
+  assert(TB.setReminderChannel(id, 6, 'sms') === null && TB.setReminderChannel(id, 6, 'email') === 'email', 'Group A: only email or WhatsApp');
+  const snap = JSON.parse(JSON.stringify(de));
+  const run = TB.partnerRunFor(snap, 5);
+  assert(run.documents.nib.expiry === '2027-01-20' && run.quality.length === 1 && run.quality[0].status === 'closed', 'Group A: documents and quality log survive refresh');
+  const bad = JSON.parse(JSON.stringify(de)); bad.partnerRun[5].quality[0].id = '"><script>';
+  assert(/^qe-/.test(TB.partnerRunFor(bad, 5).quality[0].id), 'Group A: tampered quality ids are replaced');
 }
 
 console.log('\nAll readiness + onboarding + market intelligence + trade preparation + partner discovery + communication + trip planning + follow-up + journey guide + research integration + Phase 3 presentation acceptance checks passed.');

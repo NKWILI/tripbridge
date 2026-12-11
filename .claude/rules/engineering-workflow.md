@@ -14,7 +14,7 @@ Match the process to the risk. Most work is **standard**.
 |---|---|---|
 | **Small** | a wrong string or translation, a CSS fix on one screen, a stale doc link | investigate → implement → gates → PR. No spec, no research, no ADR |
 | **Standard** | a new screen or module, a change to a journey step, a new filter or rule in `case-engine.js` | the full table below, research only if something is unfamiliar |
-| **High risk** | anything shown to users as a legal, customs or tariff fact (CEPA, GSP, HS codes, import licences); real company names, logos or contact data; anything stored about a person in `localStorage`; `vercel.json` and deploy settings; the case-study deliverables in `docs/case-study/` | everything, plus external research against primary sources, independent review in a fresh context, and the Vercel preview checked before merge |
+| **High risk** | anything shown to users as a legal, customs or tariff fact (CEPA, GSP, HS codes, import licences); real company names, logos or contact data; anything stored about a person in `localStorage`; `vercel.json` and deploy settings | everything, plus external research against primary sources, independent review in a fresh context, and the Vercel preview checked before merge |
 
 Arguing about the weight costs less than using the wrong one. When unsure,
 say which you picked and why.
@@ -66,7 +66,7 @@ Do not open an editor. In order:
 1. State the business objective in one sentence and have it corrected.
 2. Read the code that already touches the area, and `smoke-test.mjs` for what
    is asserted about it.
-3. Read `docs/case-study/` and `docs/adr/` for the approved rule.
+3. Read `docs/domains/` and `docs/adr/` for the approved rule.
 4. Say whether the functionality already exists — it often half does
    (example: the German / Indonesian views existed in `presentation.js` before
    a reviewer reported them missing).
@@ -81,7 +81,7 @@ Do not open an editor. In order:
 | | |
 |---|---|
 | What the code does | read the `.js` files — this is behaviour, not intent |
-| What the product promises | `docs/case-study/`, `docs/adr/`, the course brief — this is the rule |
+| What the product promises | `docs/domains/`, `docs/adr/`, the course brief — this is the rule |
 | What someone once planned or reported | `docs/archive/` and the older reports in `docs/` — this is history, not a requirement |
 
 A review or report that lists work is input to stage 2, not a plan. Establish

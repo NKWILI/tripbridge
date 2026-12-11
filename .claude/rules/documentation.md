@@ -14,7 +14,6 @@ document is true.
 
 | Directory | Holds | Does not hold |
 |---|---|---|
-| `docs/case-study/` | the course deliverables, one file per task of the brief (`TASK_<n>_…md`) — authoritative for the examiners | implementation notes |
 | `docs/architecture/` | system-wide design: script load order, globals, data flow, storage | one screen's rules |
 | `docs/adr/` | decisions with long-term consequences, and why | routine choices |
 | `docs/domains/` | product rules per area (readiness, partner fit, trade claims), approved behaviour | implementation plans |
@@ -60,7 +59,7 @@ the work ships — after anything durable in it moves into the permanent
 documents.
 
 A **specification** is permanent. It describes behaviour that is approved or
-implemented, and lives in `docs/domains/` or `docs/case-study/`.
+implemented, and lives in `docs/domains/`.
 
 Never treat a plan, a review or an audit as evidence that something works.
 Read the code and run the gates.
@@ -86,7 +85,7 @@ Do not restate what the code already defines:
 | `i18n.js` | string lists or translation tables |
 | `market-data.js`, `trade-data.js`, `companies-data.js` | copies of figures, HS codes or company lists |
 | `case-engine.js` + `smoke-test.mjs` | readiness question lists, fit scoring rules restated |
-| `docs/domains/`, `docs/case-study/` | what the rules mean and why |
+| `docs/domains/` | what the rules mean and why |
 | `docs/adr/` | why the design is this way |
 
 Link to the file and line that implements a rule where it helps.
@@ -102,13 +101,13 @@ read:
 
 Track whether something is *implemented* separately from whether the document
 is *approved* — they are different questions and conflating them is how plans
-get mistaken for specs. Values in a case-study draft that still need a group
-decision are marked **[A]**.
+get mistaken for specs. Values that still need a group decision are marked
+**[A]**.
 
 ## Language
 
-Engineering documentation and the case-study deliverables in English (the brief
-asks for initial content in English). The product interface is trilingual —
+Engineering documentation in English (the brief asks for initial content in
+English). The product interface is trilingual —
 English, German, Bahasa Indonesia — and that copy lives in `i18n.js`, never in
 Markdown.
 

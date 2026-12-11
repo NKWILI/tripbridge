@@ -3310,10 +3310,18 @@
  note: String(m.note || '').slice(0, 500)
  };
  });
+ const documents = {};
+ const srcDocs = seed.documents && typeof seed.documents === 'object' ? seed.documents : {};
+ Object.keys(srcDocs).forEach(k => {
+ if (/^[a-z_]{2,20}$/.test(k)) documents[k] = normalizeRunDocument(srcDocs[k]);
+ });
  return {
  milestones,
  shipments: Array.isArray(seed.shipments) ? seed.shipments.slice(0, 50).map(normalizeShipment) : [],
- lastContactAt: isoDay(seed.lastContactAt)
+ lastContactAt: isoDay(seed.lastContactAt),
+ documents,
+ quality: Array.isArray(seed.quality) ? seed.quality.slice(0, 100).map(normalizeQualityEntry) : [],
+ reminderChannel: REMINDER_CHANNELS.includes(seed.reminderChannel) ? seed.reminderChannel : ''
  };
  }
 
@@ -3488,6 +3496,15 @@
  const open = shipmentOpenItems(c, sh).length;
  if (open) reasons.push({ key: 'prun_reason_shipment_open', vars: { ref: sh.ref, count: open } });
  });
+ runDocumentCatalog(c, day).forEach(d => {
+ const doc = normalizeRunDocument(run.documents[d.id] || {});
+ if (!runDocumentNeedsAttention(doc, day)) return;
+ const pre = d.registration ? 'prun_reason_reg_' : 'prun_reason_doc_';
+ if (runDocumentStatus(doc, day) === 'expired') reasons.push({ key: pre + 'expired', vars: { doc: d.id } });
+ else reasons.push({ key: pre + 'soon', vars: { doc: d.id, date: doc.expiry } });
+ });
+ const openQ = run.quality.filter(q => q.status === 'open').length;
+ if (openQ) reasons.push({ key: 'prun_reason_quality_open', vars: { count: openQ } });
  return { status: reasons.length ? 'attention' : 'on_track', reasons, lastContact: last };
  }
 
@@ -3495,6 +3512,206 @@
  const run = partnerRunFor(c, partnerId);
  run.lastContactAt = isoDay(day) || localDay();
  return run;
+ }
+
+ /* ——— Group A: documents, quality log, calendar alerts, reminders ——— */
+
+ const RUN_DOC_STATUSES = ['missing', 'valid', 'soon', 'expired', 'na'];
+ const RUN_DOC_SOON_DAYS = 90;
+ const QUALITY_STATUSES = ['open', 'closed'];
+ const REMINDER_CHANNELS = ['email', 'whatsapp'];
+
+ function calendarDataApi() {
+ return (typeof global !== 'undefined' && global.TBCalendarData)
+ ? global.TBCalendarData
+ : (typeof window !== 'undefined' ? window.TBCalendarData : null);
+ }
+
+ /** True when the case company ships the goods (the goods leave its own country). */
+ function caseShipsGoods(c) {
+ const dest = importDestinationForCase(c);
+ const home = normalizeCorridorCountry(c.originCountry) || (c.role === 'indonesian' ? 'Indonesia' : c.role === 'german' ? 'Germany' : null);
+ return !!(dest && home && dest !== home);
+ }
+
+ /**
+ * Documents worth tracking for this partnership, by import destination.
+ * holder: 'importer' or 'supplier'; mapped to 'us' / 'partner' by who ships the goods.
+ * requirement: trade-data.js requirement id for the source link, when one exists.
+ */
+ function runDocumentCatalog(c, today) {
+ const dest = c ? importDestinationForCase(c) : null;
+ if (dest !== 'Indonesia' && dest !== 'Germany') return [];
+ // registration: true — no expiry date in trade-data.js; tracked as a re-check date.
+ const docs = dest === 'Indonesia'
+ ? [
+ { id: 'nib', holder: 'importer', official: 'oss', registration: true },
+ { id: 'pi', holder: 'importer', official: 'insw', conditional: true },
+ { id: 'sni_cert', holder: 'supplier', official: 'insw', conditional: true }
+ ]
+ : [
+ { id: 'eori', holder: 'importer', official: 'zoll', requirement: 'de_eori', registration: true }
+ ];
+ // REX only matters while GSP applies to Indonesia (until the day before it leaves the GSP).
+ const lastGsp = gspLastClearanceDay();
+ if (dest === 'Germany' && lastGsp && (isoDay(today) || localDay()) <= lastGsp) {
+ docs.push({ id: 'rex', holder: 'supplier', official: 'gsp', conditional: true, registration: true });
+ }
+ docs.push({ id: 'iatf', holder: 'supplier', official: null, conditional: true });
+ const weShip = caseShipsGoods(c);
+ return docs.map(d => ({
+ ...d,
+ registration: !!d.registration,
+ owner: (d.holder === 'supplier') === weShip ? 'us' : 'partner',
+ labelKey: 'prun_doc_' + d.id,
+ noteKey: 'prun_doc_note_' + d.id,
+ source: d.official || d.requirement ? runSource(d.official, d.requirement) : null
+ }));
+ }
+
+ function normalizeRunDocument(seed = {}) {
+ return {
+ expiry: isoDay(seed.expiry),
+ notNeeded: !!seed.notNeeded
+ };
+ }
+
+ /** missing | valid | soon | expired | na */
+ function runDocumentStatus(doc, today) {
+ if (!doc) return 'missing';
+ if (doc.notNeeded) return 'na';
+ if (!doc.expiry) return 'missing';
+ const days = daysBetweenIsoDays(today, doc.expiry);
+ if (days == null) return 'missing';
+ if (days < 0) return 'expired';
+ if (days <= RUN_DOC_SOON_DAYS) return 'soon';
+ return 'valid';
+ }
+
+ /** Expired, or due within 30 days: the threshold the health check and the tab badge share. */
+ function runDocumentNeedsAttention(doc, today) {
+ const status = runDocumentStatus(doc, today);
+ if (status === 'expired') return true;
+ return status === 'soon' && daysBetweenIsoDays(today, doc.expiry) <= 30;
+ }
+
+ function setRunDocument(c, partnerId, docId, field, value) {
+ if (!runDocumentCatalog(c).some(d => d.id === docId)) return null;
+ const run = partnerRunFor(c, partnerId);
+ const doc = normalizeRunDocument(run.documents[docId] || {});
+ if (field === 'expiry') doc.expiry = isoDay(value);
+ else if (field === 'notNeeded') doc.notNeeded = !!value;
+ else return null;
+ run.documents[docId] = doc;
+ return doc;
+ }
+
+ function normalizeQualityEntry(seed = {}) {
+ const validId = typeof seed.id === 'string' && /^qe-[a-z0-9]{3,20}$/.test(seed.id);
+ const text = v => String(v || '').slice(0, 1000);
+ return {
+ id: validId ? seed.id : ('qe-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5)),
+ date: isoDay(seed.date),
+ shipmentRef: String(seed.shipmentRef || '').slice(0, 60),
+ problem: text(seed.problem),
+ cause: text(seed.cause),
+ fix: text(seed.fix),
+ prevent: text(seed.prevent),
+ status: QUALITY_STATUSES.includes(seed.status) ? seed.status : 'open'
+ };
+ }
+
+ function addQualityEntry(c, partnerId, seed = {}) {
+ const run = partnerRunFor(c, partnerId);
+ const entry = normalizeQualityEntry({ date: localDay(), ...seed });
+ run.quality.unshift(entry);
+ return entry;
+ }
+
+ function updateQualityEntry(c, partnerId, entryId, field, value) {
+ const run = partnerRunFor(c, partnerId);
+ const e = run.quality.find(q => q.id === entryId);
+ if (!e) return null;
+ if (field === 'status') {
+ if (!QUALITY_STATUSES.includes(value)) return null;
+ e.status = value;
+ } else if (field === 'date') e.date = isoDay(value);
+ else if (field === 'shipmentRef') e.shipmentRef = String(value || '').slice(0, 60);
+ else if (['problem', 'cause', 'fix', 'prevent'].includes(field)) e[field] = String(value || '').slice(0, 1000);
+ else return null;
+ return e;
+ }
+
+ function removeQualityEntry(c, partnerId, entryId) {
+ const run = partnerRunFor(c, partnerId);
+ const before = run.quality.length;
+ run.quality = run.quality.filter(q => q.id !== entryId);
+ return run.quality.length !== before;
+ }
+
+ /** Default reminder channel: WhatsApp for an Indonesian company, email for a German one. */
+ function defaultReminderChannel(c) {
+ const home = c && (normalizeCorridorCountry(c.originCountry) || (c.role === 'indonesian' ? 'Indonesia' : 'Germany'));
+ return home === 'Indonesia' ? 'whatsapp' : 'email';
+ }
+
+ function reminderChannelFor(c, partnerId) {
+ const run = partnerRunFor(c, partnerId);
+ return REMINDER_CHANNELS.includes(run.reminderChannel) ? run.reminderChannel : defaultReminderChannel(c);
+ }
+
+ function setReminderChannel(c, partnerId, channel) {
+ if (!REMINDER_CHANNELS.includes(channel)) return null;
+ const run = partnerRunFor(c, partnerId);
+ run.reminderChannel = channel;
+ return channel;
+ }
+
+ /** Calendar events still to come (or running) on `today`, earliest first. */
+ function upcomingCalendar(today) {
+ const cal = calendarDataApi();
+ const day = isoDay(today) || localDay();
+ return ((cal && cal.EVENTS) || []).filter(e => e.end >= day).slice().sort((a, b) => a.start.localeCompare(b.start));
+ }
+
+ /**
+ * "What needs you soon" for one partnership, earliest first.
+ * Each alert: { key, vars, date, kind: 'document' | 'milestone' | 'calendar' | 'rule' | 'quality', intel? }.
+ */
+ function runAlerts(c, partnerId, meetings = [], today) {
+ const day = isoDay(today) || localDay();
+ const run = partnerRunFor(c, partnerId);
+ const alerts = [];
+ runDocumentCatalog(c, day).forEach(d => {
+ const doc = normalizeRunDocument(run.documents[d.id] || {});
+ const status = runDocumentStatus(doc, day);
+ const pre = d.registration ? 'prun_alert_reg_' : 'prun_alert_doc_';
+ if (status === 'expired') alerts.push({ key: pre + 'expired', vars: { doc: d.id, date: doc.expiry }, date: doc.expiry, kind: 'document' });
+ else if (status === 'soon') alerts.push({ key: pre + 'soon', vars: { doc: d.id, date: doc.expiry, days: daysBetweenIsoDays(day, doc.expiry) }, date: doc.expiry, kind: 'document' });
+ });
+ RUN_MILESTONES.forEach(id => {
+ const m = run.milestones[id];
+ if (m.status === 'done' || !m.date) return;
+ const days = daysBetweenIsoDays(day, m.date);
+ if (days == null) return;
+ if (days < 0) alerts.push({ key: 'prun_alert_ms_late', vars: { milestone: id, date: m.date }, date: m.date, kind: 'milestone' });
+ else if (days <= 14) alerts.push({ key: 'prun_alert_ms_soon', vars: { milestone: id, date: m.date, days }, date: m.date, kind: 'milestone' });
+ });
+ upcomingCalendar(day).forEach(e => {
+ const days = daysBetweenIsoDays(day, e.start);
+ if (days == null || days > e.warnDays) return;
+ alerts.push({
+ key: days <= 0 ? 'prun_alert_cal_now' : 'prun_alert_cal_soon',
+ vars: { event: e.id, date: e.start, days: Math.max(days, 0) },
+ date: e.start,
+ kind: e.kind === 'trade_rule' ? 'rule' : 'calendar',
+ intel: e.kind === 'trade_rule',
+ eventId: e.id
+ });
+ });
+ const openQ = run.quality.filter(q => q.status === 'open');
+ if (openQ.length) alerts.push({ key: 'prun_alert_quality_open', vars: { count: openQ.length }, date: day, kind: 'quality' });
+ return alerts.sort((a, b) => String(a.date).localeCompare(String(b.date)));
  }
 
  /**
@@ -3911,6 +4128,20 @@
  lastRunContact,
  partnershipHealth,
  logRunContact,
+ RUN_DOC_STATUSES,
+ QUALITY_STATUSES,
+ REMINDER_CHANNELS,
+ runDocumentCatalog,
+ runDocumentStatus,
+ runDocumentNeedsAttention,
+ setRunDocument,
+ addQualityEntry,
+ updateQualityEntry,
+ removeQualityEntry,
+ reminderChannelFor,
+ setReminderChannel,
+ upcomingCalendar,
+ runAlerts,
  journeyProgressForCase,
  isSetupComplete,
  isBerlinBrakeTechDemoCase,

@@ -19,7 +19,7 @@ Both apply to every change. Nothing in them relaxes the rules below.
 | `trip-maps.js`, `followup.js`, `journey-guide.js`, `culture.js`, `presentation.js` | one module per journey area; `presentation.js` holds the German / Indonesian views |
 | `partnership.js` | step 9 "Run the partnership" (milestones, health, per-shipment checklist) and the demo plan badge; data model in `case-engine.js` |
 | `resources.js` | Resource library page: every official portal, read from the data files; journey steps link to it instead of listing portals |
-| `market-data.js`, `trade-data.js`, `companies-data.js` | research data — every value carries a status and a source |
+| `market-data.js`, `trade-data.js`, `companies-data.js`, `calendar-data.js` | research data — every value carries a status and a source |
 | `i18n.js` | `en`, `de`, `id` string blocks; `t(key, vars)` |
 | `smoke-test.mjs` | headless acceptance checks of `case-engine.js` |
 

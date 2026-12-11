@@ -136,6 +136,7 @@
   function reasonText(r) {
     const vars = { ...r.vars };
     if (vars.milestone) vars.milestone = t('prun_ms_' + vars.milestone);
+    if (vars.doc) vars.doc = t('prun_doc_' + vars.doc);
     if (vars.date) vars.date = fmtDay(vars.date);
     return t(r.key, vars);
   }
@@ -273,14 +274,174 @@
   function glossaryHtml(c) {
     if (!guided()) return '';
     const dest = TB.importDestinationForCase ? TB.importDestinationForCase(c) : null;
-    const terms = dest === 'Indonesia' ? ['btki', 'nib', 'lartas', 'sni', 'cepa']
-      : dest === 'Germany' ? ['cn', 'eori', 'gsp', 'rex', 'mfn', 'cepa'] : [];
+    const terms = dest === 'Indonesia' ? ['btki', 'nib', 'lartas', 'sni', 'cepa', 'iatf']
+      : dest === 'Germany' ? ['cn', 'eori', 'gsp', 'rex', 'mfn', 'cepa', 'iatf'] : [];
     if (!terms.length) return '';
     return `<section class="card prun-glossary" aria-labelledby="prunGlossTitle">
       <h2 id="prunGlossTitle">${safe(t('prun_gloss_title'))}</h2>
       <dl>${terms.map(k => `<dt>${safe(t('prun_gloss_' + k + '_t'))}</dt><dd>${safe(t('prun_gloss_' + k + '_d'))}</dd>`).join('')}</dl>
     </section>`;
   }
+
+  /* ——— Group A: tabs, alerts, reminders, documents, quality, calendar ——— */
+
+  const RUN_TABS = ['overview', 'shipments', 'documents', 'quality', 'calendar'];
+  let runTab = 'overview';
+  let reminderPreviewOpen = false;
+
+  function tabsHtml(c, partnerId) {
+    const run = TB.partnerRunFor(c, partnerId);
+    const counts = {
+      shipments: run.shipments.reduce((n, sh) => n + TB.shipmentOpenItems(c, sh).length, 0),
+      documents: TB.runDocumentCatalog(c, todayIso()).filter(d => TB.runDocumentNeedsAttention(run.documents[d.id] || {}, todayIso())).length,
+      quality: run.quality.filter(q => q.status === 'open').length
+    };
+    return `<div class="prun-tabs" role="tablist" aria-label="${safe(t('title_partnership'))}">${RUN_TABS.map(id => {
+      const n = counts[id] || 0;
+      return `<button type="button" role="tab" class="prun-tab${id === runTab ? ' is-on' : ''}" aria-selected="${id === runTab}" onclick="setRunTab('${id}')">
+        ${safe(t('prun_tab_' + id))}${n ? `<span class="prun-tab-count" aria-label="${safe(t('prun_tab_open', { count: n }))}">${n}</span>` : ''}
+      </button>`;
+    }).join('')}</div>`;
+  }
+
+  function alertText(a) {
+    const vars = { ...a.vars };
+    if (vars.milestone) vars.milestone = t('prun_ms_' + vars.milestone);
+    if (vars.doc) vars.doc = t('prun_doc_' + vars.doc);
+    if (vars.event) vars.event = t('prun_cal_' + vars.event);
+    if (vars.date) vars.date = fmtDay(vars.date);
+    return t(a.key, vars);
+  }
+
+  function alertsHtml(c, partnerId) {
+    const alerts = TB.runAlerts(c, partnerId, state.meetings || [], todayIso());
+    const intel = alerts.some(a => a.intel) && currentPlan() !== 'intel';
+    return `<section class="card prun-alerts" aria-labelledby="prunAlertsTitle">
+      <h2 id="prunAlertsTitle">${safe(t('prun_alerts_title'))}</h2>
+      ${alerts.length
+        ? `<ul class="prun-alert-list">${alerts.map(a => `<li class="prun-alert is-${a.kind}">
+            <span class="prun-alert-kind">${safe(t('prun_alert_kind_' + a.kind))}</span>
+            <span>${safe(alertText(a))}</span>
+          </li>`).join('')}</ul>`
+        : `<p class="muted">${safe(t('prun_alerts_none'))}</p>`}
+      ${intel ? `<p class="prun-intel-note">${safe(t('plan_intel_banner'))} <button type="button" class="btn small outline" onclick="setDemoPlan('intel')">${safe(t('plan_try_intel'))}</button></p>` : ''}
+      ${reminderHtml(c, partnerId, alerts)}
+    </section>`;
+  }
+
+  function reminderHtml(c, partnerId, alerts) {
+    const channel = TB.reminderChannelFor(c, partnerId);
+    const opts = TB.REMINDER_CHANNELS.map(v => ({ value: v, label: t('prun_rem_' + v) }));
+    const partner = resolveCompany(partnerId);
+    const lines = alerts.slice(0, 3).map(a => '• ' + alertText(a));
+    const body = lines.length ? lines.join('\n') : t('prun_alerts_none');
+    const preview = !reminderPreviewOpen ? '' : `<div class="prun-rem-preview is-${channel}" role="region" aria-label="${safe(t('prun_rem_preview'))}">
+        <span class="prun-rem-demo">${safe(t('prun_rem_demo'))}</span>
+        ${channel === 'email'
+          ? `<p class="prun-rem-subject"><strong>${safe(t('prun_rem_subject', { company: c.companyName || '', partner: partnerName(partner) }))}</strong></p>`
+          : `<p class="prun-rem-from"><strong>TripBridge</strong></p>`}
+        <p class="prun-rem-body">${safe(body)}</p>
+      </div>`;
+    return `<div class="prun-rem">
+      <div class="prun-rem-row">
+        <span class="prun-rem-label">${safe(t('prun_rem_label'))}</span>
+        ${segHtml(opts, channel, v => `setRunReminderChannel('${v}')`, t('prun_rem_label'))}
+        <button type="button" class="btn small outline" aria-expanded="${reminderPreviewOpen}" onclick="toggleReminderPreview()">${safe(t('prun_rem_preview'))}</button>
+      </div>
+      <p class="muted prun-rem-hint">${safe(t('prun_rem_hint'))}</p>
+      ${preview}
+    </div>`;
+  }
+
+  function documentsHtml(c, partnerId) {
+    const run = TB.partnerRunFor(c, partnerId);
+    const g = guided();
+    const docs = TB.runDocumentCatalog(c, todayIso());
+    if (!docs.length) return `<section class="card"><p class="muted">${safe(t('prun_sh_no_direction'))}</p></section>`;
+    return `<section class="card prun-docs" aria-labelledby="prunDocsTitle">
+      <h2 id="prunDocsTitle">${safe(t('prun_docs_title'))}</h2>
+      <p class="muted">${safe(t(g ? 'prun_docs_lead_guided' : 'prun_docs_lead'))}</p>
+      <ul class="prun-items">${docs.map(d => {
+        const doc = run.documents[d.id] || {};
+        const status = TB.runDocumentStatus(doc, todayIso());
+        const note = t(d.noteKey);
+        const noteHtml = g ? `<p class="prun-item-note">${safe(note)}</p>`
+          : `<details class="prun-item-more"><summary>${safe(t('prun_why'))}</summary><p class="prun-item-note">${safe(note)}</p></details>`;
+        return `<li class="prun-item prun-doc is-${status}">
+          <div class="prun-item-text">
+            <strong>${safe(t(d.labelKey))}</strong>
+            <span class="prun-doc-owner">${safe(t('prun_doc_owner_' + d.owner))}</span>
+            ${noteHtml}
+            ${d.source ? `<span class="prun-item-src">${safe(t('prun_source'))}: ${sourceLink(d.source)}</span>` : ''}
+          </div>
+          <div class="prun-doc-controls">
+            <span class="prun-doc-status">${safe(t((d.registration ? 'prun_reg_status_' : 'prun_doc_status_') + status))}</span>
+            <label class="prun-inline"><span>${safe(t(d.registration ? 'prun_doc_recheck' : 'prun_doc_expiry'))}</span>
+              <input type="date" class="field" value="${safe(doc.expiry || '')}" ${doc.notNeeded ? 'disabled' : ''} onchange="setRunDocumentField('${d.id}','expiry',this.value)"></label>
+            ${d.conditional ? `<label class="prun-check"><input type="checkbox" ${doc.notNeeded ? 'checked' : ''} onchange="setRunDocumentField('${d.id}','notNeeded',this.checked)"> ${safe(t('prun_doc_not_needed'))}</label>` : ''}
+          </div>
+        </li>`;
+      }).join('')}</ul>
+    </section>`;
+  }
+
+  function qualityHtml(c, partnerId) {
+    const run = TB.partnerRunFor(c, partnerId);
+    const g = guided();
+    const fields = ['problem', 'cause', 'fix', 'prevent'];
+    const shipRefs = run.shipments.map(sh => sh.ref);
+    return `<section class="card prun-quality" aria-labelledby="prunQTitle">
+      <div class="prun-sec-head">
+        <h2 id="prunQTitle">${safe(t('prun_q_title'))}</h2>
+        <button type="button" class="btn small" onclick="addQualityEntryUi()">${safe(t('prun_q_add'))}</button>
+      </div>
+      <p class="muted">${safe(t(g ? 'prun_q_lead_guided' : 'prun_q_lead'))}</p>
+      ${run.quality.length ? `<ul class="prun-q-list">${run.quality.map(q => `<li class="prun-q is-${q.status}">
+        <div class="prun-q-head">
+          <label class="prun-inline"><span>${safe(t('prun_q_date'))}</span>
+            <input type="date" class="field" value="${safe(q.date)}" onchange="updateQualityField('${q.id}','date',this.value)"></label>
+          <label class="prun-inline"><span>${safe(t('prun_q_shipment'))}</span>
+            <input type="text" class="field" maxlength="60" list="prunShipRefs" value="${safe(q.shipmentRef)}" onchange="updateQualityField('${q.id}','shipmentRef',this.value)"></label>
+          ${segHtml(TB.QUALITY_STATUSES.map(v => ({ value: v, label: t('prun_q_status_' + v) })), q.status, v => `updateQualityField('${q.id}','status','${v}')`, t('prun_q_title'))}
+        </div>
+        ${fields.map(f => `<label class="prun-q-field"><span>${safe(t('prun_q_' + f))}</span>
+          ${g ? `<small class="prun-item-note">${safe(t('prun_q_' + f + '_help'))}</small>` : ''}
+          <textarea class="field" rows="2" maxlength="1000" onchange="updateQualityField('${q.id}','${f}',this.value)">${safe(q[f])}</textarea></label>`).join('')}
+        <button type="button" class="btn small outline prun-remove" onclick="removeQualityEntryUi('${q.id}')">${safe(t('prun_q_remove'))}</button>
+      </li>`).join('')}</ul>
+      <datalist id="prunShipRefs">${shipRefs.map(r => `<option value="${safe(r)}"></option>`).join('')}</datalist>`
+        : `<p class="prun-sh-empty">${safe(t('prun_q_empty'))}</p>`}
+    </section>`;
+  }
+
+  function calendarHtml() {
+    const events = TB.upcomingCalendar(todayIso());
+    const range = e => e.start === e.end ? fmtDay(e.start) : `${fmtDay(e.start)} – ${fmtDay(e.end)}`;
+    return `<section class="card prun-cal" aria-labelledby="prunCalTitle">
+      <h2 id="prunCalTitle">${safe(t('prun_cal_title'))}</h2>
+      <p class="muted">${safe(t('prun_cal_lead'))}</p>
+      <ul class="prun-cal-list">${events.map(e => `<li class="prun-cal-item is-${e.kind}">
+        <div class="prun-cal-date">${safe(range(e))}</div>
+        <div class="prun-item-text">
+          <strong>${safe(t('prun_cal_' + e.id))}</strong>
+          <span class="prun-cal-meta">${safe(t('prun_cal_country_' + e.country))} · ${safe(t('prun_cal_status_' + e.status))}</span>
+          <p class="prun-item-note">${safe(t('prun_cal_' + e.id + '_impact'))}</p>
+          <span class="prun-item-src">${safe(t('prun_source'))}: ${e.source.url ? sourceLink(e.source) : safe(e.source.name)}</span>
+        </div>
+      </li>`).join('')}</ul>
+    </section>`;
+  }
+
+  window.setRunTab = function (id) {
+    if (!RUN_TABS.includes(id)) return;
+    runTab = id;
+    window.renderPartnership();
+  };
+
+  window.toggleReminderPreview = function () {
+    reminderPreviewOpen = !reminderPreviewOpen;
+    window.renderPartnership();
+  };
 
   window.renderPartnership = function () {
     const node = byId('partnershipWorkspace');
@@ -298,11 +459,12 @@
     if (runPartnerId == null || !ids.includes(Number(runPartnerId))) runPartnerId = ids[0];
     const partner = resolveCompany(runPartnerId);
     if (strip) strip.innerHTML = headHtml(c, ids, partner);
-    node.innerHTML = planBannerHtml()
-      + healthHtml(c, runPartnerId)
-      + milestonesHtml(c, runPartnerId)
-      + shipmentsHtml(c, runPartnerId)
-      + glossaryHtml(c);
+    const body = runTab === 'shipments' ? shipmentsHtml(c, runPartnerId) + glossaryHtml(c)
+      : runTab === 'documents' ? documentsHtml(c, runPartnerId) + glossaryHtml(c)
+        : runTab === 'quality' ? qualityHtml(c, runPartnerId)
+          : runTab === 'calendar' ? calendarHtml()
+            : alertsHtml(c, runPartnerId) + healthHtml(c, runPartnerId) + milestonesHtml(c, runPartnerId);
+    node.innerHTML = planBannerHtml() + tabsHtml(c, runPartnerId) + `<div class="prun-panel" role="tabpanel">${body}</div>`;
   };
 
   /* ——— Actions ——— */
@@ -319,6 +481,7 @@
   window.setRunPartner = function (id) {
     runPartnerId = Number(id);
     openShipmentId = null;
+    reminderPreviewOpen = false;
     window.renderPartnership();
   };
 
@@ -356,6 +519,30 @@
 
   window.setShipmentItemValue = function (id, key, value) {
     withRun(c => !!TB.setShipmentItem(c, runPartnerId, id, key, value));
+  };
+
+  window.setRunReminderChannel = function (channel) {
+    withRun(c => !!TB.setReminderChannel(c, runPartnerId, channel));
+  };
+
+  window.setRunDocumentField = function (docId, field, value) {
+    withRun(c => !!TB.setRunDocument(c, runPartnerId, docId, field, value));
+  };
+
+  window.addQualityEntryUi = function () {
+    withRun(c => {
+      TB.addQualityEntry(c, runPartnerId, {});
+      toast(t('toast_prun_q_added'));
+    });
+  };
+
+  window.updateQualityField = function (id, field, value) {
+    withRun(c => !!TB.updateQualityEntry(c, runPartnerId, id, field, value));
+  };
+
+  window.removeQualityEntryUi = function (id) {
+    if (!confirm(t('prun_q_remove_confirm'))) return;
+    withRun(c => { TB.removeQualityEntry(c, runPartnerId, id); });
   };
 
   window.removeShipment = function (id) {

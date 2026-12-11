@@ -2913,6 +2913,43 @@ button.tp-tl-step.is-sel .tp-tl-text strong{color:var(--navy)}
 .prun-glossary dt{font-weight:800}
 .prun-glossary dd{margin:0;color:var(--muted)}
 @media (max-width:560px){.prun-glossary dl{grid-template-columns:1fr}.prun-glossary dd{margin-bottom:6px}.prun-sh-count{margin-left:0}}
+.prun-tabs{display:flex;gap:4px;overflow-x:auto;padding:3px;border-radius:12px;background:#eef2f4;border:1px solid var(--line);scrollbar-width:thin}
+.prun-tab{flex:0 0 auto;display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:8px 14px;border:0;border-radius:9px;background:transparent;font:inherit;font-size:13.5px;font-weight:650;color:#4a5d6b;cursor:pointer}
+.prun-tab.is-on{background:var(--surface);color:var(--ink);box-shadow:0 1px 2px rgba(16,36,56,.12)}
+.prun-tab-count{min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:var(--warn-bg);color:var(--warn);font-size:11.5px;font-weight:800;display:inline-flex;align-items:center;justify-content:center}
+.prun-panel{display:grid;gap:16px}
+.prun-alerts h2,.prun-docs h2,.prun-quality h2,.prun-cal h2{margin:0;font-size:17px}
+.prun-alert-list,.prun-q-list,.prun-cal-list{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px}
+.prun-alert{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:baseline;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);font-size:13.5px;line-height:1.5}
+.prun-alert-kind{font-size:11.5px;font-weight:800;letter-spacing:.02em;text-transform:uppercase;color:var(--muted);min-width:90px}
+.prun-alert.is-document,.prun-alert.is-quality{border-left:4px solid var(--warn)}
+.prun-alert.is-rule{border-left:4px solid var(--accent)}
+.prun-intel-note{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:12px 0 0;font-size:13px;color:var(--muted)}
+.prun-rem{margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
+.prun-rem-row{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.prun-rem-label{font-size:13px;font-weight:700}
+.prun-rem-hint{font-size:12.5px;margin:8px 0 0}
+.prun-rem-preview{position:relative;margin-top:10px;padding:14px;border-radius:12px;border:1px solid var(--line);background:var(--surface-soft);max-width:520px}
+.prun-rem-preview.is-whatsapp{background:#e7f4f1;border-radius:4px 14px 14px 14px}
+.prun-rem-demo{position:absolute;top:8px;right:10px;font-size:11px;font-weight:800;color:var(--muted)}
+.prun-rem-subject,.prun-rem-from{margin:0 0 6px;font-size:13.5px;padding-right:90px}
+.prun-rem-body{margin:0;white-space:pre-line;font-size:13.5px;line-height:1.55}
+.prun-doc-owner,.prun-cal-meta{display:block;font-size:12px;color:var(--muted);margin-top:2px}
+.prun-doc-controls{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px}
+.prun-doc-status{align-self:center;font-size:12.5px;font-weight:800;padding:4px 10px;border-radius:999px;background:#eef2f4;color:var(--ink)}
+.prun-doc.is-valid .prun-doc-status{background:var(--accent-soft);color:var(--accent-ink)}
+.prun-doc.is-soon .prun-doc-status{background:var(--warn-bg);color:var(--warn)}
+.prun-doc.is-expired .prun-doc-status{background:#fde8e6;color:var(--danger)}
+.prun-check{display:inline-flex;align-items:center;gap:6px;font-size:13px;min-height:38px}
+.prun-q{padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--surface);display:grid;gap:10px}
+.prun-q.is-closed{background:var(--surface-soft)}
+.prun-q-head{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}
+.prun-q-field{display:grid;gap:4px;font-size:12.5px;font-weight:650;color:var(--muted)}
+.prun-q-field textarea{width:100%;resize:vertical;font:inherit;font-size:13.5px;color:var(--ink)}
+.prun-cal-item{display:grid;grid-template-columns:minmax(120px,170px) 1fr;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.prun-cal-item:last-child{border-bottom:0}
+.prun-cal-date{font-weight:800;font-size:13.5px}
+@media (max-width:560px){.prun-cal-item{grid-template-columns:1fr;gap:4px}.prun-alert-kind{min-width:0}}
 /* Communication: side menu + fixed-height conversation */
 .cm-layout{display:grid;grid-template-columns:230px minmax(0,1fr);gap:20px;align-items:start}
 .cm-nav{display:flex;flex-direction:column;gap:4px;position:sticky;top:96px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:8px}
@@ -3537,6 +3574,7 @@ window.tbIcon=function(name,size){size=size||18;return '<svg class="tb-ic" viewB
 <script src="market-data.js"></script>
 <script src="trade-data.js"></script>
 <script src="companies-data.js"></script>
+<script src="calendar-data.js"></script>
 <script src="case-engine.js"></script>
 <script src="journey-guide.js"></script>
 <script>

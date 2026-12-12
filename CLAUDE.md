@@ -20,6 +20,7 @@ Both apply to every change. Nothing in them relaxes the rules below.
 | `partnership.js` | step 9 "Run the partnership" (milestones, health, per-shipment checklist) and the demo plan badge; data model in `case-engine.js` |
 | `resources.js` | Resource library page: every official portal, read from the data files; journey steps link to it instead of listing portals |
 | `learning.js`, `learning-data.js`, `assets/learn/` | Learn: video library and watch page (EN/DE/ID subtitles, sources, chapter-1 preview for locked videos) and the video cards in each journey step; lesson text, photo credits and mappings live in `learning-data.js`, facts only from the data files; thumbnails are Wikimedia Commons photos (free licences, no faces or logos) |
+| `billing.js`, `billing-data.js` | Plans page, demo checkout (Stripe for companies in Germany, Midtrans for Indonesia; no payment, no card or bank fields), Expert Support, workshops, upsell to Annual; prices and pure rules in `billing-data.js` |
 | `market-data.js`, `trade-data.js`, `companies-data.js`, `calendar-data.js` | research data — every value carries a status and a source |
 | `i18n.js` | `en`, `de`, `id` string blocks; `t(key, vars)` |
 | `smoke-test.mjs` | headless acceptance checks of `case-engine.js` |
@@ -42,7 +43,7 @@ code read**.
 4. **Browser** — for any UI change: `node tests/browser-gate.mjs`. Exit 0.
    It serves the repo itself, runs setup in both directions (plus a
    three-product case and the local-only demo button) and visits all
-   eleven pages at **360, 768 and 1440 px** in EN, DE and ID; it fails on any
+   twelve pages at **360, 768 and 1440 px** in EN, DE and ID; it fails on any
    page error, horizontal overflow or raw i18n key. Needs Chrome installed
    (`playwright` is in `node_modules`). The two `Failed to load resource … 404`
    console errors on load are known and ignored. The gate does not judge

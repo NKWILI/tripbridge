@@ -539,7 +539,7 @@
         </div>
         <button type="button" class="rx-toggle ${on ? 'on' : ''}" onclick="toggleReadyRequestSelect(${partnerId},'${i.id}')">${on ? t('rx_in_request') : t('rx_add_request')}</button>
       </div>`;
-    }).join('')}</div>`;
+    }).join('')}</div>${typeof window.tbExpertLink === 'function' ? `<div class="lx-chip-row">${window.tbExpertLink('partner_call')}</div>` : ''}`;
   }
 
   /**

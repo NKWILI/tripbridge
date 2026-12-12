@@ -99,7 +99,7 @@
     if (TB.planIncludesRun(currentPlan())) return '';
     return `<div class="prun-plan-banner" role="note">
       <p><strong>${safe(t('plan_banner_title'))}</strong> ${safe(t('plan_banner_body'))}</p>
-      <button type="button" class="btn small" onclick="setDemoPlan('annual')">${safe(t('plan_try_annual'))}</button>
+      <button type="button" class="btn small" onclick="typeof openPlans==='function'?openPlans('annual'):setDemoPlan('annual')">${safe(t('plan_try_annual'))}</button>
     </div>`;
   }
 

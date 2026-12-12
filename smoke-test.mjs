@@ -2193,7 +2193,8 @@ assert(/Vertrag unterzeichnet/.test(I18N.de.rx_later_hidden_one), 'DE later-stag
   const BL = ectx.window.TBBilling;
   const X = ectx.window.TBExperts;
   const I = ctx.window.I18N;
-  assert(X && X.EXPERTS.length === 7 && X.NEEDS.length === 7, 'Experts: seven fictional experts and seven needs');
+  assert(X && X.EXPERTS.length === 7 && X.NEEDS.length === 8, 'Experts: seven fictional experts and eight needs');
+  assert(X.DIRECTIONS.every(d => ['en', 'de', 'id'].every(l => X.matchExperts('sales_route', d, l)[0].id === 'da')) && X.agendaKeys('sales_route', 'id_de').length === 4, 'Experts: the sales or sourcing route goes to Dewi first, four topics');
   assert(X.DIRECTIONS.every(d => ['en', 'de', 'id'].every(l => X.matchExperts('quality', d, l)[0].id === 'ah')) && X.agendaKeys('quality', 'de_id').length === 4 && X.need('quality').formats[0] === 'partner_call', 'Experts: IATF / PPAP / 8D questions go to the quality specialist, four topics, call first');
   assert(X.NEEDS.every(n => X.DIRECTIONS.every(d => X.matchExperts(n.id, d, 'en').length >= 2)), 'Experts: every need has at least two experts on both routes');
   assert(['en', 'de', 'id'].every(l => X.matchExperts('customs_code', 'de_id', l)[0].id === 'rp' && X.matchExperts('customs_code', 'id_de', l)[0].id === 'kv'), 'Experts: the customs specialist for the route is matched first, whatever the language');

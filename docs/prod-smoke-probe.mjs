@@ -1,5 +1,5 @@
 /**
- * Lightweight production probe for TripBridge.
+ * Lightweight production probe for PartPakt.
  * Usage: node docs/prod-smoke-probe.mjs [url]
  * Default: https://tripbridge.vercel.app
  */

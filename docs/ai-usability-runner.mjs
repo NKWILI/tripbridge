@@ -1,6 +1,6 @@
 /**
  * AI usability walkthrough harness — UI clicks only.
- * Does not modify TripBridge application source.
+ * Does not modify PartPakt application source.
  * Clears storage between isolated scenario runs (test hygiene).
  */
 import { chromium } from 'playwright';

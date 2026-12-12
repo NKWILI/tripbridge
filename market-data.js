@@ -1,5 +1,5 @@
-/* TripBridge product-specific market research library.
- * Bilateral trade figures transcribed from TripBridge research (UN Comtrade as cited);
+/* PartPakt product-specific market research library.
+ * Bilateral trade figures transcribed from PartPakt research (UN Comtrade as cited);
  * record-level verification still pending. Never invent market sizes beyond curated research.
  */
 (function (global) {
@@ -13,7 +13,7 @@
  destatis: { name: 'Destatis (German Federal Statistical Office)', url: 'https://www.destatis.de/', date: null, year: null, scope: 'German trade statistics portal', status: 'verified' },
  bps: { name: 'BPS Statistics Indonesia', url: 'https://www.bps.go.id/', date: null, year: null, scope: 'Indonesian official statistics portal', status: 'verified' },
  directory: {
- name: 'TripBridge company directory (public sources)',
+ name: 'PartPakt company directory (public sources)',
  url: null,
  document: 'Compiled from public sources, not contacted, nothing independently verified.',
  date: 'Compiled 2026',
@@ -24,10 +24,10 @@
  comtradeResearch: {
  name: 'UN Comtrade (as cited in research report)',
  url: null,
- document: 'TripBridge – Product Scope, Companies and Compliance',
+ document: 'PartPakt – Product Scope, Companies and Compliance',
  date: 'Transcribed 2026',
  year: 2026,
- scope: 'Figures are importer-reported CIF values transcribed from TripBridge research pending record-level verification; 6-digit HS may blend OEM and aftermarket flows.',
+ scope: 'Figures are importer-reported CIF values transcribed from PartPakt research pending record-level verification; 6-digit HS may blend OEM and aftermarket flows.',
  status: 'research_reported'
  }
  };
@@ -295,7 +295,7 @@
 
  const BILATERAL_SCOPE_NOTE = OFFICIAL.comtradeResearch.scope;
 
- /** Curated bilateral trade series from TripBridge research (no invented years). */
+ /** Curated bilateral trade series from PartPakt research (no invented years). */
  const RESEARCH_BILATERAL = {
  filtration: {
  hsGroups: ['8421.23', '8421.31'],
@@ -784,7 +784,7 @@
  ],
  strategies: entryStrategies(dest === 'Germany' ? 'Germany' : 'Indonesia'),
  supplierStrategies: supplierStrategies(dest === 'Germany' ? 'Indonesia' : 'Germany'),
- overview: `Market research for ${product} in ${dest} is being prepared. You can continue to Partner Discovery or Trade Preparation. TripBridge will not invent market sizes or import values.`,
+ overview: `Market research for ${product} in ${dest} is being prepared. You can continue to Partner Discovery or Trade Preparation. PartPakt will not invent market sizes or import values.`,
  overviewStatus: 'unavailable',
  dataStatus: 'unavailable',
  missingInformation: [`Curated research pack for ${product} × ${dest}`],

@@ -1,4 +1,4 @@
-/* TripBridge — Learn: short "slide videos" for the Germany ↔ Indonesia automotive-parts route.
+/* PartPakt — Learn: short "slide videos" for the Germany ↔ Indonesia automotive-parts route.
  * Content is local to this module (like culture.js) so the three languages of a chapter stay together.
  * Facts come only from trade-data.js, calendar-data.js and culture.js; every video lists its sources.
  * Demo content: not yet reviewed by an expert (shown on every video). Last checked: 2026-12-12.
@@ -22,13 +22,13 @@
     return r ? { name: r.verificationSource, url: r.sourceUrl } : null;
   };
   const LOCAL_SOURCES = {
-    culture: { name: 'TripBridge Cultural intelligence (Hofstede, Trompenaars & Hampden-Turner)', page: 'culture' },
+    culture: { name: 'PartPakt Cultural intelligence (Hofstede, Trompenaars & Hampden-Turner)', page: 'culture' },
     skb2027: calSource('idul_fitri'),
     automechanika: calSource('automechanika'),
     bafa: { name: 'BAFA — German Federal Office for Economic Affairs and Export Control (Supply Chain Act)', url: 'https://www.bafa.de' },
     kemendag: { name: 'Kementerian Perdagangan RI', url: 'https://www.kemendag.go.id' },
-    runPage: { name: 'TripBridge — Run the partnership', page: 'partnership' },
-    readiness: { name: 'TripBridge — Partnership readiness (questions to the partner)', page: 'readiness' },
+    runPage: { name: 'PartPakt — Run the partnership', page: 'partnership' },
+    readiness: { name: 'PartPakt — Partnership readiness (questions to the partner)', page: 'readiness' },
     eoriEu: reqSource('de_eori'),
     gspExit: reqSource('de_gsp_rex')
   };
@@ -54,9 +54,9 @@
           ['REX gilt nicht automatisch weiter', 'Eine REX-Registrierung für das APS gilt nicht automatisch für CEPA. CEPA hat eigene produktspezifische Ursprungsregeln im Abkommenstext.'],
           ['REX tidak otomatis berlaku', 'Registrasi REX untuk GSP tidak otomatis berlaku untuk CEPA. CEPA punya aturan asal barang khusus produk di teks perjanjian.']),
         ch('lightbulb',
-          ['What to do now', 'For goods into the EU, plan shipments that clear after 31 December 2026 with the normal EU duty (MFN) until CEPA is in force. Look up your 8-digit code on Access2Markets; TripBridge does not calculate duties.'],
-          ['Was jetzt zu tun ist', 'Planen Sie bei Ware in die EU Sendungen, die nach dem 31. Dezember 2026 abgefertigt werden, mit dem normalen EU-Zoll (Meistbegünstigung), bis CEPA in Kraft ist. Ihren 8-stelligen Code in Access2Markets nachschlagen; TripBridge berechnet keine Zölle.'],
-          ['Yang perlu dilakukan sekarang', 'Untuk barang ke UE, rencanakan pengiriman yang diurus setelah 31 Desember 2026 dengan bea masuk UE normal (MFN) sampai CEPA berlaku. Cari kode 8 digit Anda di Access2Markets; TripBridge tidak menghitung bea masuk.'])
+          ['What to do now', 'For goods into the EU, plan shipments that clear after 31 December 2026 with the normal EU duty (MFN) until CEPA is in force. Look up your 8-digit code on Access2Markets; PartPakt does not calculate duties.'],
+          ['Was jetzt zu tun ist', 'Planen Sie bei Ware in die EU Sendungen, die nach dem 31. Dezember 2026 abgefertigt werden, mit dem normalen EU-Zoll (Meistbegünstigung), bis CEPA in Kraft ist. Ihren 8-stelligen Code in Access2Markets nachschlagen; PartPakt berechnet keine Zölle.'],
+          ['Yang perlu dilakukan sekarang', 'Untuk barang ke UE, rencanakan pengiriman yang diurus setelah 31 Desember 2026 dengan bea masuk UE normal (MFN) sampai CEPA berlaku. Cari kode 8 digit Anda di Access2Markets; PartPakt tidak menghitung bea masuk.'])
       ]
     },
     {
@@ -142,9 +142,9 @@
           ['Wen Sie treffen', 'Fragen Sie, wer teilnimmt, und bringen Sie Unterlagen für den Entscheider mit. Visitenkarten werden mit beiden Händen übergeben.'],
           ['Siapa yang ditemui', 'Tanyakan siapa yang hadir dan bawa materi untuk pengambil keputusan. Kartu nama diberikan dengan dua tangan.']),
         ch('setup',
-          ['Travel documents', 'Check passport validity and the visa rules for your purpose of travel on the official Indonesian sources; TripBridge does not issue visas.'],
-          ['Reisedokumente', 'Prüfen Sie Passgültigkeit und Visaregeln für Ihren Reisezweck bei den offiziellen indonesischen Stellen; TripBridge stellt keine Visa aus.'],
-          ['Dokumen perjalanan', 'Cek masa berlaku paspor dan aturan visa untuk tujuan perjalanan Anda di sumber resmi Indonesia; TripBridge tidak menerbitkan visa.']),
+          ['Travel documents', 'Check passport validity and the visa rules for your purpose of travel on the official Indonesian sources; PartPakt does not issue visas.'],
+          ['Reisedokumente', 'Prüfen Sie Passgültigkeit und Visaregeln für Ihren Reisezweck bei den offiziellen indonesischen Stellen; PartPakt stellt keine Visa aus.'],
+          ['Dokumen perjalanan', 'Cek masa berlaku paspor dan aturan visa untuk tujuan perjalanan Anda di sumber resmi Indonesia; PartPakt tidak menerbitkan visa.']),
         ch('followup',
           ['Follow up in writing', 'Send a short written summary after each visit to confirm what was agreed. Record outcomes in Follow-up.'],
           ['Schriftlich nachfassen', 'Schicken Sie nach jedem Besuch eine kurze schriftliche Zusammenfassung, um Vereinbarungen zu bestätigen. Ergebnisse in der Nachverfolgung festhalten.'],
@@ -261,9 +261,9 @@
           ['Auf das Abfertigungsdatum achten', 'Bei Ware in die EU entscheidet nach dem 31. Dezember 2026 das Abfertigungsdatum über die Ursprungsregel. Für jede Sendung eintragen.'],
           ['Perhatikan tanggal pengurusan', 'Untuk barang ke UE, tanggal pengurusan bea cukai menentukan aturan asal barang setelah 31 Desember 2026. Isi untuk setiap pengiriman.']),
         ch('lightbulb',
-          ['Ask your customs broker', 'The checklist prepares you; your customs broker or forwarder files the declaration. TripBridge does not calculate duties.'],
-          ['Den Zollagenten fragen', 'Die Checkliste bereitet Sie vor; Ihr Zollagent oder Spediteur gibt die Anmeldung ab. TripBridge berechnet keine Zölle.'],
-          ['Tanyakan PPJK Anda', 'Daftar periksa membantu persiapan; PPJK atau forwarder Anda yang menyampaikan deklarasi. TripBridge tidak menghitung bea masuk.'])
+          ['Ask your customs broker', 'The checklist prepares you; your customs broker or forwarder files the declaration. PartPakt does not calculate duties.'],
+          ['Den Zollagenten fragen', 'Die Checkliste bereitet Sie vor; Ihr Zollagent oder Spediteur gibt die Anmeldung ab. PartPakt berechnet keine Zölle.'],
+          ['Tanyakan PPJK Anda', 'Daftar periksa membantu persiapan; PPJK atau forwarder Anda yang menyampaikan deklarasi. PartPakt tidak menghitung bea masuk.'])
       ]
     },
     {
@@ -369,9 +369,9 @@
           ['Was es ist', 'Die API kennzeichnet die indonesische Partei, die einführen darf. API-U deckt in der Regel Handel und Weiterverkauf ab, API-P die Einfuhr für die eigene Produktion.'],
           ['Apa itu', 'API menandai pihak Indonesia yang berwenang mengimpor. API-U biasanya untuk perdagangan umum dan dijual kembali; API-P untuk impor bagi produksi sendiri.']),
         ch('partners',
-          ['Who needs it', 'The Indonesian importer of record. The type must match the business model: a distributor reselling the parts, or a factory using them. TripBridge does not choose the type for you.'],
-          ['Wer sie braucht', 'Der indonesische Importeur. Die Art muss zum Geschäftsmodell passen: ein Händler, der die Teile weiterverkauft, oder ein Werk, das sie verbaut. TripBridge wählt die Art nicht für Sie aus.'],
-          ['Siapa yang memerlukannya', 'Importir Indonesia yang tercatat. Jenisnya harus sesuai model bisnis: distributor yang menjual kembali suku cadang, atau pabrik yang memakainya. TripBridge tidak memilihkan jenisnya.']),
+          ['Who needs it', 'The Indonesian importer of record. The type must match the business model: a distributor reselling the parts, or a factory using them. PartPakt does not choose the type for you.'],
+          ['Wer sie braucht', 'Der indonesische Importeur. Die Art muss zum Geschäftsmodell passen: ein Händler, der die Teile weiterverkauft, oder ein Werk, das sie verbaut. PartPakt wählt die Art nicht für Sie aus.'],
+          ['Siapa yang memerlukannya', 'Importir Indonesia yang tercatat. Jenisnya harus sesuai model bisnis: distributor yang menjual kembali suku cadang, atau pabrik yang memakainya. PartPakt tidak memilihkan jenisnya.']),
         ch('lightbulb',
           ['If it is wrong or missing', 'A wrong or missing importer ID blocks clearance, even when the goods themselves are not restricted. Still to check: is API-U or API-P needed for this flow, and is it active?'],
           ['Wenn sie falsch ist oder fehlt', 'Eine falsche oder fehlende Importeurkennung blockiert die Abfertigung, auch wenn die Ware selbst nicht beschränkt ist. Noch zu prüfen: Wird API-U oder API-P gebraucht, und ist sie aktiv?'],
@@ -729,9 +729,9 @@
           ['Wie die indonesische Seite es sah', '„Der Inhaber erwartete jemanden auf derselben Ebene.“ Entscheidungen liegen beim Direktor oder Inhaber. Ohne Gegenüber auf ähnlicher Ebene zog sich der Inhaber höflich zurück, und die Mitarbeitenden konnten nichts allein zusagen.'],
           ['Bagaimana pihak Indonesia melihatnya', '"Pemilik berharap bertemu seseorang yang setingkat." Keputusan ada di tangan direktur atau pemilik. Tanpa lawan bicara yang setara, pemilik mundur dengan sopan, dan staf junior tidak dapat memberi komitmen sendiri.']),
         ch('lightbulb',
-          ['What helped', 'For the second visit, the managing director came along with the engineer. The meeting opened with introductions by role and seniority, and seniors were addressed as Bapak / Ibu. The distributor, in turn, said beforehand who would attend and who decides. Now both sides agree on this before each trip and prepare the meeting in TripBridge.'],
-          ['Was geholfen hat', 'Zum zweiten Besuch kam die Geschäftsführung mit dem Ingenieur. Das Gespräch begann mit einer Vorstellung nach Rolle und Ebene, und Ältere wurden mit Bapak / Ibu angesprochen. Der Händler sagte seinerseits vorab, wer teilnimmt und wer entscheidet. Jetzt klären beide Seiten das vor jeder Reise und bereiten das Gespräch in TripBridge vor.'],
-          ['Apa yang membantu', 'Pada kunjungan kedua, direktur pelaksana ikut bersama insinyur. Pertemuan dibuka dengan perkenalan menurut peran dan jabatan, dan yang senior disapa Bapak / Ibu. Distributor, sebaliknya, memberi tahu sebelumnya siapa yang hadir dan siapa yang memutuskan. Kini kedua pihak menyepakatinya sebelum setiap perjalanan dan menyiapkan pertemuan di TripBridge.'])
+          ['What helped', 'For the second visit, the managing director came along with the engineer. The meeting opened with introductions by role and seniority, and seniors were addressed as Bapak / Ibu. The distributor, in turn, said beforehand who would attend and who decides. Now both sides agree on this before each trip and prepare the meeting in PartPakt.'],
+          ['Was geholfen hat', 'Zum zweiten Besuch kam die Geschäftsführung mit dem Ingenieur. Das Gespräch begann mit einer Vorstellung nach Rolle und Ebene, und Ältere wurden mit Bapak / Ibu angesprochen. Der Händler sagte seinerseits vorab, wer teilnimmt und wer entscheidet. Jetzt klären beide Seiten das vor jeder Reise und bereiten das Gespräch in PartPakt vor.'],
+          ['Apa yang membantu', 'Pada kunjungan kedua, direktur pelaksana ikut bersama insinyur. Pertemuan dibuka dengan perkenalan menurut peran dan jabatan, dan yang senior disapa Bapak / Ibu. Distributor, sebaliknya, memberi tahu sebelumnya siapa yang hadir dan siapa yang memutuskan. Kini kedua pihak menyepakatinya sebelum setiap perjalanan dan menyiapkan pertemuan di PartPakt.'])
       ]
     },
     {

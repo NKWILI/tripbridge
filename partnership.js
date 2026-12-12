@@ -1,4 +1,4 @@
-/* TripBridge — Run the partnership (journey step 9) and the demo plan badge.
+/* PartPakt — Run the partnership (journey step 9) and the demo plan badge.
  * Opens once Follow-up records a signed agreement or an active partnership.
  * Milestones, a health check and one checklist per shipment. Payments are demo only.
  */
@@ -370,7 +370,7 @@
         <span class="prun-rem-demo">${safe(t('prun_rem_demo'))}</span>
         ${channel === 'email'
           ? `<p class="prun-rem-subject"><strong>${safe(t('prun_rem_subject', { company: c.companyName || '', partner: partnerName(partner) }))}</strong></p>`
-          : `<p class="prun-rem-from"><strong>TripBridge</strong></p>`}
+          : `<p class="prun-rem-from"><strong>PartPakt</strong></p>`}
         <p class="prun-rem-body">${safe(body)}</p>
       </div>`;
     return `<div class="prun-rem">

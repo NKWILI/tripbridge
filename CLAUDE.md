@@ -1,8 +1,9 @@
-# TripBridge
+# PartPakt
 
 Static, browser-only workspace that prepares German and Indonesian automotive-parts
-companies for a first cross-border partnership. University case study (GIWM),
-deployed on Vercel. No backend, no build step, no package.json.
+companies for a first cross-border partnership (brand: PartPakt — Connecting
+Automotive Aftermarket Partners). University case study (GIWM), deployed on
+Vercel. No backend, no build step, no package.json.
 
 How work is done here: `.claude/rules/engineering-workflow.md`.
 How documents are written here: `.claude/rules/documentation.md`.

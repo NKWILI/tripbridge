@@ -1,4 +1,4 @@
-/* TripBridge Trade Preparation & CEPA library.
+/* PartPakt Trade Preparation & CEPA library.
  * Requirements and documents are research prompts — never treat as verified legal advice.
  * No fabricated HS codes, tariff rates, or automatic SNI/CE/R90 claims.
  */
@@ -43,7 +43,7 @@
  currentImportTariff: {
  value: null,
  status: 'pending_research',
- note: 'Look up MFN/applied duty for the verified HS/BTKI or CN code on Access2Markets or INSW/INTR — TripBridge is not a duty calculator. Research context only (not verified product duty): many automotive parts in HS 8708 and 8421 often appear in typical EU MFN ranges roughly 1.7%–4.5% depending on the exact line; confirm the exact code officially.',
+ note: 'Look up MFN/applied duty for the verified HS/BTKI or CN code on Access2Markets or INSW/INTR — PartPakt is not a duty calculator. Research context only (not verified product duty): many automotive parts in HS 8708 and 8421 often appear in typical EU MFN ranges roughly 1.7%–4.5% depending on the exact line; confirm the exact code officially.',
  noteKey: 'tp_cepa_current_tariff_note'
  },
  potentialCepaTariff: {
@@ -264,7 +264,7 @@
  what: 'API identifies the Indonesian party authorised to import. API-U typically covers general trading/resale; API-P is tied to production/own-use import pathways.',
  why: 'Wrong or missing importer identification blocks clearance even when the goods themselves are unrestricted.',
  when: 'Before commercial imports; confirm type matches the business model (resale vs production).',
- researchNote: 'Research separates API-U (commercial resale) from API-P (own production). TripBridge does not auto-select the type.',
+ researchNote: 'Research separates API-U (commercial resale) from API-P (own production). PartPakt does not auto-select the type.',
  remainingQuestion: 'Is API-U or API-P required for this partner and product flow, and is it active?',
  responsible: 'Indonesian importer of record',
  applicability: 'required',

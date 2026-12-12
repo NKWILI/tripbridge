@@ -6,7 +6,7 @@
 
 ---
 
-**Project:** TripBridge
+**Project:** PartPakt
 **Generated:** 2026-11-23 19:59:03
 **Category:** B2B Service
 
@@ -22,7 +22,7 @@
 | Neutrals (60%) | `#F4F6F8` / `#ffffff` / `#d9e2ea` |
 | Accent on dark (sidebar text) | `#9EE0D4` (`--accent-on-dark`) — never dark ink on navy |
 | Font | Outfit + JetBrains Mono (`--font` / `--font-mono`) |
-| Logo | Bridge-span mark on teal tile — not `↗` |
+| Logo | Linked-parts mark on teal tile (two components + connector) — not `↗` |
 
 Pattern still applies: Trust & Authority, accessible focus rings, 44×44 touch targets, reduced-motion support.
 

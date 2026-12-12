@@ -1,4 +1,4 @@
-/* TripBridge — calendar for the Germany ↔ Indonesia partnership (Run the partnership, step 9).
+/* PartPakt — calendar for the Germany ↔ Indonesia partnership (Run the partnership, step 9).
  * Every date carries a status and a source. Status values:
  *   official   — published by the responsible authority or organiser
  *   expected   — announced as planned, not final

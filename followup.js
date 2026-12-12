@@ -1,4 +1,4 @@
-/* TripBridge — Partnership Follow-up (outcomes, actions, negotiation, status) */
+/* PartPakt — Partnership Follow-up (outcomes, actions, negotiation, status) */
 (function () {
  if (!window.TBCase) return;
  const TB = window.TBCase;

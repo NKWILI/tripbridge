@@ -1,4 +1,4 @@
-/* TripBridge — Expert Support: the fictional expert team, needs, agenda topics and booking rules.
+/* PartPakt — Expert Support: the fictional expert team, needs, agenda topics and booking rules.
  * DEMO ONLY: every expert is invented ("Fictional expert (demo)"), shown with initials, never a photo,
  * never a real employer. Ratings and years are demo values. Agenda bullets are topics, never answers:
  * no duty rates, no "you need X". Prices come from billing-data.js (EXPERT_PACKAGES = the formats).

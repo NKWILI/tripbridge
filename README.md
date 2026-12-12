@@ -1,6 +1,6 @@
-# TripBridge
+# PartPakt
 
-Interactive workspace for **Germany ↔ Indonesia** B2B partnership preparation, focused on the **automotive components** sector.
+Interactive workspace for **Germany ↔ Indonesia** B2B partnership preparation, focused on the **automotive aftermarket**. Slogan: *Connecting Automotive Aftermarket Partners.*
 
 ## Primary journey
 

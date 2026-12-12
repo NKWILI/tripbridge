@@ -1,4 +1,4 @@
-/* TripBridge — Business Trip Planning (Leaflet map + case-scoped itinerary) */
+/* PartPakt — Business Trip Planning (Leaflet map + case-scoped itinerary) */
 (function () {
   let map = null;
   let markersLayer = null;

@@ -12,8 +12,8 @@
   /** While the preview is built: the partner's view (true = guided), else null. */
   let previewGuided = null;
   /** Company owner's language and presentation, restored when leaving the workspace. */
-  let ownerLang = null;
-  let ownerPresentation = null;
+  let ownerLang = null;   // language before a member's was applied
+  let memberLang = null;  // the member language the workspace applied
   let inviteModalOpen = false;
   let lastAppliedActorId = null;
 
@@ -1114,30 +1114,24 @@
     if (partnerPreview && target) target.scrollIntoView({ block: 'nearest' });
   };
 
-  function rememberOwnerPresentation() {
-    if (ownerLang == null) ownerLang = state.lang || 'en';
-    if (ownerPresentation == null && window.TBPresentation) {
-      ownerPresentation = window.TBPresentation.currentProfileId();
-    }
-  }
-
+  /** Undo the member's language and view, but keep a language or view the user chose meanwhile. */
   function restoreOwnerPresentation() {
-    if (ownerLang != null && typeof window.setLang === 'function') window.setLang(ownerLang);
-    if (ownerPresentation && window.TBPresentation && typeof window.TBPresentation.applyProfileToDom === 'function') {
-      window.TBPresentation.applyProfileToDom(ownerPresentation);
-    }
+    const lang = state.lang === memberLang ? ownerLang : null;
+    // Cleared first: setLang renders again, and that render must not restore a second time.
     ownerLang = null;
-    ownerPresentation = null;
+    memberLang = null;
+    // The member's view is only put on the page, never stored, so the stored profile is the user's own.
+    if (window.TBPresentation) window.TBPresentation.applyProfileToDom(window.TBPresentation.currentProfileId());
+    if (lang && lang !== state.lang) window.setLang(lang);
   }
 
   function applyMemberPresentation(member) {
     if (!member) return;
-    rememberOwnerPresentation();
+    if (ownerLang == null || state.lang !== memberLang) ownerLang = state.lang || 'en';
     lastAppliedActorId = member.id;
-    if (typeof window.setLang === 'function' && state.lang !== member.lang) window.setLang(member.lang || 'en');
-    if (window.TBPresentation && typeof window.TBPresentation.applyProfileToDom === 'function') {
-      window.TBPresentation.applyProfileToDom(member.presentation || 'de_compact');
-    }
+    memberLang = member.lang || 'en';
+    if (state.lang !== memberLang) window.setLang(memberLang);
+    if (window.TBPresentation) window.TBPresentation.applyProfileToDom(member.presentation || 'de_compact');
   }
 
   window.setWorkspaceActor = function (memberId) {
@@ -1238,11 +1232,10 @@
       partnerPreview = false;
       inviteModalOpen = false;
       lastAppliedActorId = null;
-      if (ownerLang != null || ownerPresentation != null) restoreOwnerPresentation();
+      if (ownerLang != null) restoreOwnerPresentation();
     }
     renderPlanBadge();
     if (currentPage === 'partnership') {
-      rememberOwnerPresentation();
       const c = ac();
       const ids = c ? TB.runPartnerIds(c) : [];
       if (ids.length) {

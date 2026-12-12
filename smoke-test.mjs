@@ -1245,6 +1245,7 @@ assert(jEmpty.currentStepId === 'setup', 'Without a case, journey starts at Comp
 assert(jEmpty.steps.every(s => s.status === 'pending' || s.status === 'current' || s.status === 'locked'), 'Empty journey has no completed steps from page visits');
 assert(jEmpty.steps[8].status === 'locked' && jEmpty.totalCount === 8, 'Run the partnership is locked and not counted before an agreement');
 assert(jEmpty.steps[0].status === 'current', 'Setup is current before case exists');
+assert(jEmpty.viewingStepId === null && !jEmpty.steps.some(s => s.isViewing), 'Overview is not shown as viewing a journey step');
 
 const jPads = TB.normalizeProductEntry({ id: 'brake_pads' });
 const jCase = TB.createCase({

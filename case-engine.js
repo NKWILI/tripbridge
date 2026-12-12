@@ -2600,7 +2600,6 @@
  }
 
  const pageToStep = {
- dashboard: progressCurrentId,
  company: 'partners',
  setup: 'setup',
  market: 'market',

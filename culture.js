@@ -56,7 +56,7 @@
       adaptTitle: 'Culturalization: how the design changes per country',
       adaptLead: 'Same facts and features in both views. What changes is order, density and guidance. The view follows the home country chosen in Company Setup and can be switched here.',
       adapt: [
-        ['Journey', 'The current and the recommended step explained, with the recommended next action', 'One line per step; only the current step explained'],
+        ['Journey', 'Steps with icons and a short explanation of the current step', 'Numbered steps, one line each'],
         ['Company profile', 'Opens with who to approach: role and seniority', 'Opens with sources, verification status and legal basis'],
         ['Market, trade, readiness', 'Short interpretation and next step before the data', 'Data, tables and sources first; explanations collapsed']
       ],
@@ -107,7 +107,7 @@
       adaptTitle: 'Kulturalisierung: wie sich das Design je Land ändert',
       adaptLead: 'Dieselben Fakten und Funktionen in beiden Ansichten. Was sich ändert, sind Reihenfolge, Dichte und Führung. Die Ansicht folgt dem Heimatland im Unternehmens-Setup und lässt sich hier umschalten.',
       adapt: [
-        ['Reise', 'Aktueller und empfohlener Schritt erklärt, mit nächster Handlung', 'Eine Zeile je Schritt; nur der aktuelle Schritt erklärt'],
+        ['Reise', 'Schritte mit Symbolen und kurzer Erklärung des aktuellen Schritts', 'Nummerierte Schritte, je eine Zeile'],
         ['Unternehmensprofil', 'Beginnt mit Wen ansprechen: Rolle und Hierarchie', 'Beginnt mit Quellen, Prüfstatus und Rechtsgrundlage'],
         ['Markt, Handel, Bereitschaft', 'Kurze Deutung und nächster Schritt vor den Daten', 'Daten, Tabellen und Quellen zuerst; Erklärungen eingeklappt']
       ],
@@ -158,7 +158,7 @@
       adaptTitle: 'Kulturalisasi: bagaimana desain berubah per negara',
       adaptLead: 'Fakta dan fitur yang sama di kedua tampilan. Yang berubah adalah urutan, kepadatan, dan panduan. Tampilan mengikuti negara asal di Pengaturan Perusahaan dan dapat diganti di sini.',
       adapt: [
-        ['Perjalanan', 'Langkah saat ini dan yang disarankan dijelaskan, dengan tindakan berikutnya', 'Satu baris per langkah; hanya langkah saat ini yang dijelaskan'],
+        ['Perjalanan', 'Langkah dengan ikon dan penjelasan singkat untuk langkah saat ini', 'Langkah bernomor, masing-masing satu baris'],
         ['Profil perusahaan', 'Dibuka dengan siapa didekati: peran dan senioritas', 'Dibuka dengan sumber, status verifikasi, dan dasar hukum'],
         ['Pasar, perdagangan, kesiapan', 'Interpretasi singkat dan langkah berikutnya sebelum data', 'Data, tabel, dan sumber dulu; penjelasan dilipat']
       ],

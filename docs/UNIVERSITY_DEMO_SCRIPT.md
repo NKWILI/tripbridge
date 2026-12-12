@@ -25,7 +25,7 @@
 
 **Show**
 - PartPakt branding + Germany ↔ Indonesia automotive scope.
-- Eight-step Partnership Journey in the left rail.
+- Partnership Journey in the left rail: Prepare, Find, Meet, Run together (the Shared Workspace step stays locked until an agreement is recorded).
 - Footer / notices: professional product framing.
 
 **Say**
@@ -163,7 +163,7 @@
 | Compact (Germany-focused hypothesis) | Guided (Indonesia-focused hypothesis) |
 |--------------------------------------|----------------------------------------|
 | Evidence / data first | Explanations & next actions first |
-| Concise Journey descriptions | Richer guided banners / next-action cards |
+| Numbered Journey steps, one line each | Richer guided banners / next-action cards |
 | Trade details collapsed by default | More expanded guidance |
 
 **Then:** Switch language EN → DE → ID; confirm presentation profile stays Guided and case data (company, corridor, shortlist) unchanged.

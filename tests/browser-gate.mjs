@@ -105,6 +105,20 @@ try {
           if (name === 'market' && r.hasAllProductsCard) failures.push(`${where}: All products card is still present`);
           const leaked = [...new Set((r.text.match(/\b[a-z][a-z0-9]*_[a-z0-9_]+\b/g) || []).filter(w => KEYS.has(w)))];
           if (leaked.length) failures.push(`${where}: raw i18n keys ${leaked.join(', ')}`);
+          // One shared next step: never "journey complete" while a step is open, and the Overview button agrees with the sidebar.
+          const nav = await page.evaluate(() => {
+            const p = getJourneyProgress();
+            const open = p.steps.some(s => s.status === 'pending' || s.status === 'current');
+            return {
+              falseComplete: open && getJourneyRecommendation().mode === 'complete',
+              steps: document.querySelectorAll('#journeyGuide .jx-step').length,
+              hero: document.getElementById('heroNext').textContent.replace(' →', ''),
+              side: document.querySelector('#sidebarNext .jx-next-label')?.textContent || ''
+            };
+          });
+          if (nav.falseComplete) failures.push(`${where}: journey shown as complete while steps are open`);
+          if (nav.steps !== 9) failures.push(`${where}: sidebar shows ${nav.steps} of 9 journey steps`);
+          if (name === 'dashboard' && nav.hero !== nav.side) failures.push(`${where}: Overview button "${nav.hero}" differs from sidebar "${nav.side}"`);
           if (name === 'trade') {
             await page.evaluate(() => setTradeTab('tp-documents'));
             // Trade Documents: the A / B / C stages are tabs; A is selected by default and
@@ -138,6 +152,25 @@ try {
           }
         }
       }
+      // Leaving Shared Workspace must not loop, and must keep a language chosen inside it.
+      for (const name of ['partnership', 'market']) await step(`${direction} ${width}px leave Shared Workspace: ${name}`, p => go(p), name);
+      const kept = await page.evaluate(() => {
+        const c = activeCase();
+        const id = companies.find(x => x.country === c.targetCountry).id;
+        TBCase.shortlistPartner(c, id);
+        const realIds = TBCase.runPartnerIds;
+        TBCase.runPartnerIds = () => [id]; // as if an agreement were signed
+        const out = {};
+        try {
+          setLang('en'); go('partnership'); go('market'); out.restored = state.lang;
+          go('partnership'); const other = state.lang === 'id' ? 'de' : 'id'; setLang(other); go('market');
+          out.chosen = state.lang === other;
+          out.view = document.documentElement.dataset.presentation === TBPresentation.currentProfileId();
+        } catch (e) { out.error = e.message; } finally { TBCase.runPartnerIds = realIds; }
+        return out;
+      });
+      checks++;
+      if (kept.error || kept.restored !== 'en' || !kept.chosen || !kept.view) failures.push(`${direction} ${width}px: leaving Shared Workspace (${JSON.stringify(kept)})`);
       if (width > 980) {
         const collapsed = await page.evaluate(() => document.body.classList.contains('sidebar-collapsed'));
         if (collapsed) failures.push(`${direction} ${width}px: desktop sidebar collapsed itself while navigating`);

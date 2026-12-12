@@ -3315,13 +3315,16 @@
  const CULTURE_CONFLICT_TEMPLATES = ['communication', 'decision', 'deadline', 'formality'];
  const CULTURE_CONFLICT_STATUSES = ['open', 'guided', 'mediated', 'closed'];
  const CULTURE_CONFLICTS_MAX = 20;
- const RUN_ACTIVITY_ACTIONS = ['invited', 'joined', 'role_changed', 'note_private', 'milestone_confirmed', 'task_created', 'task_assigned', 'task_moved', 'task_approved', 'subtask_done', 'profile_updated', 'conflict_logged'];
+ const RUN_ACTIVITY_ACTIONS = ['invited', 'joined', 'role_changed', 'note_private', 'milestone_confirmed', 'task_created', 'task_assigned', 'task_moved', 'task_approved', 'subtask_done', 'profile_updated', 'conflict_logged', 'channel_message', 'message_task'];
  const RUN_ACTIVITY_MAX = 80;
  const RUN_MEMBERS_MAX = 24;
  const BOARD_STATUSES = ['backlog', 'todo', 'in_progress', 'review', 'done'];
  const BOARD_PRIORITIES = ['low', 'medium', 'high', 'urgent'];
  const BOARD_CATEGORIES = ['technical', 'commercial', 'logistics', 'compliance', 'cultural', 'general'];
  const BOARD_TASKS_MAX = 80;
+ const CHANNEL_IDS = ['general', 'technical', 'commercial', 'logistics', 'compliance'];
+ const CHANNEL_MSG_MAX = 200;
+ const CHANNEL_LANGS = ['en', 'de', 'id'];
 
  function emptyCulturalProfile() {
  const profile = {};
@@ -3447,7 +3450,43 @@
  : [],
  cultureConflicts: Array.isArray(seed.cultureConflicts)
  ? seed.cultureConflicts.slice(-CULTURE_CONFLICTS_MAX).map(normalizeCultureConflict).filter(Boolean)
- : []
+ : [],
+ channelMessages: Array.isArray(seed.channelMessages)
+ ? seed.channelMessages.slice(-CHANNEL_MSG_MAX).map(normalizeChannelMessage).filter(Boolean)
+ : [],
+ channelReadAt: seed.channelReadAt && typeof seed.channelReadAt === 'object' ? { ...seed.channelReadAt } : {}
+ };
+ }
+
+ function isChannelId(id) {
+ const s = String(id || '');
+ return CHANNEL_IDS.includes(s) || /^dm-tm-[a-z0-9-]{2,24}$/.test(s);
+ }
+
+ function normalizeChannelTranslation(seed) {
+ if (!seed || typeof seed !== 'object') return {};
+ const out = {};
+ CHANNEL_LANGS.forEach(lang => {
+ if (typeof seed[lang] === 'string' && seed[lang]) out[lang] = String(seed[lang]).slice(0, 1000);
+ });
+ return out;
+ }
+
+ function normalizeChannelMessage(seed = {}) {
+ if (!seed || typeof seed !== 'object') return null;
+ if (!isChannelId(seed.channelId)) return null;
+ const validId = typeof seed.id === 'string' && /^cm-[a-z0-9-]{2,28}$/.test(seed.id);
+ return {
+ id: validId ? seed.id : ('cm-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5)),
+ channelId: String(seed.channelId),
+ memberId: typeof seed.memberId === 'string' ? seed.memberId.slice(0, 40) : '',
+ text: String(seed.text || '').slice(0, 1000),
+ lang: CHANNEL_LANGS.includes(seed.lang) ? seed.lang : 'en',
+ at: /^\d{4}-\d{2}-\d{2}T/.test(String(seed.at || '')) ? seed.at : (isoDay(seed.at) ? isoDay(seed.at) + 'T09:00:00.000Z' : new Date().toISOString()),
+ translation: normalizeChannelTranslation(seed.translation),
+ docRef: seed.docRef ? String(seed.docRef).slice(0, 120) : '',
+ taskId: typeof seed.taskId === 'string' ? seed.taskId.slice(0, 40) : '',
+ replyTo: typeof seed.replyTo === 'string' ? seed.replyTo.slice(0, 40) : ''
  };
  }
 
@@ -4482,7 +4521,200 @@
  ].map(normalizeRunActivity);
  run.cultureConflicts = [];
  seedDemoBoardTasks(c, partnerId, at);
+ seedDemoChannels(c, partnerId, at);
  return run;
+ }
+
+ function channelMessagesFor(c, partnerId, channelId) {
+ const run = partnerRunFor(c, partnerId);
+ if (!isChannelId(channelId)) return [];
+ return run.channelMessages.filter(m => m.channelId === channelId);
+ }
+
+ function findChannelMessage(c, partnerId, messageId) {
+ return partnerRunFor(c, partnerId).channelMessages.find(m => m.id === messageId) || null;
+ }
+
+ function addChannelMessage(c, partnerId, seed = {}) {
+ const run = partnerRunFor(c, partnerId);
+ if (run.channelMessages.length >= CHANNEL_MSG_MAX) run.channelMessages = run.channelMessages.slice(-CHANNEL_MSG_MAX + 1);
+ const msg = normalizeChannelMessage(seed);
+ if (!msg || !msg.text) return null;
+ run.channelMessages.push(msg);
+ return msg;
+ }
+
+ function linkChannelMessageTask(c, partnerId, messageId, taskId) {
+ const msg = findChannelMessage(c, partnerId, messageId);
+ if (!msg) return null;
+ msg.taskId = typeof taskId === 'string' ? taskId.slice(0, 40) : '';
+ return msg;
+ }
+
+ function markChannelRead(c, partnerId, channelId, atIso) {
+ const run = partnerRunFor(c, partnerId);
+ if (!isChannelId(channelId)) return;
+ run.channelReadAt[channelId] = atIso || new Date().toISOString();
+ }
+
+ function channelUnreadCount(c, partnerId, channelId, actorId) {
+ const run = partnerRunFor(c, partnerId);
+ const since = run.channelReadAt[channelId] || '';
+ return channelMessagesFor(c, partnerId, channelId).filter(m =>
+ m.at > since && m.memberId && m.memberId !== actorId
+ ).length;
+ }
+
+ /** Soften a draft for a diplomatic / formal / collective recipient (simulated). */
+ function adaptMessageForProfile(text, recipientProfile) {
+ const raw = String(text || '').trim();
+ if (!raw) return { text: '', reasonKeys: [] };
+ const p = normalizeCulturalProfile(recipientProfile);
+ const reasons = [];
+ let out = raw;
+ if (p.communication === 'diplomatic' || p.formality === 'high') {
+ if (!/thank you|please|could you|kindly|terima kasih|bitte|möchten/i.test(out)) {
+ out = 'Thank you for your cooperation. Could you please ' + out.replace(/^[A-Z]/, ch => ch.toLowerCase()).replace(/\?*$/, '') + '?';
+ reasons.push('ci_rec_communication');
+ }
+ if (p.formality === 'high' && !reasons.includes('ci_rec_formality')) reasons.push('ci_rec_formality');
+ }
+ if (p.decision === 'collective' && !/consult|internal|team|approval|abstimmung/i.test(out)) {
+ out += ' Please allow time for internal consultation before confirming.';
+ reasons.push('ci_rec_decision');
+ }
+ if (p.negotiation === 'relationship_first' && !/appreciate|partnership|relationship|kerjasama/i.test(out)) {
+ out = out.replace(/^Thank you for your cooperation\.\s*/i, 'Thank you for the good partnership so far. ');
+ if (!reasons.includes('ci_rec_negotiation')) reasons.push('ci_rec_negotiation');
+ }
+ return { text: out.slice(0, 1000), reasonKeys: reasons };
+ }
+
+ /** Simulated phrase-book translation for demo messages. */
+ function simulateChannelTranslation(text, fromLang, toLang) {
+ const src = String(text || '').trim();
+ if (!src || fromLang === toLang) return src;
+ const book = [
+ { de: 'Können Sie uns die technischen Unterlagen schicken?', en: 'Could you send us the technical documentation?', id: 'Bisakah Anda mengirimkan dokumen teknis kepada kami?' },
+ { de: 'Wir bereiten 500 Bremsbelag-Muster vor.', en: 'We are preparing 500 brake-pad samples.', id: 'Kami sedang menyiapkan 500 sampel kampas rem.' },
+ { id: 'Kami sedang memeriksa dokumen impor.', en: 'We are currently reviewing the import documents.', de: 'Wir prüfen gerade die Importdokumente.' },
+ { id: 'Mohon kirim spesifikasi teknis sebelum Jumat.', en: 'Please send the technical specifications before Friday.', de: 'Bitte senden Sie die technischen Spezifikationen vor Freitag.' },
+ { en: 'Send us the certificates before Friday.', de: 'Senden Sie uns die Zertifikate vor Freitag.', id: 'Mohon kirimkan sertifikat sebelum hari Jumat.' },
+ { en: 'Thank you for your cooperation. Could you please send us the certificates before Friday?', de: 'Vielen Dank für Ihre Zusammenarbeit. Könnten Sie uns die Zertifikate bitte vor Freitag senden?', id: 'Terima kasih atas kerja samanya. Bisakah Anda mengirimkan sertifikat sebelum hari Jumat?' }
+ ];
+ const hit = book.find(row => row[fromLang] && row[fromLang].toLowerCase() === src.toLowerCase());
+ if (hit && hit[toLang]) return hit[toLang];
+ const partial = book.find(row => row[fromLang] && src.toLowerCase().includes(String(row[fromLang]).toLowerCase().slice(0, 24)));
+ if (partial && partial[toLang]) return partial[toLang];
+ return '[' + toLang.toUpperCase() + ' · simulated] ' + src;
+ }
+
+ function nextFridayIso(fromDay) {
+ const day = isoDay(fromDay) || localDay();
+ const d = new Date(day + 'T12:00:00Z');
+ const dow = d.getUTCDay();
+ const add = dow === 5 ? 7 : (5 - dow + 7) % 7 || 7;
+ d.setUTCDate(d.getUTCDate() + add);
+ return d.toISOString().slice(0, 10);
+ }
+
+ function channelCategory(channelId) {
+ if (channelId === 'technical') return 'technical';
+ if (channelId === 'commercial') return 'commercial';
+ if (channelId === 'logistics') return 'logistics';
+ if (channelId === 'compliance') return 'compliance';
+ return 'general';
+ }
+
+ /** Predefined SW meeting summary for the brake-pad demo call. */
+ function demoMeetingSummary() {
+ return {
+ title: 'First Brake-Pad Shipment Preparation',
+ participants: ['tm-markus', 'tm-anna', 'tm-budi', 'tm-siti'],
+ summary: 'Both companies discussed the preparation of 500 brake-pad samples, outstanding technical documentation and the expected shipment schedule.',
+ decisions: [
+ { id: 'd1', label: 'Sample quantity', result: '500 brake-pad samples' },
+ { id: 'd2', label: 'Technical documentation', result: 'German manufacturer to provide' },
+ { id: 'd3', label: 'Import documentation', result: 'Indonesian distributor to review' },
+ { id: 'd4', label: 'Next meeting', result: 'Following week' }
+ ],
+ actions: [
+ { id: 'a1', title: 'Prepare 500 samples', assigneeId: 'tm-anna', priority: 'high', category: 'technical', deadlineOffset: 6 },
+ { id: 'a2', title: 'Upload product specifications', assigneeId: 'tm-anna', priority: 'high', category: 'technical', deadlineOffset: 5 },
+ { id: 'a3', title: 'Verify import documentation', assigneeId: 'tm-siti', priority: 'high', category: 'compliance', deadlineOffset: 7 },
+ { id: 'a4', title: 'Confirm shipment schedule', assigneeId: 'tm-thomas', priority: 'medium', category: 'logistics', deadlineOffset: 9 },
+ { id: 'a5', title: 'Schedule follow-up meeting', assigneeId: 'tm-markus', priority: 'medium', category: 'general', deadlineOffset: 12 }
+ ],
+ agenda: ['Product specifications', 'Import documents', 'Delivery dates', 'Next steps'],
+ transcript: [
+ { who: 'tm-markus', text: 'Welcome — today we align on the 500 brake-pad samples.', lang: 'en' },
+ { who: 'tm-budi', text: 'Terima kasih. Tim kami akan memeriksa dokumen impor minggu ini.', lang: 'id' },
+ { who: 'tm-anna', text: 'Die Spezifikationen sind fast fertig; wir laden sie morgen hoch.', lang: 'de' },
+ { who: 'tm-siti', text: 'Please send the certificates before Friday.', lang: 'en' }
+ ]
+ };
+ }
+
+ function seedDemoChannels(c, partnerId, atDay) {
+ const run = partnerRunFor(c, partnerId);
+ if (run.channelMessages.some(m => /^cm-demo/.test(m.id))) return run.channelMessages;
+ const at = typeof atDay === 'function' ? atDay : n => localDay();
+ const mk = (id, channelId, memberId, text, lang, extra = {}) => normalizeChannelMessage({
+ id: 'cm-demo-' + id,
+ channelId,
+ memberId,
+ text,
+ lang,
+ at: at(extra.day || -1) + 'T' + (extra.time || '10:00:00.000Z'),
+ translation: extra.translation || {},
+ docRef: extra.docRef || ''
+ });
+ run.channelMessages = [
+ mk('g1', 'general', 'tm-markus', 'Welcome to our Shared Workspace communication — demo only, nothing is sent by e-mail.', 'en', { day: -4, time: '08:00:00.000Z' }),
+ mk('g2', 'general', 'tm-budi', 'Terima kasih. Kami siap koordinasi mingguan untuk pengiriman pertama.', 'id', {
+ day: -4, time: '08:20:00.000Z',
+ translation: { en: 'Thank you. We are ready for weekly coordination on the first shipment.', de: 'Danke. Wir sind bereit für die wöchentliche Abstimmung zur ersten Sendung.' }
+ }),
+ mk('t1', 'technical', 'tm-anna', 'Wir bereiten 500 Bremsbelag-Muster vor.', 'de', {
+ day: -2, time: '09:00:00.000Z',
+ translation: { en: 'We are preparing 500 brake-pad samples.', id: 'Kami sedang menyiapkan 500 sampel kampas rem.' }
+ }),
+ mk('t2', 'technical', 'tm-siti', 'Mohon kirim spesifikasi teknis sebelum Jumat.', 'id', {
+ day: -2, time: '09:30:00.000Z',
+ translation: { en: 'Please send the technical specifications before Friday.', de: 'Bitte senden Sie die technischen Spezifikationen vor Freitag.' }
+ }),
+ mk('t3', 'technical', 'tm-markus', 'Anna will upload the drawings tomorrow.', 'en', { day: -1, time: '11:00:00.000Z' }),
+ mk('c1', 'commercial', 'tm-budi', 'Please confirm the trial order quantity stays at 500 sets.', 'en', { day: -3 }),
+ mk('c2', 'commercial', 'tm-markus', 'Confirmed — 500 sets for the trial order.', 'en', { day: -3, time: '14:00:00.000Z' }),
+ mk('l1', 'logistics', 'tm-thomas', 'Target dispatch window is next week if documents are ready.', 'en', { day: -2, time: '15:00:00.000Z' }),
+ mk('l2', 'logistics', 'tm-andi', 'Kami siap menerima di Jakarta setelah clearance.', 'id', {
+ day: -2, time: '15:20:00.000Z',
+ translation: { en: 'We are ready to receive in Jakarta after clearance.', de: 'Wir sind bereit, nach der Abfertigung in Jakarta zu empfangen.' }
+ }),
+ mk('p1', 'compliance', 'tm-siti', 'Kami sedang memeriksa dokumen impor.', 'id', {
+ day: -1, time: '04:00:00.000Z',
+ translation: { en: 'We are currently reviewing the import documents.', de: 'Wir prüfen gerade die Importdokumente.' },
+ docRef: 'Import checklist.pdf'
+ }),
+ mk('p2', 'compliance', 'tm-anna', 'Können Sie uns die technischen Unterlagen schicken?', 'de', {
+ day: -1, time: '12:00:00.000Z',
+ translation: { en: 'Could you send us the technical documentation?', id: 'Bisakah Anda mengirimkan dokumen teknis kepada kami?' }
+ }),
+ mk('dm1', 'dm-tm-siti', 'tm-markus', 'Siti — can we align on the certificate list before Friday?', 'en', { day: -1, time: '16:00:00.000Z' }),
+ mk('dm2', 'dm-tm-siti', 'tm-siti', 'Ya, saya kirim daftar setelah rapat internal.', 'id', {
+ day: -1, time: '16:25:00.000Z',
+ translation: { en: 'Yes, I will send the list after the internal meeting.', de: 'Ja, ich sende die Liste nach dem internen Meeting.' }
+ })
+ ].filter(Boolean);
+ run.channelReadAt = {};
+ return run.channelMessages;
+ }
+
+ function ensureDemoChannels(c, partnerId, atDay) {
+ const run = partnerRunFor(c, partnerId);
+ if (run.channelMessages.some(m => /^cm-demo/.test(m.id))) return false;
+ seedDemoChannels(c, partnerId, atDay);
+ return true;
  }
 
  function getMemberCulturalProfile(c, partnerId, memberId) {
@@ -5134,6 +5366,23 @@
  cultureTipKeys,
  ensureDemoCulturalProfiles,
  demoCulturalProfileFor,
+ CHANNEL_IDS,
+ CHANNEL_LANGS,
+ isChannelId,
+ normalizeChannelMessage,
+ channelMessagesFor,
+ findChannelMessage,
+ addChannelMessage,
+ linkChannelMessageTask,
+ markChannelRead,
+ channelUnreadCount,
+ adaptMessageForProfile,
+ simulateChannelTranslation,
+ nextFridayIso,
+ channelCategory,
+ demoMeetingSummary,
+ seedDemoChannels,
+ ensureDemoChannels,
  BOARD_STATUSES,
  BOARD_PRIORITIES,
  BOARD_CATEGORIES,

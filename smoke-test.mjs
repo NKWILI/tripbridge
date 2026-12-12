@@ -2270,6 +2270,35 @@ assert(/Vertrag unterzeichnet/.test(I18N.de.rx_later_hidden_one), 'DE later-stag
   const cc = TB.addCultureConflict(dc, 1, { template: 'deadline', note: 'Samples late', createdBy: 'tm-markus', status: 'guided' });
   assert(cc && TB.cultureConflictsFor(dc, 1).some(x => x.id === cc.id) && TB.cultureConflictGuidance('deadline').steps.length === 3, 'Culture: conflict cases store and return simulated steps');
   assert(['en', 'de', 'id'].every(l => I18N[l].ci_tab_profile && I18N[l].ci_rec_planning && I18N[l].ex_need_intercultural && I18N[l].ex_ag_intercultural_both_1), 'Culture: EN, DE and ID carry profile, recommendations and intercultural expert strings');
+  const chMsgs = TB.channelMessagesFor(dc, 1, 'technical');
+  assert(chMsgs.length >= 3 && chMsgs.some(m => m.id === 'cm-demo-t2' && m.lang === 'id' && m.translation && m.translation.en), 'Channels: demo seeds Technical with bilingual Siti message');
+  assert(TB.CHANNEL_IDS.every(id => TB.channelMessagesFor(dc, 1, id).length >= 1), 'Channels: General/Technical/Commercial/Logistics/Compliance each have seed messages');
+  const sitiMsg = TB.findChannelMessage(dc, 1, 'cm-demo-t2');
+  assert(sitiMsg && TB.simulateChannelTranslation(sitiMsg.text, 'id', 'en').toLowerCase().includes('friday'), 'Channels: simulated translation maps Siti ID text to EN with Friday');
+  const adapted = TB.adaptMessageForProfile('Send us the certificates before Friday.', budi.culturalProfile);
+  assert(adapted.text.length > 'Send us the certificates before Friday.'.length && /please|thank|consult|partnership/i.test(adapted.text) && adapted.reasonKeys.length >= 1, 'Channels: adapt softens tone for diplomatic Budi while keeping the deadline');
+  const beforeTasks = TB.boardTasksFor(dc, 1).length;
+  const friday = TB.nextFridayIso('2026-12-12');
+  assert(/^\d{4}-\d{2}-\d{2}$/.test(friday) && new Date(friday + 'T12:00:00Z').getUTCDay() === 5, 'Channels: nextFridayIso lands on a Friday');
+  const fromMsg = TB.addBoardTask(dc, 1, {
+    title: 'Send the technical specifications before Friday',
+    description: sitiMsg.text,
+    category: TB.channelCategory(sitiMsg.channelId),
+    status: 'todo',
+    priority: 'high',
+    assigneeIds: ['tm-anna'],
+    deadline: friday,
+    createdBy: 'tm-markus'
+  });
+  assert(fromMsg && TB.linkChannelMessageTask(dc, 1, sitiMsg.id, fromMsg.id) && TB.findChannelMessage(dc, 1, sitiMsg.id).taskId === fromMsg.id, 'Channels: message→task links taskId on the channel message');
+  assert(TB.boardTasksFor(dc, 1).length === beforeTasks + 1 && TB.findBoardTask(dc, 1, fromMsg.id).deadline === friday, 'Channels: message→task creates a board row with Friday deadline');
+  const report = TB.demoMeetingSummary();
+  assert(report.title && report.actions.length >= 3 && report.transcript.length >= 3, 'Channels: demo meeting summary carries actions and transcript');
+  const notesBefore = TB.partnerRunFor(dc, 1).notes.length;
+  const sumTask = TB.addBoardTask(dc, 1, { title: report.actions[0].title, category: report.actions[0].category, status: 'todo', priority: 'high', assigneeIds: [report.actions[0].assigneeId], deadline: friday, createdBy: 'tm-markus' });
+  TB.addMeetingNote(dc, 1, { date: '2026-12-12', agreed: report.summary, next: report.actions[0].title, owner: 'us', due: friday, visibility: 'shared' });
+  assert(sumTask && TB.partnerRunFor(dc, 1).notes.length === notesBefore + 1, 'Channels: approving summary creates a board task and a meeting note');
+  assert(['en', 'de', 'id'].every(l => I18N[l].ch_channel_technical && I18N[l].ch_ai_title && I18N[l].ch_adapt && I18N[l].sw_act_channel_message), 'Channels: EN, DE and ID carry communication strings');
   const okVals = [...TB.SHIPMENT_ITEM_STATUSES, ...TB.SHIPMENT_QUESTION_ANSWERS];
   assert(view.shipments.length === run.shipments.length && view.shipments.every(s => typeof s.open === 'number' && s.defs.length > 0 && s.defs.every(d => Object.keys(d).sort().join() === 'key,kind,labelKey,noteKey') && Object.values(s.items).every(v => okVals.includes(v))), 'Partner view: every shipment checklist is shared, labels and statuses only');
   assert(Object.values(view.milestones).every(m => TB.RUN_MILESTONE_STATUSES.includes(m.status)), 'Partner view: milestone statuses are known statuses');

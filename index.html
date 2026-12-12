@@ -2248,9 +2248,47 @@ a.tp-row-cta:focus-visible{outline:2px solid var(--teal);outline-offset:2px;bord
 .ci-sw-panel .ci-sw-chips li{padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface);display:grid;gap:2px;font-size:12px;color:var(--muted)}
 .ci-sw-panel .ci-sw-chips strong{color:var(--ink);font-size:13px}
 .ci-compat-sum{margin:0;font-weight:700}
+/* Shared Workspace Communication */
+.ch-layout{display:grid;grid-template-columns:minmax(180px,220px) minmax(0,1fr);gap:14px;align-items:stretch;min-height:520px}
+.ch-rail{display:grid;gap:8px;align-content:start;padding:10px;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface);position:sticky;top:88px}
+.ch-rail-kicker{margin:8px 0 0;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.ch-rail-list{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+.ch-rail-btn{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;text-align:left;border:0;background:transparent;color:var(--ink);padding:8px 10px;border-radius:8px;font:inherit;font-size:13px;font-weight:650;cursor:pointer}
+.ch-rail-btn:hover{background:var(--surface-soft)}
+.ch-rail-btn.is-on{background:var(--accent-soft);color:var(--accent-ink)}
+.ch-unread{min-width:1.4em;padding:1px 6px;border-radius:999px;background:var(--accent);color:#fff;font-size:11px;font-weight:800;text-align:center}
+.ch-main{display:grid;grid-template-rows:auto auto 1fr auto;gap:10px;min-width:0;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface);padding:12px}
+.ch-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;flex-wrap:wrap}
+.ch-head h2{margin:0;font-size:18px}
+.ch-head-actions{display:flex;flex-wrap:wrap;gap:8px}
+.ch-thread{display:grid;gap:12px;align-content:start;max-height:min(52vh,480px);overflow:auto;padding:4px 2px}
+.ch-msg{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:start}
+.ch-msg.is-me .ch-msg-body{background:var(--accent-soft)}
+.ch-msg-body{padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:#fff;display:grid;gap:6px}
+.ch-msg-meta{display:flex;flex-wrap:wrap;gap:8px;align-items:baseline;font-size:12.5px}
+.ch-msg-text{margin:0;font-size:14px;line-height:1.45;white-space:pre-wrap}
+.ch-lang{font-size:10px;font-weight:800;letter-spacing:.04em;padding:2px 6px;border-radius:999px;background:#eef2f4;color:var(--muted)}
+.ch-sim{margin:0;font-size:12px;color:var(--muted);font-style:italic}
+.ch-doc{display:inline-flex;padding:3px 8px;border-radius:999px;background:#e8eef8;font-size:12px;font-weight:700}
+.ch-msg-actions{display:flex;flex-wrap:wrap;gap:6px}
+.ch-compose{display:grid;gap:8px;border-top:1px solid var(--line);padding-top:10px}
+.ch-compose-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:end}
+.ch-doc-pick{display:grid;gap:4px;font-size:12px;font-weight:700}
+.ch-reply-bar,.ch-adapt{padding:8px 10px;border-radius:8px;background:var(--surface-soft);font-size:13px}
+.ch-meet-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.ch-linkish{border:0;background:transparent;color:var(--accent-ink);font:inherit;font-weight:700;cursor:pointer;text-align:left;padding:0}
+.ch-summary{display:grid;gap:12px;align-content:start}
+.ch-ai-actions{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.sw-call-extras{margin-top:12px}
+.sw-call-panel{padding:12px;border-radius:12px;background:rgba(255,255,255,.08);color:#e8eef5;font-size:13px}
+.sw-call-panel ol,.sw-call-transcript{margin:6px 0 10px;padding-left:18px}
+.sw-call-transcript{list-style:none;padding-left:0;display:grid;gap:6px}
 @media(max-width:900px){
   .ci-profile-grid{grid-template-columns:1fr}
   .ci-sw-panel .ci-sw-chips{grid-template-columns:1fr}
+  .ch-layout{grid-template-columns:1fr}
+  .ch-rail{position:static}
+  .ch-meet-grid{grid-template-columns:1fr}
 }
 @media(max-width:820px){
   .cx-row{grid-template-columns:1fr;gap:12px}
@@ -5083,6 +5121,7 @@ window.go=go;window.companies=companies;window.state=state;window.byId=byId;wind
 <script src="documents.js"></script>
 <script src="culture.js"></script>
 <script src="board.js"></script>
+<script src="channels.js"></script>
 <script src="partnership.js"></script>
 <script src="resources.js"></script>
 <script src="learning-data.js"></script>

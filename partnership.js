@@ -324,7 +324,7 @@
     'overview', 'tasks', 'team', 'shipments', 'documents', 'meetings', 'agreements',
     'culture', 'comms', 'knowledge', 'reports', 'log', 'quality'
   ];
-  const LATER_NAV = ['comms', 'knowledge', 'reports'];
+  const LATER_NAV = ['knowledge', 'reports'];
   let runTab = 'overview';
   let reminderPreviewOpen = false;
 
@@ -375,6 +375,7 @@
       save(c);
     }
     if (hasDemoPeople && TB.ensureDemoCulturalProfiles(c, partnerId)) save(c);
+    if (hasDemoPeople && TB.ensureDemoChannels && TB.ensureDemoChannels(c, partnerId, dayOffsetFn())) save(c);
   }
 
   function workspaceNavHtml(c, partnerId) {
@@ -436,6 +437,8 @@
     if (entry.action === 'subtask_done') return t('sw_act_subtask_done', { name });
     if (entry.action === 'profile_updated') return t('sw_act_profile_updated', { name });
     if (entry.action === 'conflict_logged') return t('sw_act_conflict_logged', { name });
+    if (entry.action === 'channel_message') return t('sw_act_channel_message', { name });
+    if (entry.action === 'message_task') return t('sw_act_message_task', { name });
     return entry.action;
   }
 
@@ -835,6 +838,7 @@
     else if (runTab === 'culture') body = cultureLinkHtml(c, runPartnerId, partner);
     else if (runTab === 'team') body = teamHtml(c, runPartnerId, partner);
     else if (runTab === 'tasks') body = window.TBBoard && window.TBBoard.render ? window.TBBoard.render(c, runPartnerId, partner) : laterPanelHtml('tasks');
+    else if (runTab === 'comms') body = window.TBChannels && window.TBChannels.render ? window.TBChannels.render(c, runPartnerId, partner) : laterPanelHtml('comms');
     else body = overviewHtml(c, runPartnerId, partner);
     node.innerHTML = planBannerHtml()
       + actorBarHtml(c, runPartnerId, partner)

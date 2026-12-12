@@ -60,6 +60,14 @@ try {
       };
       await page.goto(BASE);
       await page.waitForFunction(() => typeof window.completeOnboarding === 'function' && typeof window.renderCulture === 'function');
+      await step(`${direction} ${width}px landing`, () => {
+        // A new visitor sees the landing page first; its main button opens Company Setup.
+        const landing = document.getElementById('landing');
+        if (!landing || landing.hidden) throw new Error('landing page not shown on first visit');
+        if (document.getElementById('onboarding').classList.contains('show')) throw new Error('Company Setup open over the landing page');
+        landingStart();
+        if (!landing.hidden || !document.getElementById('onboarding').classList.contains('show')) throw new Error('landing start did not open Company Setup');
+      });
       await step(`${direction} ${width}px setup`, s => {
         if (s.demo) {
           const btn = document.querySelector(`.obx-demo button[onclick*="${s.demo}"]`);

@@ -14,6 +14,7 @@ Both apply to every change. Nothing in them relaxes the rules below.
 | Path | Role |
 |---|---|
 | `index.html` | shell, all CSS, legacy inline logic, page markup |
+| `landing.js` | landing page for first-time visitors (no setup yet): German view (compact) and Indonesian view (guided) looks, independent language and view switches, "Start my company setup" and "Try with an example company" (the fictional demo case, only when no setup exists) |
 | `case-engine.js` | domain model: Partnership Case, readiness catalogue, partner fit |
 | `workspace.js` | setup, market intelligence, trade preparation, partner discovery, company profile |
 | `comms.js` | readiness UI, communication, meeting packs |

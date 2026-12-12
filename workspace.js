@@ -3469,6 +3469,17 @@
     completeOnboarding(false);
   };
 
+  // Landing page "Try with an example company": the fictional demo case, also on the live site,
+  // but only for a visitor with no setup and no named case, so nothing they entered is replaced.
+  window.loadExampleCase = function (direction) {
+    const demo = TB.demoSetupDraft(direction);
+    const hasSetup = window.state.onboardingComplete || (window.state.cases || []).some(c => c.companyName);
+    if (!demo || hasSetup) { window.openOnboarding(); return; }
+    onboardingEditMode = false;
+    onboardingDraft = { ...emptyOnboardingDraft({}), ...demo, preferredLanguage: window.state.lang || 'en' };
+    completeOnboarding(false);
+  };
+
   window.openOnboarding = function (edit = false) {
     onboardingEditMode = Boolean(edit && window.state.onboardingComplete);
     document.querySelector('.onboard-skip').textContent = onboardingEditMode ? t('ob_cancel') : t('ob_skip');

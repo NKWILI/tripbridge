@@ -12,7 +12,7 @@ import vm from 'node:vm';
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const { chromium } = createRequire(join(ROOT, 'package-placeholder.js'))('playwright');
 
-const PAGES = ['dashboard', 'market', 'trade', 'partners', 'readiness', 'meetings', 'itinerary', 'followup', 'culture', 'resources', 'learn', 'plans'];
+const PAGES = ['dashboard', 'market', 'trade', 'partners', 'readiness', 'meetings', 'itinerary', 'followup', 'culture', 'resources', 'learn', 'experts', 'plans'];
 const WIDTHS = [360, 768, 1440];
 const LANGS = ['en', 'de', 'id'];
 // Each scenario: home-country role and the case's products (one multi-product case, ADR 0001).

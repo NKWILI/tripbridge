@@ -294,6 +294,7 @@
         <button type="button" class="btn small" onclick="addShipment()">${safe(t('prun_sh_add'))}</button>
       </div>
       <p class="muted">${safe(t(leadKey))}</p> ${typeof window.tbLessonChip === 'function' ? `<div class="lx-chip-row">${window.tbLessonChip('p1')}</div>` : ''}
+      ${typeof window.tbExpertLine === 'function' ? window.tbExpertLine('first_shipment', 'ex_lead_shipment') : ''}
       ${run.shipments.length
         ? `<ul class="prun-sh-list">${run.shipments.map(sh => shipmentHtml(c, partnerId, sh)).join('')}</ul>`
         : `<p class="prun-sh-empty">${safe(t('prun_sh_empty'))}</p>`}

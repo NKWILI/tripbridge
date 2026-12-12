@@ -2150,4 +2150,52 @@ assert(/Vertrag unterzeichnet/.test(I18N.de.rx_later_hidden_one), 'DE later-stag
   assert(BL.HOTEL_REFERRAL.rate === 0.1 && BL.HOTEL_REFERRAL.status === 'proposal', 'Hotels: 10% referral fee is a demo assumption to confirm');
 }
 
+// ——— Expert booking: fictional team, needs, agenda, times, bookings ———
+{
+  const ectx = { window: {}, console };
+  createContext(ectx);
+  runInContext(readFileSync('./billing-data.js', 'utf8'), ectx);
+  runInContext(readFileSync('./experts-data.js', 'utf8'), ectx);
+  const BL = ectx.window.TBBilling;
+  const X = ectx.window.TBExperts;
+  const I = ctx.window.I18N;
+  assert(X && X.EXPERTS.length === 6 && X.NEEDS.length === 6, 'Experts: six fictional experts and six needs');
+  assert(X.NEEDS.every(n => X.DIRECTIONS.every(d => X.matchExperts(n.id, d, 'en').length >= 2)), 'Experts: every need has at least two experts on both routes');
+  assert(['en', 'de', 'id'].every(l => X.matchExperts('customs_code', 'de_id', l)[0].id === 'rp' && X.matchExperts('customs_code', 'id_de', l)[0].id === 'kv'), 'Experts: the customs specialist for the route is matched first, whatever the language');
+  assert(X.NEEDS.every(n => X.DIRECTIONS.every(d => ['en', 'de', 'id'].every(l => X.matchExperts(n.id, d, l)[0].lead.includes(n.id)))), 'Experts: every need is matched to a specialist first');
+  assert(X.matchExperts('import_rules', 'de_id', 'de').map(e => e.id).join() === 'rp,sw', 'Experts: the specialist comes before an expert who only matches the language');
+  assert(X.NEEDS.every(n => n.formats.every(f => BL.expertPackage(f))) && BL.EXPERT_PACKAGES.every(p => p.idr === p.eur * 10000), 'Experts: every format has a package price, Rp = € × 10,000');
+  const agendaText = l => X.NEEDS.flatMap(n => X.DIRECTIONS.flatMap(d => X.agendaKeys(n.id, d))).map(k => I[l][k]);
+  assert(['en', 'de', 'id'].every(l => agendaText(l).every(s => typeof s === 'string' && s.length > 10)), 'Experts: agenda topics exist in EN, DE and ID for both routes');
+  assert(['en', 'de', 'id'].every(l => !agendaText(l).some(s => /%|\bduty rate|Zollsatz|tarif bea \d/i.test(s))), 'Experts: agenda topics carry no duty rates');
+  assert(['en', 'de', 'id'].every(l => /never automatic|nie automatisch|tidak pernah otomatis/.test(I[l].ex_ag_import_rules_de_id_3)), 'Experts: SNI is never automatic, in all languages');
+  const trctx = { window: {}, console };
+  createContext(trctx);
+  runInContext(readFileSync('./trade-data.js', 'utf8'), trctx);
+  const TRD = trctx.window.TBTradeData;
+  assert(TRD.CEPA.signatureDate === '2026-11-21' && ['en', 'de', 'id'].every(l => /21\.? November 2026/.test(I[l].ex_ag_customs_code_id_de_3)), 'Experts: the CEPA topic names the signature date from trade-data.js');
+  assert(['en', 'de', 'id'].every(l => /31\.? (December|Dezember|Desember) 2026/.test(I[l].ex_ag_customs_code_id_de_2)), 'Experts: the GSP topic names the last day of GSP for Indonesia');
+  assert(['en', 'de', 'id'].every(l => !/not yet in force|noch nicht in Kraft|belum berlaku|\bnow\b|heute|saat ini/i.test(I[l].ex_ag_customs_code_id_de_2 + ' ' + I[l].ex_ag_customs_code_id_de_3)), 'Experts: origin topics stay true after 1 January 2027 (no "now" / "not yet in force")');
+  assert(X.EXPERTS.every(e => ['en', 'de', 'id'].every(l => I[l]['ex_bio_' + e.id] && I[l]['ex_spec_' + e.id])) && ['en', 'de', 'id'].every(l => /fictional|fiktiv|fiktif/i.test(I[l].ex_fictional)), 'Experts: every expert has a bio and is labelled fictional');
+  const hourIn = (iso, tz) => Number(new Intl.DateTimeFormat('en-GB', { timeZone: tz, hour: '2-digit', hourCycle: 'h23' }).format(new Date(iso)));
+  const endIn = (iso, tz, min) => { const d = new Date(Date.parse(iso) + min * 60000); const p = new Intl.DateTimeFormat('en-GB', { timeZone: tz, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(d).split(':'); return Number(p[0]) + Number(p[1]) / 60; };
+  for (const today of ['2026-12-12', '2027-06-15']) {
+    const slots = X.EXPERTS.flatMap(e => X.slotsFor(e.id, today));
+    assert(slots.length > 30 && slots.every(s => hourIn(s, 'Europe/Berlin') >= 8 && hourIn(s, 'Asia/Jakarta') >= 8 && endIn(s, 'Europe/Berlin', 90) <= 17 && endIn(s, 'Asia/Jakarta', 90) <= 17), 'Experts: every time is in working hours in Berlin and Jakarta (' + (today < '2027-03-01' ? 'winter' : 'summer') + ')');
+    assert(slots.every(s => { const wd = new Date(s).getUTCDay(); return wd !== 0 && wd !== 6; }) && slots.every(s => s.slice(0, 10) > today), 'Experts: times are on working days after today');
+  }
+  assert(X.writtenDue('2026-12-11') === '2026-12-16', 'Experts: a written answer is due 3 working days later');
+  const bk = X.normalizeBooking({ expertId: 'rp', need: 'import_rules', productId: 'brake_pads', situation: 'first_meeting', lang: 'id', slot: '2026-12-16T07:00:00Z', note: 'free text', email: 'a@b.c', name: 'Test' });
+  assert(Object.keys(bk).sort().join() === 'demoDone,dir,expertId,lang,need,productId,rating,situation,slot', 'Experts: a stored booking keeps no free text or personal fields');
+  const pur = X.toPurchase({ kind: 'expert', itemId: 'partner_call', receiptId: 'DEMO-2026-0007', amount: 290, currency: 'EUR', free: false }, Object.assign({}, bk, { kind: 'plan', itemId: 'customs_session', amount: 0, receiptId: 'X', dir: 'id_de' }));
+  assert(pur.kind === 'expert' && pur.itemId === 'partner_call' && pur.amount === 290 && pur.receiptId === 'DEMO-2026-0007' && pur.dir === 'id_de' && !('note' in pur), 'Experts: a booking cannot change the kind, price or receipt of the purchase; the route is stored');
+  assert(X.normalizeBooking({ expertId: 'zz', need: 'import_rules' }) === null && X.normalizeBooking({ expertId: 'rp', need: 'x' }) === null, 'Experts: unknown experts or needs are refused');
+  const start = Date.parse('2026-12-16T07:00:00Z');
+  assert(X.bookingProgress('partner_call', bk.slot, start - 1, false) === 2 && X.bookingProgress('partner_call', bk.slot, start + 61 * 60000, false) === 4 && X.bookingProgress('partner_call', bk.slot, start - 1, true) === 4, 'Experts: status moves to "summary ready" after the session (or when the demo skips ahead)');
+  const ann = BL.activate('annual', '', 'stripe', 'card', '2026-12-01', 4, null);
+  assert(BL.freeExpertLeft('annual', ann, [], '2026-12-12') === 1 && BL.freeExpertLeft('annual', ann, [{ kind: 'expert', free: true, date: '2026-12-05' }], '2026-12-12') === 0 && BL.freeExpertLeft('pass', null, [], '2026-12-12') === 0, 'Experts: Annual includes one free session a year, other plans none');
+  assert(BL.freeExpertLeft('annual', ann, [{ kind: 'expert', free: true, date: '2026-11-20' }, { kind: 'expert', free: false, date: '2026-12-05' }], '2026-12-12') === 1, 'Experts: a free session from the previous subscription year or a paid one does not count');
+  assert(BL.ANNUAL_FREE_EXPERT.formats.includes('doc_check') && BL.ANNUAL_FREE_EXPERT.formats.includes('partner_call') && !BL.ANNUAL_FREE_EXPERT.formats.includes('customs_session') && BL.ANNUAL_FREE_EXPERT.status === 'proposal', 'Experts: the free session is a written answer or 60-minute call, never the 90-minute session ([A])');
+}
+
 console.log('\nAll readiness + onboarding + market intelligence + trade preparation + partner discovery + communication + trip planning + follow-up + journey guide + research integration + Phase 3 presentation acceptance checks passed.');

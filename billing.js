@@ -178,8 +178,13 @@
           <strong>${safe(t('bill_ex_' + p.id))}</strong>
           <span class="bl-meta">${safe(t('bill_ex_' + p.id + '_desc'))}</span>
         </div>
-        <button type="button" class="btn small outline" onclick="openExpertBooking('${p.id}')">${safe(t('bill_ex_book', { price: fmt(B.itemPrice(p, currency), currency) }))}</button>
+        <span class="bl-ex-price">${safe(fmt(B.itemPrice(p, currency), currency))}</span>
       </li>`).join('')}</ul>
+      <p class="bl-meta">${safe(t('bill_ex_annual_free'))}</p>
+      <div class="bl-ex-actions">
+        <button type="button" class="btn small" onclick="openExpertFlow()">${safe(t('ex_book_cta'))}</button>
+        <button type="button" class="btn small outline" onclick="go('experts')">${safe(t('ex_meet_team'))}</button>
+      </div>
       <p class="bl-note">${safe(t('bill_ex_not_legal'))} ${safe(t('bill_ex_share'))}</p>
     </section>`;
   }
@@ -190,8 +195,9 @@
     if (s && s.provider === 'chamber') rows.push({ id: '', label: `${t('plan_' + s.plan)} · ${t('bill_ch_member')}`, date: s.startedAt, text: t('bill_paid_by_chamber') });
     else if (s && s.receiptId) rows.push({ id: s.receiptId, label: `${t('plan_' + s.plan)} · ${periodLabel(s.plan, s.period)}`, amount: s.amount, currency: s.currency, date: s.startedAt });
     purchases().slice().reverse().forEach(p => {
-      const label = p.kind === 'workshop' ? t('bill_ws_' + p.itemId) : t('bill_ex_' + p.itemId);
-      rows.push({ id: p.receiptId, label, amount: p.free ? 0 : p.amount, currency: p.currency, date: p.date, free: p.free });
+      const ex = p.kind === 'expert' && window.TBExperts ? window.TBExperts.expert(p.expertId) : null;
+      const label = p.kind === 'workshop' ? t('bill_ws_' + p.itemId) : `${t('bill_ex_' + p.itemId)}${ex ? ' · ' + ex.name : ''}`;
+      rows.push({ id: p.receiptId, label, amount: p.free ? 0 : p.amount, currency: p.currency, date: p.date, free: p.free, text: ex && p.free ? t('ex_paid_free') : '' });
     });
     return `<section class="bl-sec" aria-labelledby="blMyTitle">
       <h2 id="blMyTitle">${safe(t('bill_my_title'))}</h2>
@@ -355,14 +361,15 @@
   function itemFor(kind, id, extra) {
     if (kind === 'plan' && B.PLANS[id] && id !== 'free') return { kind, id, period: id === 'intel' ? ui.period : '' };
     if (kind === 'workshop' && B.workshop(id)) return { kind, id };
-    if (kind === 'expert' && B.expertPackage(id)) return { kind, id, lang: extra && extra.lang, slot: extra && extra.slot };
+    // Expert bookings come from the booking panel (experts.js), which hands over the whitelisted booking.
+    if (kind === 'expert' && B.expertPackage(id) && extra && extra.booking) return { kind, id, booking: extra.booking, flow: true };
     return null;
   }
 
   function itemTitle(item) {
     if (item.kind === 'plan') return `${t('plan_' + item.id)} · ${periodLabel(item.id, item.period)}`;
     if (item.kind === 'workshop') return `${t('bill_ws_' + item.id)} · ${fmtDay(B.workshop(item.id).date)}`;
-    return `${t('bill_ex_' + item.id)} · ${fmtDay(item.slot)} · ${t('bill_lang_' + item.lang)}`;
+    return typeof window.tbExpertItemTitle === 'function' ? window.tbExpertItemTitle(item.id, item.booking) : t('bill_ex_' + item.id);
   }
 
   function amountFor(item) {
@@ -455,7 +462,10 @@
       back.setAttribute('aria-hidden', 'true');
     }
     const wasDone = co.step === 3;
+    const flow = co.item && co.item.flow;
     co.item = null;
+    // Cancelled expert payment: back to the booking panel, which keeps its own focus.
+    if (flow && typeof window.tbExpertCheckoutClosed === 'function') { window.tbExpertCheckoutClosed(); return; }
     if (wasDone && typeof window.render === 'function') window.render();
     restoreFocus();
   };
@@ -513,13 +523,20 @@
       line = t('bill_co_plan_active', { plan: t('plan_' + item.id), date: fmtDay(state.subscription.expiresAt) });
     } else {
       const rid = nextReceipt(today);
-      const p = { kind: item.kind, itemId: item.id, receiptId: rid, date: today, amount: a.total, currency: a.currency, free: false };
-      if (item.kind === 'expert') { p.lang = item.lang; p.slot = item.slot; }
+      const base = { kind: item.kind, itemId: item.id, receiptId: rid, date: today, amount: a.total, currency: a.currency, free: false };
+      const p = item.kind === 'expert' && window.TBExperts ? window.TBExperts.toPurchase(base, item.booking) : base;
+      if (!p) return;
       purchases().push(p);
+      if (item.flow && typeof window.tbExpertBooked === 'function') {
+        save();
+        const back = byId('checkoutback');
+        if (back) { back.classList.remove('show'); back.setAttribute('aria-hidden', 'true'); }
+        co.item = null;
+        window.tbExpertBooked(p, co.method);
+        return;
+      }
       co.done = { receiptId: rid, amount: a.total, currency: a.currency };
-      line = item.kind === 'workshop'
-        ? t('bill_co_ws_done', { title: t('bill_ws_' + item.id), date: fmtDay(B.workshop(item.id).date) })
-        : t('bill_co_ex_done', { title: t('bill_ex_' + item.id), date: fmtDay(item.slot), lang: t('bill_lang_' + item.lang) });
+      line = t('bill_co_ws_done', { title: t('bill_ws_' + item.id), date: fmtDay(B.workshop(item.id).date) });
     }
     co.done.line = line;
     co.step = 3;
@@ -542,69 +559,11 @@
     if (currentPage === 'learn' && typeof window.renderLearn === 'function') window.renderLearn();
   };
 
-  window.openExpertBooking = function (id) {
-    const p = B.expertPackage(id);
-    const back = byId('expertback');
-    if (!p || !back) return;
-    co.returnFocus = document.activeElement;
-    const today = todayIso();
-    const defLang = lang();
-    byId('expertTitle').textContent = t('bill_ex_' + id);
-    byId('expertBody').innerHTML = `
-      <p class="muted">${safe(t('bill_ex_' + id + '_desc'))}</p>
-      <div class="formgroup"><label for="exLang">${safe(t('bill_ex_lang'))}</label>
-        <select id="exLang" class="field">${B.EXPERT_LANGS.map(l => `<option value="${l}"${l === defLang ? ' selected' : ''}>${safe(t('bill_lang_' + l))}</option>`).join('')}</select></div>
-      <fieldset class="bl-methods"><legend>${safe(t('bill_ex_slot'))}</legend>
-        ${B.EXPERT_SLOT_DAYS.map((n, i) => { const d = B.addDays(today, n); return `<label class="bl-method"><input type="radio" name="exSlot" value="${d}"${i === 0 ? ' checked' : ''}> <span>${safe(fmtDay(d))}</span></label>`; }).join('')}
-      </fieldset>
-      <p class="bl-note">${safe(t('bill_ex_assigned'))} ${safe(t('bill_ex_not_legal'))}</p>
-      <div class="modalfooter"><button type="button" class="btn outline" onclick="closeExpertBooking()">${safe(t('bill_co_cancel'))}</button>
-        <button type="button" class="btn" onclick="confirmExpertBooking('${id}')">${safe(t('bill_co_next'))}</button></div>`;
-    back.classList.add('show');
-    back.setAttribute('aria-hidden', 'false');
-    const sel = byId('exLang');
-    if (sel) sel.focus();
-  };
-
-  window.closeExpertBooking = function (keepFocus) {
-    const back = byId('expertback');
-    if (back) {
-      back.classList.remove('show');
-      back.setAttribute('aria-hidden', 'true');
-    }
-    if (!keepFocus && co.returnFocus && document.body.contains(co.returnFocus)) co.returnFocus.focus();
-  };
-
-  window.confirmExpertBooking = function (id) {
-    const l = byId('exLang') ? byId('exLang').value : 'en';
-    const slotEl = document.querySelector('input[name="exSlot"]:checked');
-    const slot = slotEl ? B.isoDay(slotEl.value) : '';
-    if (!B.EXPERT_LANGS.includes(l) || !slot) return;
-    const rf = co.returnFocus;
-    window.closeExpertBooking(true);
-    window.openCheckout('expert', id, { lang: l, slot });
-    co.returnFocus = rf;
-  };
-
-  /** "Ask an expert" link (readiness open items, Trade preparation documents). */
-  window.tbExpertLink = function (pkgId) {
-    const p = B.expertPackage(pkgId);
-    if (!p) return '';
-    const currency = B.currencyForProvider(provider());
-    return `<button type="button" class="bl-ask" onclick="openExpertBooking('${p.id}')">${tbIcon('partners', 14)} ${safe(t('bill_ex_ask', { price: fmt(B.itemPrice(p, currency), currency) }))}</button>`;
-  };
-
-  /** A visible "Ask an expert" line for a step: a short question, then the booking button. */
-  window.tbExpertLine = function (pkgId, leadKey) {
-    const btn = window.tbExpertLink(pkgId);
-    if (!btn) return '';
-    return `<p class="bl-ask-line"><span>${safe(t(leadKey))}</span> ${btn}</p>`;
-  };
-
-  /** Trade preparation: customs-code and origin documents → customs session; others → document check. */
-  window.tbRequirementExpertLink = function (reqId) {
-    if (!/^[a-z0-9_]{2,40}$/.test(String(reqId))) return '';
-    return window.tbExpertLink(/btki|cn_taric|gsp_rex/.test(reqId) ? 'customs_session' : 'doc_check');
+  /** For experts.js: prices in the company's currency, the Annual free session and demo receipts. */
+  window.TBBillUi = {
+    fmt, fmtDay, currency: itemCurrency, purchases, save, currentPlan,
+    freeExpertLeft: () => B.freeExpertLeft(currentPlan(), state.subscription, purchases(), todayIso()),
+    nextReceipt: () => nextReceipt(todayIso())
   };
 
   /** "Go deeper: live workshop" card at the end of the matching video. */
@@ -723,7 +682,6 @@
   document.addEventListener('keydown', e => {
     if (e.key !== 'Escape') return;
     if (byId('checkoutback') && byId('checkoutback').classList.contains('show')) window.closeCheckout();
-    else if (byId('expertback') && byId('expertback').classList.contains('show')) window.closeExpertBooking();
   });
 
   // Trade preparation and readiness may have rendered before this file loaded: draw their expert lines now.

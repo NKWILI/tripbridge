@@ -333,7 +333,7 @@
         <h2 class="rx-h-name">${safe(ours)} → ${safe(displayName(partner))}</h2>
         <p class="rx-meta-line">${safe(meta)}</p>
         <p class="rx-disclaimer" style="margin-top:6px">${t('pr_legal_caveat')} ${t('rx_disclaimer')}</p>
-        ${typeof window.tbExpertLine === 'function' ? window.tbExpertLine('partner_call', 'ex_lead_partner') : ''}
+        ${typeof window.tbExpertLine === 'function' ? window.tbExpertLine('partner_check', 'ex_lead_partner') : ''}
       </div>
     </div>`;
   }

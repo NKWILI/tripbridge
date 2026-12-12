@@ -17,10 +17,10 @@ Both apply to every change. Nothing in them relaxes the rules below.
 | `workspace.js` | setup, market intelligence, trade preparation, partner discovery, company profile |
 | `comms.js` | readiness UI, communication, meeting packs |
 | `trip-maps.js`, `followup.js`, `journey-guide.js`, `culture.js`, `presentation.js` | one module per journey area; `presentation.js` holds the German / Indonesian views |
-| `partnership.js` | step 9 "Run the partnership" (milestones, health, per-shipment checklist) and the demo plan badge; data model in `case-engine.js` |
+| `partnership.js` | step 9 "Run the partnership" (milestones, health, per-shipment checklist), the partner's free seat (demo invite code, no e-mail or name) with a read-only preview in the partner's language built only from `sharedRunView`, and the demo plan badge; data model in `case-engine.js` |
 | `resources.js` | Resource library page: every official portal, read from the data files; journey steps link to it instead of listing portals |
 | `learning.js`, `learning-data.js`, `assets/learn/` | Learn: video library and watch page (EN/DE/ID subtitles, sources, chapter-1 preview for locked videos) and the video cards in each journey step; one explainer per trade document (Trade preparation) and partner risk videos (open readiness items, can add the question to the document request); fictional case stories told from both sides; rule briefings for Trade Intelligence whose dates and status come from `calendar-data.js`; lesson text, photo credits and mappings live in `learning-data.js`, facts only from the data files; thumbnails are Wikimedia Commons photos (free licences, no faces or logos) |
-| `billing.js`, `billing-data.js` | Plans page, demo checkout (Stripe for companies in Germany, Midtrans for Indonesia; no payment, no card or bank fields), Expert Support, workshops, upsell to Annual; prices and pure rules in `billing-data.js` |
+| `billing.js`, `billing-data.js` | Plans page, demo checkout (Stripe for companies in Germany, Midtrans for Indonesia; no payment, no card or bank fields), Expert Support, workshops, upsell to Annual, chamber licence with member codes and a chamber view (counts only, sample data labelled), referral fee for the fictional partner hotels; prices and pure rules in `billing-data.js` |
 | `market-data.js`, `trade-data.js`, `companies-data.js`, `calendar-data.js` | research data — every value carries a status and a source |
 | `i18n.js` | `en`, `de`, `id` string blocks; `t(key, vars)` |
 | `smoke-test.mjs` | headless acceptance checks of `case-engine.js` |

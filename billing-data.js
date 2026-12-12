@@ -30,6 +30,20 @@
     midtrans: { currency: 'IDR', methods: ['qris', 'ewallet', 'va'] }
   };
 
+  /** Chamber licence (demo): a fictional chamber buys one licence a year; each member code gives a
+   * member company Partnership Annual. Real chambers would be approached separately. Price: proposal [A]. */
+  const CHAMBER = { eur: 6000, idr: 60000000, seats: 50, days: 365, plan: 'annual', status: 'proposal' };
+  const DEMO_MEMBER_CODES = ['DEMO-CHAMBER-2027'];
+  /** Chamber view numbers. Invented for the demo and labelled "Sample data" on screen: counts only, no names. */
+  const CHAMBER_SAMPLE = {
+    seatsUsed: 31,
+    cases: { de_id: 18, id_de: 13 },
+    gaps: [{ id: 'cert', count: 14 }, { id: 'import_reg', count: 11 }, { id: 'capacity', count: 9 }, { id: 'payment', count: 6 }]
+  };
+
+  /** Referral fee partner hotels pay per booking from the trip planner. Demo assumption [A]; never shown to guests. */
+  const HOTEL_REFERRAL = { rate: 0.1, status: 'proposal' };
+
   const EXPERT_PACKAGES = [
     { id: 'doc_check', eur: 190, idr: 1900000, minutes: 0, replyDays: 3, status: 'decided' },
     { id: 'partner_call', eur: 290, idr: 2900000, minutes: 60, replyDays: 0, status: 'decided' },
@@ -93,6 +107,11 @@
     return plan === 'intel' ? p[period === 'yearly' ? 'yearly' : 'monthly'].days : p.days;
   }
 
+  /** Licence price per member company, rounded to a whole unit. */
+  function chamberPerMember(currency) {
+    return Math.round((currency === 'IDR' ? CHAMBER.idr : CHAMBER.eur) / CHAMBER.seats);
+  }
+
   function itemPrice(item, currency) {
     return item ? (currency === 'IDR' ? item.idr : item.eur) : null;
   }
@@ -112,7 +131,7 @@
     return {
       plan: s.plan,
       period: s.period === 'yearly' ? 'yearly' : 'monthly',
-      provider: PROVIDERS[s.provider] ? s.provider : 'stripe',
+      provider: PROVIDERS[s.provider] || s.provider === 'chamber' ? s.provider : 'stripe',
       method: String(s.method || '').slice(0, 20),
       startedAt: isoDay(s.startedAt),
       expiresAt: isoDay(s.expiresAt),
@@ -160,6 +179,31 @@
     };
   }
 
+  function normalizeMemberCode(code) {
+    return String(code || '').toUpperCase().replace(/\s+/g, '').slice(0, 40);
+  }
+
+  /**
+   * Member code → Partnership Annual paid by the chamber, no checkout. A code works once per browser and
+   * never replaces a paid plan that is still running (its receipt and any Pass credit would be lost).
+   * Result: { ok, reason: 'invalid' | 'used' | 'has_plan' | null, code, sub }.
+   */
+  function redeemMemberCode(code, today, usedCodes, currency, currentSub) {
+    const c = normalizeMemberCode(code);
+    if (!DEMO_MEMBER_CODES.includes(c)) return { ok: false, reason: 'invalid', code: c, sub: null };
+    if ((usedCodes || []).includes(c)) return { ok: false, reason: 'used', code: c, sub: null };
+    const cur = normalizeSubscription(currentSub);
+    if (cur && cur.provider !== 'chamber' && subscriptionActive(cur, today)) return { ok: false, reason: 'has_plan', code: c, sub: null };
+    return {
+      ok: true, reason: null, code: c,
+      sub: {
+        plan: CHAMBER.plan, period: 'monthly', provider: 'chamber', method: 'member_code',
+        startedAt: today, expiresAt: addDays(today, CHAMBER.days), receiptId: '',
+        amount: 0, currency: currency === 'IDR' ? 'IDR' : 'EUR', credit: 0
+      }
+    };
+  }
+
   function subscriptionActive(sub, today) {
     const s = normalizeSubscription(sub);
     return !!(s && s.expiresAt && today <= s.expiresAt);
@@ -200,6 +244,7 @@
   global.TBBilling = {
     PLANS, PLAN_ORDER, PROVIDERS, EXPERT_PACKAGES, EXPERT_LANGS, EXPERT_SLOT_DAYS, WORKSHOPS,
     PASS_CREDIT_GRACE_DAYS, PASS_ENDING_DAYS, EXPERT_SHARE,
+    CHAMBER, DEMO_MEMBER_CODES, CHAMBER_SAMPLE, HOTEL_REFERRAL, chamberPerMember, normalizeMemberCode, redeemMemberCode,
     isoDay, addDays, daysBetween, providerForCountry, currencyForProvider, planPrice, planDays, itemPrice,
     expertPackage, workshop, normalizeSubscription, receiptId, passCredit, checkoutAmount, activate,
     subscriptionActive, freeSeatsLeft, workshopsFor, upsellReason

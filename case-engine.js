@@ -3714,6 +3714,71 @@
  return alerts.sort((a, b) => String(a.date).localeCompare(String(b.date)));
  }
 
+ /* ——— Partner seat (demo): an invite code and the part of the run both sides see ——— */
+
+ /** No I, L, O, 0 or 1: easy to read aloud and to type. */
+ const INVITE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+ const INVITE_RE = /^TB-[A-HJKMNP-Z2-9]{4}-[A-HJKMNP-Z2-9]{2}$/;
+
+ function isInviteCode(code) {
+ return INVITE_RE.test(String(code || ''));
+ }
+
+ function makeInviteCode(rand) {
+ const r = typeof rand === 'function' ? rand : Math.random;
+ const pick = n => Array.from({ length: n }, () => INVITE_ALPHABET[Math.floor(r() * INVITE_ALPHABET.length) % INVITE_ALPHABET.length]).join('');
+ return `TB-${pick(4)}-${pick(2)}`;
+ }
+
+ /** The invite for a partner's free seat: created once, then reused. Stores only the code and a date — no e-mail, no name. */
+ function partnerInvite(c, partnerId, today, rand) {
+ ensureCaseShape(c);
+ if (!c.partnerSeat || typeof c.partnerSeat !== 'object') c.partnerSeat = {};
+ const key = String(Number(partnerId));
+ const cur = c.partnerSeat[key];
+ if (cur && isInviteCode(cur.code)) return { code: cur.code, createdAt: isoDay(cur.createdAt) || '' };
+ const seat = { code: makeInviteCode(rand), createdAt: isoDay(today) || localDay() };
+ c.partnerSeat[key] = seat;
+ return { ...seat };
+ }
+
+ function partnerInviteFor(c, partnerId) {
+ const cur = c && c.partnerSeat && c.partnerSeat[String(Number(partnerId))];
+ return cur && isInviteCode(cur.code) ? { code: cur.code, createdAt: isoDay(cur.createdAt) || '' } : null;
+ }
+
+ /**
+ * What the partner sees with their seat: milestone status and date, shipment checklists, document dates,
+ * open quality items (problem only) and the calendar. Never milestone notes, the contact log, the reminder
+ * channel, quality causes and fixes, readiness answers or prices. Built from a whitelist, not by deleting fields.
+ */
+ function sharedRunView(c, partnerId, today) {
+ const run = partnerRunFor(c, partnerId);
+ const day = isoDay(today) || localDay();
+ const milestones = {};
+ RUN_MILESTONES.forEach(id => {
+ const m = run.milestones[id] || {};
+ milestones[id] = { status: RUN_MILESTONE_STATUSES.includes(m.status) ? m.status : 'not_started', date: m.date || '' };
+ });
+ const shipments = run.shipments.map(sh => {
+ const items = {};
+ const defs = shipmentChecklist(c, sh).filter(def => def.kind !== 'info')
+ .map(def => ({ key: def.key, kind: def.kind, labelKey: def.labelKey, noteKey: def.noteKey || '' }));
+ defs.forEach(def => {
+ if (sh.items[def.key] != null) items[def.key] = sh.items[def.key];
+ });
+ return { id: sh.id, ref: sh.ref, shipDate: sh.shipDate, clearanceDate: sh.clearanceDate, defs, items, open: shipmentOpenItems(c, sh).length };
+ });
+ const documents = {};
+ runDocumentCatalog(c, day).forEach(d => {
+ const doc = run.documents[d.id] || {};
+ documents[d.id] = { expiry: doc.expiry || '', notNeeded: !!doc.notNeeded, status: runDocumentStatus(doc, day) };
+ });
+ const quality = run.quality.filter(q => q.status === 'open')
+ .map(q => ({ id: q.id, date: q.date, shipmentRef: q.shipmentRef, problem: q.problem, status: q.status }));
+ return { milestones, shipments, documents, quality, calendar: upcomingCalendar(day).map(e => e.id) };
+ }
+
  /**
  * Local demo only: fills a running partnership with fictional data relative to `today`
  * so every tab of step 9 has something to show (late milestone, open shipment items,
@@ -4178,6 +4243,10 @@
  upcomingCalendar,
  runAlerts,
  seedDemoPartnership,
+ isInviteCode,
+ partnerInvite,
+ partnerInviteFor,
+ sharedRunView,
  journeyProgressForCase,
  isSetupComplete,
  isBerlinBrakeTechDemoCase,

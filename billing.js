@@ -1,7 +1,8 @@
 /* TripBridge — Plans page, demo checkout (Stripe for Germany, Midtrans for Indonesia), Expert Support,
  * workshops and the upsell to Partnership Annual (Group C).
  * DEMO ONLY: no payment is taken, no card or bank details are asked for, no provider logos or styling.
- * Stored: state.subscription, state.purchases, state.receiptSeq, state.upsellShown (nothing personal).
+ * Stored: state.subscription, state.purchases, state.receiptSeq, state.upsellShown, state.memberCodesUsed (nothing personal).
+ * Group D: chamber licence with member codes and the chamber view (counts only), referral fee for partner hotels.
  */
 (function () {
   if (!window.TBBilling) return;
@@ -9,7 +10,7 @@
   const TB = window.TBCase || null;
   const ID_RE = /^[a-z_]{2,20}$/;
 
-  const ui = { currency: null, period: 'monthly', highlight: null, more: false };
+  const ui = { currency: null, period: 'monthly', highlight: null, more: false, chamberView: false, codeMsg: '' };
   const co = { item: null, step: 1, method: '', failed: false, done: null, returnFocus: null, returnKey: '' };
 
   /* ——— Helpers ——— */
@@ -186,17 +187,119 @@
   function purchasesHtml() {
     const s = sub();
     const rows = [];
-    if (s && s.receiptId) rows.push({ id: s.receiptId, label: `${t('plan_' + s.plan)} · ${periodLabel(s.plan, s.period)}`, amount: s.amount, currency: s.currency, date: s.startedAt });
+    if (s && s.provider === 'chamber') rows.push({ id: '', label: `${t('plan_' + s.plan)} · ${t('bill_ch_member')}`, date: s.startedAt, text: t('bill_paid_by_chamber') });
+    else if (s && s.receiptId) rows.push({ id: s.receiptId, label: `${t('plan_' + s.plan)} · ${periodLabel(s.plan, s.period)}`, amount: s.amount, currency: s.currency, date: s.startedAt });
     purchases().slice().reverse().forEach(p => {
       const label = p.kind === 'workshop' ? t('bill_ws_' + p.itemId) : t('bill_ex_' + p.itemId);
       rows.push({ id: p.receiptId, label, amount: p.free ? 0 : p.amount, currency: p.currency, date: p.date, free: p.free });
     });
     return `<section class="bl-sec" aria-labelledby="blMyTitle">
       <h2 id="blMyTitle">${safe(t('bill_my_title'))}</h2>
-      ${rows.length ? `<ul class="bl-receipts">${rows.map(r => `<li><span class="bl-mono">${safe(r.id || '—')}</span> <span>${safe(r.label)}</span> <span class="bl-meta">${safe(fmtDay(r.date))} · ${safe(r.free ? t('bill_free_seat_used') : fmt(r.amount, r.currency))}</span></li>`).join('')}</ul>`
+      ${rows.length ? `<ul class="bl-receipts">${rows.map(r => `<li><span class="bl-mono">${safe(r.id || '—')}</span> <span>${safe(r.label)}</span> <span class="bl-meta">${safe(fmtDay(r.date))} · ${safe(r.text || (r.free ? t('bill_free_seat_used') : fmt(r.amount, r.currency)))}</span></li>`).join('')}</ul>`
         : `<p class="muted">${safe(t('bill_my_empty'))}</p>`}
     </section>`;
   }
+
+  /* ——— Group D: chambers and hotels ——— */
+
+  function usedCodes() {
+    if (!Array.isArray(state.memberCodesUsed)) state.memberCodesUsed = [];
+    state.memberCodesUsed = state.memberCodesUsed.filter(x => typeof x === 'string').slice(-20);
+    return state.memberCodesUsed;
+  }
+
+  function chamberHtml(currency) {
+    const C = B.CHAMBER;
+    const s = sub();
+    const active = s && s.provider === 'chamber' && B.subscriptionActive(s, todayIso()) && currentPlan() === 'annual';
+    const msg = ui.codeMsg ? `<p class="bl-warn" id="blChMsg" role="alert">${safe(ui.codeMsg === 'bill_ch_has_plan' && s ? t(ui.codeMsg, { plan: t('plan_' + s.plan), date: fmtDay(s.expiresAt) }) : t(ui.codeMsg))}</p>` : '';
+    return `<section class="bl-sec bl-chamber" aria-labelledby="blChTitle">
+      <h2 id="blChTitle">${safe(t('bill_ch_title'))}</h2>
+      <p>${safe(t('bill_ch_lead', { chamber: t('bill_ch_name'), plan: t('plan_annual') }))}</p>
+      <p class="bl-price"><strong>${safe(fmt(B.itemPrice(C, currency), currency))}</strong> <span>${safe(t('bill_ch_price', { seats: C.seats, each: fmt(B.chamberPerMember(currency), currency) }))}</span></p>
+      <p class="bl-meta">${safe(t('bill_ch_status'))} ${safe(t('bill_ch_fictional'))}</p>
+      ${active ? `<p class="bl-ch-ok">${tbIcon('check', 15)} ${safe(t('bill_ch_active', { plan: t('plan_annual'), date: fmtDay(s.expiresAt) }))}</p>`
+        : `<form class="bl-ch-form" onsubmit="redeemMemberCodeUi(event)">
+        <label for="blChCode">${safe(t('bill_ch_code_label'))}</label>
+        <div class="bl-ch-row">
+          <input id="blChCode" class="field" maxlength="40" autocomplete="off" spellcheck="false" aria-describedby="blChHint${ui.codeMsg ? ' blChMsg' : ''}"${ui.codeMsg ? ' aria-invalid="true"' : ''}>
+          <button type="submit" class="btn small">${safe(t('bill_ch_redeem'))}</button>
+        </div>
+        <p id="blChHint" class="bl-meta">${safe(t('bill_ch_code_hint', { code: B.DEMO_MEMBER_CODES[0] }))}</p>
+        ${msg}
+      </form>`}
+      <button type="button" class="btn small outline" id="blChViewBtn" aria-expanded="${ui.chamberView}" aria-controls="blChView" onclick="toggleChamberView()">${safe(t(ui.chamberView ? 'bill_ch_view_close' : 'bill_ch_view_open'))}</button>
+      ${ui.chamberView ? chamberViewHtml() : ''}
+    </section>`;
+  }
+
+  /** This browser's case only: direction and a count of open readiness gaps. No names. */
+  function ownCaseLine() {
+    const c = ac();
+    if (!c || !TB || !c.originCountry) return t('bill_ch_real_none');
+    const dir = c.originCountry === 'Indonesia' ? 'id_de' : 'de_id';
+    const ids = Object.keys(c.partnerReadiness || {});
+    // readinessGaps migrates the answers it reads; count on a copy so the Plans page never changes the case.
+    const copy = ids.length ? JSON.parse(JSON.stringify(c)) : c;
+    const gaps = TB.readinessGaps ? ids.reduce((n, id) => n + TB.readinessGaps(copy, id).length, 0) : 0;
+    return t(gaps === 1 ? 'bill_ch_real_line_one' : 'bill_ch_real_line', { direction: t('bill_ch_dir_' + dir), count: gaps });
+  }
+
+  function chamberViewHtml() {
+    const S = B.CHAMBER_SAMPLE;
+    const free = B.CHAMBER.seats - S.seatsUsed;
+    const sample = `<span class="bl-sample">${safe(t('bill_ch_sample'))}</span>`;
+    return `<div class="bl-chview" id="blChView" role="region" aria-labelledby="blChViewTitle">
+      <h3 id="blChViewTitle">${safe(t('bill_ch_view_title'))}</h3>
+      <p class="muted">${safe(t('bill_ch_view_lead'))}</p>
+      <dl class="bl-chview-grid">
+        <div><dt>${safe(t('bill_ch_seats'))} ${sample}</dt><dd>${safe(t('bill_ch_seats_val', { used: S.seatsUsed, free }))}</dd></div>
+        <div><dt>${safe(t('bill_ch_dir'))} ${sample}</dt><dd>${safe(t('bill_ch_dir_de_id'))}: ${S.cases.de_id}<br>${safe(t('bill_ch_dir_id_de'))}: ${S.cases.id_de}</dd></div>
+      </dl>
+      <h4>${safe(t('bill_ch_gaps'))} ${sample}</h4>
+      <ol class="bl-chview-gaps">${S.gaps.map(g => `<li><span>${safe(t('bill_ch_gap_' + g.id))}</span> <span class="bl-meta">${safe(t('bill_ch_gap_count', { count: g.count }))}</span></li>`).join('')}</ol>
+      <p class="bl-ch-real"><strong>${safe(t('bill_ch_real'))}:</strong> ${safe(ownCaseLine())}</p>
+    </div>`;
+  }
+
+  function hotelsHtml() {
+    const pct = Math.round(B.HOTEL_REFERRAL.rate * 100);
+    const rate = lang() === 'de' ? `${pct}\u00a0%` : `${pct}%`;
+    return `<section class="bl-sec" aria-labelledby="blHtTitle">
+      <h2 id="blHtTitle">${safe(t('bill_ht_title'))}</h2>
+      <p>${safe(t('bill_ht_lead', { rate }))}</p>
+      <p class="bl-meta">${safe(t('bill_ht_note'))}</p>
+    </section>`;
+  }
+
+  window.redeemMemberCodeUi = function (e) {
+    if (e) e.preventDefault();
+    const input = byId('blChCode');
+    const res = B.redeemMemberCode(input ? input.value : '', todayIso(), usedCodes(), B.currencyForProvider(provider()), state.subscription);
+    if (!res.ok) {
+      ui.codeMsg = { used: 'bill_ch_used', has_plan: 'bill_ch_has_plan' }[res.reason] || 'bill_ch_invalid';
+      window.renderPlans();
+      const again = byId('blChCode');
+      if (again) { again.value = input ? input.value : ''; again.focus(); }
+      return;
+    }
+    ui.codeMsg = '';
+    usedCodes().push(res.code);
+    state.subscription = res.sub;
+    state.demoPlan = 'annual';
+    save();
+    toast(t('bill_ch_active', { plan: t('plan_annual'), date: fmtDay(res.sub.expiresAt) }));
+    window.render();
+    const btn = byId('blChViewBtn');
+    if (btn) btn.focus();
+  };
+
+  window.toggleChamberView = function () {
+    ui.chamberView = !ui.chamberView;
+    window.renderPlans();
+    const btn = byId('blChViewBtn');
+    if (btn) btn.focus();
+  };
 
   window.renderPlans = function () {
     const host = byId('plansWorkspace');
@@ -218,6 +321,8 @@
       ${compareHtml()}
       ${workshopsHtml()}
       ${expertHtml()}
+      ${chamberHtml(currency)}
+      ${hotelsHtml()}
       ${purchasesHtml()}`;
   };
 
@@ -559,7 +664,8 @@
       const html = upsellHtml();
       if (html) stats.insertAdjacentHTML('afterend', html);
     }
-    if (currentPage === 'partnership') placeUpsell(byId('partnershipWorkspace'), 'afterbegin');
+    const ws = byId('partnershipWorkspace');
+    if (currentPage === 'partnership' && !(ws && ws.querySelector('.prun-preview'))) placeUpsell(ws, 'afterbegin');
   }
 
   /* ——— Demo plan end ——— */
@@ -579,7 +685,7 @@
   const prevRender = window.render;
   window.render = function () {
     if (typeof prevRender === 'function') prevRender();
-    if (currentPage !== 'plans') ui.highlight = null;
+    if (currentPage !== 'plans') { ui.highlight = null; ui.codeMsg = ''; }
     if (currentPage === 'plans') window.renderPlans();
     injectUpsell();
     maybeToastUpsell();
@@ -589,7 +695,9 @@
   if (typeof prevRun === 'function') {
     window.renderPartnership = function () {
       const out = prevRun.apply(this, arguments);
-      placeUpsell(byId('partnershipWorkspace'), 'afterbegin');
+      const ws = byId('partnershipWorkspace');
+      if (ws && ws.querySelector('.prun-preview')) return out;
+      placeUpsell(ws, 'afterbegin');
       maybeToastUpsell();
       return out;
     };

@@ -547,6 +547,7 @@
         <span class="trip-hotel-where">${safe(where)}</span>
         <span class="trip-hotel-price">${t(h.price)}</span>
         <ul class="trip-hotel-features">${h.features.map(f => `<li>${t(f)}</li>`).join('')}</ul>
+        <p class="trip-hotel-referral">${safe(t('trip_hotel_referral'))}</p>
         <div class="trip-hotel-actions">
           <button type="button" class="btn small" onclick="selectTripHotel('${safe(h.id)}')">${t('trip_hotel_select')}</button>
           <button type="button" class="btn small outline" onclick="showHotelOnMap('${safe(h.id)}')">${t('trip_show_on_map')}</button>

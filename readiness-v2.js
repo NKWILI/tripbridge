@@ -333,6 +333,7 @@
         <h2 class="rx-h-name">${safe(ours)} → ${safe(displayName(partner))}</h2>
         <p class="rx-meta-line">${safe(meta)}</p>
         <p class="rx-disclaimer" style="margin-top:6px">${t('pr_legal_caveat')} ${t('rx_disclaimer')}</p>
+        ${typeof window.tbExpertLine === 'function' ? window.tbExpertLine('partner_call', 'ex_lead_partner') : ''}
       </div>
     </div>`;
   }
@@ -539,7 +540,7 @@
         </div>
         <button type="button" class="rx-toggle ${on ? 'on' : ''}" onclick="toggleReadyRequestSelect(${partnerId},'${i.id}')">${on ? t('rx_in_request') : t('rx_add_request')}</button>
       </div>`;
-    }).join('')}</div>${typeof window.tbExpertLink === 'function' ? `<div class="lx-chip-row">${window.tbExpertLink('partner_call')}</div>` : ''}`;
+    }).join('')}</div>`;
   }
 
   /**

@@ -2454,6 +2454,7 @@
 
       <section class="mx-sec mi-section${act('tp-classification')}" id="tp-classification" aria-labelledby="tab-tp-classification" style="--i:0">
         ${secHead(1, t('tp_sec_classification'), `${t('tp_cls_sec_lead')} ${tpQ(t('tp_hs_term'), t('tp_hs_tip'))}`)}
+        ${typeof window.tbExpertLine === 'function' ? window.tbExpertLine('customs_session', 'ex_lead_cls') : ''}
         ${pager('tp-classification')}
         ${tpGuided ? tpNext : ''}
         ${clsBody}
@@ -2461,6 +2462,7 @@
 
       <section class="mx-sec mi-section${act('tp-requirements')}" id="tp-requirements" aria-labelledby="tab-tp-requirements" style="--i:1">
         ${secHead(2, t('tp_sec_requirements'), tpGuided ? t('tp_req_lead_guided', { product: product, country: countryLabel(prep.importDestination) || prep.importDestination }) : t('tp_req_lead', { product: product, country: countryLabel(prep.importDestination) || prep.importDestination }))}
+        ${typeof window.tbExpertLine === 'function' ? window.tbExpertLine('doc_check', 'ex_lead_req') : ''}
         ${pager('tp-requirements')}
         ${tpGuided ? `<p class="mi-meta">${t('tp_ask_partner_hint')}</p>` : ''}
         ${renderRequirementsUi(prep)}
@@ -2468,6 +2470,7 @@
 
       <section class="mx-sec mi-section${act('tp-documents')}" id="tp-documents" aria-labelledby="tab-tp-documents" style="--i:2">
         ${secHead(3, t('tp_sec_documents'), t('tp_docs_lead'))}
+        ${typeof window.tbExpertLine === 'function' ? window.tbExpertLine('doc_check', 'ex_lead_docs') : ''}
         ${pager('tp-documents')}
         ${docsBody}
       </section>

@@ -712,7 +712,7 @@
 
  /** Target cities by partner/market country — single source for filters, trip, corridor inference. */
  const CITIES_BY_COUNTRY = {
- Germany: ['Berlin', 'Hamburg', 'Munich', 'Stuttgart'],
+ Germany: ['Berlin', 'Frankfurt', 'Hamburg', 'Munich', 'Stuttgart'],
  Indonesia: ['Jakarta', 'Bekasi', 'Bandung', 'Karawang', 'Surabaya']
  };
  const TARGET_CITY_COUNTRY = Object.fromEntries(
@@ -3310,10 +3310,19 @@
  note: String(m.note || '').slice(0, 500)
  };
  });
+ const documents = {};
+ const srcDocs = seed.documents && typeof seed.documents === 'object' ? seed.documents : {};
+ Object.keys(srcDocs).forEach(k => {
+ if (/^[a-z_]{2,20}$/.test(k)) documents[k] = normalizeRunDocument(srcDocs[k]);
+ });
  return {
  milestones,
  shipments: Array.isArray(seed.shipments) ? seed.shipments.slice(0, 50).map(normalizeShipment) : [],
- lastContactAt: isoDay(seed.lastContactAt)
+ lastContactAt: isoDay(seed.lastContactAt),
+ documents,
+ quality: Array.isArray(seed.quality) ? seed.quality.slice(0, 100).map(normalizeQualityEntry) : [],
+ notes: Array.isArray(seed.notes) ? seed.notes.slice(0, 100).map(normalizeMeetingNote) : [],
+ reminderChannel: REMINDER_CHANNELS.includes(seed.reminderChannel) ? seed.reminderChannel : ''
  };
  }
 
@@ -3461,6 +3470,11 @@
  }
  const run = c.partnerRun && c.partnerRun[id];
  if (run) days.push(isoDay(run.lastContactAt));
+ if (run && Array.isArray(run.notes)) {
+ const now = localDay();
+ // Only a note with content counts: an empty "Add note" click is not a contact.
+ run.notes.forEach(n => { const d = isoDay(n && n.date); if (d && d <= now && (n.agreed || n.next)) days.push(d); });
+ }
  return days.filter(Boolean).sort().pop() || '';
  }
 
@@ -3488,6 +3502,17 @@
  const open = shipmentOpenItems(c, sh).length;
  if (open) reasons.push({ key: 'prun_reason_shipment_open', vars: { ref: sh.ref, count: open } });
  });
+ runDocumentCatalog(c, day).forEach(d => {
+ const doc = normalizeRunDocument(run.documents[d.id] || {});
+ if (!runDocumentNeedsAttention(doc, day)) return;
+ const pre = d.registration ? 'prun_reason_reg_' : 'prun_reason_doc_';
+ if (runDocumentStatus(doc, day) === 'expired') reasons.push({ key: pre + 'expired', vars: { doc: d.id } });
+ else reasons.push({ key: pre + 'soon', vars: { doc: d.id, date: doc.expiry } });
+ });
+ const openQ = run.quality.filter(q => q.status === 'open').length;
+ if (openQ) reasons.push({ key: 'prun_reason_quality_open', vars: { count: openQ } });
+ const lateSteps = meetingNotesOverdue(run, day).length;
+ if (lateSteps) reasons.push({ key: 'prun_reason_note_due', vars: { count: lateSteps } });
  return { status: reasons.length ? 'attention' : 'on_track', reasons, lastContact: last };
  }
 
@@ -3495,6 +3520,375 @@
  const run = partnerRunFor(c, partnerId);
  run.lastContactAt = isoDay(day) || localDay();
  return run;
+ }
+
+ /* ——— Group A: documents, quality log, calendar alerts, reminders ——— */
+
+ const RUN_DOC_STATUSES = ['missing', 'valid', 'soon', 'expired', 'na'];
+ const RUN_DOC_SOON_DAYS = 90;
+ const QUALITY_STATUSES = ['open', 'closed'];
+ const REMINDER_CHANNELS = ['email', 'whatsapp'];
+
+ function calendarDataApi() {
+ return (typeof global !== 'undefined' && global.TBCalendarData)
+ ? global.TBCalendarData
+ : (typeof window !== 'undefined' ? window.TBCalendarData : null);
+ }
+
+ /** True when the case company ships the goods (the goods leave its own country). */
+ function caseShipsGoods(c) {
+ const dest = importDestinationForCase(c);
+ const home = normalizeCorridorCountry(c.originCountry) || (c.role === 'indonesian' ? 'Indonesia' : c.role === 'german' ? 'Germany' : null);
+ return !!(dest && home && dest !== home);
+ }
+
+ /**
+ * Documents worth tracking for this partnership, by import destination.
+ * holder: 'importer' or 'supplier'; mapped to 'us' / 'partner' by who ships the goods.
+ * requirement: trade-data.js requirement id for the source link, when one exists.
+ */
+ function runDocumentCatalog(c, today) {
+ const dest = c ? importDestinationForCase(c) : null;
+ if (dest !== 'Indonesia' && dest !== 'Germany') return [];
+ // registration: true — no expiry date in trade-data.js; tracked as a re-check date.
+ const docs = dest === 'Indonesia'
+ ? [
+ { id: 'nib', holder: 'importer', official: 'oss', registration: true },
+ { id: 'pi', holder: 'importer', official: 'insw', conditional: true },
+ { id: 'sni_cert', holder: 'supplier', official: 'insw', conditional: true }
+ ]
+ : [
+ { id: 'eori', holder: 'importer', official: 'zoll', requirement: 'de_eori', registration: true }
+ ];
+ // REX only matters while GSP applies to Indonesia (until the day before it leaves the GSP).
+ const lastGsp = gspLastClearanceDay();
+ if (dest === 'Germany' && lastGsp && (isoDay(today) || localDay()) <= lastGsp) {
+ docs.push({ id: 'rex', holder: 'supplier', official: 'gsp', conditional: true, registration: true });
+ }
+ docs.push({ id: 'iatf', holder: 'supplier', official: null, conditional: true });
+ docs.push({ id: 'supplier_decl', holder: 'supplier', official: 'a2m', conditional: true });
+ // Travel documents of the own team for visits to the partner. personal: only the earliest end date is stored
+ // (no names, no passport numbers), and they are never shared with the partner seat.
+ const travelSource = runTravelSource(c);
+ docs.push({ id: 'passport', holder: 'traveller', conditional: true, personal: true, travelSource });
+ docs.push({ id: 'visa', holder: 'traveller', conditional: true, personal: true, travelSource });
+ const weShip = caseShipsGoods(c);
+ return docs.map(d => ({
+ id: d.id, holder: d.holder, official: d.official || null, requirement: d.requirement, conditional: !!d.conditional,
+ registration: !!d.registration,
+ personal: !!d.personal,
+ owner: d.holder === 'traveller' ? 'us' : (d.holder === 'supplier') === weShip ? 'us' : 'partner',
+ labelKey: 'prun_doc_' + d.id,
+ noteKey: 'prun_doc_note_' + d.id,
+ source: d.travelSource || (d.official || d.requirement ? runSource(d.official, d.requirement) : null)
+ }));
+ }
+
+ /** Official entry rules for the country the own team travels to (the partner's country). */
+ function runTravelSource(c) {
+ const home = normalizeCorridorCountry(c && c.originCountry) || (c && c.role === 'indonesian' ? 'Indonesia' : 'Germany');
+ return home === 'Indonesia'
+ ? { name: 'German Embassy Jakarta — visa guidance', url: 'https://jakarta.diplo.de/' }
+ : { name: 'Indonesian immigration (Kemenimipas)', url: 'https://www.imigrasi.go.id/' };
+ }
+
+ function normalizeRunDocument(seed = {}) {
+ return {
+ expiry: isoDay(seed.expiry),
+ notNeeded: !!seed.notNeeded
+ };
+ }
+
+ /** missing | valid | soon | expired | na */
+ function runDocumentStatus(doc, today) {
+ if (!doc) return 'missing';
+ if (doc.notNeeded) return 'na';
+ if (!doc.expiry) return 'missing';
+ const days = daysBetweenIsoDays(today, doc.expiry);
+ if (days == null) return 'missing';
+ if (days < 0) return 'expired';
+ if (days <= RUN_DOC_SOON_DAYS) return 'soon';
+ return 'valid';
+ }
+
+ /** Expired, or due within 30 days: the threshold the health check and the tab badge share. */
+ function runDocumentNeedsAttention(doc, today) {
+ const status = runDocumentStatus(doc, today);
+ if (status === 'expired') return true;
+ return status === 'soon' && daysBetweenIsoDays(today, doc.expiry) <= 30;
+ }
+
+ function setRunDocument(c, partnerId, docId, field, value) {
+ if (!runDocumentCatalog(c).some(d => d.id === docId)) return null;
+ const run = partnerRunFor(c, partnerId);
+ const doc = normalizeRunDocument(run.documents[docId] || {});
+ if (field === 'expiry') doc.expiry = isoDay(value);
+ else if (field === 'notNeeded') doc.notNeeded = !!value;
+ else return null;
+ run.documents[docId] = doc;
+ return doc;
+ }
+
+ function normalizeQualityEntry(seed = {}) {
+ const validId = typeof seed.id === 'string' && /^qe-[a-z0-9]{3,20}$/.test(seed.id);
+ const text = v => String(v || '').slice(0, 1000);
+ return {
+ id: validId ? seed.id : ('qe-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5)),
+ date: isoDay(seed.date),
+ shipmentRef: String(seed.shipmentRef || '').slice(0, 60),
+ problem: text(seed.problem),
+ cause: text(seed.cause),
+ fix: text(seed.fix),
+ prevent: text(seed.prevent),
+ status: QUALITY_STATUSES.includes(seed.status) ? seed.status : 'open'
+ };
+ }
+
+ function addQualityEntry(c, partnerId, seed = {}) {
+ const run = partnerRunFor(c, partnerId);
+ const entry = normalizeQualityEntry({ date: localDay(), ...seed });
+ run.quality.unshift(entry);
+ return entry;
+ }
+
+ function updateQualityEntry(c, partnerId, entryId, field, value) {
+ const run = partnerRunFor(c, partnerId);
+ const e = run.quality.find(q => q.id === entryId);
+ if (!e) return null;
+ if (field === 'status') {
+ if (!QUALITY_STATUSES.includes(value)) return null;
+ e.status = value;
+ } else if (field === 'date') e.date = isoDay(value);
+ else if (field === 'shipmentRef') e.shipmentRef = String(value || '').slice(0, 60);
+ else if (['problem', 'cause', 'fix', 'prevent'].includes(field)) e[field] = String(value || '').slice(0, 1000);
+ else return null;
+ return e;
+ }
+
+ function removeQualityEntry(c, partnerId, entryId) {
+ const run = partnerRunFor(c, partnerId);
+ const before = run.quality.length;
+ run.quality = run.quality.filter(q => q.id !== entryId);
+ return run.quality.length !== before;
+ }
+
+ /* ——— Shared meeting notes: what was agreed, the next step, who, by when ——— */
+
+ const MEETING_NOTE_OWNERS = ['us', 'partner', 'both'];
+
+ function normalizeMeetingNote(seed = {}) {
+ const validId = typeof seed.id === 'string' && /^mn-[a-z0-9]{3,20}$/.test(seed.id);
+ return {
+ id: validId ? seed.id : ('mn-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5)),
+ date: isoDay(seed.date),
+ agreed: String(seed.agreed || '').slice(0, 1000),
+ next: String(seed.next || '').slice(0, 500),
+ owner: MEETING_NOTE_OWNERS.includes(seed.owner) ? seed.owner : 'us',
+ due: isoDay(seed.due),
+ done: !!seed.done
+ };
+ }
+
+ function addMeetingNote(c, partnerId, seed = {}) {
+ const run = partnerRunFor(c, partnerId);
+ const note = normalizeMeetingNote({ date: localDay(), ...seed });
+ run.notes.unshift(note);
+ return note;
+ }
+
+ function updateMeetingNote(c, partnerId, noteId, field, value) {
+ const run = partnerRunFor(c, partnerId);
+ const n = run.notes.find(x => x.id === noteId);
+ if (!n) return null;
+ if (field === 'date' || field === 'due') n[field] = isoDay(value);
+ else if (field === 'agreed') n.agreed = String(value || '').slice(0, 1000);
+ else if (field === 'next') n.next = String(value || '').slice(0, 500);
+ else if (field === 'owner') { if (!MEETING_NOTE_OWNERS.includes(value)) return null; n.owner = value; }
+ else if (field === 'done') n.done = !!value;
+ else return null;
+ return n;
+ }
+
+ function removeMeetingNote(c, partnerId, noteId) {
+ const run = partnerRunFor(c, partnerId);
+ const before = run.notes.length;
+ run.notes = run.notes.filter(n => n.id !== noteId);
+ return run.notes.length !== before;
+ }
+
+ /** Next steps with a due date before today that are not marked done. */
+ function meetingNotesOverdue(run, today) {
+ const day = isoDay(today) || localDay();
+ return (run && Array.isArray(run.notes) ? run.notes : []).filter(n => n.next && !n.done && n.due && n.due < day);
+ }
+
+ /** Default reminder channel: WhatsApp for an Indonesian company, email for a German one. */
+ function defaultReminderChannel(c) {
+ const home = c && (normalizeCorridorCountry(c.originCountry) || (c.role === 'indonesian' ? 'Indonesia' : 'Germany'));
+ return home === 'Indonesia' ? 'whatsapp' : 'email';
+ }
+
+ function reminderChannelFor(c, partnerId) {
+ const run = partnerRunFor(c, partnerId);
+ return REMINDER_CHANNELS.includes(run.reminderChannel) ? run.reminderChannel : defaultReminderChannel(c);
+ }
+
+ function setReminderChannel(c, partnerId, channel) {
+ if (!REMINDER_CHANNELS.includes(channel)) return null;
+ const run = partnerRunFor(c, partnerId);
+ run.reminderChannel = channel;
+ return channel;
+ }
+
+ /** Calendar events still to come (or running) on `today`, earliest first. */
+ function upcomingCalendar(today) {
+ const cal = calendarDataApi();
+ const day = isoDay(today) || localDay();
+ return ((cal && cal.EVENTS) || []).filter(e => e.end >= day).slice().sort((a, b) => a.start.localeCompare(b.start));
+ }
+
+ /**
+ * "What needs you soon" for one partnership, earliest first.
+ * Each alert: { key, vars, date, kind: 'document' | 'milestone' | 'calendar' | 'rule' | 'quality', intel? }.
+ */
+ function runAlerts(c, partnerId, meetings = [], today) {
+ const day = isoDay(today) || localDay();
+ const run = partnerRunFor(c, partnerId);
+ const alerts = [];
+ runDocumentCatalog(c, day).forEach(d => {
+ const doc = normalizeRunDocument(run.documents[d.id] || {});
+ const status = runDocumentStatus(doc, day);
+ const pre = d.registration ? 'prun_alert_reg_' : 'prun_alert_doc_';
+ if (status === 'expired') alerts.push({ key: pre + 'expired', vars: { doc: d.id, date: doc.expiry }, date: doc.expiry, kind: 'document' });
+ else if (status === 'soon') alerts.push({ key: pre + 'soon', vars: { doc: d.id, date: doc.expiry, days: daysBetweenIsoDays(day, doc.expiry) }, date: doc.expiry, kind: 'document' });
+ });
+ RUN_MILESTONES.forEach(id => {
+ const m = run.milestones[id];
+ if (m.status === 'done' || !m.date) return;
+ const days = daysBetweenIsoDays(day, m.date);
+ if (days == null) return;
+ if (days < 0) alerts.push({ key: 'prun_alert_ms_late', vars: { milestone: id, date: m.date }, date: m.date, kind: 'milestone' });
+ else if (days <= 14) alerts.push({ key: 'prun_alert_ms_soon', vars: { milestone: id, date: m.date, days }, date: m.date, kind: 'milestone' });
+ });
+ upcomingCalendar(day).forEach(e => {
+ const days = daysBetweenIsoDays(day, e.start);
+ if (days == null || days > e.warnDays) return;
+ alerts.push({
+ key: days <= 0 ? 'prun_alert_cal_now' : 'prun_alert_cal_soon',
+ vars: { event: e.id, date: e.start, days: Math.max(days, 0) },
+ date: e.start,
+ kind: e.kind === 'trade_rule' ? 'rule' : 'calendar',
+ intel: e.kind === 'trade_rule',
+ eventId: e.id
+ });
+ });
+ const openQ = run.quality.filter(q => q.status === 'open');
+ if (openQ.length) alerts.push({ key: 'prun_alert_quality_open', vars: { count: openQ.length }, date: day, kind: 'quality' });
+ return alerts.sort((a, b) => String(a.date).localeCompare(String(b.date)));
+ }
+
+ /* ——— Partner seat (demo): an invite code and the part of the run both sides see ——— */
+
+ /** No I, L, O, 0 or 1: easy to read aloud and to type. */
+ const INVITE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+ const INVITE_RE = /^TB-[A-HJKMNP-Z2-9]{4}-[A-HJKMNP-Z2-9]{2}$/;
+
+ function isInviteCode(code) {
+ return INVITE_RE.test(String(code || ''));
+ }
+
+ function makeInviteCode(rand) {
+ const r = typeof rand === 'function' ? rand : Math.random;
+ const pick = n => Array.from({ length: n }, () => INVITE_ALPHABET[Math.floor(r() * INVITE_ALPHABET.length) % INVITE_ALPHABET.length]).join('');
+ return `TB-${pick(4)}-${pick(2)}`;
+ }
+
+ /** The invite for a partner's free seat: created once, then reused. Stores only the code and a date — no e-mail, no name. */
+ function partnerInvite(c, partnerId, today, rand) {
+ ensureCaseShape(c);
+ if (!c.partnerSeat || typeof c.partnerSeat !== 'object') c.partnerSeat = {};
+ const key = String(Number(partnerId));
+ const cur = c.partnerSeat[key];
+ if (cur && isInviteCode(cur.code)) return { code: cur.code, createdAt: isoDay(cur.createdAt) || '' };
+ const seat = { code: makeInviteCode(rand), createdAt: isoDay(today) || localDay() };
+ c.partnerSeat[key] = seat;
+ return { ...seat };
+ }
+
+ function partnerInviteFor(c, partnerId) {
+ const cur = c && c.partnerSeat && c.partnerSeat[String(Number(partnerId))];
+ return cur && isInviteCode(cur.code) ? { code: cur.code, createdAt: isoDay(cur.createdAt) || '' } : null;
+ }
+
+ /**
+ * What the partner sees with their seat: milestone status and date, shipment checklists, document dates,
+ * open quality items (problem only) and the calendar. Never milestone notes, the contact log, the reminder
+ * channel, quality causes and fixes, readiness answers or prices. Built from a whitelist, not by deleting fields.
+ */
+ function sharedRunView(c, partnerId, today) {
+ const run = partnerRunFor(c, partnerId);
+ const day = isoDay(today) || localDay();
+ const milestones = {};
+ RUN_MILESTONES.forEach(id => {
+ const m = run.milestones[id] || {};
+ milestones[id] = { status: RUN_MILESTONE_STATUSES.includes(m.status) ? m.status : 'not_started', date: m.date || '' };
+ });
+ const shipments = run.shipments.map(sh => {
+ const items = {};
+ const defs = shipmentChecklist(c, sh).filter(def => def.kind !== 'info')
+ .map(def => ({ key: def.key, kind: def.kind, labelKey: def.labelKey, noteKey: def.noteKey || '' }));
+ defs.forEach(def => {
+ if (sh.items[def.key] != null) items[def.key] = sh.items[def.key];
+ });
+ return { id: sh.id, ref: sh.ref, shipDate: sh.shipDate, clearanceDate: sh.clearanceDate, defs, items, open: shipmentOpenItems(c, sh).length };
+ });
+ const documents = {};
+ runDocumentCatalog(c, day).filter(d => !d.personal).forEach(d => {
+ const doc = run.documents[d.id] || {};
+ documents[d.id] = { expiry: doc.expiry || '', notNeeded: !!doc.notNeeded, status: runDocumentStatus(doc, day) };
+ });
+ // Meeting notes are shared. owner is turned round: 'us' in the case is 'partner' for the reader of this view.
+ const flip = { us: 'partner', partner: 'us', both: 'both' };
+ const notes = run.notes.filter(n => n.agreed || n.next).map(n => ({ id: n.id, date: n.date, agreed: n.agreed, next: n.next, owner: flip[n.owner] || 'both', due: n.due, done: n.done }));
+ const quality = run.quality.filter(q => q.status === 'open')
+ .map(q => ({ id: q.id, date: q.date, shipmentRef: q.shipmentRef, problem: q.problem, status: q.status }));
+ return { milestones, shipments, documents, quality, notes, calendar: upcomingCalendar(day).map(e => e.id) };
+ }
+
+ /**
+ * Local demo only: fills a running partnership with fictional data relative to `today`
+ * so every tab of step 9 has something to show (late milestone, open shipment items,
+ * a registration due soon, an expired certificate, one open and one closed complaint).
+ */
+ function seedDemoPartnership(c, partnerId, today) {
+ const id = Number(partnerId);
+ const day = isoDay(today) || localDay();
+ const at = n => new Date(Date.parse(day + 'T00:00:00Z') + n * 86400000).toISOString().slice(0, 10);
+ ensureCaseShape(c);
+ shortlistPartner(c, id);
+ if (!c.selectedPartners.length) c.selectedPartners = [id];
+ setPartnershipStatus(c, id, 'partnership_active', 'Demo data');
+ c.partnerRun[id] = emptyPartnerRun({});
+ const plan = { samples: ['done', -60], trial_order: ['done', -30], first_shipment: ['in_progress', 5], quality_review: ['not_started', -2], reorder: ['not_started', 40], yearly_review: ['not_started', 300] };
+ Object.keys(plan).forEach(m => {
+ setRunMilestone(c, id, m, 'status', plan[m][0]);
+ setRunMilestone(c, id, m, 'date', at(plan[m][1]));
+ });
+ logRunContact(c, id, at(-10));
+ const sh1 = addRunShipment(c, id, { ref: 'SH-001', shipDate: at(-20), clearanceDate: at(-5) });
+ shipmentChecklist(c, sh1).forEach(d => {
+ if (d.kind === 'question') setShipmentItem(c, id, sh1.id, d.key, 'no');
+ else if (d.kind === 'status') setShipmentItem(c, id, sh1.id, d.key, 'done');
+ });
+ addRunShipment(c, id, { ref: 'SH-002', shipDate: at(10), clearanceDate: at(35) });
+ runDocumentCatalog(c, day).forEach((d, i) => {
+ const offset = d.registration ? (i === 0 ? 20 : 200) : (d.id === 'iatf' ? -10 : 400);
+ setRunDocument(c, id, d.id, 'expiry', at(offset));
+ });
+ addQualityEntry(c, id, { date: at(-40), shipmentRef: 'Samples', problem: 'Two sample parts outside the drawing tolerance.', cause: 'Old tool used for the sample run.', fix: 'New samples made with the series tool.', prevent: 'Tool check added before every sample run.', status: 'closed' });
+ addQualityEntry(c, id, { date: at(-3), shipmentRef: 'SH-001', problem: 'Noise on 40 brake pads at the incoming inspection.' });
+ addMeetingNote(c, id, { date: at(-10), agreed: 'Trial order of 500 brake pad sets confirmed; packaging in the partner\'s language.', next: 'Send the packaging artwork for approval.', owner: 'us', due: at(-2) });
+ return c.partnerRun[id];
  }
 
  /**
@@ -3911,6 +4305,30 @@
  lastRunContact,
  partnershipHealth,
  logRunContact,
+ RUN_DOC_STATUSES,
+ QUALITY_STATUSES,
+ REMINDER_CHANNELS,
+ runDocumentCatalog,
+ runDocumentStatus,
+ runDocumentNeedsAttention,
+ setRunDocument,
+ addQualityEntry,
+ updateQualityEntry,
+ removeQualityEntry,
+ MEETING_NOTE_OWNERS,
+ addMeetingNote,
+ updateMeetingNote,
+ removeMeetingNote,
+ meetingNotesOverdue,
+ reminderChannelFor,
+ setReminderChannel,
+ upcomingCalendar,
+ runAlerts,
+ seedDemoPartnership,
+ isInviteCode,
+ partnerInvite,
+ partnerInviteFor,
+ sharedRunView,
  journeyProgressForCase,
  isSetupComplete,
  isBerlinBrakeTechDemoCase,

@@ -1,16 +1,18 @@
 /** Headless acceptance checks for Partnership Readiness, onboarding, market intelligence, trade prep. */
-import { readFileSync } from 'fs';
+import { readFileSync, existsSync } from 'fs';
 import { createContext, runInContext } from 'vm';
 
 const marketSrc = readFileSync('./market-data.js', 'utf8');
 const tradeSrc = readFileSync('./trade-data.js', 'utf8');
 const companiesSrc = readFileSync('./companies-data.js', 'utf8');
+const calendarSrc = readFileSync('./calendar-data.js', 'utf8');
 const engineSrc = readFileSync('./case-engine.js', 'utf8');
 const ctx = { window: {}, console };
 createContext(ctx);
 runInContext(marketSrc, ctx);
 runInContext(tradeSrc, ctx);
 runInContext(companiesSrc, ctx);
+runInContext(calendarSrc, ctx);
 runInContext(engineSrc, ctx);
 const TB = ctx.window.TBCase;
 const MD = ctx.window.TBMarketData;
@@ -1931,6 +1933,306 @@ assert(/Vertrag unterzeichnet/.test(I18N.de.rx_later_hidden_one), 'DE later-stag
   const legacy = JSON.parse(JSON.stringify(deId)); delete legacy.partnerRun;
   TB.ensureCaseShape(legacy);
   assert(legacy.partnerRun && TB.partnerRunFor(legacy, 1).shipments.length === 0, 'Run: cases saved before step 9 load with empty partnership data');
+}
+
+// ——— Group A: documents, quality, calendar alerts, reminders ———
+{
+  const CAL = ctx.window.TBCalendarData;
+  assert(CAL && CAL.EVENTS.every(e => e.status && e.source && e.source.name && e.start <= e.end), 'Group A: every calendar date has a status and a source');
+  assert(CAL.EVENTS.find(e => e.id === 'gsp_end').start === TD.CEPA.gspTransition.indonesiaLeavesGsp, 'Group A: GSP end in the calendar matches trade-data.js');
+  const pads = TB.normalizeProductEntry({ id: 'brake_pads' });
+  const de = TB.createCase({ companyName: 'GA DE', objective: 'find_distributor', originCountry: 'Germany', targetCountry: 'Indonesia', caseProducts: [pads], products: [pads] });
+  TB.ensureCaseShape(de);
+  TB.setPartnershipStatus(de, 5, 'agreement_signed');
+  const deDocs = TB.runDocumentCatalog(de);
+  assert(deDocs.find(d => d.id === 'nib').owner === 'partner' && deDocs.find(d => d.id === 'iatf').owner === 'us', 'Group A: German exporter holds IATF, the Indonesian importer holds the NIB');
+  const imp = TB.createCase({ companyName: 'GA DE buyer', objective: 'find_manufacturer', originCountry: 'Germany', targetCountry: 'Indonesia', caseProducts: [pads], products: [pads] });
+  TB.ensureCaseShape(imp);
+  assert(TB.importDestinationForCase(imp) === 'Germany', 'Group A: a German buyer imports into Germany');
+  const impDocsDec = TB.runDocumentCatalog(imp, '2026-12-12');
+  assert(impDocsDec.find(d => d.id === 'eori').owner === 'us' && impDocsDec.find(d => d.id === 'rex').owner === 'partner', 'Group A: German buyer holds EORI, the Indonesian supplier holds REX');
+  assert(!TB.runDocumentCatalog(imp, TD.CEPA.gspTransition.indonesiaLeavesGsp).some(d => d.id === 'rex'), 'Group A: REX is no longer tracked once Indonesia leaves the GSP');
+  assert(impDocsDec.find(d => d.id === 'eori').registration && !impDocsDec.find(d => d.id === 'iatf').registration, 'Group A: registrations get a re-check date, certificates an expiry date');
+  assert(TB.runDocumentStatus(undefined, '2027-01-10') === 'missing', 'Group A: an unrecorded document is missing, not "not needed"');
+  assert(TB.runDocumentStatus({ expiry: '2027-01-20' }, '2027-01-10') === 'soon' && TB.runDocumentStatus({ expiry: '2026-12-01' }, '2027-01-10') === 'expired' && TB.runDocumentStatus({}, '2027-01-10') === 'missing' && TB.runDocumentStatus({ notNeeded: true }, '2027-01-10') === 'na', 'Group A: document status missing / soon / expired / not needed');
+  TB.logRunContact(de, 5, '2027-01-08');
+  TB.setRunDocument(de, 5, 'nib', 'expiry', '2027-01-20');
+  const h = TB.partnershipHealth(de, 5, [], '2027-01-10');
+  assert(h.reasons.some(r => r.key === 'prun_reason_reg_soon'), 'Group A: a registration due for a re-check within 30 days needs attention');
+  assert(TB.setRunDocument(de, 5, 'unknown_doc', 'expiry', '2027-01-20') === null, 'Group A: only catalogue documents can be set');
+  const q = TB.addQualityEntry(de, 5, { problem: 'Noise on brake pads', shipmentRef: 'SH-001' });
+  assert(TB.partnershipHealth(de, 5, [], '2027-01-10').reasons.some(r => r.key === 'prun_reason_quality_open'), 'Group A: an open complaint needs attention');
+  TB.updateQualityEntry(de, 5, q.id, 'status', 'closed');
+  assert(!TB.partnershipHealth(de, 5, [], '2027-01-10').reasons.some(r => r.key === 'prun_reason_quality_open'), 'Group A: a closed complaint no longer needs attention');
+  const alerts = TB.runAlerts(de, 5, [], '2027-01-28');
+  assert(alerts.some(a => a.eventId === 'idul_fitri') && alerts.some(a => a.eventId === 'ramadan'), 'Group A: Ramadan and Idul Fitri alerts appear six weeks ahead');
+  assert(alerts.some(a => a.key === 'prun_alert_reg_expired'), 'Group A: an overdue registration re-check appears in the alerts');
+  assert(TB.runAlerts(de, 5, [], '2026-12-12').some(a => a.kind === 'rule' && a.intel), 'Group A: rule changes appear as Trade Intelligence alerts');
+  assert(TB.reminderChannelFor(de, 5) === 'email', 'Group A: German company defaults to email reminders');
+  const id = TB.createCase({ companyName: 'GA ID', objective: 'find_distributor', originCountry: 'Indonesia', targetCountry: 'Germany', caseProducts: [pads], products: [pads] });
+  TB.ensureCaseShape(id);
+  assert(TB.reminderChannelFor(id, 6) === 'whatsapp', 'Group A: Indonesian company defaults to WhatsApp reminders');
+  assert(TB.setReminderChannel(id, 6, 'sms') === null && TB.setReminderChannel(id, 6, 'email') === 'email', 'Group A: only email or WhatsApp');
+  const snap = JSON.parse(JSON.stringify(de));
+  const run = TB.partnerRunFor(snap, 5);
+  assert(run.documents.nib.expiry === '2027-01-20' && run.quality.length === 1 && run.quality[0].status === 'closed', 'Group A: documents and quality log survive refresh');
+  const bad = JSON.parse(JSON.stringify(de)); bad.partnerRun[5].quality[0].id = '"><script>';
+  assert(/^qe-/.test(TB.partnerRunFor(bad, 5).quality[0].id), 'Group A: tampered quality ids are replaced');
+  const idDocs = TB.runDocumentCatalog(id, '2026-12-12');
+  assert([deDocs, impDocsDec, idDocs].every(list => list.some(d => d.id === 'supplier_decl' && d.conditional && !d.personal) && ['passport', 'visa'].every(k => { const x = list.find(d => d.id === k); return x && x.personal && x.conditional && x.owner === 'us'; })), 'Gaps: supplier declaration, passport and visa are tracked in both directions; travel documents belong to the own team');
+  assert(/imigrasi\.go\.id/.test(deDocs.find(d => d.id === 'visa').source.url) && /jakarta\.diplo\.de/.test(idDocs.find(d => d.id === 'visa').source.url), 'Gaps: visa rules link to the official source of the country the team travels to');
+  assert(TB.setRunDocument(de, 5, 'passport', 'expiry', '2027-03-01') && Object.keys(TB.partnerRunFor(de, 5).documents.passport).sort().join() === 'expiry,notNeeded', 'Gaps: a passport is stored as an end date only, nothing about the person');
+  assert(TB.citiesForCountry('Germany').includes('Frankfurt') && TB.citiesForCountry('Germany').includes('Munich'), 'Gaps: Frankfurt and Munich are German target cities');
+  const mn = TB.addMeetingNote(de, 5, { date: '2026-11-30', agreed: 'Trial order agreed', next: 'Send artwork', owner: 'us', due: '2027-01-05' });
+  assert(/^mn-/.test(mn.id) && TB.partnershipHealth(de, 5, [], '2027-01-10').reasons.some(r => r.key === 'prun_reason_note_due' && r.vars.count === 1), 'Gaps: an overdue next step from a meeting note needs attention');
+  TB.updateMeetingNote(de, 5, mn.id, 'done', true);
+  assert(!TB.partnershipHealth(de, 5, [], '2027-01-10').reasons.some(r => r.key === 'prun_reason_note_due'), 'Gaps: a next step marked done no longer needs attention');
+  assert(TB.updateMeetingNote(de, 5, mn.id, 'owner', 'boss') === null && TB.updateMeetingNote(de, 5, mn.id, 'colour', 'x') === null && TB.updateMeetingNote(de, 5, mn.id, 'agreed', 'x'.repeat(2000)).agreed.length === 1000, 'Gaps: meeting notes accept known fields and owners only, text is capped');
+  const noteContact = TB.createCase({ companyName: 'GA notes', objective: 'find_distributor', originCountry: 'Germany', targetCountry: 'Indonesia', caseProducts: [pads], products: [pads] });
+  TB.ensureCaseShape(noteContact);
+  TB.addMeetingNote(noteContact, 7, { date: '2026-11-20' });
+  assert(TB.lastRunContact(noteContact, 7, []) === '' && TB.sharedRunView(noteContact, 7, '2026-12-12').notes.length === 0, 'Gaps: an empty meeting note is neither a contact nor shared');
+  TB.addMeetingNote(noteContact, 7, { date: '2026-11-30', agreed: 'Call held' });
+  assert(TB.lastRunContact(noteContact, 7, []) === '2026-11-30', 'Gaps: a meeting note with content counts as the last contact');
+  const badNote = JSON.parse(JSON.stringify(de)); badNote.partnerRun[5].notes[0].id = '"><img>'; badNote.partnerRun[5].notes[0].owner = 'x';
+  const healed = TB.partnerRunFor(badNote, 5).notes[0];
+  assert(/^mn-/.test(healed.id) && healed.owner === 'us' && TB.removeMeetingNote(de, 5, mn.id) && TB.partnerRunFor(de, 5).notes.length === 0, 'Gaps: tampered note ids and owners are replaced; notes can be removed');
+}
+
+// ——— Local demo partnership data ———
+{
+  const pads = TB.normalizeProductEntry({ id: 'brake_pads' });
+  for (const [origin, target, pid] of [['Germany', 'Indonesia', 1], ['Indonesia', 'Germany', 9]]) {
+    const dc = TB.createCase({ companyName: 'Demo ' + origin, objective: 'find_distributor', originCountry: origin, targetCountry: target, caseProducts: [pads], products: [pads] });
+    TB.seedDemoPartnership(dc, pid, '2026-12-12');
+    const h = TB.partnershipHealth(dc, pid, [], '2026-12-12');
+    const keys = h.reasons.map(r => r.key);
+    assert(TB.isRunUnlocked(dc, pid) && h.status === 'attention', 'Demo data (' + origin + '): partnership unlocked and needs attention');
+    assert(keys.includes('prun_reason_milestone_late') && keys.includes('prun_reason_shipment_open') && keys.includes('prun_reason_quality_open') && keys.some(k => /_soon$|_expired$/.test(k) && /doc|reg/.test(k)), 'Demo data (' + origin + '): every kind of warning is shown');
+    assert(TB.partnerRunFor(dc, pid).shipments.length === 2 && TB.runAlerts(dc, pid, [], '2026-12-12').length > 0, 'Demo data (' + origin + '): shipments and alerts present');
+    assert(keys.includes('prun_reason_note_due') && TB.partnerRunFor(dc, pid).notes.length === 1, 'Demo data (' + origin + '): a meeting note with an overdue next step');
+  }
+}
+
+// ——— Group B: Learn (slide videos) ———
+{
+  const lctx = { window: {}, console };
+  createContext(lctx);
+  runInContext(tradeSrc, lctx);
+  runInContext(calendarSrc, lctx);
+  runInContext(readFileSync('./learning-data.js', 'utf8'), lctx);
+  const LD = lctx.window.TBLearnData;
+  const OFF = lctx.window.TBTradeData.OFFICIAL;
+  const ROUTE = LD.COURSES.filter(co => !['doc', 'risk', 'case', 'briefing'].includes(co.kind));
+  const CASES = LD.COURSES.filter(co => co.kind === 'case');
+  const BRIEFS = LD.COURSES.filter(co => co.kind === 'briefing');
+  const threeCh = co => co.kind === 'doc' || co.kind === 'briefing';
+  const DOCS = LD.COURSES.filter(co => co.kind === 'doc');
+  const RISKS = LD.COURSES.filter(co => co.kind === 'risk');
+  assert(LD && ROUTE.length === 13 && DOCS.length === 10 && RISKS.length === 6, 'Learn: 13 route videos, 10 document explainers, 6 risk videos');
+  assert(LD.SERIES_ORDER.every(sr => sr === 'free' ? ROUTE.filter(co => co.series === sr).length === 1 : ROUTE.filter(co => co.series === sr).length === 4), 'Learn: one free video and four per series');
+  assert(LD.COURSES.every(co => co.chapters.length === (threeCh(co) ? 3 : 4) && co.chapters.every(ch => ['en', 'de', 'id'].every(l => ch[l] && ch[l].t && ch[l].b))), 'Learn: every chapter has a title and text in en, de and id (3 chapters for explainers, 4 otherwise)');
+  assert(LD.COURSES.every(co => ['en', 'de', 'id'].every(l => co.title[l] && co.desc[l])), 'Learn: every video has a title and description in en, de and id');
+  assert(LD.COURSES.every(co => co.sources.length && co.sources.every(k => OFF[k] || LD.LOCAL_SOURCES[k])), 'Learn: every source key resolves to an official or listed source');
+  assert(new Set(LD.COURSES.map(co => co.id)).size === LD.COURSES.length, 'Learn: video ids are unique');
+  {
+    // Video text is fixed, so it must stay true after 1 January 2027: no "CEPA is not yet in force" as a present fact.
+    const stale = /not yet in force|noch nicht in Kraft|(sudah ditandatangani,? (tetapi )?belum berlaku)/;
+    const texts = LD.COURSES.flatMap(co => ['en', 'de', 'id'].flatMap(l => [co.desc[l], ...co.chapters.flatMap(ch => [ch[l].t, ch[l].b])]));
+    assert(texts.every(s => !stale.test(s)), 'Learn: no video states that CEPA is not yet in force (date-safe wording)');
+    const l0 = LD.course('l0');
+    const signed = lctx.window.TBTradeData.CEPA.signatureDate === '2026-11-21';
+    assert(signed && /21 November 2026/.test(l0.desc.en) && /21\. November 2026/.test(l0.desc.de) && /21 November 2026/.test(l0.desc.id), 'Learn: the free video names the CEPA signature date from trade-data.js');
+  }
+  const catalogIds = new Set();
+  for (const side of ['Indonesia', 'Germany']) for (const pt of ['Distribution partner', 'Supplier', 'Manufacturer']) {
+    const pr = TB.defaultPartnerReadiness(side, { partnerType: pt });
+    (pr.items || []).forEach(i => catalogIds.add(i.id));
+  }
+  assert(Object.keys(LD.READINESS_LESSONS).every(id => catalogIds.has(id)), 'Learn: every readiness id with a video exists in a readiness catalogue');
+  assert(Object.keys(LD.READINESS_LESSONS).every(id => ['Indonesia', 'Germany'].some(d => LD.course(LD.lessonForReadiness(id, d))) && ['Indonesia', 'Germany'].every(d => { const v = LD.lessonForReadiness(id, d); return v === null || LD.course(v); })), 'Learn: every readiness link opens an existing video');
+  assert(LD.lessonForReadiness('import_customs', 'Indonesia') === 'r1' && LD.lessonForReadiness('import_customs', 'Germany') === 'i1', 'Learn: customs readiness item follows the import destination');
+  assert(['company_identity', 'nib_kbli', 'api_u', 'import_customs'].every(id => LD.lessonForReadiness(id, 'Indonesia', 'indonesian_distributor') === 'r1') && LD.lessonForReadiness('company_identity', 'Indonesia', 'german_supplier') === null && LD.lessonForReadiness('nib_kbli', 'Germany', 'indonesian_supplier') === null, 'Learn: the registration risk video only for an Indonesian distributor');
+  assert(LD.lessonForReadiness('order_quantities', 'Germany', 'german_partner') === null && LD.lessonForReadiness('order_quantities', 'Indonesia', 'indonesian_distributor') === null && LD.lessonForReadiness('order_quantities', 'Germany', 'indonesian_supplier') === 'r4' && LD.lessonForReadiness('lead_times', 'Indonesia', 'german_supplier') === 'r4', 'Learn: the delivery risk video only for a supplier');
+  assert(LD.lessonForReadiness('import_customs', 'Germany', 'german_partner') === 'i1', 'Learn: customs readiness into Germany opens the EU route video');
+  assert(LD.planIncludesCourse('free', 'l0') && LD.planIncludesCourse('free', 'd1') && LD.planIncludesCourse('free', 'i1') && LD.planIncludesCourse('free', 'p1') && !LD.planIncludesCourse('free', 'd2'), 'Learn: free plan has the free video and the first of each series');
+  assert(LD.planIncludesCourse('intel', 'p1') && !LD.planIncludesCourse('intel', 'i3'), 'Learn: Trade Intelligence has the same videos as free');
+  assert(LD.planIncludesCourse('pass', 'd4') && LD.planIncludesCourse('pass', 'i4') && !LD.planIncludesCourse('pass', 'p2'), 'Learn: Partnership Pass adds the route series, not the after-partner series');
+  assert(LD.COURSES.every(co => LD.planIncludesCourse('annual', co.id)), 'Learn: Partnership Annual has every video');
+  assert(LD.seriesForCase({ originCountry: 'Indonesia' }) === 'id_de' && LD.seriesForCase({ originCountry: 'Germany' }) === 'de_id' && LD.seriesForCase({ role: 'indonesian' }) === 'id_de', 'Learn: series follows the company home country');
+  const text = JSON.stringify(LD.COURSES);
+  assert(!/\b\d+(\.\d+)?\s?%/.test(text), 'Learn: no duty rates or percentages in the videos');
+  // Step 1: thumbnails, previews, document links, recommendations
+  const REQ = lctx.window.TBTradeData.REQUIREMENTS;
+  assert(LD.previewOnly('free', 'd2') && !LD.previewOnly('free', 'd1') && !LD.previewOnly('pass', 'd2') && LD.previewOnly('pass', 'p2') && !LD.previewOnly('annual', 'p2'), 'Learn: locked videos are previews only, per plan');
+  assert(Object.entries(LD.REQUIREMENT_LESSONS).every(([rid, [cid, ch]]) => REQ.some(r => r.id === rid) && LD.course(cid) && LD.course(cid).chapters[ch]), 'Learn: every document link points to an existing requirement and chapter');
+  assert(Object.entries(LD.RESOURCE_LESSONS).every(([k, [cid, ch]]) => OFF[k] && LD.course(cid) && LD.course(cid).chapters[ch]), 'Learn: every portal link points to an official source and an existing chapter');
+  assert(LD.COURSES.every(co => LD.PHOTOS[co.thumb] && LD.KINDS.includes(co.kind)), 'Learn: every video has a thumbnail and a type');
+  assert(Object.values(LD.PHOTOS).every(p => existsSync(p.file) && p.author && /^CC (BY|BY-SA) \d\.\d$|^CC0|^Public domain$/.test(p.license) && /^https:\/\/commons\.wikimedia\.org\/wiki\/File:/.test(p.page) && (p.license === 'Public domain' ? !p.licenseUrl : /^https:\/\/creativecommons\.org\//.test(p.licenseUrl))), 'Learn: every thumbnail file exists with author, free licence and Commons link');
+  const rec = LD.recommend({ series: 'de_id', openLessons: ['p2'], step: 'trade', learned: { d1: '2026-12-12' }, exclude: ['l0'], limit: 4 });
+  assert(rec[0] === 'p2' && !rec.includes('l0') && !rec.includes('d1') && rec.length === 4, 'Learn: Up next puts open readiness topics first and skips the current and learned videos');
+  assert(LD.recommend({ series: 'id_de', step: 'trade', learned: {}, limit: 2 })[0] === 'i1', 'Learn: Up next follows the journey step and the series');
+  assert(JSON.stringify(LD.continueWatching({ d2: 1, i1: 0, l0: 3 }, { l0: '2026-12-12' })) === JSON.stringify(['d2', 'i1']), 'Learn: Continue watching lists started videos that are not finished');
+  assert(LD.COURSES.every(co => LD.chapterStarts(co)[0] === 0 && LD.totalSeconds(co) >= (threeCh(co) ? 21 : 28)), 'Learn: chapter times start at 0:00 and every video has a duration');
+  // Step 2: document explainers and partner risk videos
+  assert(DOCS.every(co => REQ.some(r => r.id === co.req) && LD.requirementLesson(co.req).id === co.id && co.badge && ['de_id', 'id_de'].includes(co.series)), 'Learn: every explainer belongs to one trade-data requirement, which links back to it');
+  assert(DOCS.every(co => REQ.find(r => r.id === co.req).destinations.includes(co.series === 'de_id' ? 'Indonesia' : 'Germany')), 'Learn: explainers sit in the direction of their document');
+  assert(DOCS.every(co => co.sources.every(k => OFF[k] || (LD.LOCAL_SOURCES[k] && LD.LOCAL_SOURCES[k].url))), 'Learn: explainer sources resolve to a URL');
+  assert(RISKS.every(co => co.series === 'both' && Object.keys(LD.READINESS_LESSONS).some(id => ['indonesian_distributor', 'indonesian_supplier', 'german_partner', 'german_supplier'].some(sd => ['Indonesia', 'Germany'].some(d => LD.lessonForReadiness(id, d, sd) === co.id)))), 'Learn: every risk video is reachable from a readiness item');
+  assert(RISKS.every(co => ['en', 'de', 'id'].every(l => /fictional|fiktiv|fiktif/.test(co.chapters[1][l].t))), 'Learn: risk examples are labelled fictional in every language');
+  const docText = l => DOCS.map(co => co.chapters.map(c2 => c2[l].b).join(' ')).join(' ');
+  assert(/not automatic/.test(docText('en')) && /nicht automatisch/.test(docText('de')) && /tidak otomatis/.test(docText('id')), 'Learn: the SNI explainer says SNI is not automatic, in every language');
+  const gsp = LD.course('u4');
+  assert(['en', 'de', 'id'].every(l => /31/.test(gsp.chapters[1][l].b) && /2026/.test(gsp.chapters[1][l].b) && /2025\/1951/.test(gsp.chapters[1][l].b)) && /applies only once both sides have completed their procedures/.test(gsp.chapters[2].en.b) && /gilt erst, wenn beide Seiten ihre Verfahren abgeschlossen haben/.test(gsp.chapters[2].de.b) && /baru berlaku setelah kedua pihak menyelesaikan prosedurnya/.test(gsp.chapters[2].id.b), 'Learn: GSP explainer names the 31 Dec 2026 end and says CEPA applies only after both sides complete their procedures');
+  assert(LD.planIncludesCourse('free', 'e1') && LD.planIncludesCourse('free', 'u1') && !LD.planIncludesCourse('free', 'e6') && !LD.planIncludesCourse('intel', 'u4') && LD.planIncludesCourse('pass', 'u4') && !LD.planIncludesCourse('free', 'r1') && LD.planIncludesCourse('pass', 'r6') && LD.planIncludesCourse('annual', 'r6'), 'Learn: NIB/KBLI and CN/TARIC free, other explainers and risk videos from the Pass');
+  // Step 3: case stories and rule briefings
+  const CAL = lctx.window.TBCalendarData.EVENTS;
+  assert(CASES.length === 4 && BRIEFS.length === 3, 'Learn: 4 case stories and 3 rule briefings');
+  assert(CASES.every(co => ['en', 'de', 'id'].every(l => /fictional|fiktiv|fiktif/.test(co.desc[l]))), 'Learn: every case story is labelled fictional in every language');
+  assert(CASES.every(co => co.help && (co.help.lesson ? LD.course(co.help.lesson) : ['meetings', 'followup', 'itinerary', 'trade', 'readiness'].includes(co.help.page))), 'Learn: every case story points to an existing video or page');
+  assert(BRIEFS.every(co => CAL.some(e => e.id === co.eventId && e.status && e.kind === 'trade_rule')), 'Learn: every briefing belongs to a dated trade-rule event with a status');
+  assert(Object.entries(LD.EVENT_BRIEFINGS).every(([ev, id]) => CAL.some(e => e.id === ev && e.kind === 'trade_rule') && LD.course(id) && LD.course(id).kind === 'briefing'), 'Learn: every trade-rule alert link opens a briefing');
+  const briefText = JSON.stringify(BRIEFS);
+  assert(!/\{[ds]:/.test(briefText) && !/—/.test(BRIEFS.map(co => co.chapters.map(c2 => c2.en.b).join(' ')).join(' ')), 'Learn: briefing dates and status are filled from the calendar data');
+  assert(/17 December 2026/.test(LD.course('b1').chapters[0].en.b) && /17\. Dezember 2026/.test(LD.course('b1').chapters[0].de.b) && /17 Desember 2026/.test(LD.course('b1').chapters[0].id.b), 'Learn: briefing dates follow the calendar event in each language');
+  assert(BRIEFS.every(co => !/CEPA (is|has entered|entered) (in|into) force/.test(co.chapters.map(c2 => c2.en.b).join(' '))) && /not in force/.test(LD.course('b1').chapters[0].en.b) && /not final/.test(LD.course('b2').chapters[0].en.b), 'Learn: briefings never present CEPA as in force');
+  assert(['en', 'de', 'id'].every(l => !/GSP|APS/.test(LD.course('b3').chapters[0][l].b)), 'Learn: the code briefing does not name GSP as applying after it ends');
+  assert(/31 December 2026/.test(LD.course('b1').chapters[2].en.b) && /21 November 2026/.test(LD.course('b1').chapters[0].en.b) && /31\. Dezember 2026/.test(LD.course('b2').chapters[1].de.b), 'Learn: derived briefing dates (last GSP day, CEPA signature) are filled from the data');
+  const i18nSrc = readFileSync('./i18n.js', 'utf8');
+  const statusIn = st => [...i18nSrc.matchAll(new RegExp(`prun_cal_status_${st}:'([^']*)'`, 'g'))].map(m => m[1]);
+  assert(['official', 'expected', 'estimated', 'to_confirm'].every(st => JSON.stringify(statusIn(st)) === JSON.stringify(['en', 'de', 'id'].map(l => LD.STATUS_WORDS[l][st]))), 'Learn: briefing status words match the calendar status labels in en, de and id');
+  assert(LD.planIncludesCourse('free', 'c2') && !LD.planIncludesCourse('free', 'c1') && LD.planIncludesCourse('pass', 'c4') && !LD.planIncludesCourse('pass', 'b1') && LD.planIncludesCourse('intel', 'b1') && LD.planIncludesCourse('annual', 'b3') && !LD.planIncludesCourse('free', 'b2'), 'Learn: one case free, cases from the Pass, briefings for Trade Intelligence and Annual');
+  assert(JSON.stringify(LD.requirementsForCourse('d1')) === JSON.stringify(LD.OVERVIEW_DOCS.d1) && LD.requirementsForCourse('e3')[0] === 'id_btki', 'Learn: route videos list their documents, explainers their own');
+}
+
+// ——— Group C: plans, demo checkout, Expert Support, workshops ———
+{
+  const bctx = { window: {}, console };
+  createContext(bctx);
+  runInContext(readFileSync('./billing-data.js', 'utf8'), bctx);
+  const BL = bctx.window.TBBilling;
+  assert(BL && BL.providerForCountry('Germany') === 'stripe' && BL.providerForCountry('Indonesia') === 'midtrans', 'Billing: Stripe for companies in Germany, Midtrans for Indonesia');
+  assert(BL.currencyForProvider('stripe') === 'EUR' && BL.currencyForProvider('midtrans') === 'IDR', 'Billing: Stripe charges in EUR, Midtrans in IDR');
+  assert(BL.planPrice('pass', 'EUR') === 149 && BL.planPrice('pass', 'IDR') === 1490000 && BL.planPrice('annual', 'EUR') === 590 && BL.planPrice('annual', 'IDR') === 5900000, 'Billing: Pass and Annual prices');
+  assert(BL.planPrice('intel', 'EUR', 'monthly') === 99 && BL.planPrice('intel', 'EUR', 'yearly') === 990 && BL.planPrice('intel', 'IDR', 'yearly') === 9900000, 'Billing: Trade Intelligence monthly and yearly');
+  assert(['pass', 'annual'].every(p => BL.PLANS[p].idr === BL.PLANS[p].eur * 10000) && BL.EXPERT_PACKAGES.every(p => p.idr === p.eur * 10000), 'Billing: Rp = € × 10,000 for plans and Expert Support');
+  assert(BL.WORKSHOPS.every(w => w.eur === 79 && w.idr === 290000 && w.status === 'to_confirm'), 'Billing: workshops €79 / Rp 290,000, dates to confirm');
+  const pass = BL.activate('pass', '', 'stripe', 'card', '2026-12-12', 1, null);
+  assert(pass.expiresAt === '2027-03-12' && pass.amount === 149 && pass.receiptId === 'DEMO-2026-0001', 'Billing: Pass runs 90 days with a demo receipt');
+  assert(BL.checkoutAmount('annual', '', 'EUR', pass, '2027-01-10').total === 441, 'Billing: Pass counts toward Annual during the Pass');
+  assert(BL.checkoutAmount('annual', '', 'IDR', Object.assign({}, pass, { currency: 'IDR' }), '2027-04-11').total === 4410000, 'Billing: Pass still counts 30 days after it ends');
+  assert(BL.checkoutAmount('annual', '', 'EUR', pass, '2027-04-12').total === 590, 'Billing: no Pass credit after the 30 days');
+  assert(BL.freeSeatsLeft('pass', pass, [], '2027-01-10') === 1 && BL.freeSeatsLeft('pass', pass, [{ kind: 'workshop', free: true, date: '2027-01-02' }], '2027-01-10') === 0, 'Billing: the Pass free seat can be used once');
+  assert(BL.freeSeatsLeft('annual', null, [], '2027-01-10') === 2 && BL.freeSeatsLeft('free', null, [], '2027-01-10') === 0, 'Billing: Annual has 2 free seats, Free none');
+  const oc = { partnerRun: { 5: { milestones: { trial_order: { status: 'done' } } } } };
+  assert(BL.upsellReason('pass', oc, pass, '2027-01-10') === 'first_order' && BL.upsellReason('annual', oc, pass, '2027-01-10') === null, 'Billing: Annual is offered after the first order, not to Annual users');
+  assert(BL.upsellReason('pass', {}, pass, '2027-03-01') === 'pass_ending' && BL.upsellReason('pass', {}, pass, '2027-02-01') === null, 'Billing: Pass-ending offer 14 days before the end');
+  const keys = Object.keys(BL.normalizeSubscription(Object.assign({}, pass, { email: 'x@y.z', name: 'Test', cardNumber: '4242' })));
+  assert(!keys.some(k => /mail|name|card|iban|phone/i.test(k)), 'Billing: the stored subscription keeps no personal or payment data');
+  assert(BL.workshopsFor('de_id').every(w => w.audience !== 'id_de') && BL.workshopsFor('id_de').every(w => w.audience !== 'de_id'), 'Billing: workshops shown for the company\'s direction');
+}
+
+// ——— Group D: partner seat, chamber licence, hotel referral ———
+{
+  const bctx = { window: {}, console };
+  createContext(bctx);
+  runInContext(readFileSync('./billing-data.js', 'utf8'), bctx);
+  const BL = bctx.window.TBBilling;
+  const pads = TB.normalizeProductEntry({ id: 'brake_pads' });
+  const dc = TB.createCase({ companyName: 'Seat GmbH', objective: 'find_distributor', originCountry: 'Germany', targetCountry: 'Indonesia', caseProducts: [pads], products: [pads] });
+  TB.seedDemoPartnership(dc, 1, '2026-12-12');
+  let n = 0;
+  const seq = () => [0.1, 0.5, 0.9, 0.3, 0.7, 0.2][n++ % 6];
+  const inv = TB.partnerInvite(dc, 1, '2026-12-12', seq);
+  assert(TB.isInviteCode(inv.code) && /^TB-[A-Z2-9]{4}-[A-Z2-9]{2}$/.test(inv.code) && !/[ILO01]/.test(inv.code.slice(3)), 'Partner seat: invite code has the fixed format TB-XXXX-XX without I, L, O, 0 or 1');
+  assert(TB.partnerInvite(dc, 1, '2027-01-05').code === inv.code && TB.partnerInviteFor(dc, 1).code === inv.code && TB.partnerInviteFor(dc, 2) === null, 'Partner seat: the invite is created once and reused');
+  assert(Object.keys(dc.partnerSeat['1']).sort().join() === 'code,createdAt' && !JSON.stringify(dc.partnerSeat).includes('Seat GmbH'), 'Partner seat: only the code and a date are stored, nothing personal');
+  assert(!TB.isInviteCode('TB-IL01-OO') && !TB.isInviteCode('tb-7k4p-2q') && !TB.isInviteCode('TB-7K4P-2Q1'), 'Partner seat: malformed codes are rejected');
+  const run = TB.partnerRunFor(dc, 1);
+  run.milestones.trial_order.note = 'SECRET-MS-NOTE';
+  TB.setReminderChannel(dc, 1, 'whatsapp');
+  TB.logRunContact(dc, 1, '2019-03-07');
+  dc.partnerReadiness[1] = { items: [{ id: 'secret_item', response: 'missing', note: 'SECRET-READINESS' }] };
+  TB.addQualityEntry(dc, 1, { problem: 'Scratched pads', cause: 'SECRET-CAUSE', fix: 'SECRET-FIX', prevent: 'SECRET-PREVENT', status: 'open' });
+  const view = TB.sharedRunView(dc, 1, '2026-12-12');
+  const json = JSON.stringify(view);
+  assert(Object.keys(view).sort().join() === 'calendar,documents,milestones,notes,quality,shipments', 'Partner view: only milestones, shipments, documents, quality, meeting notes and calendar are shared');
+  assert(!('passport' in view.documents) && !('visa' in view.documents) && 'supplier_decl' in view.documents, 'Partner view: travel documents of the own team are never shared');
+  assert(!/SECRET|lastContact|reminder|whatsapp|2019-03-07|readiness|secret_item|price|note"/i.test(json), 'Partner view: no notes, contact log, reminder channel, readiness answers or prices');
+  assert(Object.values(view.milestones).every(m => Object.keys(m).sort().join() === 'date,status'), 'Partner view: milestones carry status and date only');
+  assert(view.quality.length > 0 && view.quality.every(q => q.status === 'open' && Object.keys(q).sort().join() === 'date,id,problem,shipmentRef,status') && json.includes('Scratched pads'), 'Partner view: open quality items show the problem, not the cause or fix');
+  TB.addMeetingNote(dc, 1, { date: '2026-12-01', agreed: 'Agreed: samples by January', next: 'Ship samples', owner: 'us', due: '2027-01-15' });
+  const nvAll = TB.sharedRunView(dc, 1, '2026-12-12').notes;
+  const nv = nvAll.filter(n => n.agreed === 'Agreed: samples by January');
+  assert(nvAll.length === TB.partnerRunFor(dc, 1).notes.length && nv.length === 1 && nv[0].owner === 'partner' && nvAll.every(n => Object.keys(n).sort().join() === 'agreed,date,done,due,id,next,owner'), 'Partner view: meeting notes are shared, and "us" reads as the partner from the other side');
+  const okVals = [...TB.SHIPMENT_ITEM_STATUSES, ...TB.SHIPMENT_QUESTION_ANSWERS];
+  assert(view.shipments.length === run.shipments.length && view.shipments.every(s => typeof s.open === 'number' && s.defs.length > 0 && s.defs.every(d => Object.keys(d).sort().join() === 'key,kind,labelKey,noteKey') && Object.values(s.items).every(v => okVals.includes(v))), 'Partner view: every shipment checklist is shared, labels and statuses only');
+  assert(Object.values(view.milestones).every(m => TB.RUN_MILESTONE_STATUSES.includes(m.status)), 'Partner view: milestone statuses are known statuses');
+  assert(BL.CHAMBER.idr === BL.CHAMBER.eur * 10000 && BL.CHAMBER.seats === 50 && BL.chamberPerMember('EUR') === 120 && BL.chamberPerMember('IDR') === 1200000, 'Chamber: €6,000 / Rp 60,000,000 for 50 member codes, €120 per member (Rp = € × 10,000)');
+  const red = BL.redeemMemberCode(' demo-chamber-2027 ', '2026-12-12', [], 'IDR');
+  assert(red.ok && red.sub.plan === 'annual' && red.sub.provider === 'chamber' && red.sub.amount === 0 && red.sub.expiresAt === '2027-12-12', 'Chamber: a member code activates Partnership Annual for a year, paid by the chamber');
+  const ns = BL.normalizeSubscription(JSON.parse(JSON.stringify(red.sub)));
+  assert(ns.provider === 'chamber' && BL.subscriptionActive(ns, '2027-06-01'), 'Chamber: the chamber subscription survives a reload');
+  assert(BL.redeemMemberCode('DEMO-CHAMBER-2027', '2026-12-13', [red.code], 'EUR').reason === 'used', 'Chamber: a member code cannot be used twice');
+  assert(BL.redeemMemberCode('ABC-123', '2026-12-12', [], 'EUR').reason === 'invalid', 'Chamber: an unknown code is refused');
+  const paid = BL.activate('annual', '', 'stripe', 'card', '2026-12-01', 3, null);
+  assert(BL.redeemMemberCode('DEMO-CHAMBER-2027', '2026-12-12', [], 'EUR', paid).reason === 'has_plan' && BL.redeemMemberCode('DEMO-CHAMBER-2027', '2028-01-01', [], 'EUR', paid).ok, 'Chamber: a member code never replaces a running paid plan, only an ended one');
+  assert(BL.normalizeSubscription(Object.assign({}, red.sub, { provider: 'paypal' })).provider === 'stripe', 'Chamber: unknown providers still fall back to Stripe');
+  const s = BL.CHAMBER_SAMPLE;
+  assert(s.cases.de_id + s.cases.id_de === s.seatsUsed && s.seatsUsed <= BL.CHAMBER.seats, 'Chamber view: sample cases add up to the seats used');
+  assert(s.gaps.every(g => Object.keys(g).sort().join() === 'count,id' && /^[a-z_]+$/.test(g.id)), 'Chamber view: counts only, no company names');
+  assert(BL.HOTEL_REFERRAL.rate === 0.1 && BL.HOTEL_REFERRAL.status === 'proposal', 'Hotels: 10% referral fee is a demo assumption to confirm');
+}
+
+// ——— Expert booking: fictional team, needs, agenda, times, bookings ———
+{
+  const ectx = { window: {}, console };
+  createContext(ectx);
+  runInContext(readFileSync('./billing-data.js', 'utf8'), ectx);
+  runInContext(readFileSync('./experts-data.js', 'utf8'), ectx);
+  const BL = ectx.window.TBBilling;
+  const X = ectx.window.TBExperts;
+  const I = ctx.window.I18N;
+  assert(X && X.EXPERTS.length === 7 && X.NEEDS.length === 7, 'Experts: seven fictional experts and seven needs');
+  assert(X.DIRECTIONS.every(d => ['en', 'de', 'id'].every(l => X.matchExperts('quality', d, l)[0].id === 'ah')) && X.agendaKeys('quality', 'de_id').length === 4 && X.need('quality').formats[0] === 'partner_call', 'Experts: IATF / PPAP / 8D questions go to the quality specialist, four topics, call first');
+  assert(X.NEEDS.every(n => X.DIRECTIONS.every(d => X.matchExperts(n.id, d, 'en').length >= 2)), 'Experts: every need has at least two experts on both routes');
+  assert(['en', 'de', 'id'].every(l => X.matchExperts('customs_code', 'de_id', l)[0].id === 'rp' && X.matchExperts('customs_code', 'id_de', l)[0].id === 'kv'), 'Experts: the customs specialist for the route is matched first, whatever the language');
+  assert(X.NEEDS.every(n => X.DIRECTIONS.every(d => ['en', 'de', 'id'].every(l => X.matchExperts(n.id, d, l)[0].lead.includes(n.id)))), 'Experts: every need is matched to a specialist first');
+  assert(X.matchExperts('import_rules', 'de_id', 'de').map(e => e.id).join() === 'rp,sw', 'Experts: the specialist comes before an expert who only matches the language');
+  assert(X.NEEDS.every(n => n.formats.every(f => BL.expertPackage(f))) && BL.EXPERT_PACKAGES.every(p => p.idr === p.eur * 10000), 'Experts: every format has a package price, Rp = € × 10,000');
+  const agendaText = l => X.NEEDS.flatMap(n => X.DIRECTIONS.flatMap(d => X.agendaKeys(n.id, d))).map(k => I[l][k]);
+  assert(['en', 'de', 'id'].every(l => agendaText(l).every(s => typeof s === 'string' && s.length > 10)), 'Experts: agenda topics exist in EN, DE and ID for both routes');
+  assert(['en', 'de', 'id'].every(l => !agendaText(l).some(s => /%|\bduty rate|Zollsatz|tarif bea \d/i.test(s))), 'Experts: agenda topics carry no duty rates');
+  assert(['en', 'de', 'id'].every(l => /never automatic|nie automatisch|tidak pernah otomatis/.test(I[l].ex_ag_import_rules_de_id_3)), 'Experts: SNI is never automatic, in all languages');
+  const trctx = { window: {}, console };
+  createContext(trctx);
+  runInContext(readFileSync('./trade-data.js', 'utf8'), trctx);
+  const TRD = trctx.window.TBTradeData;
+  assert(TRD.CEPA.signatureDate === '2026-11-21' && ['en', 'de', 'id'].every(l => /21\.? November 2026/.test(I[l].ex_ag_customs_code_id_de_3)), 'Experts: the CEPA topic names the signature date from trade-data.js');
+  assert(['en', 'de', 'id'].every(l => /31\.? (December|Dezember|Desember) 2026/.test(I[l].ex_ag_customs_code_id_de_2)), 'Experts: the GSP topic names the last day of GSP for Indonesia');
+  assert(['en', 'de', 'id'].every(l => !/not yet in force|noch nicht in Kraft|belum berlaku|\bnow\b|heute|saat ini/i.test(I[l].ex_ag_customs_code_id_de_2 + ' ' + I[l].ex_ag_customs_code_id_de_3)), 'Experts: origin topics stay true after 1 January 2027 (no "now" / "not yet in force")');
+  assert(X.EXPERTS.every(e => ['en', 'de', 'id'].every(l => I[l]['ex_bio_' + e.id] && I[l]['ex_spec_' + e.id])) && ['en', 'de', 'id'].every(l => /fictional|fiktiv|fiktif/i.test(I[l].ex_fictional)), 'Experts: every expert has a bio and is labelled fictional');
+  const hourIn = (iso, tz) => Number(new Intl.DateTimeFormat('en-GB', { timeZone: tz, hour: '2-digit', hourCycle: 'h23' }).format(new Date(iso)));
+  const endIn = (iso, tz, min) => { const d = new Date(Date.parse(iso) + min * 60000); const p = new Intl.DateTimeFormat('en-GB', { timeZone: tz, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(d).split(':'); return Number(p[0]) + Number(p[1]) / 60; };
+  for (const today of ['2026-12-12', '2027-06-15']) {
+    const slots = X.EXPERTS.flatMap(e => X.slotsFor(e.id, today));
+    assert(slots.length > 30 && slots.every(s => hourIn(s, 'Europe/Berlin') >= 8 && hourIn(s, 'Asia/Jakarta') >= 8 && endIn(s, 'Europe/Berlin', 90) <= 17 && endIn(s, 'Asia/Jakarta', 90) <= 17), 'Experts: every time is in working hours in Berlin and Jakarta (' + (today < '2027-03-01' ? 'winter' : 'summer') + ')');
+    assert(slots.every(s => { const wd = new Date(s).getUTCDay(); return wd !== 0 && wd !== 6; }) && slots.every(s => s.slice(0, 10) > today), 'Experts: times are on working days after today');
+  }
+  assert(X.writtenDue('2026-12-11') === '2026-12-16', 'Experts: a written answer is due 3 working days later');
+  const bk = X.normalizeBooking({ expertId: 'rp', need: 'import_rules', productId: 'brake_pads', situation: 'first_meeting', lang: 'id', slot: '2026-12-16T07:00:00Z', note: 'free text', email: 'a@b.c', name: 'Test' });
+  assert(Object.keys(bk).sort().join() === 'demoDone,dir,expertId,lang,need,productId,rating,situation,slot', 'Experts: a stored booking keeps no free text or personal fields');
+  const pur = X.toPurchase({ kind: 'expert', itemId: 'partner_call', receiptId: 'DEMO-2026-0007', amount: 290, currency: 'EUR', free: false }, Object.assign({}, bk, { kind: 'plan', itemId: 'customs_session', amount: 0, receiptId: 'X', dir: 'id_de' }));
+  assert(pur.kind === 'expert' && pur.itemId === 'partner_call' && pur.amount === 290 && pur.receiptId === 'DEMO-2026-0007' && pur.dir === 'id_de' && !('note' in pur), 'Experts: a booking cannot change the kind, price or receipt of the purchase; the route is stored');
+  assert(X.normalizeBooking({ expertId: 'zz', need: 'import_rules' }) === null && X.normalizeBooking({ expertId: 'rp', need: 'x' }) === null, 'Experts: unknown experts or needs are refused');
+  const start = Date.parse('2026-12-16T07:00:00Z');
+  assert(X.bookingProgress('partner_call', bk.slot, start - 1, false) === 2 && X.bookingProgress('partner_call', bk.slot, start + 61 * 60000, false) === 4 && X.bookingProgress('partner_call', bk.slot, start - 1, true) === 4, 'Experts: status moves to "summary ready" after the session (or when the demo skips ahead)');
+  const ann = BL.activate('annual', '', 'stripe', 'card', '2026-12-01', 4, null);
+  assert(BL.freeExpertLeft('annual', ann, [], '2026-12-12') === 1 && BL.freeExpertLeft('annual', ann, [{ kind: 'expert', free: true, date: '2026-12-05' }], '2026-12-12') === 0 && BL.freeExpertLeft('pass', null, [], '2026-12-12') === 0, 'Experts: Annual includes one free session a year, other plans none');
+  assert(BL.freeExpertLeft('annual', ann, [{ kind: 'expert', free: true, date: '2026-11-20' }, { kind: 'expert', free: false, date: '2026-12-05' }], '2026-12-12') === 1, 'Experts: a free session from the previous subscription year or a paid one does not count');
+  const portraits = X.EXPERTS.map(e => readFileSync('./assets/experts/' + e.id + '.svg', 'utf8'));
+  assert(portraits.every(s => s.startsWith('<svg') && s.includes('creativecommons.org/publicdomain/zero/1.0') && !/<script|<image|on[a-z]+=|href="http/i.test(s)), 'Experts: every portrait is a local CC0 illustration with no scripts, images or external links');
+  assert(BL.ANNUAL_FREE_EXPERT.formats.includes('doc_check') && BL.ANNUAL_FREE_EXPERT.formats.includes('partner_call') && !BL.ANNUAL_FREE_EXPERT.formats.includes('customs_session') && BL.ANNUAL_FREE_EXPERT.status === 'proposal', 'Experts: the free session is a written answer or 60-minute call, never the 90-minute session ([A])');
 }
 
 console.log('\nAll readiness + onboarding + market intelligence + trade preparation + partner discovery + communication + trip planning + follow-up + journey guide + research integration + Phase 3 presentation acceptance checks passed.');

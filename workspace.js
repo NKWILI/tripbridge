@@ -1329,7 +1329,7 @@
 
   function partnerCitiesForCountry(country) {
     if (typeof TB.citiesForCountry === 'function') return TB.citiesForCountry(country);
-    if (country === 'Germany') return ['Berlin', 'Hamburg', 'Munich', 'Stuttgart'];
+    if (country === 'Germany') return ['Berlin', 'Frankfurt', 'Hamburg', 'Munich', 'Stuttgart'];
     if (country === 'Indonesia') return ['Jakarta', 'Bekasi', 'Bandung', 'Karawang', 'Surabaya'];
     return [];
   }
@@ -1938,6 +1938,8 @@
           ${when ? `<div><dt>${ic('itinerary')}${t('tp_task_when')}</dt><dd>${safe(when)}</dd></div>` : ''}
         </dl>
         <div class="tp-task-tags"><span class="tp-task-tag">${safe(applicabilityLabel(item.applicability))}</span>${dep}${isDoc ? '' : applies}</div>
+        ${!isDoc && typeof window.tbRequirementLessonCard === 'function' ? window.tbRequirementLessonCard(item.id) : ''}
+        ${typeof window.tbRequirementExpertLink === 'function' ? `<div class="lx-chip-row">${window.tbRequirementExpertLink(item.id)}</div>` : ''}
         <div class="tp-task-actions">
           ${link}
           <button type="button" class="btn small${done ? ' outline' : ''}" onclick="setPrepItemStatus('${item.id}', '${done ? 'not_started' : 'ready'}')">${done ? t('tp_task_mark_open') : `${ic('check')}${t('tp_task_mark_done')}`}</button>
@@ -2452,6 +2454,7 @@
 
       <section class="mx-sec mi-section${act('tp-classification')}" id="tp-classification" aria-labelledby="tab-tp-classification" style="--i:0">
         ${secHead(1, t('tp_sec_classification'), `${t('tp_cls_sec_lead')} ${tpQ(t('tp_hs_term'), t('tp_hs_tip'))}`)}
+        ${typeof window.tbExpertLine === 'function' ? window.tbExpertLine('customs_code', 'ex_lead_cls') : ''}
         ${pager('tp-classification')}
         ${tpGuided ? tpNext : ''}
         ${clsBody}
@@ -2459,6 +2462,7 @@
 
       <section class="mx-sec mi-section${act('tp-requirements')}" id="tp-requirements" aria-labelledby="tab-tp-requirements" style="--i:1">
         ${secHead(2, t('tp_sec_requirements'), tpGuided ? t('tp_req_lead_guided', { product: product, country: countryLabel(prep.importDestination) || prep.importDestination }) : t('tp_req_lead', { product: product, country: countryLabel(prep.importDestination) || prep.importDestination }))}
+        ${typeof window.tbExpertLine === 'function' ? window.tbExpertLine('import_rules', 'ex_lead_req') : ''}
         ${pager('tp-requirements')}
         ${tpGuided ? `<p class="mi-meta">${t('tp_ask_partner_hint')}</p>` : ''}
         ${renderRequirementsUi(prep)}
@@ -2466,6 +2470,7 @@
 
       <section class="mx-sec mi-section${act('tp-documents')}" id="tp-documents" aria-labelledby="tab-tp-documents" style="--i:2">
         ${secHead(3, t('tp_sec_documents'), t('tp_docs_lead'))}
+        ${typeof window.tbExpertLine === 'function' ? window.tbExpertLine('doc_list', 'ex_lead_docs') : ''}
         ${pager('tp-documents')}
         ${docsBody}
       </section>

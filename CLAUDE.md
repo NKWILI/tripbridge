@@ -17,9 +17,12 @@ Both apply to every change. Nothing in them relaxes the rules below.
 | `workspace.js` | setup, market intelligence, trade preparation, partner discovery, company profile |
 | `comms.js` | readiness UI, communication, meeting packs |
 | `trip-maps.js`, `followup.js`, `journey-guide.js`, `culture.js`, `presentation.js` | one module per journey area; `presentation.js` holds the German / Indonesian views |
-| `partnership.js` | step 9 "Run the partnership" (milestones, health, per-shipment checklist) and the demo plan badge; data model in `case-engine.js` |
+| `partnership.js` | step 9 "Run the partnership" (milestones, health, per-shipment checklist, document dates incl. the own team's passport/visa end dates which are never shared, shared meeting notes), the partner's free seat (demo invite code, no e-mail or name) with a read-only preview in the partner's language built only from `sharedRunView`, and the demo plan badge; data model in `case-engine.js` |
 | `resources.js` | Resource library page: every official portal, read from the data files; journey steps link to it instead of listing portals |
-| `market-data.js`, `trade-data.js`, `companies-data.js` | research data — every value carries a status and a source |
+| `learning.js`, `learning-data.js`, `assets/learn/` | Learn: video library and watch page (EN/DE/ID subtitles, sources, chapter-1 preview for locked videos) and the video cards in each journey step; one explainer per trade document (Trade preparation) and partner risk videos (open readiness items, can add the question to the document request); fictional case stories told from both sides; rule briefings for Trade Intelligence whose dates and status come from `calendar-data.js`; lesson text, photo credits and mappings live in `learning-data.js`, facts only from the data files; thumbnails are Wikimedia Commons photos (free licences, no faces or logos) |
+| `experts.js`, `experts-data.js` | Experts page and the expert booking panel: need → matched fictional expert and the topics they will explain → time (shown for Berlin and Jakarta) → demo payment → booked, with status, summary and rating; portraits are CC0 illustrations of fictional people in `assets/experts/` ("Notionists" by Zoish, via DiceBear), never photos; team, needs, agenda topics (topics, never answers) and time rules in `experts-data.js`; bookings stored in `state.purchases` with whitelisted fields only |
+| `billing.js`, `billing-data.js` | Plans page, demo checkout (Stripe for companies in Germany, Midtrans for Indonesia; no payment, no card or bank fields), Expert Support formats and prices (booking in `experts.js`), workshops, upsell to Annual, chamber licence with member codes and a chamber view (counts only, sample data labelled), referral fee for the fictional partner hotels; prices and pure rules in `billing-data.js` |
+| `market-data.js`, `trade-data.js`, `companies-data.js`, `calendar-data.js` | research data — every value carries a status and a source |
 | `i18n.js` | `en`, `de`, `id` string blocks; `t(key, vars)` |
 | `smoke-test.mjs` | headless acceptance checks of `case-engine.js` |
 
@@ -41,7 +44,7 @@ code read**.
 4. **Browser** — for any UI change: `node tests/browser-gate.mjs`. Exit 0.
    It serves the repo itself, runs setup in both directions (plus a
    three-product case and the local-only demo button) and visits all
-   ten pages at **360, 768 and 1440 px** in EN, DE and ID; it fails on any
+   thirteen pages at **360, 768 and 1440 px** in EN, DE and ID; it fails on any
    page error, horizontal overflow or raw i18n key. Needs Chrome installed
    (`playwright` is in `node_modules`). The two `Failed to load resource … 404`
    console errors on load are known and ignored. The gate does not judge

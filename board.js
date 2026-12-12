@@ -590,8 +590,12 @@
     if (boardView === 'list') body = listHtml(c, partnerId, partner);
     else if (boardView === 'calendar') body = calendarViewHtml(c, partnerId, partner);
     else body = kanbanHtml(c, partnerId, partner);
+    const cultureTip = window.TBCultureTips && window.TBCultureTips.tipHtml
+      ? window.TBCultureTips.tipHtml(c, partnerId, { limit: 1, titleKey: 'ci_tip_board' })
+      : '';
     return `<div class="sw-board">
       ${headerHtml(c, partnerId, partner)}
+      ${cultureTip}
       <ul class="sw-board-stats">${statsRow(stats)}</ul>
       ${body}
       ${detailHtml(c, partnerId, partner)}

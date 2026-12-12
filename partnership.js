@@ -374,6 +374,7 @@
       TB.seedDemoBoardTasks(c, partnerId, dayOffsetFn());
       save(c);
     }
+    if (hasDemoPeople && TB.ensureDemoCulturalProfiles(c, partnerId)) save(c);
   }
 
   function workspaceNavHtml(c, partnerId) {
@@ -433,6 +434,8 @@
     if (entry.action === 'task_moved') return t('sw_act_task_moved', { name });
     if (entry.action === 'task_approved') return t('sw_act_task_approved', { name });
     if (entry.action === 'subtask_done') return t('sw_act_subtask_done', { name });
+    if (entry.action === 'profile_updated') return t('sw_act_profile_updated', { name });
+    if (entry.action === 'conflict_logged') return t('sw_act_conflict_logged', { name });
     return entry.action;
   }
 
@@ -522,7 +525,10 @@
     </section>${milestonesHtml(c, partnerId)}`;
   }
 
-  function cultureLinkHtml() {
+  function cultureLinkHtml(c, partnerId, partner) {
+    if (window.TBCultureTips && window.TBCultureTips.workspacePanelHtml) {
+      return window.TBCultureTips.workspacePanelHtml(c, partnerId, partner);
+    }
     return `<section class="card" aria-labelledby="swCulTitle">
       <h2 id="swCulTitle">${safe(t('sw_nav_culture'))}</h2>
       <p class="muted">${safe(t('sw_culture_lead'))}</p>
@@ -818,12 +824,15 @@
     else if (runTab === 'log') body = window.TBDocuments.logHtml(c, runPartnerId, guided());
     else if (runTab === 'quality') body = qualityHtml(c, runPartnerId);
     else if (runTab === 'meetings') {
-      body = notesHtml(c, runPartnerId, partner)
+      body = (window.TBCultureTips && window.TBCultureTips.tipHtml
+          ? window.TBCultureTips.tipHtml(c, runPartnerId, { limit: 1, titleKey: 'ci_tip_meetings' })
+          : '')
+        + notesHtml(c, runPartnerId, partner)
         + (window.TBBoard && window.TBBoard.calendarPanelHtml ? window.TBBoard.calendarPanelHtml(c, runPartnerId, partner) : '')
         + calendarHtml();
     }
     else if (runTab === 'agreements') body = agreementsHtml(c, runPartnerId);
-    else if (runTab === 'culture') body = cultureLinkHtml();
+    else if (runTab === 'culture') body = cultureLinkHtml(c, runPartnerId, partner);
     else if (runTab === 'team') body = teamHtml(c, runPartnerId, partner);
     else if (runTab === 'tasks') body = window.TBBoard && window.TBBoard.render ? window.TBBoard.render(c, runPartnerId, partner) : laterPanelHtml('tasks');
     else body = overviewHtml(c, runPartnerId, partner);

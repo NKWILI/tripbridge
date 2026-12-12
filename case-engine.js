@@ -3303,13 +3303,80 @@
  const RUN_MEMBER_SIDES = ['us', 'partner'];
  const RUN_MEMBER_LANGS = ['en', 'de', 'id'];
  const RUN_MEMBER_PRES = ['de_compact', 'id_guided'];
- const RUN_ACTIVITY_ACTIONS = ['invited', 'joined', 'role_changed', 'note_private', 'milestone_confirmed', 'task_created', 'task_assigned', 'task_moved', 'task_approved', 'subtask_done'];
+ const CULTURE_DIMS = ['communication', 'decision', 'negotiation', 'meeting', 'formality', 'planning'];
+ const CULTURE_OPTIONS = {
+ communication: ['direct', 'diplomatic'],
+ decision: ['individual', 'collective'],
+ negotiation: ['task_first', 'relationship_first'],
+ meeting: ['structured', 'flexible'],
+ formality: ['low', 'moderate', 'high'],
+ planning: ['deadline', 'context']
+ };
+ const CULTURE_CONFLICT_TEMPLATES = ['communication', 'decision', 'deadline', 'formality'];
+ const CULTURE_CONFLICT_STATUSES = ['open', 'guided', 'mediated', 'closed'];
+ const CULTURE_CONFLICTS_MAX = 20;
+ const RUN_ACTIVITY_ACTIONS = ['invited', 'joined', 'role_changed', 'note_private', 'milestone_confirmed', 'task_created', 'task_assigned', 'task_moved', 'task_approved', 'subtask_done', 'profile_updated', 'conflict_logged'];
  const RUN_ACTIVITY_MAX = 80;
  const RUN_MEMBERS_MAX = 24;
  const BOARD_STATUSES = ['backlog', 'todo', 'in_progress', 'review', 'done'];
  const BOARD_PRIORITIES = ['low', 'medium', 'high', 'urgent'];
  const BOARD_CATEGORIES = ['technical', 'commercial', 'logistics', 'compliance', 'cultural', 'general'];
  const BOARD_TASKS_MAX = 80;
+
+ function emptyCulturalProfile() {
+ const profile = {};
+ CULTURE_DIMS.forEach(dim => { profile[dim] = ''; });
+ return profile;
+ }
+
+ function normalizeCulturalProfile(seed = {}) {
+ const src = seed && typeof seed === 'object' ? seed : {};
+ const profile = emptyCulturalProfile();
+ CULTURE_DIMS.forEach(dim => {
+ const opts = CULTURE_OPTIONS[dim] || [];
+ if (opts.includes(src[dim])) profile[dim] = src[dim];
+ });
+ return profile;
+ }
+
+ function culturalProfileComplete(profile) {
+ const p = normalizeCulturalProfile(profile);
+ return CULTURE_DIMS.every(dim => !!p[dim]);
+ }
+
+ /** Recommendation key when two profiles differ on a dimension (i18n: ci_rec_<dim>). */
+ function cultureRecKey(dim) {
+ return CULTURE_DIMS.includes(dim) ? ('ci_rec_' + dim) : '';
+ }
+
+ function compareCulturalProfiles(a, b) {
+ const left = normalizeCulturalProfile(a);
+ const right = normalizeCulturalProfile(b);
+ return CULTURE_DIMS.map(dim => {
+ const same = !!(left[dim] && right[dim] && left[dim] === right[dim]);
+ const bothSet = !!(left[dim] && right[dim]);
+ return {
+ dim,
+ left: left[dim],
+ right: right[dim],
+ same: bothSet ? same : null,
+ recKey: bothSet && !same ? cultureRecKey(dim) : ''
+ };
+ });
+ }
+
+ function normalizeCultureConflict(seed = {}) {
+ if (!seed || typeof seed !== 'object') return null;
+ const validId = typeof seed.id === 'string' && /^cc-[a-z0-9-]{2,24}$/.test(seed.id);
+ return {
+ id: validId ? seed.id : ('cc-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5)),
+ template: CULTURE_CONFLICT_TEMPLATES.includes(seed.template) ? seed.template : 'communication',
+ note: String(seed.note || '').slice(0, 800),
+ status: CULTURE_CONFLICT_STATUSES.includes(seed.status) ? seed.status : 'open',
+ createdBy: typeof seed.createdBy === 'string' ? seed.createdBy.slice(0, 40) : '',
+ createdAt: seed.createdAt || new Date().toISOString()
+ };
+ }
 
  function normalizeRunMember(seed = {}) {
  const validId = typeof seed.id === 'string' && /^tm-[a-z0-9]{3,20}$/.test(seed.id);
@@ -3320,7 +3387,8 @@
  department: String(seed.department || '').slice(0, 60),
  role: RUN_MEMBER_ROLES.includes(seed.role) ? seed.role : 'member',
  lang: RUN_MEMBER_LANGS.includes(seed.lang) ? seed.lang : 'en',
- presentation: RUN_MEMBER_PRES.includes(seed.presentation) ? seed.presentation : 'de_compact'
+ presentation: RUN_MEMBER_PRES.includes(seed.presentation) ? seed.presentation : 'de_compact',
+ culturalProfile: normalizeCulturalProfile(seed.culturalProfile)
  };
  }
 
@@ -3376,6 +3444,9 @@
  actingMemberId,
  boardTasks: Array.isArray(seed.boardTasks)
  ? seed.boardTasks.slice(0, BOARD_TASKS_MAX).map(normalizeBoardTask).filter(Boolean)
+ : [],
+ cultureConflicts: Array.isArray(seed.cultureConflicts)
+ ? seed.cultureConflicts.slice(-CULTURE_CONFLICTS_MAX).map(normalizeCultureConflict).filter(Boolean)
  : []
  };
  }
@@ -4377,6 +4448,19 @@
  return c.partnerRun[id];
  }
 
+ /** Demo working-style profiles (voluntary preferences, not nationality rules). */
+ function demoCulturalProfileFor(memberId) {
+ const profiles = {
+ 'tm-markus': { communication: 'direct', decision: 'individual', negotiation: 'task_first', meeting: 'structured', formality: 'moderate', planning: 'deadline' },
+ 'tm-anna': { communication: 'direct', decision: 'individual', negotiation: 'task_first', meeting: 'structured', formality: 'moderate', planning: 'deadline' },
+ 'tm-thomas': { communication: 'direct', decision: 'individual', negotiation: 'task_first', meeting: 'structured', formality: 'low', planning: 'deadline' },
+ 'tm-budi': { communication: 'diplomatic', decision: 'collective', negotiation: 'relationship_first', meeting: 'flexible', formality: 'high', planning: 'context' },
+ 'tm-siti': { communication: 'diplomatic', decision: 'collective', negotiation: 'relationship_first', meeting: 'flexible', formality: 'high', planning: 'context' },
+ 'tm-andi': { communication: 'direct', decision: 'collective', negotiation: 'task_first', meeting: 'structured', formality: 'moderate', planning: 'deadline' }
+ };
+ return normalizeCulturalProfile(profiles[memberId] || {});
+ }
+
  /** Six fictional colleagues for the Shared Workspace demonstration. */
  function seedDemoTeam(c, partnerId, atDay) {
  const run = partnerRunFor(c, partnerId);
@@ -4389,15 +4473,94 @@
  { id: 'tm-siti', name: 'Siti Rahma', companySide: 'partner', department: 'Procurement', role: 'member', lang: 'id', presentation: 'id_guided' },
  { id: 'tm-andi', name: 'Andi Pratama', companySide: 'partner', department: 'Logistics', role: 'member', lang: 'en', presentation: 'de_compact' }
  ];
- run.members = people.map(normalizeRunMember);
+ run.members = people.map(p => normalizeRunMember({ ...p, culturalProfile: demoCulturalProfileFor(p.id) }));
  run.actingMemberId = 'tm-markus';
  run.activityLog = [
  { id: 'ac-demo1', at: at(-3) + 'T08:00:00.000Z', memberId: 'tm-markus', action: 'invited', targetName: 'Anna Fischer', visibility: 'shared' },
  { id: 'ac-demo2', at: at(-3) + 'T08:15:00.000Z', memberId: 'tm-budi', action: 'joined', targetName: '', visibility: 'shared' },
  { id: 'ac-demo3', at: at(-2) + 'T10:00:00.000Z', memberId: 'tm-siti', action: 'milestone_confirmed', targetName: 'trial_order', visibility: 'shared' }
  ].map(normalizeRunActivity);
+ run.cultureConflicts = [];
  seedDemoBoardTasks(c, partnerId, at);
  return run;
+ }
+
+ function getMemberCulturalProfile(c, partnerId, memberId) {
+ const run = partnerRunFor(c, partnerId);
+ const m = run.members.find(x => x.id === memberId);
+ return m ? normalizeCulturalProfile(m.culturalProfile) : emptyCulturalProfile();
+ }
+
+ function setMemberCulturalProfile(c, partnerId, memberId, profile) {
+ const run = partnerRunFor(c, partnerId);
+ const m = run.members.find(x => x.id === memberId);
+ if (!m) return null;
+ m.culturalProfile = normalizeCulturalProfile(profile);
+ return m.culturalProfile;
+ }
+
+ function setMemberCulturalDim(c, partnerId, memberId, dim, value) {
+ if (!CULTURE_DIMS.includes(dim)) return null;
+ const opts = CULTURE_OPTIONS[dim] || [];
+ if (!opts.includes(value)) return null;
+ const profile = getMemberCulturalProfile(c, partnerId, memberId);
+ profile[dim] = value;
+ return setMemberCulturalProfile(c, partnerId, memberId, profile);
+ }
+
+ /** Other company's manager (or first other-side member) for compatibility demos. */
+ function cultureComparePartner(c, partnerId, actor) {
+ const run = partnerRunFor(c, partnerId);
+ if (!actor) return null;
+ const otherSide = actor.companySide === 'partner' ? 'us' : 'partner';
+ const managers = run.members.filter(m => m.companySide === otherSide && m.role === 'manager');
+ if (managers.length) return managers[0];
+ return run.members.find(m => m.companySide === otherSide) || null;
+ }
+
+ function addCultureConflict(c, partnerId, seed = {}) {
+ const run = partnerRunFor(c, partnerId);
+ const entry = normalizeCultureConflict(seed);
+ if (!entry) return null;
+ run.cultureConflicts.push(entry);
+ if (run.cultureConflicts.length > CULTURE_CONFLICTS_MAX) {
+ run.cultureConflicts = run.cultureConflicts.slice(-CULTURE_CONFLICTS_MAX);
+ }
+ return entry;
+ }
+
+ function cultureConflictsFor(c, partnerId) {
+ return partnerRunFor(c, partnerId).cultureConflicts.slice();
+ }
+
+ /** Simulated conflict guidance keys (i18n: ci_conflict_<template>_step_n). */
+ function cultureConflictGuidance(template) {
+ const t = CULTURE_CONFLICT_TEMPLATES.includes(template) ? template : 'communication';
+ return {
+ template: t,
+ summaryKey: 'ci_conflict_' + t + '_summary',
+ steps: [1, 2, 3].map(n => 'ci_conflict_' + t + '_step_' + n)
+ };
+ }
+
+ /** Tip keys for contextual chips (differences only). */
+ function cultureTipKeys(actorProfile, partnerProfile, limit) {
+ const rows = compareCulturalProfiles(actorProfile, partnerProfile).filter(r => r.same === false);
+ const n = typeof limit === 'number' ? limit : 2;
+ return rows.slice(0, n).map(r => r.recKey).filter(Boolean);
+ }
+
+ /** Ensure demo colleagues carry cultural profiles after older LocalStorage loads. */
+ function ensureDemoCulturalProfiles(c, partnerId) {
+ const run = partnerRunFor(c, partnerId);
+ let changed = false;
+ run.members.forEach(m => {
+ if (!/^tm-(markus|anna|thomas|budi|siti|andi)$/.test(m.id)) return;
+ if (culturalProfileComplete(m.culturalProfile)) return;
+ m.culturalProfile = demoCulturalProfileFor(m.id);
+ changed = true;
+ });
+ return changed;
  }
 
  /** Two managers named from the companies — used when a partnership has no team yet. */
@@ -4952,6 +5115,25 @@
  seedDemoBoardTasks,
  ensureWorkspaceTeam,
  actingMember,
+ CULTURE_DIMS,
+ CULTURE_OPTIONS,
+ CULTURE_CONFLICT_TEMPLATES,
+ CULTURE_CONFLICT_STATUSES,
+ emptyCulturalProfile,
+ normalizeCulturalProfile,
+ culturalProfileComplete,
+ compareCulturalProfiles,
+ cultureRecKey,
+ getMemberCulturalProfile,
+ setMemberCulturalProfile,
+ setMemberCulturalDim,
+ cultureComparePartner,
+ addCultureConflict,
+ cultureConflictsFor,
+ cultureConflictGuidance,
+ cultureTipKeys,
+ ensureDemoCulturalProfiles,
+ demoCulturalProfileFor,
  BOARD_STATUSES,
  BOARD_PRIORITIES,
  BOARD_CATEGORIES,

@@ -2259,6 +2259,17 @@ assert(/Vertrag unterzeichnet/.test(I18N.de.rx_later_hidden_one), 'DE later-stag
   const claraTask = TB.addBoardTask(dc, 1, { title: 'Clara follow-up', assigneeIds: [added.id], status: 'todo', priority: 'medium' });
   assert(claraTask && claraTask.assigneeIds.includes(added.id), 'Task board: invited colleagues are available as assignees');
   assert(['en', 'de', 'id'].every(l => I18N[l].sw_board_name && I18N[l].sw_board_status_review && I18N[l].sw_board_awaiting), 'Task board: EN, DE and ID carry board strings');
+  const markus = team.find(m => m.id === 'tm-markus');
+  const budi = team.find(m => m.id === 'tm-budi');
+  assert(TB.culturalProfileComplete(markus.culturalProfile) && TB.culturalProfileComplete(budi.culturalProfile), 'Culture: Markus and Budi have complete working-style profiles');
+  assert(markus.culturalProfile.communication === 'direct' && budi.culturalProfile.communication === 'diplomatic', 'Culture: Markus is direct and Budi is diplomatic');
+  const cmp = TB.compareCulturalProfiles(markus.culturalProfile, budi.culturalProfile);
+  assert(cmp.filter(r => r.same === false).length >= 5 && cmp.every(r => r.same === false ? r.recKey === 'ci_rec_' + r.dim : true), 'Culture: Markus vs Budi differs on most dimensions with recommendation keys');
+  const tips = TB.cultureTipKeys(markus.culturalProfile, budi.culturalProfile, 2);
+  assert(tips.length === 2 && tips[0] === 'ci_rec_communication', 'Culture: tip keys prefer communication first');
+  const cc = TB.addCultureConflict(dc, 1, { template: 'deadline', note: 'Samples late', createdBy: 'tm-markus', status: 'guided' });
+  assert(cc && TB.cultureConflictsFor(dc, 1).some(x => x.id === cc.id) && TB.cultureConflictGuidance('deadline').steps.length === 3, 'Culture: conflict cases store and return simulated steps');
+  assert(['en', 'de', 'id'].every(l => I18N[l].ci_tab_profile && I18N[l].ci_rec_planning && I18N[l].ex_need_intercultural && I18N[l].ex_ag_intercultural_both_1), 'Culture: EN, DE and ID carry profile, recommendations and intercultural expert strings');
   const okVals = [...TB.SHIPMENT_ITEM_STATUSES, ...TB.SHIPMENT_QUESTION_ANSWERS];
   assert(view.shipments.length === run.shipments.length && view.shipments.every(s => typeof s.open === 'number' && s.defs.length > 0 && s.defs.every(d => Object.keys(d).sort().join() === 'key,kind,labelKey,noteKey') && Object.values(s.items).every(v => okVals.includes(v))), 'Partner view: every shipment checklist is shared, labels and statuses only');
   assert(Object.values(view.milestones).every(m => TB.RUN_MILESTONE_STATUSES.includes(m.status)), 'Partner view: milestone statuses are known statuses');
@@ -2287,7 +2298,8 @@ assert(/Vertrag unterzeichnet/.test(I18N.de.rx_later_hidden_one), 'DE later-stag
   const BL = ectx.window.TBBilling;
   const X = ectx.window.TBExperts;
   const I = ctx.window.I18N;
-  assert(X && X.EXPERTS.length === 7 && X.NEEDS.length === 8, 'Experts: seven fictional experts and eight needs');
+  assert(X && X.EXPERTS.length === 7 && X.NEEDS.length === 9, 'Experts: seven fictional experts and nine needs');
+  assert(X.DIRECTIONS.every(d => ['en', 'de', 'id'].every(l => X.matchExperts('intercultural', d, l)[0].id === 'da')) && X.agendaKeys('intercultural', 'de_id').length === 4, 'Experts: intercultural mediation goes to Dewi first, four topics');
   assert(X.DIRECTIONS.every(d => ['en', 'de', 'id'].every(l => X.matchExperts('sales_route', d, l)[0].id === 'da')) && X.agendaKeys('sales_route', 'id_de').length === 4, 'Experts: the sales or sourcing route goes to Dewi first, four topics');
   assert(X.DIRECTIONS.every(d => ['en', 'de', 'id'].every(l => X.matchExperts('quality', d, l)[0].id === 'ah')) && X.agendaKeys('quality', 'de_id').length === 4 && X.need('quality').formats[0] === 'partner_call', 'Experts: IATF / PPAP / 8D questions go to the quality specialist, four topics, call first');
   assert(X.NEEDS.every(n => X.DIRECTIONS.every(d => X.matchExperts(n.id, d, 'en').length >= 2)), 'Experts: every need has at least two experts on both routes');

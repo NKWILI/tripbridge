@@ -3299,6 +3299,40 @@
  };
  }
 
+ const RUN_MEMBER_ROLES = ['manager', 'member'];
+ const RUN_MEMBER_SIDES = ['us', 'partner'];
+ const RUN_MEMBER_LANGS = ['en', 'de', 'id'];
+ const RUN_MEMBER_PRES = ['de_compact', 'id_guided'];
+ const RUN_ACTIVITY_ACTIONS = ['invited', 'joined', 'role_changed', 'note_private', 'milestone_confirmed'];
+ const RUN_ACTIVITY_MAX = 80;
+ const RUN_MEMBERS_MAX = 24;
+
+ function normalizeRunMember(seed = {}) {
+ const validId = typeof seed.id === 'string' && /^tm-[a-z0-9]{3,20}$/.test(seed.id);
+ return {
+ id: validId ? seed.id : ('tm-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5)),
+ name: String(seed.name || '').slice(0, 80),
+ companySide: RUN_MEMBER_SIDES.includes(seed.companySide) ? seed.companySide : 'us',
+ department: String(seed.department || '').slice(0, 60),
+ role: RUN_MEMBER_ROLES.includes(seed.role) ? seed.role : 'member',
+ lang: RUN_MEMBER_LANGS.includes(seed.lang) ? seed.lang : 'en',
+ presentation: RUN_MEMBER_PRES.includes(seed.presentation) ? seed.presentation : 'de_compact'
+ };
+ }
+
+ function normalizeRunActivity(seed = {}) {
+ const validId = typeof seed.id === 'string' && /^ac-[a-z0-9]{3,20}$/.test(seed.id);
+ const at = String(seed.at || '');
+ return {
+ id: validId ? seed.id : ('ac-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5)),
+ at: /^\d{4}-\d{2}-\d{2}T/.test(at) ? at : (isoDay(seed.at) ? isoDay(seed.at) + 'T09:00:00.000Z' : new Date().toISOString()),
+ memberId: typeof seed.memberId === 'string' ? seed.memberId.slice(0, 40) : '',
+ action: RUN_ACTIVITY_ACTIONS.includes(seed.action) ? seed.action : 'joined',
+ targetName: String(seed.targetName || '').slice(0, 80),
+ visibility: seed.visibility === 'us' || seed.visibility === 'partner' ? seed.visibility : 'shared'
+ };
+ }
+
  function emptyPartnerRun(seed = {}) {
  const milestones = {};
  const src = seed.milestones && typeof seed.milestones === 'object' ? seed.milestones : {};
@@ -3315,6 +3349,14 @@
  Object.keys(srcDocs).forEach(k => {
  if (/^[a-z_]{2,20}$/.test(k)) documents[k] = normalizeRunDocument(srcDocs[k]);
  });
+ const members = Array.isArray(seed.members)
+ ? seed.members.slice(0, RUN_MEMBERS_MAX).map(normalizeRunMember).filter(m => m.name)
+ : [];
+ const activityLog = Array.isArray(seed.activityLog)
+ ? seed.activityLog.slice(-RUN_ACTIVITY_MAX).map(normalizeRunActivity)
+ : [];
+ const actingRaw = seed.actingMemberId;
+ const actingMemberId = typeof actingRaw === 'string' && members.some(m => m.id === actingRaw) ? actingRaw : (members[0] ? members[0].id : '');
  return {
  milestones,
  shipments: Array.isArray(seed.shipments) ? seed.shipments.slice(0, 50).map(normalizeShipment) : [],
@@ -3324,7 +3366,10 @@
  notes: Array.isArray(seed.notes) ? seed.notes.slice(0, 100).map(normalizeMeetingNote) : [],
  reminderChannel: REMINDER_CHANNELS.includes(seed.reminderChannel) ? seed.reminderChannel : '',
  files: Array.isArray(seed.files) ? seed.files.map(normalizeRunFile).filter(Boolean).slice(0, RUN_FILES_MAX) : [],
- fileLog: Array.isArray(seed.fileLog) ? seed.fileLog.map(normalizeFileLogEntry).filter(Boolean).slice(-RUN_FILE_LOG_MAX) : []
+ fileLog: Array.isArray(seed.fileLog) ? seed.fileLog.map(normalizeFileLogEntry).filter(Boolean).slice(-RUN_FILE_LOG_MAX) : [],
+ members,
+ activityLog,
+ actingMemberId
  };
  }
 
@@ -3847,6 +3892,8 @@
 
  const MEETING_NOTE_OWNERS = ['us', 'partner', 'both'];
 
+ const RUN_NOTE_VISIBILITY = ['shared', 'private'];
+
  function normalizeMeetingNote(seed = {}) {
  const validId = typeof seed.id === 'string' && /^mn-[a-z0-9]{3,20}$/.test(seed.id);
  return {
@@ -3856,7 +3903,8 @@
  next: String(seed.next || '').slice(0, 500),
  owner: MEETING_NOTE_OWNERS.includes(seed.owner) ? seed.owner : 'us',
  due: isoDay(seed.due),
- done: !!seed.done
+ done: !!seed.done,
+ visibility: RUN_NOTE_VISIBILITY.includes(seed.visibility) ? seed.visibility : 'shared'
  };
  }
 
@@ -3876,6 +3924,7 @@
  else if (field === 'next') n.next = String(value || '').slice(0, 500);
  else if (field === 'owner') { if (!MEETING_NOTE_OWNERS.includes(value)) return null; n.owner = value; }
  else if (field === 'done') n.done = !!value;
+ else if (field === 'visibility') { if (!RUN_NOTE_VISIBILITY.includes(value)) return null; n.visibility = value; }
  else return null;
  return n;
  }
@@ -4019,9 +4068,9 @@
  const doc = run.documents[d.id] || {};
  documents[d.id] = { expiry: doc.expiry || '', notNeeded: !!doc.notNeeded, status: runDocumentStatus(doc, day) };
  });
- // Meeting notes are shared. owner is turned round: 'us' in the case is 'partner' for the reader of this view.
+ // Meeting notes are shared unless marked private. owner is turned round: 'us' in the case is 'partner' for the reader of this view.
  const flip = { us: 'partner', partner: 'us', both: 'both' };
- const notes = run.notes.filter(n => n.agreed || n.next).map(n => ({ id: n.id, date: n.date, agreed: n.agreed, next: n.next, owner: flip[n.owner] || 'both', due: n.due, done: n.done }));
+ const notes = run.notes.filter(n => n.visibility !== 'private' && (n.agreed || n.next)).map(n => ({ id: n.id, date: n.date, agreed: n.agreed, next: n.next, owner: flip[n.owner] || 'both', due: n.due, done: n.done }));
  const quality = run.quality.filter(q => q.status === 'open')
  .map(q => ({ id: q.id, date: q.date, shipmentRef: q.shipmentRef, problem: q.problem, status: q.status }));
  const files = run.files.filter(f => runFileStatus(f, day) === 'shared')
@@ -4062,7 +4111,108 @@
  addQualityEntry(c, id, { date: at(-40), shipmentRef: 'Samples', problem: 'Two sample parts outside the drawing tolerance.', cause: 'Old tool used for the sample run.', fix: 'New samples made with the series tool.', prevent: 'Tool check added before every sample run.', status: 'closed' });
  addQualityEntry(c, id, { date: at(-3), shipmentRef: 'SH-001', problem: 'Noise on 40 brake pads at the incoming inspection.' });
  addMeetingNote(c, id, { date: at(-10), agreed: 'Trial order of 500 brake pad sets confirmed; packaging in the partner\'s language.', next: 'Send the packaging artwork for approval.', owner: 'us', due: at(-2) });
+ seedDemoTeam(c, id, at);
  return c.partnerRun[id];
+ }
+
+ /** Six fictional colleagues for the Shared Workspace demonstration. */
+ function seedDemoTeam(c, partnerId, atDay) {
+ const run = partnerRunFor(c, partnerId);
+ const at = typeof atDay === 'function' ? atDay : n => localDay();
+ const people = [
+ { id: 'tm-markus', name: 'Markus Weber', companySide: 'us', department: 'Management', role: 'manager', lang: 'de', presentation: 'de_compact' },
+ { id: 'tm-anna', name: 'Anna Fischer', companySide: 'us', department: 'Engineering', role: 'member', lang: 'de', presentation: 'de_compact' },
+ { id: 'tm-thomas', name: 'Thomas Müller', companySide: 'us', department: 'Logistics', role: 'member', lang: 'en', presentation: 'de_compact' },
+ { id: 'tm-budi', name: 'Budi Santoso', companySide: 'partner', department: 'Management', role: 'manager', lang: 'id', presentation: 'id_guided' },
+ { id: 'tm-siti', name: 'Siti Rahma', companySide: 'partner', department: 'Procurement', role: 'member', lang: 'id', presentation: 'id_guided' },
+ { id: 'tm-andi', name: 'Andi Pratama', companySide: 'partner', department: 'Logistics', role: 'member', lang: 'en', presentation: 'de_compact' }
+ ];
+ run.members = people.map(normalizeRunMember);
+ run.actingMemberId = 'tm-markus';
+ run.activityLog = [
+ { id: 'ac-demo1', at: at(-3) + 'T08:00:00.000Z', memberId: 'tm-markus', action: 'invited', targetName: 'Anna Fischer', visibility: 'shared' },
+ { id: 'ac-demo2', at: at(-3) + 'T08:15:00.000Z', memberId: 'tm-budi', action: 'joined', targetName: '', visibility: 'shared' },
+ { id: 'ac-demo3', at: at(-2) + 'T10:00:00.000Z', memberId: 'tm-siti', action: 'milestone_confirmed', targetName: 'trial_order', visibility: 'shared' }
+ ].map(normalizeRunActivity);
+ return run;
+ }
+
+ /** Two managers named from the companies — used when a partnership has no team yet. */
+ function ensureWorkspaceTeam(c, partnerId, opts = {}) {
+ const run = partnerRunFor(c, partnerId);
+ if (run.members.length) return run;
+ const usName = String(opts.companyName || 'Partnership Manager').slice(0, 80);
+ const partnerName = String(opts.partnerName || 'Partner Manager').slice(0, 80);
+ const usLang = opts.originCountry === 'Indonesia' ? 'id' : 'de';
+ const partnerLang = opts.partnerCountry === 'Germany' ? 'de' : 'id';
+ run.members = [
+ normalizeRunMember({ id: 'tm-own', name: usName, companySide: 'us', department: 'Management', role: 'manager', lang: usLang, presentation: usLang === 'id' ? 'id_guided' : 'de_compact' }),
+ normalizeRunMember({ id: 'tm-partner', name: partnerName, companySide: 'partner', department: 'Management', role: 'manager', lang: partnerLang, presentation: partnerLang === 'id' ? 'id_guided' : 'de_compact' })
+ ];
+ run.actingMemberId = run.members[0].id;
+ return run;
+ }
+
+ function actingMember(c, partnerId) {
+ const run = partnerRunFor(c, partnerId);
+ if (!run.members.length) return null;
+ const m = run.members.find(x => x.id === run.actingMemberId);
+ return m || run.members[0];
+ }
+
+ function setActingMember(c, partnerId, memberId) {
+ const run = partnerRunFor(c, partnerId);
+ const m = run.members.find(x => x.id === memberId);
+ if (!m) return null;
+ run.actingMemberId = m.id;
+ return m;
+ }
+
+ function addRunMember(c, partnerId, seed = {}) {
+ const run = partnerRunFor(c, partnerId);
+ if (run.members.length >= RUN_MEMBERS_MAX) return null;
+ const member = normalizeRunMember(seed);
+ if (!member.name) return null;
+ run.members.push(member);
+ return member;
+ }
+
+ function setRunMemberRole(c, partnerId, memberId, role) {
+ if (!RUN_MEMBER_ROLES.includes(role)) return null;
+ const run = partnerRunFor(c, partnerId);
+ const m = run.members.find(x => x.id === memberId);
+ if (!m) return null;
+ m.role = role;
+ return m;
+ }
+
+ function appendRunActivity(c, partnerId, seed = {}) {
+ const run = partnerRunFor(c, partnerId);
+ const entry = normalizeRunActivity(seed);
+ run.activityLog.push(entry);
+ if (run.activityLog.length > RUN_ACTIVITY_MAX) run.activityLog = run.activityLog.slice(-RUN_ACTIVITY_MAX);
+ return entry;
+ }
+
+ /** Partnership Manager may invite; Member may not. Demo-only interface rule. */
+ function memberCanInvite(member) {
+ return !!(member && member.role === 'manager');
+ }
+
+ /** Notes visible to the acting company side (shared + own private). */
+ function notesForMember(run, member) {
+ const side = member && member.companySide === 'partner' ? 'partner' : 'us';
+ return (run.notes || []).filter(n => {
+ if (n.visibility !== 'private') return true;
+ if (n.owner === 'both') return side === 'us';
+ return n.owner === side;
+ });
+ }
+
+ /** Activity lines visible to the acting company side. */
+ function activityForMember(run, member) {
+ const side = member && member.companySide === 'partner' ? 'partner' : 'us';
+ return (run.activityLog || []).filter(a => a.visibility === 'shared' || a.visibility === side).slice().reverse();
  }
 
  /** Fictional partner for a demo case: a distribution partner in the target country, else any fictional one there. */
@@ -4525,10 +4675,26 @@
  updateQualityEntry,
  removeQualityEntry,
  MEETING_NOTE_OWNERS,
+ RUN_NOTE_VISIBILITY,
+ RUN_MEMBER_ROLES,
+ RUN_MEMBER_SIDES,
+ RUN_MEMBER_LANGS,
+ RUN_MEMBER_PRES,
+ RUN_ACTIVITY_ACTIONS,
  addMeetingNote,
  updateMeetingNote,
  removeMeetingNote,
  meetingNotesOverdue,
+ seedDemoTeam,
+ ensureWorkspaceTeam,
+ actingMember,
+ setActingMember,
+ addRunMember,
+ setRunMemberRole,
+ appendRunActivity,
+ memberCanInvite,
+ notesForMember,
+ activityForMember,
  reminderChannelFor,
  setReminderChannel,
  upcomingCalendar,

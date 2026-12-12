@@ -319,6 +319,7 @@
  }
 
  function renderStatusHtml(c, partner, pf) {
+ const unlocked = TB.isRunUnlocked(c, fuPartnerId);
  return `<p class="muted" style="font-size:12px;margin:0 0 12px">${t('fu_pipe_lead')}</p>
  <div class="formgroup"><label>${t('fu_status')}</label>
  <select id="fuPipeStatus" onchange="changePartnershipStatus(this.value)">
@@ -328,6 +329,10 @@
  <textarea rows="2" onchange="updatePartnershipStatusNote(this.value)">${safe(pf.statusNote || '')}</textarea></div>
  <p class="mi-meta">${t('fu_status_changed')}: ${safe(pf.statusChangedAt ? new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(pf.statusChangedAt)) : t('fu_none'))}</p>
  <p class="notice" style="margin-top:10px">${t('fu_pipe_notice')}</p>
+ ${unlocked ? `<div class="fu-open-workspace">
+ <p class="muted" style="margin:0 0 10px">${safe(t('fu_open_workspace_lead'))}</p>
+ <button type="button" class="btn" onclick="go('partnership')">${safe(t('fu_open_workspace'))}</button>
+ </div>` : ''}
  ${pf.statusHistory?.length ? `<h4 style="margin:14px 0 8px">${t('fu_status_history')}</h4>
  <ul style="margin:0;padding-left:18px;font-size:12px">${pf.statusHistory.slice().reverse().slice(0, 8).map(h =>
  `<li>${t(statusLabelKey(h.status))} · ${safe(h.at ? new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium' }).format(new Date(h.at)) : '')}${h.note ? ' — ' + safe(h.note) : ''}</li>`
@@ -595,6 +600,7 @@
  touchCase(c); persist();
  toast(t('toast_fu_status', { status: t(statusLabelKey(status)) }));
  renderFollowUp();
+ if ((status === 'agreement_signed' || status === 'partnership_active') && typeof renderJourneyGuide === 'function') renderJourneyGuide();
  };
 
  window.updatePartnershipStatusNote = function (note) {

@@ -3256,6 +3256,60 @@ button.tp-tl-step.is-sel .tp-tl-text strong{color:var(--navy)}
 .prun-seat-code code{padding:4px 10px;border-radius:var(--radius-sm);background:var(--surface-soft);border:1px solid var(--line);font-size:15px;letter-spacing:.06em}
 .prun-seat-demo{margin:8px 0 0;font-size:12.5px;color:var(--muted);line-height:1.45}
 .prun-seat-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+/* Shared Workspace shell */
+.sw-layout{display:grid;grid-template-columns:minmax(180px,220px) minmax(0,1fr);gap:20px;align-items:start;margin-top:14px}
+.sw-nav{display:flex;flex-direction:column;gap:4px;padding:8px;border-radius:var(--radius);background:var(--surface);border:1px solid var(--line);position:sticky;top:88px}
+.sw-nav-btn{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;text-align:left;border:0;background:transparent;color:var(--ink);padding:10px 12px;border-radius:var(--radius-sm);font:inherit;font-weight:650;font-size:13.5px;cursor:pointer}
+.sw-nav-btn:hover{background:var(--surface-soft)}
+.sw-nav-btn.is-on{background:var(--accent-soft);color:var(--accent-ink);box-shadow:inset 3px 0 var(--accent)}
+.sw-nav-btn.is-later{color:var(--muted);font-weight:600}
+.sw-later-tag{font-size:11px;font-weight:700;letter-spacing:.02em;padding:2px 7px;border-radius:999px;background:#eef2f4;color:var(--muted);flex-shrink:0}
+.sw-actor{display:grid;gap:8px;padding:14px 16px;border-radius:var(--radius);background:var(--surface);border:1px solid var(--line);margin-top:12px}
+.sw-actor-now{display:flex;align-items:center;gap:12px}
+.sw-actor-now strong{display:block}
+.sw-actor-label{display:block;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.sw-actor-switch{display:block;max-width:420px}
+.sw-demo-note{margin:0;font-size:12.5px;color:var(--muted);line-height:1.45}
+.sw-mono{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:50%;background:var(--navy);color:#fff;font-weight:800;font-size:13px;flex-shrink:0}
+.sw-mono.small{width:28px;height:28px;font-size:11px}
+.sw-overview{display:grid;gap:16px}
+.sw-overview-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.sw-identity h2{margin:4px 0 6px;font-size:22px;letter-spacing:-.03em}
+.sw-kicker{margin:0;font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--accent-ink)}
+.sw-status-badge{display:inline-flex;margin-top:10px;padding:5px 12px;border-radius:999px;background:var(--accent-soft);color:var(--accent-ink);font-size:13px;font-weight:700}
+.sw-progress-val{margin:8px 0 4px;font-size:28px;letter-spacing:-.04em}
+.sw-ms-mini{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:6px}
+.sw-ms-mini li{display:flex;justify-content:space-between;gap:10px;font-size:13px;padding:6px 0;border-bottom:1px solid var(--line)}
+.sw-ms-mini li.is-done{color:var(--accent-ink)}
+.sw-avatar-row{list-style:none;margin:10px 0 12px;padding:0;display:flex;flex-wrap:wrap;gap:10px}
+.sw-avatar-row li{display:grid;justify-items:center;gap:4px;width:56px;font-size:11px;text-align:center;color:var(--muted)}
+.sw-avatar-row li.is-acting .sw-mono{box-shadow:0 0 0 3px var(--accent)}
+.sw-avatar-name{overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.sw-activity-list{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:10px}
+.sw-activity-list li{display:flex;gap:10px;align-items:flex-start;font-size:13.5px;line-height:1.45}
+.sw-activity-list .muted{display:block;font-size:12px;margin-top:2px}
+.sw-quick{display:flex;flex-wrap:wrap;gap:8px}
+.sw-member-list{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:10px}
+.sw-member{display:flex;align-items:center;gap:12px;padding:12px;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface)}
+.sw-member.is-acting{border-color:var(--accent);background:var(--selected-bg)}
+.sw-member-body{flex:1;min-width:0;display:grid;gap:2px}
+.sw-badges{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.sw-role-badge,.sw-dept-badge,.sw-vis-badge{display:inline-flex;padding:3px 9px;border-radius:999px;font-size:12px;font-weight:700}
+.sw-role-badge{background:var(--accent-soft);color:var(--accent-ink)}
+.sw-dept-badge{background:#eef2f4;color:var(--muted)}
+.sw-vis-badge.is-shared{background:var(--accent-soft);color:var(--accent-ink)}
+.sw-vis-badge.is-private{background:var(--warn-bg);color:var(--warn)}
+.sw-role-edit{margin-left:auto}
+.sw-invite-back{z-index:80}
+.sw-invite-modal{width:min(480px,100%);display:grid;gap:10px}
+.sw-invite-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:8px}
+.fu-open-workspace{margin-top:14px;padding:14px;border-radius:var(--radius);background:var(--accent-soft);border:1px solid var(--line)}
+@media(max-width:900px){
+  .sw-layout{grid-template-columns:1fr}
+  .sw-nav{position:static;flex-direction:row;flex-wrap:wrap;overflow-x:auto}
+  .sw-nav-btn{width:auto}
+  .sw-overview-grid{grid-template-columns:1fr}
+}
 .prun-preview-banner{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 16px;border-radius:var(--radius);background:#fff7e6;border:1px solid #f3d9a4}
 .prun-preview-banner p{margin:0;font-size:13.5px;line-height:1.5;flex:1 1 260px}
 .prun-preview{display:grid;gap:14px;margin-top:14px}
@@ -4108,7 +4162,7 @@ window.tbIcon=function(name,size){size=size||18;return '<svg class="tb-ic" viewB
       <button class="nav" data-page="meetings">▦ &nbsp; Communication</button>
       <button class="nav" data-page="itinerary">⌁ &nbsp; Business trip</button>
       <button class="nav" data-page="followup">↺ &nbsp; Follow-up</button>
-      <button class="nav" data-page="partnership">⟳ &nbsp; Run the partnership</button>
+      <button class="nav" data-page="partnership">⟳ &nbsp; Shared Workspace</button>
     </div>
     <div class="nav-label">PREPARATION</div>
     <button class="nav" data-page="culture">◇ &nbsp; Cultural intelligence</button>
@@ -4127,7 +4181,7 @@ window.tbIcon=function(name,size){size=size||18;return '<svg class="tb-ic" viewB
 <section class="page" id="itinerary"><div id="tripCaseStrip"></div><div class="pagehead"><h1 id="tripPageTitle">Business Trip</h1><p id="tripPageLead">Plan the confirmed in-person visit — agenda first, then travel prep.</p></div><div id="tripWorkspace" class="mi-stack"></div><div style="display:none" aria-hidden="true"><select id="tripCity"><option>Jakarta</option><option>Bekasi</option><option>Bandung</option><option>Surabaya</option><option>Stuttgart</option><option>Berlin</option><option>Frankfurt</option><option>Hamburg</option><option>Munich</option></select><input type="date" id="tripDate"><select id="tripDays"><option value="2">2</option><option value="3">3</option><option value="4">4</option></select><select id="tripStart"><option value="hotel">hotel</option><option value="airport">airport</option></select><div id="tripOutput"></div></div></section>
 <section class="page" id="readiness"><div id="readyCaseStrip"></div><div class="pagehead"><h1 id="readinessTitle">Partnership readiness</h1><p id="readinessDesc">Select a potential partner from Partner Discovery to start an assessment.</p></div><div id="readinessNotice" class="notice" style="display:none" aria-hidden="true"></div><div id="partnerReadyWorkspace"></div><div style="display:none" aria-hidden="true"><strong id="readyPercent">0%</strong><div class="progress"><div id="readyBar" style="width:0%"></div></div><div id="readychecks"></div></div></section>
 <section class="page" id="followup"><div id="fuCaseStrip"></div><div class="pagehead"><h1 id="fuPageTitle">Partnership Follow-up</h1><p id="fuPageLead">Track meeting outcomes, actions, negotiations and partnership status after discussions with a potential partner.</p></div><div id="followupWorkspace" class="mi-stack"></div></section>
-<section class="page" id="partnership"><div id="prunCaseStrip"></div><div class="pagehead"><h1 id="prunPageTitle">Run the partnership</h1><p id="prunPageLead"></p></div><div id="partnershipWorkspace" class="mi-stack"></div></section>
+<section class="page" id="partnership"><div id="prunCaseStrip"></div><div class="pagehead"><h1 id="prunPageTitle">Shared Workspace</h1><p id="prunPageLead"></p></div><div id="partnershipWorkspace" class="mi-stack"></div></section>
 <section class="page" id="learn"><div class="pagehead"><h1 id="learnPageTitle">Learn</h1><p id="learnPageLead"></p></div><div id="learnWorkspace" class="lx"></div></section>
 <section class="page" id="experts"><div class="pagehead"><h1 id="expertsPageTitle">Experts</h1><p id="expertsPageLead"></p></div><div id="expertsWorkspace" class="bl ex"></div></section>
 <section class="page" id="plans"><div class="pagehead"><h1 id="plansPageTitle">Plans</h1><p id="plansPageLead"></p></div><div id="plansWorkspace" class="bl"></div></section>

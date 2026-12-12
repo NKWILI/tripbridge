@@ -321,10 +321,10 @@
   /* ——— Shared Workspace navigation ——— */
 
   const WORKSPACE_NAV = [
-    'overview', 'team', 'shipments', 'documents', 'meetings', 'agreements',
-    'culture', 'tasks', 'comms', 'knowledge', 'reports', 'log', 'quality'
+    'overview', 'tasks', 'team', 'shipments', 'documents', 'meetings', 'agreements',
+    'culture', 'comms', 'knowledge', 'reports', 'log', 'quality'
   ];
-  const LATER_NAV = ['tasks', 'comms', 'knowledge', 'reports'];
+  const LATER_NAV = ['comms', 'knowledge', 'reports'];
   let runTab = 'overview';
   let reminderPreviewOpen = false;
 
@@ -347,17 +347,20 @@
     return /^PT Bandung Precision Components$/i.test(name) && /^Indonesia$/i.test(String(c.originCountry || ''));
   }
 
+  function dayOffsetFn() {
+    const day = todayIso();
+    return n => {
+      const d = new Date(Date.parse(day + 'T00:00:00Z') + n * 86400000);
+      return d.toISOString().slice(0, 10);
+    };
+  }
+
   function prepareWorkspaceTeam(c, partnerId, partner) {
     const run = TB.partnerRunFor(c, partnerId);
     const hasDemoPeople = run.members.some(m => m.id === 'tm-markus');
     const seededRun = (run.shipments || []).some(s => s.ref === 'SH-001');
     if (!hasDemoPeople && (isExampleDemoCase(c) || seededRun)) {
-      const day = todayIso();
-      const at = n => {
-        const d = new Date(Date.parse(day + 'T00:00:00Z') + n * 86400000);
-        return d.toISOString().slice(0, 10);
-      };
-      TB.seedDemoTeam(c, partnerId, at);
+      TB.seedDemoTeam(c, partnerId, dayOffsetFn());
       save(c);
       return;
     }
@@ -367,15 +370,21 @@
       originCountry: c.originCountry,
       partnerCountry: partner ? partner.country : c.targetCountry
     });
+    if (hasDemoPeople && !(run.boardTasks || []).some(task => /^bt-demo/.test(task.id))) {
+      TB.seedDemoBoardTasks(c, partnerId, dayOffsetFn());
+      save(c);
+    }
   }
 
   function workspaceNavHtml(c, partnerId) {
     const run = TB.partnerRunFor(c, partnerId);
+    const boardStats = TB.boardTaskStats(c, partnerId, todayIso());
     const counts = {
+      tasks: boardStats.overdue || boardStats.inProgress + boardStats.review,
       shipments: run.shipments.reduce((n, sh) => n + TB.shipmentOpenItems(c, sh).length, 0),
       documents: TB.runDocumentCatalog(c, todayIso()).filter(d => TB.runDocumentNeedsAttention(run.documents[d.id] || {}, todayIso())).length,
       quality: run.quality.filter(q => q.status === 'open').length,
-      meetings: TB.meetingNotesOverdue(run, todayIso()).length
+      meetings: TB.meetingNotesOverdue(run, todayIso()).length + TB.boardDeadlines(c, partnerId, currentActor(c, partnerId), todayIso()).filter(d => d.overdue).length
     };
     return `<nav class="sw-nav" aria-label="${safe(t('title_partnership'))}">${WORKSPACE_NAV.map(id => {
       const later = LATER_NAV.includes(id);
@@ -419,6 +428,11 @@
     if (entry.action === 'role_changed') return t('sw_act_role', { role: t('sw_role_' + (TB.RUN_MEMBER_ROLES.includes(name) ? name : 'member')) });
     if (entry.action === 'note_private') return t('sw_act_private');
     if (entry.action === 'milestone_confirmed') return t('sw_act_milestone', { milestone: t('prun_ms_' + (entry.targetName || 'trial_order')) });
+    if (entry.action === 'task_created') return t('sw_act_task_created', { name });
+    if (entry.action === 'task_assigned') return t('sw_act_task_assigned', { name });
+    if (entry.action === 'task_moved') return t('sw_act_task_moved', { name });
+    if (entry.action === 'task_approved') return t('sw_act_task_approved', { name });
+    if (entry.action === 'subtask_done') return t('sw_act_subtask_done', { name });
     return entry.action;
   }
 
@@ -475,6 +489,9 @@
             ? `<ul class="prun-alert-list">${alerts.map(a => `<li class="prun-alert is-${a.kind}"><span>${safe(alertText(a))}</span></li>`).join('')}</ul>`
             : `<p class="muted">${safe(t('prun_alerts_none'))}</p>`}
         </section>
+        ${typeof window.TBBoard !== 'undefined' && window.TBBoard.statsCardHtml
+          ? window.TBBoard.statsCardHtml(c, partnerId)
+          : ''}
       </div>
       <section class="card sw-activity" aria-labelledby="swActTitle">
         <h2 id="swActTitle">${safe(t('sw_activity_title'))}</h2>
@@ -489,6 +506,7 @@
       </section>
       <div class="sw-quick">
         ${canInvite ? `<button type="button" class="btn" onclick="openInviteColleague()">${safe(t('sw_invite'))}</button>` : ''}
+        <button type="button" class="btn outline" onclick="setRunTab('tasks')">${safe(t('sw_nav_tasks'))}</button>
         <button type="button" class="btn outline" onclick="setRunTab('meetings')">${safe(t('sw_nav_meetings'))}</button>
         <button type="button" class="btn outline" onclick="setRunTab('team')">${safe(t('sw_nav_team'))}</button>
       </div>
@@ -786,6 +804,7 @@
     if (runPartnerId == null || !ids.includes(Number(runPartnerId))) runPartnerId = ids[0];
     const partner = resolveCompany(runPartnerId);
     prepareWorkspaceTeam(c, runPartnerId, partner);
+    if (window.TBBoard && window.TBBoard.setPartnerId) window.TBBoard.setPartnerId(runPartnerId);
     if (strip) strip.innerHTML = headHtml(c, ids, partner);
     if (window.TBDocuments && window.TBDocuments.sync && window.TBDocuments.sync(c, runPartnerId, partner)) save(c);
     if (partnerPreview) {
@@ -798,10 +817,15 @@
     else if (runTab === 'documents') body = window.TBDocuments.storageHtml(c, runPartnerId, guided()) + documentsHtml(c, runPartnerId) + glossaryHtml(c);
     else if (runTab === 'log') body = window.TBDocuments.logHtml(c, runPartnerId, guided());
     else if (runTab === 'quality') body = qualityHtml(c, runPartnerId);
-    else if (runTab === 'meetings') body = notesHtml(c, runPartnerId, partner) + calendarHtml();
+    else if (runTab === 'meetings') {
+      body = notesHtml(c, runPartnerId, partner)
+        + (window.TBBoard && window.TBBoard.calendarPanelHtml ? window.TBBoard.calendarPanelHtml(c, runPartnerId, partner) : '')
+        + calendarHtml();
+    }
     else if (runTab === 'agreements') body = agreementsHtml(c, runPartnerId);
     else if (runTab === 'culture') body = cultureLinkHtml();
     else if (runTab === 'team') body = teamHtml(c, runPartnerId, partner);
+    else if (runTab === 'tasks') body = window.TBBoard && window.TBBoard.render ? window.TBBoard.render(c, runPartnerId, partner) : laterPanelHtml('tasks');
     else body = overviewHtml(c, runPartnerId, partner);
     node.innerHTML = planBannerHtml()
       + actorBarHtml(c, runPartnerId, partner)
@@ -818,6 +842,10 @@
     save(c);
     window.renderPartnership();
   }
+
+  window.getRunPartnerId = function () {
+    return runPartnerId;
+  };
 
   window.setRunPartner = function (id) {
     runPartnerId = Number(id);

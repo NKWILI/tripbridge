@@ -3303,9 +3303,13 @@
  const RUN_MEMBER_SIDES = ['us', 'partner'];
  const RUN_MEMBER_LANGS = ['en', 'de', 'id'];
  const RUN_MEMBER_PRES = ['de_compact', 'id_guided'];
- const RUN_ACTIVITY_ACTIONS = ['invited', 'joined', 'role_changed', 'note_private', 'milestone_confirmed'];
+ const RUN_ACTIVITY_ACTIONS = ['invited', 'joined', 'role_changed', 'note_private', 'milestone_confirmed', 'task_created', 'task_assigned', 'task_moved', 'task_approved', 'subtask_done'];
  const RUN_ACTIVITY_MAX = 80;
  const RUN_MEMBERS_MAX = 24;
+ const BOARD_STATUSES = ['backlog', 'todo', 'in_progress', 'review', 'done'];
+ const BOARD_PRIORITIES = ['low', 'medium', 'high', 'urgent'];
+ const BOARD_CATEGORIES = ['technical', 'commercial', 'logistics', 'compliance', 'cultural', 'general'];
+ const BOARD_TASKS_MAX = 80;
 
  function normalizeRunMember(seed = {}) {
  const validId = typeof seed.id === 'string' && /^tm-[a-z0-9]{3,20}$/.test(seed.id);
@@ -3369,8 +3373,266 @@
  fileLog: Array.isArray(seed.fileLog) ? seed.fileLog.map(normalizeFileLogEntry).filter(Boolean).slice(-RUN_FILE_LOG_MAX) : [],
  members,
  activityLog,
- actingMemberId
+ actingMemberId,
+ boardTasks: Array.isArray(seed.boardTasks)
+ ? seed.boardTasks.slice(0, BOARD_TASKS_MAX).map(normalizeBoardTask).filter(Boolean)
+ : []
  };
+ }
+
+ function normalizeBoardSubtask(seed = {}) {
+ const validId = typeof seed.id === 'string' && /^bs-[a-z0-9-]{2,24}$/.test(seed.id);
+ return {
+ id: validId ? seed.id : ('bs-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5)),
+ text: String(seed.text || '').slice(0, 200),
+ done: !!seed.done
+ };
+ }
+
+ function normalizeBoardComment(seed = {}) {
+ const validId = typeof seed.id === 'string' && /^bc-[a-z0-9-]{2,24}$/.test(seed.id);
+ const at = String(seed.at || '');
+ return {
+ id: validId ? seed.id : ('bc-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5)),
+ memberId: typeof seed.memberId === 'string' ? seed.memberId.slice(0, 40) : '',
+ text: String(seed.text || '').slice(0, 500),
+ at: /^\d{4}-\d{2}-\d{2}T/.test(at) ? at : (isoDay(seed.at) ? isoDay(seed.at) + 'T09:00:00.000Z' : new Date().toISOString())
+ };
+ }
+
+ function normalizeBoardTask(seed = {}) {
+ if (!seed || typeof seed !== 'object') return null;
+ const validId = typeof seed.id === 'string' && /^bt-[a-z0-9-]{3,28}$/.test(seed.id);
+ const assignees = Array.isArray(seed.assigneeIds)
+ ? seed.assigneeIds.filter(id => typeof id === 'string').map(id => id.slice(0, 40)).slice(0, 8)
+ : (seed.assigneeId ? [String(seed.assigneeId).slice(0, 40)] : []);
+ return {
+ id: validId ? seed.id : ('bt-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5)),
+ title: String(seed.title || '').slice(0, 160),
+ description: String(seed.description || '').slice(0, 2000),
+ category: BOARD_CATEGORIES.includes(seed.category) ? seed.category : 'general',
+ status: BOARD_STATUSES.includes(seed.status) ? seed.status : 'todo',
+ priority: BOARD_PRIORITIES.includes(seed.priority) ? seed.priority : 'medium',
+ assigneeIds: assignees,
+ companySide: RUN_MEMBER_SIDES.includes(seed.companySide) || seed.companySide === 'both' ? seed.companySide : 'us',
+ deadline: isoDay(seed.deadline),
+ visibility: seed.visibility === 'private' ? 'private' : 'shared',
+ approvalRequired: !!seed.approvalRequired,
+ approverId: typeof seed.approverId === 'string' ? seed.approverId.slice(0, 40) : '',
+ approved: !!seed.approved,
+ subtasks: Array.isArray(seed.subtasks) ? seed.subtasks.slice(0, 20).map(normalizeBoardSubtask).filter(s => s.text) : [],
+ comments: Array.isArray(seed.comments) ? seed.comments.slice(0, 40).map(normalizeBoardComment).filter(c => c.text) : [],
+ attachmentRefs: Array.isArray(seed.attachmentRefs)
+ ? seed.attachmentRefs.slice(0, 10).map(a => ({
+ label: String(a.label || a.name || '').slice(0, 120),
+ status: ['available', 'review', 'missing'].includes(a.status) ? a.status : 'available'
+ })).filter(a => a.label)
+ : [],
+ followUpTaskId: typeof seed.followUpTaskId === 'string' ? seed.followUpTaskId.slice(0, 40) : '',
+ createdBy: typeof seed.createdBy === 'string' ? seed.createdBy.slice(0, 40) : '',
+ createdAt: seed.createdAt || new Date().toISOString(),
+ updatedAt: seed.updatedAt || null
+ };
+ }
+
+ function boardTasksFor(c, partnerId) {
+ return partnerRunFor(c, partnerId).boardTasks;
+ }
+
+ function findBoardTask(c, partnerId, taskId) {
+ return boardTasksFor(c, partnerId).find(t => t.id === taskId) || null;
+ }
+
+ function addBoardTask(c, partnerId, seed = {}) {
+ const run = partnerRunFor(c, partnerId);
+ if (run.boardTasks.length >= BOARD_TASKS_MAX) return null;
+ const task = normalizeBoardTask(seed);
+ if (!task || !task.title) return null;
+ run.boardTasks.unshift(task);
+ return task;
+ }
+
+ function updateBoardTask(c, partnerId, taskId, patch = {}) {
+ const task = findBoardTask(c, partnerId, taskId);
+ if (!task || !patch || typeof patch !== 'object') return null;
+ Object.keys(patch).forEach(key => {
+ if (key === 'id' || key === 'createdAt' || key === 'createdBy') return;
+ if (key === 'title') task.title = String(patch.title || '').slice(0, 160);
+ else if (key === 'description') task.description = String(patch.description || '').slice(0, 2000);
+ else if (key === 'category' && BOARD_CATEGORIES.includes(patch.category)) task.category = patch.category;
+ else if (key === 'status' && BOARD_STATUSES.includes(patch.status)) task.status = patch.status;
+ else if (key === 'priority' && BOARD_PRIORITIES.includes(patch.priority)) task.priority = patch.priority;
+ else if (key === 'assigneeIds' && Array.isArray(patch.assigneeIds)) {
+ task.assigneeIds = patch.assigneeIds.filter(id => typeof id === 'string').map(id => id.slice(0, 40)).slice(0, 8);
+ } else if (key === 'companySide' && (RUN_MEMBER_SIDES.includes(patch.companySide) || patch.companySide === 'both')) {
+ task.companySide = patch.companySide;
+ } else if (key === 'deadline') task.deadline = isoDay(patch.deadline);
+ else if (key === 'visibility') task.visibility = patch.visibility === 'private' ? 'private' : 'shared';
+ else if (key === 'approvalRequired') task.approvalRequired = !!patch.approvalRequired;
+ else if (key === 'approverId') task.approverId = typeof patch.approverId === 'string' ? patch.approverId.slice(0, 40) : '';
+ else if (key === 'approved') task.approved = !!patch.approved;
+ else if (key === 'subtasks' && Array.isArray(patch.subtasks)) {
+ task.subtasks = patch.subtasks.slice(0, 20).map(normalizeBoardSubtask).filter(s => s.text);
+ } else if (key === 'comments' && Array.isArray(patch.comments)) {
+ task.comments = patch.comments.slice(0, 40).map(normalizeBoardComment).filter(x => x.text);
+ } else if (key === 'attachmentRefs' && Array.isArray(patch.attachmentRefs)) {
+ task.attachmentRefs = patch.attachmentRefs.slice(0, 10).map(a => ({
+ label: String(a.label || a.name || '').slice(0, 120),
+ status: ['available', 'review', 'missing'].includes(a.status) ? a.status : 'available'
+ })).filter(a => a.label);
+ }
+ });
+ task.updatedAt = new Date().toISOString();
+ return task;
+ }
+
+ function setBoardTaskStatus(c, partnerId, taskId, status) {
+ if (!BOARD_STATUSES.includes(status)) return null;
+ const patch = { status };
+ if (status === 'done') patch.approved = true;
+ else if (status !== 'review') patch.approved = false;
+ return updateBoardTask(c, partnerId, taskId, patch);
+ }
+
+ function toggleBoardSubtask(c, partnerId, taskId, subtaskId) {
+ const task = findBoardTask(c, partnerId, taskId);
+ if (!task) return null;
+ const sub = task.subtasks.find(s => s.id === subtaskId);
+ if (!sub) return null;
+ sub.done = !sub.done;
+ task.updatedAt = new Date().toISOString();
+ return task;
+ }
+
+ function addBoardComment(c, partnerId, taskId, memberId, text) {
+ const task = findBoardTask(c, partnerId, taskId);
+ if (!task) return null;
+ const comment = normalizeBoardComment({ memberId, text, at: new Date().toISOString() });
+ if (!comment.text) return null;
+ task.comments.push(comment);
+ task.updatedAt = new Date().toISOString();
+ return comment;
+ }
+
+ function approveBoardTask(c, partnerId, taskId, actorId) {
+ const task = findBoardTask(c, partnerId, taskId);
+ if (!task || !task.approvalRequired) return null;
+ if (task.approverId && actorId && task.approverId !== actorId) return null;
+ task.approved = true;
+ task.status = 'done';
+ task.updatedAt = new Date().toISOString();
+ return task;
+ }
+
+ function boardTaskStats(c, partnerId, today) {
+ const day = isoDay(today) || localDay();
+ const tasks = boardTasksVisible(c, partnerId, actingMember(c, partnerId));
+ const count = status => tasks.filter(t => t.status === status).length;
+ const overdue = tasks.filter(t => t.deadline && t.deadline < day && t.status !== 'done').length;
+ return {
+ total: tasks.length,
+ completed: count('done'),
+ inProgress: count('in_progress'),
+ review: count('review'),
+ overdue,
+ backlog: count('backlog'),
+ todo: count('todo')
+ };
+ }
+
+ /** Tasks visible to the acting member (shared + own company's private). */
+ function boardTasksVisible(c, partnerId, member) {
+ const side = member && member.companySide === 'partner' ? 'partner' : 'us';
+ return boardTasksFor(c, partnerId).filter(t => {
+ if (t.visibility !== 'private') return true;
+ return t.companySide === side || t.companySide === 'both';
+ });
+ }
+
+ function boardDeadlines(c, partnerId, member, today) {
+ const day = isoDay(today) || localDay();
+ return boardTasksVisible(c, partnerId, member)
+ .filter(t => t.deadline && t.status !== 'done')
+ .slice()
+ .sort((a, b) => String(a.deadline).localeCompare(String(b.deadline)))
+ .map(t => ({
+ id: t.id,
+ title: t.title,
+ deadline: t.deadline,
+ status: t.status,
+ priority: t.priority,
+ overdue: t.deadline < day,
+ assigneeIds: t.assigneeIds.slice()
+ }));
+ }
+
+ /** Seed a Trello-style board for the demo partnership (brake pads, filters, suspension). */
+ function seedDemoBoardTasks(c, partnerId, atDay) {
+ const run = partnerRunFor(c, partnerId);
+ if (run.boardTasks.some(t => /^bt-demo/.test(t.id))) return run.boardTasks;
+ const at = typeof atDay === 'function' ? atDay : n => localDay();
+ const mk = (id, title, status, extra = {}) => normalizeBoardTask({
+ id: 'bt-demo-' + id,
+ title,
+ status,
+ createdBy: 'tm-markus',
+ createdAt: at(-5) + 'T09:00:00.000Z',
+ ...extra
+ });
+ const tasks = [
+ mk('1', 'Prepare second order', 'backlog', { category: 'commercial', priority: 'medium', companySide: 'us', assigneeIds: ['tm-markus'], deadline: at(21) }),
+ mk('2', 'Review packaging alternatives', 'backlog', { category: 'logistics', priority: 'low', companySide: 'us', assigneeIds: ['tm-thomas'], deadline: at(18) }),
+ mk('3', 'Investigate suspension products', 'backlog', { category: 'technical', priority: 'medium', companySide: 'both', assigneeIds: ['tm-anna', 'tm-siti'], deadline: at(28) }),
+ mk('4', 'Prepare 500 brake-pad samples', 'todo', {
+ category: 'technical', priority: 'high', companySide: 'us', assigneeIds: ['tm-anna', 'tm-thomas'], deadline: at(6),
+ approvalRequired: true, approverId: 'tm-markus',
+ description: 'Prepare samples for the Indonesian distributor\'s initial product evaluation.',
+ subtasks: [
+ { id: 'bs-d1', text: 'Confirm product specifications', done: true },
+ { id: 'bs-d2', text: 'Prepare 500 samples', done: false },
+ { id: 'bs-d3', text: 'Perform quality inspection', done: false },
+ { id: 'bs-d4', text: 'Prepare packaging', done: false },
+ { id: 'bs-d5', text: 'Upload product documentation', done: false }
+ ],
+ comments: [
+ { id: 'bc-d1', memberId: 'tm-anna', text: 'Product specifications have been confirmed.', at: at(-2) + 'T10:00:00.000Z' },
+ { id: 'bc-d2', memberId: 'tm-siti', text: 'Please include the technical documentation with the samples.', at: at(-1) + 'T04:30:00.000Z' },
+ { id: 'bc-d3', memberId: 'tm-thomas', text: 'Packaging should be ready by Thursday.', at: at(-1) + 'T14:00:00.000Z' }
+ ],
+ attachmentRefs: [
+ { label: 'Brake-pad specifications.pdf', status: 'available' },
+ { label: 'Product certificate.pdf', status: 'review' },
+ { label: 'Packaging requirements.pdf', status: 'available' }
+ ]
+ }),
+ mk('5', 'Confirm delivery date', 'todo', { category: 'logistics', priority: 'medium', companySide: 'us', assigneeIds: ['tm-thomas'], deadline: at(9) }),
+ mk('6', 'Schedule follow-up meeting', 'todo', { category: 'general', priority: 'medium', companySide: 'both', assigneeIds: ['tm-markus', 'tm-budi'], deadline: at(12) }),
+ mk('7', 'Verify import requirements', 'in_progress', { category: 'compliance', priority: 'high', companySide: 'partner', assigneeIds: ['tm-siti'], deadline: at(7), approvalRequired: true, approverId: 'tm-budi', description: 'Verify brake-pad import documentation for Indonesia.' }),
+ mk('8', 'Prepare packaging', 'in_progress', { category: 'logistics', priority: 'high', companySide: 'us', assigneeIds: ['tm-thomas'], deadline: at(5) }),
+ mk('9', 'Review shipment documents', 'in_progress', { category: 'compliance', priority: 'medium', companySide: 'both', assigneeIds: ['tm-anna', 'tm-andi'], deadline: at(8) }),
+ mk('10', 'Verify brake-pad import documentation', 'in_progress', {
+ category: 'compliance', priority: 'high', companySide: 'partner', assigneeIds: ['tm-siti'], deadline: at(7),
+ approvalRequired: true, approverId: 'tm-budi',
+ subtasks: [
+ { id: 'bs-d6', text: 'Check HS classification', done: true },
+ { id: 'bs-d7', text: 'Confirm SNI applicability', done: true },
+ { id: 'bs-d8', text: 'Collect importer registration', done: false },
+ { id: 'bs-d9', text: 'File checklist for customs', done: false }
+ ],
+ attachmentRefs: [{ label: 'Import checklist.pdf', status: 'available' }, { label: 'NIB excerpt.pdf', status: 'review' }],
+ comments: [{ id: 'bc-d4', memberId: 'tm-siti', text: 'HS group confirmed for brake pads.', at: at(-1) + 'T03:00:00.000Z' }]
+ }),
+ mk('11', 'Approve product certificates', 'review', { category: 'compliance', priority: 'high', companySide: 'us', assigneeIds: ['tm-anna'], approvalRequired: true, approverId: 'tm-markus', deadline: at(4) }),
+ mk('12', 'Review commercial offer', 'review', { category: 'commercial', priority: 'medium', companySide: 'partner', assigneeIds: ['tm-budi'], approvalRequired: true, approverId: 'tm-markus', deadline: at(10) }),
+ mk('13', 'Validate product specifications', 'review', { category: 'technical', priority: 'high', companySide: 'both', assigneeIds: ['tm-siti', 'tm-anna'], approvalRequired: true, approverId: 'tm-budi', deadline: at(3) }),
+ mk('14', 'Confirm partnership', 'done', { category: 'general', priority: 'high', companySide: 'both', assigneeIds: ['tm-markus', 'tm-budi'], deadline: at(-12), approved: true }),
+ mk('15', 'Complete business visit', 'done', { category: 'cultural', priority: 'medium', companySide: 'us', assigneeIds: ['tm-markus'], deadline: at(-20), approved: true }),
+ mk('16', 'Exchange company profiles', 'done', { category: 'general', priority: 'low', companySide: 'both', assigneeIds: ['tm-anna', 'tm-siti'], deadline: at(-25), approved: true }),
+ mk('17', 'Oil-filter packaging artwork', 'done', { category: 'technical', priority: 'medium', companySide: 'us', assigneeIds: ['tm-anna'], deadline: at(-8), approved: true }),
+ mk('18', 'Shock-absorber freight quote', 'todo', { category: 'logistics', priority: 'urgent', companySide: 'us', assigneeIds: ['tm-thomas'], deadline: at(-1) })
+ ].filter(Boolean);
+ run.boardTasks = tasks;
+ return run.boardTasks;
  }
 
  function partnerRunFor(c, partnerId) {
@@ -4134,6 +4396,7 @@
  { id: 'ac-demo2', at: at(-3) + 'T08:15:00.000Z', memberId: 'tm-budi', action: 'joined', targetName: '', visibility: 'shared' },
  { id: 'ac-demo3', at: at(-2) + 'T10:00:00.000Z', memberId: 'tm-siti', action: 'milestone_confirmed', targetName: 'trial_order', visibility: 'shared' }
  ].map(normalizeRunActivity);
+ seedDemoBoardTasks(c, partnerId, at);
  return run;
  }
 
@@ -4686,8 +4949,24 @@
  removeMeetingNote,
  meetingNotesOverdue,
  seedDemoTeam,
+ seedDemoBoardTasks,
  ensureWorkspaceTeam,
  actingMember,
+ BOARD_STATUSES,
+ BOARD_PRIORITIES,
+ BOARD_CATEGORIES,
+ normalizeBoardTask,
+ boardTasksFor,
+ boardTasksVisible,
+ findBoardTask,
+ addBoardTask,
+ updateBoardTask,
+ setBoardTaskStatus,
+ toggleBoardSubtask,
+ addBoardComment,
+ approveBoardTask,
+ boardTaskStats,
+ boardDeadlines,
  setActingMember,
  addRunMember,
  setRunMemberRole,

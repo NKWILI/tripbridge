@@ -1,0 +1,207 @@
+/* TripBridge — plans, demo checkout, Expert Support and workshops (Group C).
+ * DEMO ONLY: nothing is charged, no card or bank details are asked for, nothing personal is stored.
+ * Providers in the real product: Stripe (company in Germany, EUR) and Midtrans (company in Indonesia, IDR).
+ * Price rule: Rp = € × 10,000 (plans, Expert Support). Workshops are a deliberate exception (Rp 290,000).
+ * Status: 'decided' = agreed by the group; 'proposal' = [A] still to confirm. Last checked: 2026-12-12.
+ * Prices exclude VAT / PPN; tax is added at checkout in the real product (no rate shown: no source).
+ */
+(function (global) {
+  const PLANS = {
+    free: { eur: 0, idr: 0, days: 0, seats: 0, status: 'decided' },
+    pass: { eur: 149, idr: 1490000, days: 90, seats: 1, status: 'decided' },
+    annual: { eur: 590, idr: 5900000, days: 365, seats: 2, status: 'decided' },
+    intel: {
+      monthly: { eur: 99, idr: 990000, days: 30 },
+      yearly: { eur: 990, idr: 9900000, days: 365 },
+      seats: 0, status: 'decided'
+    }
+  };
+  const PLAN_ORDER = ['free', 'pass', 'annual', 'intel'];
+
+  /** Pass price counts toward Annual during the Pass and up to this many days after it ends. */
+  const PASS_CREDIT_GRACE_DAYS = 30;
+  /** Banner before the Pass ends. */
+  const PASS_ENDING_DAYS = 14;
+  /** Expert share of Expert Support and workshop revenue. */
+  const EXPERT_SHARE = 0.7;
+
+  const PROVIDERS = {
+    stripe: { currency: 'EUR', methods: ['card', 'sepa'] },
+    midtrans: { currency: 'IDR', methods: ['qris', 'ewallet', 'va'] }
+  };
+
+  const EXPERT_PACKAGES = [
+    { id: 'doc_check', eur: 190, idr: 1900000, minutes: 0, replyDays: 3, status: 'decided' },
+    { id: 'partner_call', eur: 290, idr: 2900000, minutes: 60, replyDays: 0, status: 'decided' },
+    { id: 'customs_session', eur: 390, idr: 3900000, minutes: 90, replyDays: 0, status: 'decided' }
+  ];
+  const EXPERT_LANGS = ['en', 'de', 'id'];
+  /** Demo time slots, in days from today; the real product shows the expert's calendar. */
+  const EXPERT_SLOT_DAYS = [3, 5, 8];
+
+  /** Live online workshops. Dates are planned (to_confirm), placed around calendar-data.js. */
+  const WORKSHOPS = [
+    { id: 'ws_origin', date: '2027-01-26', audience: 'both', lessonId: 'i1', eur: 79, idr: 290000, status: 'to_confirm' },
+    { id: 'ws_lebaran', date: '2027-01-28', audience: 'both', lessonId: 'p4', eur: 79, idr: 290000, status: 'to_confirm' },
+    { id: 'ws_buyers', date: '2027-02-16', audience: 'id_de', lessonId: 'i2', eur: 79, idr: 290000, status: 'to_confirm' },
+    { id: 'ws_trip', date: '2027-03-23', audience: 'de_id', lessonId: 'd4', eur: 79, idr: 290000, status: 'to_confirm' }
+  ];
+
+  /* ——— Dates ——— */
+
+  function isoDay(d) {
+    const x = d instanceof Date ? d : new Date(String(d) + 'T00:00:00');
+    if (Number.isNaN(x.getTime())) return '';
+    return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`;
+  }
+
+  function addDays(iso, n) {
+    const d = new Date(String(iso) + 'T00:00:00');
+    if (Number.isNaN(d.getTime())) return '';
+    d.setDate(d.getDate() + n);
+    return isoDay(d);
+  }
+
+  function daysBetween(a, b) {
+    const da = new Date(a + 'T00:00:00');
+    const db = new Date(b + 'T00:00:00');
+    return Math.round((db - da) / 86400000);
+  }
+
+  /* ——— Prices and providers ——— */
+
+  /** Company in Indonesia → Midtrans (IDR); otherwise Stripe (EUR). */
+  function providerForCountry(homeCountry) {
+    return homeCountry === 'Indonesia' ? 'midtrans' : 'stripe';
+  }
+
+  function currencyForProvider(provider) {
+    return (PROVIDERS[provider] || PROVIDERS.stripe).currency;
+  }
+
+  /** Plan price in a currency. period: 'monthly' | 'yearly' for Trade Intelligence. */
+  function planPrice(plan, currency, period) {
+    const p = PLANS[plan];
+    if (!p) return null;
+    const row = plan === 'intel' ? p[period === 'yearly' ? 'yearly' : 'monthly'] : p;
+    return currency === 'IDR' ? row.idr : row.eur;
+  }
+
+  function planDays(plan, period) {
+    const p = PLANS[plan];
+    if (!p) return 0;
+    return plan === 'intel' ? p[period === 'yearly' ? 'yearly' : 'monthly'].days : p.days;
+  }
+
+  function itemPrice(item, currency) {
+    return item ? (currency === 'IDR' ? item.idr : item.eur) : null;
+  }
+
+  function expertPackage(id) {
+    return EXPERT_PACKAGES.find(p => p.id === id) || null;
+  }
+
+  function workshop(id) {
+    return WORKSHOPS.find(w => w.id === id) || null;
+  }
+
+  /* ——— Subscription (demo) ——— */
+
+  function normalizeSubscription(s) {
+    if (!s || typeof s !== 'object' || !PLANS[s.plan]) return null;
+    return {
+      plan: s.plan,
+      period: s.period === 'yearly' ? 'yearly' : 'monthly',
+      provider: PROVIDERS[s.provider] ? s.provider : 'stripe',
+      method: String(s.method || '').slice(0, 20),
+      startedAt: isoDay(s.startedAt),
+      expiresAt: isoDay(s.expiresAt),
+      receiptId: /^DEMO-\d{4}-\d{4}$/.test(String(s.receiptId)) ? s.receiptId : '',
+      amount: Number(s.amount) || 0,
+      currency: s.currency === 'IDR' ? 'IDR' : 'EUR',
+      credit: Number(s.credit) || 0
+    };
+  }
+
+  function receiptId(seq, today) {
+    return `DEMO-${String(today).slice(0, 4)}-${String(seq % 10000).padStart(4, '0')}`;
+  }
+
+  /** Credit from a Pass toward Annual: during the Pass and up to 30 days after it ends. */
+  function passCredit(sub, currency, today) {
+    const s = normalizeSubscription(sub);
+    if (!s || s.plan !== 'pass' || !s.expiresAt || !today) return 0;
+    if (daysBetween(s.expiresAt, today) > PASS_CREDIT_GRACE_DAYS) return 0;
+    return currency === 'IDR' ? PLANS.pass.idr : PLANS.pass.eur;
+  }
+
+  /** What the checkout charges for a plan, after any Pass credit. */
+  function checkoutAmount(plan, period, currency, sub, today) {
+    const base = planPrice(plan, currency, period);
+    const credit = plan === 'annual' ? passCredit(sub, currency, today) : 0;
+    return { base, credit, total: Math.max(0, base - credit) };
+  }
+
+  /** New subscription after a successful demo payment. */
+  function activate(plan, period, provider, method, today, seq, sub) {
+    const currency = currencyForProvider(provider);
+    const amt = checkoutAmount(plan, period, currency, sub, today);
+    return {
+      plan,
+      period: plan === 'intel' && period === 'yearly' ? 'yearly' : 'monthly',
+      provider,
+      method,
+      startedAt: today,
+      expiresAt: addDays(today, planDays(plan, period)),
+      receiptId: receiptId(seq, today),
+      amount: amt.total,
+      currency,
+      credit: amt.credit
+    };
+  }
+
+  function subscriptionActive(sub, today) {
+    const s = normalizeSubscription(sub);
+    return !!(s && s.expiresAt && today <= s.expiresAt);
+  }
+
+  /* ——— Workshops ——— */
+
+  /** Free seats left: Pass 1, Annual 2 (one per company), counted within the current subscription. */
+  function freeSeatsLeft(plan, sub, purchases, today) {
+    const p = PLANS[plan];
+    if (!p || !p.seats) return 0;
+    const s = normalizeSubscription(sub);
+    const from = s && s.plan === plan && subscriptionActive(s, today) ? s.startedAt : '';
+    const used = (purchases || []).filter(x => x && x.kind === 'workshop' && x.free && (!from || x.date >= from)).length;
+    return Math.max(0, p.seats - used);
+  }
+
+  function workshopsFor(series) {
+    return WORKSHOPS.filter(w => w.audience === 'both' || w.audience === series);
+  }
+
+  /* ——— Upsell to Annual ——— */
+
+  /** 'first_order' after the trial order or first shipment; 'pass_ending' 14 days before the Pass ends. */
+  function upsellReason(plan, c, sub, today) {
+    if (plan === 'annual') return null;
+    const runs = c && c.partnerRun && typeof c.partnerRun === 'object' ? Object.values(c.partnerRun) : [];
+    const ordered = runs.some(r => r && r.milestones && ['trial_order', 'first_shipment'].some(k => r.milestones[k] && r.milestones[k].status === 'done'));
+    if (ordered && (plan === 'free' || plan === 'pass')) return 'first_order';
+    const s = normalizeSubscription(sub);
+    if (plan === 'pass' && s && s.plan === 'pass' && s.expiresAt && today) {
+      const left = daysBetween(today, s.expiresAt);
+      if (left >= 0 && left <= PASS_ENDING_DAYS) return 'pass_ending';
+    }
+    return null;
+  }
+
+  global.TBBilling = {
+    PLANS, PLAN_ORDER, PROVIDERS, EXPERT_PACKAGES, EXPERT_LANGS, EXPERT_SLOT_DAYS, WORKSHOPS,
+    PASS_CREDIT_GRACE_DAYS, PASS_ENDING_DAYS, EXPERT_SHARE,
+    isoDay, addDays, daysBetween, providerForCountry, currencyForProvider, planPrice, planDays, itemPrice,
+    expertPackage, workshop, normalizeSubscription, receiptId, passCredit, checkoutAmount, activate,
+    subscriptionActive, freeSeatsLeft, workshopsFor, upsellReason
+  };
+})(typeof window !== 'undefined' ? window : globalThis);

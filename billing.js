@@ -1,0 +1,617 @@
+/* TripBridge — Plans page, demo checkout (Stripe for Germany, Midtrans for Indonesia), Expert Support,
+ * workshops and the upsell to Partnership Annual (Group C).
+ * DEMO ONLY: no payment is taken, no card or bank details are asked for, no provider logos or styling.
+ * Stored: state.subscription, state.purchases, state.receiptSeq, state.upsellShown (nothing personal).
+ */
+(function () {
+  if (!window.TBBilling) return;
+  const B = window.TBBilling;
+  const TB = window.TBCase || null;
+  const ID_RE = /^[a-z_]{2,20}$/;
+
+  const ui = { currency: null, period: 'monthly', highlight: null, more: false };
+  const co = { item: null, step: 1, method: '', failed: false, done: null, returnFocus: null, returnKey: '' };
+
+  /* ——— Helpers ——— */
+
+  function ac() {
+    return typeof window.activeCase === 'function' ? window.activeCase() : null;
+  }
+
+  function lang() {
+    return ['en', 'de', 'id'].includes(state.lang) ? state.lang : 'en';
+  }
+
+  function todayIso() {
+    return B.isoDay(new Date());
+  }
+
+  function homeCountry() {
+    const c = ac();
+    if (c && (c.originCountry === 'Indonesia' || c.originCountry === 'Germany')) return c.originCountry;
+    return state.role === 'indonesian' ? 'Indonesia' : 'Germany';
+  }
+
+  function provider() {
+    return B.providerForCountry(homeCountry());
+  }
+
+  function series() {
+    return homeCountry() === 'Indonesia' ? 'id_de' : 'de_id';
+  }
+
+  function pageCurrency() {
+    return ui.currency || B.currencyForProvider(provider());
+  }
+
+  function fmt(amount, currency) {
+    const loc = lang() === 'de' ? 'de-DE' : lang() === 'id' ? 'id-ID' : 'en-GB';
+    const n = Number(amount || 0).toLocaleString(loc, { maximumFractionDigits: 0 });
+    if (currency === 'IDR') return `Rp\u00a0${n}`;
+    return lang() === 'en' ? `€${n}` : `${n}\u00a0€`;
+  }
+
+  function fmtDay(iso) {
+    if (!iso) return '';
+    const loc = lang() === 'de' ? 'de-DE' : lang() === 'id' ? 'id-ID' : 'en-GB';
+    const d = new Date(iso + 'T00:00:00');
+    return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString(loc, { day: 'numeric', month: 'short', year: 'numeric' });
+  }
+
+  function currentPlan() {
+    return TB && TB.normalizeDemoPlan ? TB.normalizeDemoPlan(state.demoPlan) : 'free';
+  }
+
+  function sub() {
+    return B.normalizeSubscription(state.subscription);
+  }
+
+  function purchases() {
+    if (!Array.isArray(state.purchases)) state.purchases = [];
+    if (state.purchases.some(p => !p || typeof p !== 'object')) state.purchases = state.purchases.filter(p => p && typeof p === 'object');
+    return state.purchases;
+  }
+
+  function save() {
+    if (typeof persist === 'function') persist();
+  }
+
+  function itemCurrency() {
+    return B.currencyForProvider(provider());
+  }
+
+  function upcomingWorkshops() {
+    const today = todayIso();
+    return B.workshopsFor(series()).filter(w => w.date >= today);
+  }
+
+  function periodLabel(plan, period) {
+    if (plan === 'intel') return t(period === 'yearly' ? 'bill_period_yearly' : 'bill_period_monthly');
+    return t('bill_period_' + plan);
+  }
+
+  /* ——— Plans page ——— */
+
+  function priceBlock(plan, currency) {
+    if (plan === 'free') return `<p class="bl-price"><strong>${safe(fmt(0, currency))}</strong></p>`;
+    const per = plan === 'pass' ? t('bill_per_90') : plan === 'annual' ? t('bill_per_year') : t(ui.period === 'yearly' ? 'bill_per_year' : 'bill_per_month');
+    return `<p class="bl-price"><strong>${safe(fmt(B.planPrice(plan, currency, ui.period), currency))}</strong> <span>${safe(per)}</span></p>`;
+  }
+
+  const FEATURES = { free: 3, pass: 4, annual: 5, intel: 3 };
+
+  function planCard(plan, currency) {
+    const cur = currentPlan() === plan;
+    const s = sub();
+    const until = cur && s && s.plan === plan && s.expiresAt ? `<p class="bl-until">${safe(t('bill_active_until', { date: fmtDay(s.expiresAt) }))}</p>` : '';
+    const hl = ui.highlight === plan;
+    const list = Array.from({ length: FEATURES[plan] }, (_, i) => `<li>${tbIcon('check', 14)} ${safe(t(`bill_feat_${plan}_${i + 1}`))}</li>`).join('');
+    const btn = cur
+      ? `<span class="bl-current">${safe(t('bill_current'))}</span>`
+      : plan === 'free' ? '' : `<button type="button" class="btn${hl || plan === 'annual' ? '' : ' outline'}" data-co="plan:${plan}" onclick="openCheckout('plan','${plan}')">${safe(t('bill_choose'))}</button>`;
+    return `<article class="bl-plan${cur ? ' is-current' : ''}${hl ? ' is-highlight' : ''}${plan === 'annual' ? ' is-annual' : ''}" aria-labelledby="blPlan_${plan}">
+      ${hl ? `<span class="bl-flag">${safe(t('bill_highlight'))}</span>` : plan === 'annual' ? `<span class="bl-flag is-soft">${safe(t('bill_after_agreement'))}</span>` : ''}
+      <h2 id="blPlan_${plan}">${safe(t('plan_' + plan))}</h2>
+      ${priceBlock(plan, currency)}
+      ${plan === 'intel' ? `<div class="bl-seg" role="group" aria-label="${safe(t('bill_billing_period'))}">
+        <button type="button" aria-pressed="${ui.period === 'monthly'}" onclick="setBillPeriod('monthly')">${safe(t('bill_monthly'))}</button>
+        <button type="button" aria-pressed="${ui.period === 'yearly'}" onclick="setBillPeriod('yearly')">${safe(t('bill_yearly'))}</button></div>` : ''}
+      <ul class="bl-feats">${list}</ul>
+      ${until}
+      <div class="bl-plan-cta">${btn}</div>
+    </article>`;
+  }
+
+  function compareHtml() {
+    const rows = [
+      ['bill_cmp_case', ['✓', '✓', '✓', '✓']],
+      ['bill_cmp_prep', ['–', '✓', '✓', '–']],
+      ['bill_cmp_videos', [t('bill_cmp_preview'), t('bill_cmp_route'), t('bill_cmp_all'), t('bill_cmp_preview')]],
+      ['bill_cmp_run', ['–', '–', '✓', '–']],
+      ['bill_cmp_seats', ['0', '1', '2', '0']],
+      ['bill_cmp_partner', ['–', '–', '✓', '–']],
+      ['bill_cmp_alerts', ['–', '–', '–', '✓']]
+    ];
+    return `<details class="bl-compare"${ui.more ? ' open' : ''} ontoggle="billCompareToggled(this.open)">
+      <summary>${safe(t('bill_compare'))}</summary>
+      <div class="bl-table-wrap"><table class="bl-table">
+        <thead><tr><th scope="col"><span class="sr-only">${safe(t('bill_feature'))}</span></th>${B.PLAN_ORDER.map(p => `<th scope="col">${safe(t('plan_' + p))}</th>`).join('')}</tr></thead>
+        <tbody>${rows.map(([k, v]) => `<tr><th scope="row">${safe(t(k))}</th>${v.map(x => `<td>${safe(x)}</td>`).join('')}</tr>`).join('')}</tbody>
+      </table></div>
+    </details>`;
+  }
+
+  function workshopsHtml() {
+    const currency = itemCurrency();
+    const plan = currentPlan();
+    const seats = B.freeSeatsLeft(plan, state.subscription, purchases(), todayIso());
+    const booked = new Set(purchases().filter(p => p.kind === 'workshop').map(p => p.itemId));
+    return `<section class="bl-sec" aria-labelledby="blWsTitle">
+      <h2 id="blWsTitle">${safe(t('bill_ws_title'))}</h2>
+      <p class="muted">${safe(t('bill_ws_lead'))}</p>
+      <ul class="bl-list">${upcomingWorkshops().map(w => {
+        const isBooked = booked.has(w.id);
+        const action = isBooked
+          ? `<span class="bl-booked">${tbIcon('check', 14)} ${safe(t('bill_ws_booked'))}</span>`
+          : seats > 0
+            ? `<button type="button" class="btn small" onclick="bookWorkshop('${w.id}')">${safe(t('bill_ws_free_seat', { n: seats }))}</button>`
+            : `<button type="button" class="btn small outline" data-co="workshop:${w.id}" onclick="openCheckout('workshop','${w.id}')">${safe(t('bill_ws_book', { price: fmt(B.itemPrice(w, currency), currency) }))}</button>`;
+        return `<li class="bl-item">
+          <div class="bl-item-text">
+            <strong>${safe(t('bill_ws_' + w.id))}</strong>
+            <span class="bl-meta">${safe(fmtDay(w.date))} · ${safe(t('bill_ws_planned'))} · ${safe(t('bill_ws_aud_' + w.audience))} · ${safe(t('bill_ws_online'))}</span>
+          </div>
+          ${action}
+        </li>`;
+      }).join('')}</ul>
+    </section>`;
+  }
+
+  function expertHtml() {
+    const currency = itemCurrency();
+    return `<section class="bl-sec" aria-labelledby="blExTitle">
+      <h2 id="blExTitle">${safe(t('bill_ex_title'))}</h2>
+      <p class="muted">${safe(t('bill_ex_lead'))}</p>
+      <ul class="bl-list">${B.EXPERT_PACKAGES.map(p => `<li class="bl-item">
+        <div class="bl-item-text">
+          <strong>${safe(t('bill_ex_' + p.id))}</strong>
+          <span class="bl-meta">${safe(t('bill_ex_' + p.id + '_desc'))}</span>
+        </div>
+        <button type="button" class="btn small outline" onclick="openExpertBooking('${p.id}')">${safe(t('bill_ex_book', { price: fmt(B.itemPrice(p, currency), currency) }))}</button>
+      </li>`).join('')}</ul>
+      <p class="bl-note">${safe(t('bill_ex_not_legal'))} ${safe(t('bill_ex_share'))}</p>
+    </section>`;
+  }
+
+  function purchasesHtml() {
+    const s = sub();
+    const rows = [];
+    if (s && s.receiptId) rows.push({ id: s.receiptId, label: `${t('plan_' + s.plan)} · ${periodLabel(s.plan, s.period)}`, amount: s.amount, currency: s.currency, date: s.startedAt });
+    purchases().slice().reverse().forEach(p => {
+      const label = p.kind === 'workshop' ? t('bill_ws_' + p.itemId) : t('bill_ex_' + p.itemId);
+      rows.push({ id: p.receiptId, label, amount: p.free ? 0 : p.amount, currency: p.currency, date: p.date, free: p.free });
+    });
+    return `<section class="bl-sec" aria-labelledby="blMyTitle">
+      <h2 id="blMyTitle">${safe(t('bill_my_title'))}</h2>
+      ${rows.length ? `<ul class="bl-receipts">${rows.map(r => `<li><span class="bl-mono">${safe(r.id || '—')}</span> <span>${safe(r.label)}</span> <span class="bl-meta">${safe(fmtDay(r.date))} · ${safe(r.free ? t('bill_free_seat_used') : fmt(r.amount, r.currency))}</span></li>`).join('')}</ul>`
+        : `<p class="muted">${safe(t('bill_my_empty'))}</p>`}
+    </section>`;
+  }
+
+  window.renderPlans = function () {
+    const host = byId('plansWorkspace');
+    if (!host) return;
+    if (byId('plansPageTitle')) byId('plansPageTitle').textContent = t('title_plans');
+    if (byId('plansPageLead')) byId('plansPageLead').textContent = t('bill_lead');
+    const currency = pageCurrency();
+    host.innerHTML = `
+      <div class="bl-top">
+        <p class="bl-demo" role="note">${tbIcon('shield-check', 15)} ${safe(t('bill_demo_note'))}</p>
+        <div class="bl-seg" role="group" aria-label="${safe(t('bill_currency'))}">
+          <button type="button" aria-pressed="${currency === 'EUR'}" onclick="setBillCurrency('EUR')">€ EUR</button>
+          <button type="button" aria-pressed="${currency === 'IDR'}" onclick="setBillCurrency('IDR')">Rp IDR</button>
+        </div>
+      </div>
+      <div class="bl-plans">${B.PLAN_ORDER.map(p => planCard(p, currency)).join('')}</div>
+      <p class="bl-note">${safe(t('bill_tax_note'))} ${safe(t('bill_pay_with', { provider: t('bill_prov_' + provider()) }))}
+        <button type="button" class="lx-linkbtn" onclick="openPlanSwitcher()">${safe(t('bill_switch_instant'))}</button></p>
+      ${compareHtml()}
+      ${workshopsHtml()}
+      ${expertHtml()}
+      ${purchasesHtml()}`;
+  };
+
+  window.openPlans = function (highlight) {
+    ui.highlight = B.PLANS[highlight] ? highlight : null;
+    if (currentPage !== 'plans') go('plans');
+    else window.renderPlans();
+    const target = ui.highlight && document.querySelector(`#blPlan_${ui.highlight}`);
+    if (target) target.scrollIntoView({ block: 'center' });
+  };
+
+  window.setBillCurrency = function (c) {
+    if (c !== 'EUR' && c !== 'IDR') return;
+    ui.currency = c;
+    window.renderPlans();
+  };
+
+  window.setBillPeriod = function (p) {
+    if (p !== 'monthly' && p !== 'yearly') return;
+    ui.period = p;
+    window.renderPlans();
+  };
+
+  window.billCompareToggled = function (open) {
+    ui.more = !!open;
+  };
+
+  /* ——— Checkout (demo) ——— */
+
+  function itemFor(kind, id, extra) {
+    if (kind === 'plan' && B.PLANS[id] && id !== 'free') return { kind, id, period: id === 'intel' ? ui.period : '' };
+    if (kind === 'workshop' && B.workshop(id)) return { kind, id };
+    if (kind === 'expert' && B.expertPackage(id)) return { kind, id, lang: extra && extra.lang, slot: extra && extra.slot };
+    return null;
+  }
+
+  function itemTitle(item) {
+    if (item.kind === 'plan') return `${t('plan_' + item.id)} · ${periodLabel(item.id, item.period)}`;
+    if (item.kind === 'workshop') return `${t('bill_ws_' + item.id)} · ${fmtDay(B.workshop(item.id).date)}`;
+    return `${t('bill_ex_' + item.id)} · ${fmtDay(item.slot)} · ${t('bill_lang_' + item.lang)}`;
+  }
+
+  function amountFor(item) {
+    const currency = B.currencyForProvider(provider());
+    if (item.kind === 'plan') return Object.assign({ currency }, B.checkoutAmount(item.id, item.period, currency, state.subscription, todayIso()));
+    const src = item.kind === 'workshop' ? B.workshop(item.id) : B.expertPackage(item.id);
+    const base = B.itemPrice(src, currency);
+    return { currency, base, credit: 0, total: base };
+  }
+
+  /** Only one plan is active at a time; Pass → Annual is the credited upgrade, anything else replaces. */
+  function replaceWarning(item) {
+    const now = currentPlan();
+    if (item.kind !== 'plan' || now === 'free' || now === item.id) return '';
+    if (now === 'pass' && item.id === 'annual') return '';
+    return `<p class="bl-warn" role="note">${tbIcon('lightbulb', 15)} ${safe(t('bill_co_replace', { plan: t('plan_' + now) }))}</p>`;
+  }
+
+  function stepsHtml() {
+    return `<ol class="bl-steps" aria-label="${safe(t('bill_co_progress'))}">${[1, 2, 3].map(n => `<li class="${co.step === n ? 'is-on' : co.step > n ? 'is-done' : ''}"${co.step === n ? ' aria-current="step"' : ''}>${safe(t('bill_co_s' + n))}</li>`).join('')}</ol>`;
+  }
+
+  function paintCheckout() {
+    const box = byId('checkoutBody');
+    if (!box || !co.item) return;
+    const item = co.item;
+    const a = amountFor(item);
+    const prov = provider();
+    let body = '';
+    if (co.step === 1) {
+      body = `<dl class="bl-sum">
+          <div><dt>${safe(t('bill_co_item'))}</dt><dd>${safe(itemTitle(item))}</dd></div>
+          <div><dt>${safe(t('bill_co_price'))}</dt><dd>${safe(fmt(a.base, a.currency))}</dd></div>
+          ${a.credit ? `<div><dt>${safe(t('bill_co_credit'))}</dt><dd>− ${safe(fmt(a.credit, a.currency))}</dd></div>` : ''}
+          <div class="is-total"><dt>${safe(t('bill_co_total'))}</dt><dd>${safe(fmt(a.total, a.currency))}</dd></div>
+        </dl>
+        ${replaceWarning(item)}
+        <p class="bl-note">${safe(t('bill_tax_note'))}</p>
+        <div class="modalfooter"><button type="button" class="btn outline" onclick="closeCheckout()">${safe(t('bill_co_cancel'))}</button>
+          <button type="button" class="btn" id="coPrimary" onclick="checkoutStep(2)">${safe(t('bill_co_next'))}</button></div>`;
+    } else if (co.step === 2) {
+      body = `<fieldset class="bl-methods"><legend>${safe(t('bill_co_method'))}</legend>
+          ${B.PROVIDERS[prov].methods.map(m => `<label class="bl-method"><input type="radio" name="coMethod" value="${m}"${co.method === m ? ' checked' : ''} onchange="checkoutMethod('${m}')"> <span>${safe(t('bill_m_' + m))}</span></label>`).join('')}
+        </fieldset>
+        <div class="bl-demo-box" role="note"><strong>${safe(t('bill_co_demo_title'))}</strong> ${safe(t('bill_co_demo_box', { provider: t('bill_prov_' + prov) }))}</div>
+        ${co.failed ? `<p class="bl-error" role="alert">${safe(t('bill_co_failed'))}</p>` : ''}
+        <div class="modalfooter bl-sim">
+          <button type="button" class="btn outline" onclick="checkoutStep(1)">${safe(t('bill_co_back'))}</button>
+          <button type="button" class="btn outline" onclick="checkoutSimulate(false)" ${co.method ? '' : 'disabled'}>${safe(t('bill_co_fail_btn'))}</button>
+          <button type="button" class="btn" id="coPrimary" onclick="checkoutSimulate(true)" ${co.method ? '' : 'disabled'}>${safe(t('bill_co_ok_btn', { amount: fmt(a.total, a.currency) }))}</button>
+        </div>`;
+    } else {
+      const d = co.done || {};
+      body = `<div class="bl-receipt" role="status">
+          <span class="bl-receipt-ic" aria-hidden="true">${tbIcon('check', 26)}</span>
+          <p class="bl-mono">${safe(t('bill_co_receipt_no', { id: d.receiptId || '' }))}</p>
+          <p><strong>${safe(d.line || '')}</strong></p>
+          <p>${safe(t('bill_co_paid', { amount: fmt(d.amount, d.currency) }))} · ${safe(t('bill_m_' + co.method))}</p>
+          <p class="bl-note">${safe(t('bill_co_demo_title'))} ${safe(t('bill_co_no_charge'))}</p>
+        </div>
+        <div class="modalfooter"><button type="button" class="btn" id="coPrimary" onclick="closeCheckout()">${safe(t('bill_co_close'))}</button></div>`;
+    }
+    byId('checkoutTitle').textContent = t('bill_co_title');
+    box.innerHTML = stepsHtml() + body;
+    const first = co.step === 2 ? (box.querySelector('input[name="coMethod"]:checked') || box.querySelector('input[name="coMethod"]')) : byId('coPrimary');
+    if (first) first.focus();
+  }
+
+  window.openCheckout = function (kind, id, extra) {
+    if (!ID_RE.test(String(kind)) || !ID_RE.test(String(id))) return;
+    const item = itemFor(kind, id, extra);
+    const back = byId('checkoutback');
+    if (!item || !back) return;
+    co.returnFocus = document.activeElement;
+    co.returnKey = `${kind}:${id}`;
+    co.item = item;
+    co.step = 1;
+    co.method = '';
+    co.failed = false;
+    co.done = null;
+    back.classList.add('show');
+    back.setAttribute('aria-hidden', 'false');
+    paintCheckout();
+  };
+
+  window.closeCheckout = function () {
+    const back = byId('checkoutback');
+    if (back) {
+      back.classList.remove('show');
+      back.setAttribute('aria-hidden', 'true');
+    }
+    const wasDone = co.step === 3;
+    co.item = null;
+    if (wasDone && typeof window.render === 'function') window.render();
+    restoreFocus();
+  };
+
+  /** After a purchase the page is redrawn: find the opener again, else the page heading. */
+  function restoreFocus() {
+    if (co.returnFocus && document.body.contains(co.returnFocus)) { co.returnFocus.focus(); return; }
+    const again = co.returnKey && document.querySelector(`[data-co="${co.returnKey}"]`);
+    if (again) { again.focus(); return; }
+    const head = currentPage === 'plans' ? byId('plansPageTitle') : document.querySelector('.page.active h1, .page.active h2');
+    if (head) {
+      if (!head.hasAttribute('tabindex')) head.setAttribute('tabindex', '-1');
+      head.focus();
+    }
+  }
+
+  window.checkoutStep = function (n) {
+    if (!co.item || ![1, 2].includes(n)) return;
+    co.step = n;
+    co.failed = false;
+    paintCheckout();
+  };
+
+  window.checkoutMethod = function (m) {
+    if (!B.PROVIDERS[provider()].methods.includes(m)) return;
+    co.method = m;
+    co.failed = false;
+    paintCheckout();
+  };
+
+  function nextSeq() {
+    state.receiptSeq = (Number(state.receiptSeq) || 0) + 1;
+    return state.receiptSeq;
+  }
+
+  function nextReceipt(today) {
+    return B.receiptId(nextSeq(), today);
+  }
+
+  window.checkoutSimulate = function (ok) {
+    if (!co.item || !co.method || co.step !== 2) return;
+    if (!ok) {
+      co.failed = true;
+      paintCheckout();
+      return;
+    }
+    const item = co.item;
+    const today = todayIso();
+    const a = amountFor(item);
+    let line = '';
+    if (item.kind === 'plan') {
+      state.subscription = B.activate(item.id, item.period, provider(), co.method, today, nextSeq(), state.subscription);
+      state.demoPlan = item.id;
+      co.done = { receiptId: state.subscription.receiptId, amount: state.subscription.amount, currency: state.subscription.currency };
+      line = t('bill_co_plan_active', { plan: t('plan_' + item.id), date: fmtDay(state.subscription.expiresAt) });
+    } else {
+      const rid = nextReceipt(today);
+      const p = { kind: item.kind, itemId: item.id, receiptId: rid, date: today, amount: a.total, currency: a.currency, free: false };
+      if (item.kind === 'expert') { p.lang = item.lang; p.slot = item.slot; }
+      purchases().push(p);
+      co.done = { receiptId: rid, amount: a.total, currency: a.currency };
+      line = item.kind === 'workshop'
+        ? t('bill_co_ws_done', { title: t('bill_ws_' + item.id), date: fmtDay(B.workshop(item.id).date) })
+        : t('bill_co_ex_done', { title: t('bill_ex_' + item.id), date: fmtDay(item.slot), lang: t('bill_lang_' + item.lang) });
+    }
+    co.done.line = line;
+    co.step = 3;
+    save();
+    paintCheckout();
+  };
+
+  /* ——— Workshops and Expert Support ——— */
+
+  window.bookWorkshop = function (id) {
+    const w = B.workshop(id);
+    if (!w) return;
+    const plan = currentPlan();
+    if (B.freeSeatsLeft(plan, state.subscription, purchases(), todayIso()) <= 0) { window.openCheckout('workshop', id); return; }
+    const today = todayIso();
+    purchases().push({ kind: 'workshop', itemId: id, receiptId: nextReceipt(today), date: today, amount: 0, currency: itemCurrency(), free: true });
+    save();
+    toast(t('bill_co_ws_done', { title: t('bill_ws_' + id), date: fmtDay(w.date) }));
+    if (currentPage === 'plans') window.renderPlans();
+    if (currentPage === 'learn' && typeof window.renderLearn === 'function') window.renderLearn();
+  };
+
+  window.openExpertBooking = function (id) {
+    const p = B.expertPackage(id);
+    const back = byId('expertback');
+    if (!p || !back) return;
+    co.returnFocus = document.activeElement;
+    const today = todayIso();
+    const defLang = lang();
+    byId('expertTitle').textContent = t('bill_ex_' + id);
+    byId('expertBody').innerHTML = `
+      <p class="muted">${safe(t('bill_ex_' + id + '_desc'))}</p>
+      <div class="formgroup"><label for="exLang">${safe(t('bill_ex_lang'))}</label>
+        <select id="exLang" class="field">${B.EXPERT_LANGS.map(l => `<option value="${l}"${l === defLang ? ' selected' : ''}>${safe(t('bill_lang_' + l))}</option>`).join('')}</select></div>
+      <fieldset class="bl-methods"><legend>${safe(t('bill_ex_slot'))}</legend>
+        ${B.EXPERT_SLOT_DAYS.map((n, i) => { const d = B.addDays(today, n); return `<label class="bl-method"><input type="radio" name="exSlot" value="${d}"${i === 0 ? ' checked' : ''}> <span>${safe(fmtDay(d))}</span></label>`; }).join('')}
+      </fieldset>
+      <p class="bl-note">${safe(t('bill_ex_assigned'))} ${safe(t('bill_ex_not_legal'))}</p>
+      <div class="modalfooter"><button type="button" class="btn outline" onclick="closeExpertBooking()">${safe(t('bill_co_cancel'))}</button>
+        <button type="button" class="btn" onclick="confirmExpertBooking('${id}')">${safe(t('bill_co_next'))}</button></div>`;
+    back.classList.add('show');
+    back.setAttribute('aria-hidden', 'false');
+    const sel = byId('exLang');
+    if (sel) sel.focus();
+  };
+
+  window.closeExpertBooking = function (keepFocus) {
+    const back = byId('expertback');
+    if (back) {
+      back.classList.remove('show');
+      back.setAttribute('aria-hidden', 'true');
+    }
+    if (!keepFocus && co.returnFocus && document.body.contains(co.returnFocus)) co.returnFocus.focus();
+  };
+
+  window.confirmExpertBooking = function (id) {
+    const l = byId('exLang') ? byId('exLang').value : 'en';
+    const slotEl = document.querySelector('input[name="exSlot"]:checked');
+    const slot = slotEl ? B.isoDay(slotEl.value) : '';
+    if (!B.EXPERT_LANGS.includes(l) || !slot) return;
+    const rf = co.returnFocus;
+    window.closeExpertBooking(true);
+    window.openCheckout('expert', id, { lang: l, slot });
+    co.returnFocus = rf;
+  };
+
+  /** "Ask an expert" link (readiness open items, Trade preparation documents). */
+  window.tbExpertLink = function (pkgId) {
+    const p = B.expertPackage(pkgId);
+    if (!p) return '';
+    const currency = B.currencyForProvider(provider());
+    return `<button type="button" class="bl-ask" onclick="openExpertBooking('${p.id}')">${tbIcon('partners', 14)} ${safe(t('bill_ex_ask', { price: fmt(B.itemPrice(p, currency), currency) }))}</button>`;
+  };
+
+  /** Trade preparation: customs-code and origin documents → customs session; others → document check. */
+  window.tbRequirementExpertLink = function (reqId) {
+    if (!/^[a-z0-9_]{2,40}$/.test(String(reqId))) return '';
+    return window.tbExpertLink(/btki|cn_taric|gsp_rex/.test(reqId) ? 'customs_session' : 'doc_check');
+  };
+
+  /** "Go deeper: live workshop" card at the end of the matching video. */
+  window.tbWorkshopCard = function (lessonId) {
+    const w = B.WORKSHOPS.find(x => x.lessonId === lessonId);
+    if (!w || w.date < todayIso()) return '';
+    const booked = purchases().some(p => p.kind === 'workshop' && p.itemId === w.id);
+    const seats = B.freeSeatsLeft(currentPlan(), state.subscription, purchases(), todayIso());
+    const currency = B.currencyForProvider(provider());
+    const action = booked
+      ? `<span class="bl-booked">${tbIcon('check', 14)} ${safe(t('bill_ws_booked'))}</span>`
+      : seats > 0
+        ? `<button type="button" class="btn small" onclick="bookWorkshop('${w.id}')">${safe(t('bill_ws_free_seat', { n: seats }))}</button>`
+        : `<button type="button" class="btn small outline" data-co="workshop:${w.id}" onclick="openCheckout('workshop','${w.id}')">${safe(t('bill_ws_book', { price: fmt(B.itemPrice(w, currency), currency) }))}</button>`;
+    return `<div class="bl-deeper">
+      <span class="bl-deeper-label">${safe(t('bill_ws_go_deeper'))}</span>
+      <strong>${safe(t('bill_ws_' + w.id))}</strong>
+      <span class="bl-meta">${safe(fmtDay(w.date))} · ${safe(t('bill_ws_planned'))} · ${safe(t('bill_ws_online'))}</span>
+      ${action}
+    </div>`;
+  };
+
+  /* ——— Upsell to Partnership Annual ——— */
+
+  function upsellHtml() {
+    const reason = B.upsellReason(currentPlan(), ac(), state.subscription, todayIso());
+    if (!reason) return '';
+    const currency = B.currencyForProvider(provider());
+    const a = B.checkoutAmount('annual', '', currency, state.subscription, todayIso());
+    const s = sub();
+    const title = reason === 'first_order' ? t('bill_up_first_title') : t('bill_up_end_title', { date: fmtDay(s && s.expiresAt) });
+    const body = reason === 'first_order' ? t('bill_up_first_body') : t('bill_up_end_body');
+    const price = a.credit ? t('bill_up_credit', { price: fmt(a.total, currency) }) : t('bill_up_price', { price: fmt(a.base, currency) });
+    return `<div class="bl-upsell" data-bl-upsell="1" role="note">
+      <div class="bl-upsell-text"><strong>${safe(title)}</strong><span>${safe(body)}</span><span class="bl-upsell-price">${safe(price)}</span></div>
+      <button type="button" class="btn" data-co="plan:annual" onclick="openCheckout('plan','annual')">${safe(t('bill_up_btn'))}</button>
+    </div>`;
+  }
+
+  function placeUpsell(host, where) {
+    if (!host) return;
+    const old = host.querySelector(':scope > [data-bl-upsell]');
+    const html = upsellHtml();
+    if (old) old.remove();
+    if (html) host.insertAdjacentHTML(where, html);
+  }
+
+  function maybeToastUpsell() {
+    const reason = B.upsellReason(currentPlan(), ac(), state.subscription, todayIso());
+    if (reason !== 'first_order') return;
+    if (!state.upsellShown || typeof state.upsellShown !== 'object') state.upsellShown = {};
+    if (state.upsellShown.first_order) return;
+    state.upsellShown.first_order = todayIso();
+    save();
+    toast(t('bill_up_toast'));
+  }
+
+  function injectUpsell() {
+    const dash = byId('dashboard');
+    const stats = dash && dash.querySelector(':scope > .stats');
+    if (stats) {
+      const old = dash.querySelector(':scope > [data-bl-upsell]');
+      if (old) old.remove();
+      const html = upsellHtml();
+      if (html) stats.insertAdjacentHTML('afterend', html);
+    }
+    if (currentPage === 'partnership') placeUpsell(byId('partnershipWorkspace'), 'afterbegin');
+  }
+
+  /* ——— Demo plan end ——— */
+
+  function expireIfNeeded() {
+    const s = sub();
+    if (s && s.plan === currentPlan() && s.expiresAt && todayIso() > s.expiresAt) {
+      state.demoPlan = 'free';
+      save();
+      return true;
+    }
+    return false;
+  }
+
+  /* ——— Wiring ——— */
+
+  const prevRender = window.render;
+  window.render = function () {
+    if (typeof prevRender === 'function') prevRender();
+    if (currentPage !== 'plans') ui.highlight = null;
+    if (currentPage === 'plans') window.renderPlans();
+    injectUpsell();
+    maybeToastUpsell();
+  };
+
+  const prevRun = window.renderPartnership;
+  if (typeof prevRun === 'function') {
+    window.renderPartnership = function () {
+      const out = prevRun.apply(this, arguments);
+      placeUpsell(byId('partnershipWorkspace'), 'afterbegin');
+      maybeToastUpsell();
+      return out;
+    };
+  }
+
+  const prevSetPlan = window.setDemoPlan;
+  if (typeof prevSetPlan === 'function') {
+    window.setDemoPlan = function () {
+      const out = prevSetPlan.apply(this, arguments);
+      if (currentPage === 'plans') window.renderPlans();
+      injectUpsell();
+      return out;
+    };
+  }
+
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Escape') return;
+    if (byId('checkoutback') && byId('checkoutback').classList.contains('show')) window.closeCheckout();
+    else if (byId('expertback') && byId('expertback').classList.contains('show')) window.closeExpertBooking();
+  });
+
+  if (expireIfNeeded()) window.render();
+  window.renderPlans();
+  injectUpsell();
+})();

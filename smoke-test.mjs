@@ -2038,4 +2038,31 @@ assert(/Vertrag unterzeichnet/.test(I18N.de.rx_later_hidden_one), 'DE later-stag
   assert(LD.COURSES.every(co => LD.chapterStarts(co)[0] === 0 && LD.totalSeconds(co) >= 28), 'Learn: chapter times start at 0:00 and every video has a duration');
 }
 
+// ——— Group C: plans, demo checkout, Expert Support, workshops ———
+{
+  const bctx = { window: {}, console };
+  createContext(bctx);
+  runInContext(readFileSync('./billing-data.js', 'utf8'), bctx);
+  const BL = bctx.window.TBBilling;
+  assert(BL && BL.providerForCountry('Germany') === 'stripe' && BL.providerForCountry('Indonesia') === 'midtrans', 'Billing: Stripe for companies in Germany, Midtrans for Indonesia');
+  assert(BL.currencyForProvider('stripe') === 'EUR' && BL.currencyForProvider('midtrans') === 'IDR', 'Billing: Stripe charges in EUR, Midtrans in IDR');
+  assert(BL.planPrice('pass', 'EUR') === 149 && BL.planPrice('pass', 'IDR') === 1490000 && BL.planPrice('annual', 'EUR') === 590 && BL.planPrice('annual', 'IDR') === 5900000, 'Billing: Pass and Annual prices');
+  assert(BL.planPrice('intel', 'EUR', 'monthly') === 99 && BL.planPrice('intel', 'EUR', 'yearly') === 990 && BL.planPrice('intel', 'IDR', 'yearly') === 9900000, 'Billing: Trade Intelligence monthly and yearly');
+  assert(['pass', 'annual'].every(p => BL.PLANS[p].idr === BL.PLANS[p].eur * 10000) && BL.EXPERT_PACKAGES.every(p => p.idr === p.eur * 10000), 'Billing: Rp = € × 10,000 for plans and Expert Support');
+  assert(BL.WORKSHOPS.every(w => w.eur === 79 && w.idr === 290000 && w.status === 'to_confirm'), 'Billing: workshops €79 / Rp 290,000, dates to confirm');
+  const pass = BL.activate('pass', '', 'stripe', 'card', '2026-12-12', 1, null);
+  assert(pass.expiresAt === '2027-03-12' && pass.amount === 149 && pass.receiptId === 'DEMO-2026-0001', 'Billing: Pass runs 90 days with a demo receipt');
+  assert(BL.checkoutAmount('annual', '', 'EUR', pass, '2027-01-10').total === 441, 'Billing: Pass counts toward Annual during the Pass');
+  assert(BL.checkoutAmount('annual', '', 'IDR', Object.assign({}, pass, { currency: 'IDR' }), '2027-04-11').total === 4410000, 'Billing: Pass still counts 30 days after it ends');
+  assert(BL.checkoutAmount('annual', '', 'EUR', pass, '2027-04-12').total === 590, 'Billing: no Pass credit after the 30 days');
+  assert(BL.freeSeatsLeft('pass', pass, [], '2027-01-10') === 1 && BL.freeSeatsLeft('pass', pass, [{ kind: 'workshop', free: true, date: '2027-01-02' }], '2027-01-10') === 0, 'Billing: the Pass free seat can be used once');
+  assert(BL.freeSeatsLeft('annual', null, [], '2027-01-10') === 2 && BL.freeSeatsLeft('free', null, [], '2027-01-10') === 0, 'Billing: Annual has 2 free seats, Free none');
+  const oc = { partnerRun: { 5: { milestones: { trial_order: { status: 'done' } } } } };
+  assert(BL.upsellReason('pass', oc, pass, '2027-01-10') === 'first_order' && BL.upsellReason('annual', oc, pass, '2027-01-10') === null, 'Billing: Annual is offered after the first order, not to Annual users');
+  assert(BL.upsellReason('pass', {}, pass, '2027-03-01') === 'pass_ending' && BL.upsellReason('pass', {}, pass, '2027-02-01') === null, 'Billing: Pass-ending offer 14 days before the end');
+  const keys = Object.keys(BL.normalizeSubscription(Object.assign({}, pass, { email: 'x@y.z', name: 'Test', cardNumber: '4242' })));
+  assert(!keys.some(k => /mail|name|card|iban|phone/i.test(k)), 'Billing: the stored subscription keeps no personal or payment data');
+  assert(BL.workshopsFor('de_id').every(w => w.audience !== 'id_de') && BL.workshopsFor('id_de').every(w => w.audience !== 'de_id'), 'Billing: workshops shown for the company\'s direction');
+}
+
 console.log('\nAll readiness + onboarding + market intelligence + trade preparation + partner discovery + communication + trip planning + follow-up + journey guide + research integration + Phase 3 presentation acceptance checks passed.');

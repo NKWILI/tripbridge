@@ -321,7 +321,7 @@
       <p class="lx-pw-price"><strong>${safe(main)}</strong> <span>${safe(second)}</span></p>
       <p class="lx-pw-extra">${safe(t('learn_pw_extra_' + plan))}</p>
       <div class="lx-pw-actions">
-        <button type="button" class="btn small" onclick="openPlanSwitcher()">${safe(t('learn_pw_see_plans'))}</button>
+        <button type="button" class="btn small" onclick="${typeof window.openPlans === 'function' ? `openPlans('${plan}')` : 'openPlanSwitcher()'}">${safe(t('learn_pw_see_plans'))}</button>
         <button type="button" class="btn small outline lx-pw-again" onclick="lessonAgain()">${safe(t('learn_pw_again'))}</button>
       </div>
       <p class="lx-pw-demo">${safe(t('learn_pw_demo'))}</p>
@@ -471,6 +471,7 @@
           <p class="lx-demo">${tbIcon('shield-check', 14)} ${safe(t('learn_demo_note'))}</p>
           ${guided() ? `<a class="btn small outline lx-share" href="${safe(shareUrl)}" target="_blank" rel="noopener noreferrer">${safe(t('learn_share_wa'))}</a>` : ''}
           ${descriptionHtml(co)}
+          ${typeof window.tbWorkshopCard === 'function' ? window.tbWorkshopCard(co.id) : ''}
         </div>
         ${upNextHtml(co)}
       </div>`;

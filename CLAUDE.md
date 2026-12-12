@@ -14,7 +14,7 @@ Both apply to every change. Nothing in them relaxes the rules below.
 | Path | Role |
 |---|---|
 | `index.html` | shell, all CSS, legacy inline logic, page markup |
-| `landing.js` | landing page for first-time visitors (no setup yet): German view (compact) and Indonesian view (guided) looks, independent language and view switches, "Start my company setup" and "Try with an example company" (the fictional demo case, only when no setup exists) |
+| `landing.js` | landing page for first-time visitors (no setup yet): German view (compact) and Indonesian view (guided) looks, independent language and view switches, "Start my company setup" and "Try with an example company": the visitor picks Germany → Indonesia or Indonesia → Germany and gets a fictional company with sample data in every step (`seedDemoCase` in `case-engine.js`; no customs code is proposed). This works on the live site, but only when no setup exists; the demo buttons inside Company Setup stay local-only |
 | `case-engine.js` | domain model: Partnership Case, readiness catalogue, partner fit |
 | `workspace.js` | setup, market intelligence, trade preparation, partner discovery, company profile |
 | `comms.js` | readiness UI, communication, meeting packs |
@@ -45,7 +45,8 @@ code read**.
    German or Indonesian sentence.
 4. **Browser** — for any UI change: `node tests/browser-gate.mjs`. Exit 0.
    It serves the repo itself, runs setup in both directions (plus a
-   three-product case and the local-only demo button) and visits all
+   three-product case, the local-only demo button, and the landing page with its
+   example company) and visits all
    thirteen pages at **360, 768 and 1440 px** in EN, DE and ID; it fails on any
    page error, horizontal overflow or raw i18n key. Needs Chrome installed
    (`playwright` is in `node_modules`). The two `Failed to load resource … 404`

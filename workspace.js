@@ -104,9 +104,8 @@
       s.profile.sector = 'Automotive';
     }
     s.partnerDirectoryMode = s.partnerDirectoryMode === 'demo' ? 'demo' : 'research';
-    if (window.TBCompanies) {
-      window.companies = window.TBCompanies.setDirectoryMode(s.partnerDirectoryMode);
-    }
+    if (typeof window.useCompanyDirectory === 'function') window.useCompanyDirectory(s.partnerDirectoryMode);
+    else if (window.TBCompanies) window.companies = window.TBCompanies.setDirectoryMode(s.partnerDirectoryMode);
     return s;
   }
 
@@ -636,7 +635,8 @@
   function setPartnerDirectoryMode(mode) {
     const s = window.state || {};
     s.partnerDirectoryMode = mode === 'demo' ? 'demo' : 'research';
-    if (window.TBCompanies) window.companies = window.TBCompanies.setDirectoryMode(s.partnerDirectoryMode);
+    if (typeof window.useCompanyDirectory === 'function') window.useCompanyDirectory(s.partnerDirectoryMode);
+    else if (window.TBCompanies) window.companies = window.TBCompanies.setDirectoryMode(s.partnerDirectoryMode);
     persist();
     renderPartners();
   }
@@ -2701,8 +2701,10 @@
       : null;
     const fitOpts = focusProductId ? { focusProductId } : undefined;
 
+    // Real visitors see only researched companies; the example case (fictional directory) sees the fictional ones.
+    const demoDirectory = window.state.partnerDirectoryMode === 'demo';
     const countryPool = companies.filter(co =>
-      co.country === filterCountry && !co.fictional && co.directory !== 'demo'
+      co.country === filterCountry && (demoDirectory || (!co.fictional && co.directory !== 'demo'))
     );
     const totalInCountry = countryPool.length;
 
@@ -3455,29 +3457,44 @@
     };
   }
 
+  function hasOwnSetup() {
+    return !!(window.state.onboardingComplete || (window.state.cases || []).some(c => c.companyName));
+  }
+
+  // Same path as a user finishing Setup; a new case is added, existing cases are kept.
+  function applyDemoSetup(demo) {
+    onboardingEditMode = false;
+    onboardingDraft = { ...emptyOnboardingDraft({}), ...demo, preferredLanguage: window.state.lang || 'en' };
+    completeOnboarding(false);
+  }
+
   window.loadDemoCase = function (direction) {
     if (!DEMO_ALLOWED) return;
     const demo = TB.demoSetupDraft(direction);
     if (!demo) return;
     // Ask before anything entered so far is replaced: a finished Setup, a named case, or typed answers.
     const typed = ['contactName', 'contactEmail', 'companyName'].some(k => String((onboardingDraft || {})[k] || '').trim());
-    const hasSetup = window.state.onboardingComplete || (window.state.cases || []).some(c => c.companyName);
-    if ((hasSetup || typed) && !window.confirm(t('ob_demo_confirm'))) return;
-    // Same path as a user finishing Setup; a new case is added, existing cases are kept.
-    onboardingEditMode = false;
-    onboardingDraft = { ...emptyOnboardingDraft({}), ...demo, preferredLanguage: window.state.lang || 'en' };
-    completeOnboarding(false);
+    if ((hasOwnSetup() || typed) && !window.confirm(t('ob_demo_confirm'))) return;
+    applyDemoSetup(demo);
   };
 
-  // Landing page "Try with an example company": the fictional demo case, also on the live site,
-  // but only for a visitor with no setup and no named case, so nothing they entered is replaced.
+  // Landing page "Try with an example company": the fictional demo case with fictional data in
+  // every step, also on the live site, but only for a visitor with no setup and no named case,
+  // so nothing they entered is replaced.
   window.loadExampleCase = function (direction) {
     const demo = TB.demoSetupDraft(direction);
-    const hasSetup = window.state.onboardingComplete || (window.state.cases || []).some(c => c.companyName);
-    if (!demo || hasSetup) { window.openOnboarding(); return; }
-    onboardingEditMode = false;
-    onboardingDraft = { ...emptyOnboardingDraft({}), ...demo, preferredLanguage: window.state.lang || 'en' };
-    completeOnboarding(false);
+    if (!demo || hasOwnSetup()) { window.openOnboarding(); return; }
+    // The example uses the fictional partner directory: sample partnership data never lands on a real company.
+    if (typeof window.useCompanyDirectory === 'function') window.useCompanyDirectory('demo');
+    applyDemoSetup(demo);
+    const c = activeCase();
+    const partner = c && TB.pickDemoPartner(window.companies, c);
+    if (!partner) return;
+    TB.seedDemoCase(c, partner);
+    touchCase(c);
+    persist();
+    if (typeof render === 'function') render();
+    if (typeof window.renderJourneyGuide === 'function') window.renderJourneyGuide();
   };
 
   window.openOnboarding = function (edit = false) {

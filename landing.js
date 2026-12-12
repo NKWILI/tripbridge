@@ -19,46 +19,44 @@
     '<path d="M8 12h8M4 7h16v10H4zM12 7V4"/>'
   ];
   const icon = i => `<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[i]}</svg>`;
+  // Same order as the top bar and Company Setup.
+  const LANGS = ['en', 'id', 'de'];
+  const VIEWS = [['id_guided', 'ID', 'view_id_full'], ['de_compact', 'DE', 'view_de_full']];
+  const EXAMPLES = [['de_id', 'ob_demo_de_id'], ['id_de', 'ob_demo_id_de']];
+
+  // Example direction the visitor picked; until then it follows the view as a first guess.
+  let pickedExample = null;
+
+  const landingEl = () => document.getElementById('landing');
 
   function isGuided() {
     return !!(global.TBPresentation && global.TBPresentation.isGuided());
   }
 
-  // The example case follows the view: German view → German company, Indonesian view → Indonesian company.
   function exampleDirection() {
-    return isGuided() ? 'id_de' : 'de_id';
+    return pickedExample || (isGuided() ? 'id_de' : 'de_id');
   }
 
-  function exampleNote() {
-    const dir = exampleDirection();
-    const draft = global.TBCase && global.TBCase.demoSetupDraft ? global.TBCase.demoSetupDraft(dir) : null;
-    const company = draft ? draft.companyName : '';
-    return tt('land_example_note', { company, route: tt(dir === 'de_id' ? 'ob_demo_de_id' : 'ob_demo_id_de') });
+  function isLandingOpen() {
+    const el = landingEl();
+    return !!(el && !el.hidden);
+  }
+
+  function seg(labelId, label, buttonsHtml) {
+    return `<div class="land-switch"><span id="${labelId}">${esc(label)}</span>
+        <div class="land-seg" role="group" aria-labelledby="${labelId}">${buttonsHtml}</div></div>`;
   }
 
   function switches() {
     const lang = (global.state && global.state.lang) || 'en';
     const view = global.TBPresentation ? global.TBPresentation.currentProfileId() : 'de_compact';
-    const langBtn = code => `<button type="button" class="land-seg-btn" aria-pressed="${lang === code}" onclick="landingSetLang('${code}')">${code.toUpperCase()}</button>`;
-    const viewBtn = (id, label, full) => `<button type="button" class="land-seg-btn" aria-pressed="${view === id}" aria-label="${esc(tt(full))}" title="${esc(tt(full))}" onclick="landingSetView('${id}')">${label}</button>`;
-    return `<div class="land-switches">
-      <div class="land-switch"><span id="landLangLabel">${esc(tt('land_lang'))}</span>
-        <div class="land-seg" role="group" aria-labelledby="landLangLabel">${['en', 'de', 'id'].map(langBtn).join('')}</div></div>
-      <div class="land-switch"><span id="landViewLabel">${esc(tt('view_label'))}</span>
-        <div class="land-seg" role="group" aria-labelledby="landViewLabel">${viewBtn('de_compact', 'DE', 'view_de_full')}${viewBtn('id_guided', 'ID', 'view_id_full')}</div></div>
-    </div>`;
+    const langs = LANGS.map(code => `<button type="button" class="land-seg-btn" data-land-lang="${code}" aria-pressed="${lang === code}" onclick="landingSetLang('${code}')">${code.toUpperCase()}</button>`).join('');
+    const views = VIEWS.map(([id, label, full]) => `<button type="button" class="land-seg-btn" data-land-view="${id}" aria-pressed="${view === id}" aria-label="${esc(tt(full))}" title="${esc(tt(full))}" onclick="landingSetView('${id}')">${label}</button>`).join('');
+    return `<div class="land-switches">${seg('landLangLabel', tt('land_lang'), langs)}${seg('landViewLabel', tt('view_label'), views)}</div>`;
   }
 
   function brand() {
     return `<div class="land-brand"><span class="land-logo">${LOGO}</span>PartPakt</div>`;
-  }
-
-  function ctas() {
-    return `${buttons()}${note()}`;
-  }
-
-  function note() {
-    return `<p class="land-note">${esc(exampleNote())}<br>${esc(tt('land_note'))}</p>`;
   }
 
   function buttons() {
@@ -66,6 +64,16 @@
         <button type="button" class="land-cta land-cta-primary" data-landing-start onclick="landingStart()">${esc(tt('land_start'))} <span aria-hidden="true">→</span></button>
         <button type="button" class="land-cta land-cta-secondary" data-landing-example onclick="landingExample()">${esc(tt('land_example'))}</button>
       </div>`;
+  }
+
+  // Which fictional company the example button loads, then what is free and where data stays.
+  function note() {
+    const dir = exampleDirection();
+    const draft = global.TBCase && global.TBCase.demoSetupDraft ? global.TBCase.demoSetupDraft(dir) : null;
+    const routes = EXAMPLES.map(([id, key]) => `<button type="button" class="land-seg-btn" data-land-example="${id}" aria-pressed="${dir === id}" onclick="landingPickExample('${id}')">${esc(tt(key))}</button>`).join('');
+    return `<div class="land-example">${seg('landExampleLabel', tt('land_example_pick'), routes)}
+        <p class="land-example-note">${esc(tt('land_example_note', { company: draft ? draft.companyName : '' }))}</p></div>
+      <p class="land-note">${esc(tt('land_note'))}</p>`;
   }
 
   function steps() {
@@ -81,7 +89,7 @@
 
   function headline() {
     return `<p class="land-eyebrow">${esc(tt('land_eyebrow'))}</p>
-      <h1 id="landTitle">${esc(tt('land_title'))}</h1>
+      <h1 id="landTitle" tabindex="-1">${esc(tt('land_title'))}</h1>
       <p class="land-lead">${esc(tt('land_lead'))}</p>`;
   }
 
@@ -92,65 +100,78 @@
   // German view: headline → choices → numbered steps (DE-1 "Ledger").
   function compactHtml() {
     return `<header class="land-top">${brand()}${switches()}</header>
-      <main class="land-main">${headline()}${ctas()}${steps()}</main>${footer()}`;
+      <div class="land-main">${headline()}${buttons()}${note()}${steps()}</div>${footer()}`;
   }
 
   // Indonesian view: coloured band → guide bubble + step tiles → choices (ID-2 "App tiles").
   function guidedHtml() {
     return `<div class="land-band"><div class="land-band-inner">
         <header class="land-top">${brand()}${switches()}</header>${headline()}</div></div>
-      <main class="land-main">
+      <div class="land-main">
         <div class="land-card">
           <p class="land-bubble"><span class="land-bubble-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/></svg></span><span>${esc(tt('land_hello'))} ${esc(tt('land_guide'))}</span></p>
           ${steps()}
         </div>
-        <div class="land-ctabar">${buttons()}</div>${note()}
-      </main>${footer()}`;
+        <div class="land-ctabar">${buttons()}</div>
+        ${note()}
+      </div>${footer()}`;
   }
 
   function renderLanding() {
-    const el = document.getElementById('landing');
+    const el = landingEl();
     if (!el || el.hidden) return;
     const guided = isGuided();
     el.setAttribute('data-look', guided ? 'id' : 'de');
     el.innerHTML = guided ? guidedHtml() : compactHtml();
   }
 
+  // The workspace behind stays out of reach (Tab, screen readers) while the landing page is open.
+  function setWorkspaceInert(on) {
+    document.querySelectorAll('body > .app').forEach(n => { n.inert = on; });
+  }
+
   function openLanding() {
-    const el = document.getElementById('landing');
+    const el = landingEl();
     if (!el) { if (typeof global.openOnboarding === 'function') global.openOnboarding(); return; }
-    // Setup may already have been opened by the first journey render; the landing page comes first.
-    const onboarding = document.getElementById('onboarding');
-    if (onboarding && onboarding.classList.contains('show') && typeof global.closeOnboarding === 'function') global.closeOnboarding();
     el.hidden = false;
-    document.body.classList.add('landing-open');
+    // Lock the page behind (html, not body: html has overflow-x:clip, so body overflow does not reach the viewport).
+    document.documentElement.classList.add('landing-open');
+    setWorkspaceInert(true);
     renderLanding();
+    const title = document.getElementById('landTitle');
+    if (title) title.focus({ preventScroll: true });
   }
 
   function closeLanding() {
-    const el = document.getElementById('landing');
+    const el = landingEl();
     if (!el) return;
     el.hidden = true;
     el.innerHTML = '';
-    document.body.classList.remove('landing-open');
+    document.documentElement.classList.remove('landing-open');
+    setWorkspaceInert(false);
   }
 
-  // Keep focus on the switch that was pressed after the page re-renders.
-  function refocus(selector) {
-    const btn = document.querySelector(selector);
+  // Re-render, then keep focus on the control that was pressed.
+  function rerenderKeeping(selector) {
+    renderLanding();
+    const btn = document.querySelector(`#landing ${selector}`);
     if (btn) btn.focus();
   }
 
   global.landingSetLang = function (lang) {
     if (typeof global.setLang === 'function') global.setLang(lang);
-    renderLanding();
-    refocus(`#landing .land-seg-btn[onclick="landingSetLang('${lang}')"]`);
+    rerenderKeeping(`[data-land-lang="${lang}"]`);
   };
 
   global.landingSetView = function (id) {
     if (global.TBPresentation) global.TBPresentation.setViewOverride(id);
-    renderLanding();
-    refocus(`#landing .land-seg-btn[onclick="landingSetView('${id}')"]`);
+    rerenderKeeping(`[data-land-view="${id}"]`);
+  };
+
+  global.landingPickExample = function (dir) {
+    if (!EXAMPLES.some(([id]) => id === dir)) return;
+    pickedExample = dir;
+    rerenderKeeping(`[data-land-example="${dir}"]`);
   };
 
   global.landingStart = function () {
@@ -168,4 +189,5 @@
   global.openLanding = openLanding;
   global.closeLanding = closeLanding;
   global.renderLanding = renderLanding;
+  global.isLandingOpen = isLandingOpen;
 })(window);

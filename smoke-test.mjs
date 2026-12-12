@@ -1869,6 +1869,27 @@ assert(/Vertrag unterzeichnet/.test(I18N.de.rx_later_hidden_one), 'DE later-stag
   assert(TB.isBerlinBrakeTechDemoCase(dc), 'Demo DE→ID: recognised as the existing Berlin BrakeTech demo case');
 }
 
+// ——— Example company (landing page): fictional data in every step ———
+{
+  const all = CO.DEMO_COMPANIES || [];
+  for (const [dir, from, to, expect] of [['de_id', 'Germany', 'Indonesia', 'PT Jakarta Auto Distribution (FICTIONAL)'], ['id_de', 'Indonesia', 'Germany', 'Hamburg Parts Distribution GmbH (FICTIONAL)']]) {
+    const d = TB.demoSetupDraft(dir);
+    const c = TB.createCase({ companyName: d.companyName, objective: d.goal, originCountry: from, targetCountry: to, products: d.products, caseProducts: d.products });
+    const partner = TB.pickDemoPartner(all, c);
+    assert(partner && partner.name === expect, `Example ${dir}: fictional distribution partner in ${to}`);
+    TB.seedDemoCase(c, partner, '2026-12-12');
+    const id = Number(partner.id);
+    assert(!!c.entryStrategy && TB.entryStrategiesForObjective(c.objective, to).some(s => s.id === c.entryStrategy), `Example ${dir}: an entry strategy offered for the objective is chosen`);
+    const items = (c.partnerReadiness[id].items || []).filter(i => i.category !== 'post_appointment');
+    assert(items.length > 0 && items.every(i => !['verified', 'reviewed'].includes(i.status)), `Example ${dir}: readiness answered, nothing marked verified`);
+    assert(TB.documentRequestsForPartner(c, id).length > 0, `Example ${dir}: document requests drafted from the open gaps`);
+    assert(c.partnerRun[id] && c.partnerRun[id].shipments.length === 2, `Example ${dir}: running partnership seeded`);
+    assert(!c.tradePreparation.hsCode && !Object.keys(c.tradePreparation.byProduct || {}).some(k => c.tradePreparation.byProduct[k].hsCode), `Example ${dir}: no customs code proposed on the user's behalf`);
+    assert(!c.contactName && !c.contactEmail, `Example ${dir}: no personal contact data`);
+  }
+  assert(TB.seedDemoCase(null, null) === null, 'Example: no case or partner gives null');
+}
+
 // ——— Readiness role follows the case goal for dual-role companies ———
 {
   const all = ctx.window.companies || [];

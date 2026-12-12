@@ -3789,7 +3789,7 @@ html[data-presentation="id_guided"] .rx-root,html.profile-id-guided .rx-root{--r
   .rx-root *{transition:none!important;animation:none!important}
 }
 /* Landing page (landing.js): first visit only. data-look="de" = DE-1 Ledger, data-look="id" = ID-2 App tiles */
-body.landing-open{overflow:hidden}
+html.landing-open,html.landing-open body{overflow:hidden}
 #landing{position:fixed;inset:0;z-index:900;overflow-y:auto;display:flex;flex-direction:column;background:#fff;color:#122433;font-family:var(--font)}
 #landing[hidden]{display:none}
 #landing h1{margin:0;font-weight:700;letter-spacing:-.025em}
@@ -3826,7 +3826,12 @@ body.landing-open{overflow:hidden}
 #landing[data-look="de"] .land-cta-primary:hover{background:#085952}
 #landing[data-look="de"] .land-cta-secondary{background:#fff;color:#122433;box-shadow:inset 0 0 0 1px #122433}
 #landing[data-look="de"] .land-cta-secondary:hover{background:#f2f4f6}
-#landing[data-look="de"] .land-note{margin:14px 0 0;font-size:13px;line-height:1.6;color:#5a6f82}
+#landing .land-example{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-top:16px;font-size:13px}
+#landing .land-example .land-seg-btn{min-height:40px;font-size:13px}
+#landing .land-example-note{margin:0;flex:1 1 260px}
+#landing[data-look="de"] .land-example{color:#5a6f82}
+#landing[data-look="de"] .land-example .land-seg{border:1px solid #c3cfd9;border-radius:6px}
+#landing[data-look="de"] .land-note{margin:6px 0 0;font-size:13px;line-height:1.6;color:#5a6f82}
 #landing[data-look="de"] .land-steps{margin-top:64px;border-top:2px solid #122433}
 #landing[data-look="de"] .land-step{padding:20px 24px 0;border-left:1px solid #d5dee6}
 #landing[data-look="de"] .land-step:first-child{padding-left:0;border-left:0}
@@ -3868,7 +3873,13 @@ body.landing-open{overflow:hidden}
 #landing[data-look="id"] .land-cta-primary:hover{background:#0b7169}
 #landing[data-look="id"] .land-cta-secondary{background:#e6eefb;color:#174e9e}
 #landing[data-look="id"] .land-cta-secondary:hover{background:#d8e5f8}
-#landing[data-look="id"] .land-note{margin:12px 0 0;text-align:center;font-size:14px;line-height:1.6;color:#5a6f82}
+#landing[data-look="id"] .land-example{justify-content:center;text-align:center;color:#3d5163;font-size:14px}
+#landing[data-look="id"] .land-example .land-seg{background:#e3f5ef;gap:4px;padding:4px;border-radius:999px}
+#landing[data-look="id"] .land-example .land-seg-btn{color:#0a625b;border-radius:999px}
+#landing[data-look="id"] .land-example .land-seg-btn[aria-pressed="true"]{background:#0e857c;color:#fff}
+#landing[data-look="id"] .land-example-note{flex-basis:100%}
+#landing[data-look="id"] .land-step-desc{display:none}
+#landing[data-look="id"] .land-note{margin:6px 0 0;text-align:center;font-size:14px;line-height:1.6;color:#5a6f82}
 #landing[data-look="id"] .land-foot{padding:8px 32px 20px;text-align:center;font-size:13px}
 #landing .land-cta:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
 #landing .land-seg-btn:focus-visible{outline:3px solid var(--focus);outline-offset:-3px}
@@ -3892,12 +3903,16 @@ body.landing-open{overflow:hidden}
   #landing[data-look="id"] .land-step-title{flex:1 1 140px}
   #landing[data-look="id"] .land-step-desc{flex:1 1 100%}
   #landing .land-cta{width:100%}
-  #landing[data-look="id"] .land-ctabar{position:sticky;bottom:0;z-index:1;margin:16px -14px 0;padding:10px 14px calc(10px + env(safe-area-inset-bottom));border-radius:20px 20px 0 0;border:0;box-shadow:0 -6px 20px #0e857c26}
+  #landing[data-look="id"] .land-ctabar{margin-left:-14px;margin-right:-14px;padding-left:14px;padding-right:14px}
   #landing[data-look="id"] .land-ctas{gap:8px}
   #landing[data-look="id"] .land-cta{min-height:52px;font-size:17px}
 }
 @media(min-width:761px) and (max-width:1050px){
   #landing[data-look="de"] h1{font-size:44px}
+}
+/* Indonesian look on phones and tablets: the two buttons stay at the bottom of the screen, app-style */
+@media(max-width:1050px){
+  #landing[data-look="id"] .land-ctabar{position:sticky;bottom:0;z-index:1;margin-top:16px;padding:10px 14px calc(10px + env(safe-area-inset-bottom));border-radius:20px 20px 0 0;border:0;box-shadow:0 -6px 20px #0e857c26}
 }
 </style>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
@@ -4016,6 +4031,9 @@ window.tbIcon=function(name,size){size=size||18;return '<svg class="tb-ic" viewB
 <script src="journey-guide.js"></script>
 <script>
 let companies=(window.TBCompanies?window.TBCompanies.getActiveCompanies('research'):[]);
+// Partner directory: research (real, sourced) or demo (fictional). Reassigns this list too, so every module sees the same one.
+function useCompanyDirectory(mode){if(window.TBCompanies)companies=window.TBCompanies.setDirectoryMode(mode);window.companies=companies;return companies}
+window.useCompanyDirectory=useCompanyDirectory;
 let activeCompanyId=null;let currentPage='dashboard';window.currentPage=currentPage;
 const checklistKeys=['check1','check2','check3','check4','check5','check6'];
 const tradeChecklistItems=[

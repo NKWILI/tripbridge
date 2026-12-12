@@ -145,6 +145,53 @@ try {
       await page.close();
     }
   }
+  // Landing page: both looks in all languages, independent switches, focus, and the example company.
+  for (const width of WIDTHS) {
+    const page = await browser.newPage({ viewport: { width, height: 800 } });
+    page.on('pageerror', e => failures.push(`landing ${width}px: pageerror ${e.message}`));
+    await page.goto(BASE);
+    await page.waitForFunction(() => typeof window.loadExampleCase === 'function' && typeof window.isLandingOpen === 'function');
+    const open = await page.evaluate(() => ({
+      open: isLandingOpen(),
+      focus: document.activeElement && document.activeElement.id,
+      inert: document.querySelector('body > .app').inert,
+      locked: getComputedStyle(document.documentElement).overflowY === 'hidden'
+    }));
+    if (!open.open || open.focus !== 'landTitle' || !open.inert || !open.locked) failures.push(`landing ${width}px: not opened as the first screen (${JSON.stringify(open)})`);
+    for (const view of ['de_compact', 'id_guided']) {
+      for (const lang of LANGS) {
+        const r = await page.evaluate(([v, l]) => {
+          landingSetView(v); landingSetLang(l);
+          const el = document.getElementById('landing');
+          return { look: el.dataset.look, lang: state.lang, scrollW: el.scrollWidth, clientW: el.clientWidth, text: el.innerText };
+        }, [view, lang]);
+        checks++;
+        const where = `landing ${width}px ${view} ${lang}`;
+        if (r.look !== (view === 'id_guided' ? 'id' : 'de') || r.lang !== lang) failures.push(`${where}: language and view did not switch independently (${r.look}, ${r.lang})`);
+        if (r.scrollW > r.clientW) failures.push(`${where}: horizontal overflow (${r.scrollW}px)`);
+        const leaked = [...new Set((r.text.match(/\b[a-z][a-z0-9]*_[a-z0-9_]+\b/g) || []).filter(w => KEYS.has(w)))];
+        if (leaked.length) failures.push(`${where}: raw i18n keys ${leaked.join(', ')}`);
+      }
+    }
+    // Indonesian look, German example: the view does not decide which example loads.
+    const ex = await page.evaluate(() => {
+      landingSetLang('en'); landingSetView('id_guided'); landingPickExample('de_id');
+      landingExample();
+      const c = activeCase();
+      const pid = c && c.selectedPartners[0];
+      return {
+        closed: !isLandingOpen(), inert: document.querySelector('body > .app').inert,
+        company: c && c.companyName, from: c && c.originCountry, strategy: !!(c && c.entryStrategy),
+        readiness: !!(c && c.partnerReadiness[pid]), run: !!(c && c.partnerRun && c.partnerRun[pid]),
+        view: TBPresentation.currentProfileId()
+      };
+    });
+    checks++;
+    if (!ex.closed || ex.inert || ex.company !== 'Berlin BrakeTech GmbH' || ex.from !== 'Germany' || !ex.strategy || !ex.readiness || !ex.run || ex.view !== 'id_guided') {
+      failures.push(`landing ${width}px: example company not loaded as picked (${JSON.stringify(ex)})`);
+    }
+    await page.close();
+  }
 } finally {
   await browser.close();
   server.close();

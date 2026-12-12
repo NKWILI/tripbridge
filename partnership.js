@@ -7,6 +7,10 @@
   const TB = window.TBCase;
   let runPartnerId = null;
   let openShipmentId = null;
+  /** Partner preview (demo): shows the shared part of the run in the partner's language and view. Never stored. */
+  let partnerPreview = false;
+  /** While the preview is built: the partner's view (true = guided), else null. */
+  let previewGuided = null;
 
   const PLAN_KEYS = { free: 'plan_free', pass: 'plan_pass', annual: 'plan_annual', intel: 'plan_intel' };
 
@@ -22,6 +26,7 @@
   }
 
   function guided() {
+    if (previewGuided !== null) return previewGuided;
     return !!(window.TBPresentation && window.TBPresentation.isGuided && window.TBPresentation.isGuided());
   }
 
@@ -55,7 +60,9 @@
   function renderPlanBadge() {
     const btn = byId('planBadge');
     if (!btn) return;
-    const label = `${t(PLAN_KEYS[currentPlan()])} · ${t('plan_demo')}`;
+    const plan = currentPlan();
+    const chamber = plan === 'annual' && state.subscription && state.subscription.provider === 'chamber';
+    const label = `${t(PLAN_KEYS[plan])} · ${t(chamber ? 'plan_chamber_member' : 'plan_demo')}`;
     btn.textContent = label;
     btn.title = t('plan_switch_title');
     btn.setAttribute('aria-label', `${t('plan_switch_title')}: ${label}`);
@@ -481,11 +488,15 @@
     if (runPartnerId == null || !ids.includes(Number(runPartnerId))) runPartnerId = ids[0];
     const partner = resolveCompany(runPartnerId);
     if (strip) strip.innerHTML = headHtml(c, ids, partner);
+    if (partnerPreview) {
+      node.innerHTML = previewHtml(c, runPartnerId, partner);
+      return;
+    }
     const body = runTab === 'shipments' ? shipmentsHtml(c, runPartnerId) + glossaryHtml(c)
       : runTab === 'documents' ? documentsHtml(c, runPartnerId) + glossaryHtml(c)
         : runTab === 'quality' ? qualityHtml(c, runPartnerId)
           : runTab === 'calendar' ? calendarHtml()
-            : alertsHtml(c, runPartnerId) + healthHtml(c, runPartnerId) + milestonesHtml(c, runPartnerId);
+            : alertsHtml(c, runPartnerId) + healthHtml(c, runPartnerId) + seatHtml(c, runPartnerId, partner) + milestonesHtml(c, runPartnerId);
     node.innerHTML = planBannerHtml() + tabsHtml(c, runPartnerId) + `<div class="prun-panel" role="tabpanel">${body}</div>`;
   };
 
@@ -504,6 +515,7 @@
     runPartnerId = Number(id);
     openShipmentId = null;
     reminderPreviewOpen = false;
+    partnerPreview = false;
     window.renderPartnership();
   };
 
@@ -575,11 +587,119 @@
     });
   };
 
+  /* ——— Group D: the partner's free seat and the partner preview (demo) ——— */
+
+  function seatHtml(c, partnerId, partner) {
+    const invite = TB.partnerInviteFor(c, partnerId);
+    const annual = TB.planIncludesRun(currentPlan());
+    return `<section class="card prun-seat" aria-labelledby="prunSeatTitle">
+      <h2 id="prunSeatTitle">${safe(t('prun_seat_title'))}</h2>
+      <p class="muted">${safe(t('prun_seat_lead', { partner: partnerName(partner) }))}</p>
+      ${annual ? '' : `<p class="prun-seat-plan">${safe(t('prun_seat_annual_note', { plan: t('plan_annual') }))}</p>`}
+      ${invite ? `<p class="prun-seat-code"><span>${safe(t('prun_seat_code'))}</span> <code class="bl-mono">${safe(invite.code)}</code></p>` : ''}
+      <p class="prun-seat-demo">${safe(t('prun_seat_demo'))}</p>
+      <div class="prun-seat-actions">
+        ${invite ? '' : `<button type="button" class="btn small" onclick="createPartnerInvite()">${safe(t('prun_seat_create'))}</button>`}
+        <button type="button" class="btn small outline" id="prunPreviewOpen" onclick="setPartnerPreview(true)">${safe(t('prun_seat_preview'))}</button>
+      </div>
+    </section>`;
+  }
+
+  /** Builds html with the partner's language and view, then puts the user's back. */
+  function inPartnerView(partner, build) {
+    const lang = state.lang;
+    const indonesian = !!partner && partner.country === 'Indonesia';
+    state.lang = indonesian ? 'id' : 'de';
+    previewGuided = indonesian;
+    try {
+      return build();
+    } finally {
+      state.lang = lang;
+      previewGuided = null;
+    }
+  }
+
+  function previewHtml(c, partnerId, partner) {
+    const view = TB.sharedRunView(c, partnerId, todayIso());
+    const banner = `<div class="prun-preview-banner">
+      <p><strong>${safe(t('prun_preview_banner', { partner: partnerName(partner) }))}</strong> ${safe(t('prun_preview_private'))}</p>
+      <button type="button" class="btn small" id="prunPreviewBack" onclick="setPartnerPreview(false)">${safe(t('prun_preview_back'))}</button>
+    </div>`;
+    const lang = !!partner && partner.country === 'Indonesia' ? 'id' : 'de';
+    return banner + `<div class="prun-preview" lang="${lang}">${inPartnerView(partner, () => sharedViewHtml(c, view))}</div>`;
+  }
+
+  /** Read-only. Uses only what sharedRunView returns. */
+  function sharedViewHtml(c, view) {
+    const g = guided();
+    const dash = '—';
+    const ms = TB.RUN_MILESTONES.map((id, i) => {
+      const m = view.milestones[id];
+      return `<li class="prun-ms-item is-${m.status}">
+        <div class="prun-ms-main">
+          <span class="prun-ms-num" aria-hidden="true">${m.status === 'done' && typeof tbIcon === 'function' ? tbIcon('check', 14) : i + 1}</span>
+          <div>
+            <strong>${safe(t('prun_ms_' + id))}</strong>
+            ${g ? `<p class="prun-ms-help">${safe(t('prun_ms_help_' + id))}</p>` : ''}
+          </div>
+        </div>
+        <span class="prun-pv-meta">${safe(t('prun_ms_status_' + m.status))} · ${safe(m.date ? fmtDay(m.date) : t('prun_pv_no_date'))}</span>
+      </li>`;
+    }).join('');
+    const sh = view.shipments.map(s => {
+      return `<li class="prun-pv-sh">
+        <strong>${safe(s.ref)}</strong>
+        <span class="muted">${safe(s.shipDate ? t('prun_sh_ships', { date: fmtDay(s.shipDate) }) : t('prun_sh_no_date'))} · ${safe(s.open ? t('prun_sh_open', { count: s.open }) : t('prun_sh_ready'))}</span>
+        <ul class="prun-pv-items">${s.defs.map(d => {
+          const v = s.items[d.key] || (d.kind === 'question' ? 'unsure' : 'open');
+          const status = d.kind === 'question' ? t('prun_ans_' + v) : t('prun_item_status_' + v);
+          return `<li><span>${safe(t(d.labelKey))}</span> <span class="prun-pv-meta">${safe(status)}</span>
+            ${g && d.noteKey ? `<p class="prun-item-note">${safe(t(d.noteKey))}</p>` : ''}</li>`;
+        }).join('')}</ul>
+      </li>`;
+    }).join('');
+    const docs = TB.runDocumentCatalog(c, todayIso()).map(d => {
+      const doc = view.documents[d.id];
+      if (!doc) return '';
+      const status = t((d.registration ? 'prun_reg_status_' : 'prun_doc_status_') + doc.status);
+      return `<li><span>${safe(t(d.labelKey))}</span> <span class="prun-pv-meta">${safe(status)}${doc.expiry ? ' · ' + safe(fmtDay(doc.expiry)) : ''}</span>
+        ${g ? `<p class="prun-item-note">${safe(t(d.noteKey))}</p>` : ''}</li>`;
+    }).join('');
+    const q = view.quality.map(x => `<li><span>${safe(x.problem || dash)}</span> <span class="prun-pv-meta">${safe(x.date ? fmtDay(x.date) : t('prun_pv_no_date'))}${x.shipmentRef ? ' · ' + safe(x.shipmentRef) : ''}</span></li>`).join('');
+    const events = TB.upcomingCalendar(todayIso()).filter(e => view.calendar.includes(e.id)).slice(0, 4);
+    const cal = events.map(e => `<li><span>${safe(t('prun_cal_' + e.id))}</span> <span class="prun-pv-meta">${safe(e.start === e.end ? fmtDay(e.start) : `${fmtDay(e.start)} – ${fmtDay(e.end)}`)} · ${safe(t('prun_cal_status_' + e.status))}</span></li>`).join('');
+    return `<section class="card prun-pv-head">
+        <h2>${safe(t('prun_pv_title', { company: c.companyName || t('mi_your_company') }))}</h2>
+        <p class="muted">${safe(t('prun_pv_lead'))}</p>
+      </section>
+      <section class="card"><h2>${safe(t('prun_ms_title'))}</h2><ol class="prun-ms-list">${ms}</ol></section>
+      <section class="card"><h2>${safe(t('prun_sh_title'))}</h2>${sh ? `<ul class="prun-pv-list">${sh}</ul>` : `<p class="muted">${safe(t('prun_pv_sh_none'))}</p>`}</section>
+      ${docs ? `<section class="card"><h2>${safe(t('prun_docs_title'))}</h2><ul class="prun-pv-list">${docs}</ul></section>` : ''}
+      <section class="card"><h2>${safe(t('prun_pv_quality_title'))}</h2>${q ? `<ul class="prun-pv-list">${q}</ul>` : `<p class="muted">${safe(t('prun_pv_quality_none'))}</p>`}</section>
+      ${cal ? `<section class="card"><h2>${safe(t('prun_cal_title'))}</h2><ul class="prun-pv-list">${cal}</ul></section>` : ''}`;
+  }
+
+  window.createPartnerInvite = function () {
+    withRun(c => {
+      TB.partnerInvite(c, runPartnerId, todayIso());
+      toast(t('toast_prun_seat'));
+    });
+  };
+
+  window.setPartnerPreview = function (on) {
+    partnerPreview = !!on;
+    window.renderPartnership();
+    const target = byId(partnerPreview ? 'prunPreviewBack' : 'prunPreviewOpen');
+    if (target) target.focus();
+    if (partnerPreview && target) target.scrollIntoView({ block: 'nearest' });
+  };
+
   /* ——— Wiring: render with the rest of the app ——— */
 
   const prevRender = window.render;
   window.render = function () {
     if (typeof prevRender === 'function') prevRender();
+    if (currentPage !== 'partnership') partnerPreview = false;
     renderPlanBadge();
     if (currentPage === 'partnership') window.renderPartnership();
   };

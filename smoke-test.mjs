@@ -2103,4 +2103,51 @@ assert(/Vertrag unterzeichnet/.test(I18N.de.rx_later_hidden_one), 'DE later-stag
   assert(BL.workshopsFor('de_id').every(w => w.audience !== 'id_de') && BL.workshopsFor('id_de').every(w => w.audience !== 'de_id'), 'Billing: workshops shown for the company\'s direction');
 }
 
+// ——— Group D: partner seat, chamber licence, hotel referral ———
+{
+  const bctx = { window: {}, console };
+  createContext(bctx);
+  runInContext(readFileSync('./billing-data.js', 'utf8'), bctx);
+  const BL = bctx.window.TBBilling;
+  const pads = TB.normalizeProductEntry({ id: 'brake_pads' });
+  const dc = TB.createCase({ companyName: 'Seat GmbH', objective: 'find_distributor', originCountry: 'Germany', targetCountry: 'Indonesia', caseProducts: [pads], products: [pads] });
+  TB.seedDemoPartnership(dc, 1, '2026-12-12');
+  let n = 0;
+  const seq = () => [0.1, 0.5, 0.9, 0.3, 0.7, 0.2][n++ % 6];
+  const inv = TB.partnerInvite(dc, 1, '2026-12-12', seq);
+  assert(TB.isInviteCode(inv.code) && /^TB-[A-Z2-9]{4}-[A-Z2-9]{2}$/.test(inv.code) && !/[ILO01]/.test(inv.code.slice(3)), 'Partner seat: invite code has the fixed format TB-XXXX-XX without I, L, O, 0 or 1');
+  assert(TB.partnerInvite(dc, 1, '2027-01-05').code === inv.code && TB.partnerInviteFor(dc, 1).code === inv.code && TB.partnerInviteFor(dc, 2) === null, 'Partner seat: the invite is created once and reused');
+  assert(Object.keys(dc.partnerSeat['1']).sort().join() === 'code,createdAt' && !JSON.stringify(dc.partnerSeat).includes('Seat GmbH'), 'Partner seat: only the code and a date are stored, nothing personal');
+  assert(!TB.isInviteCode('TB-IL01-OO') && !TB.isInviteCode('tb-7k4p-2q') && !TB.isInviteCode('TB-7K4P-2Q1'), 'Partner seat: malformed codes are rejected');
+  const run = TB.partnerRunFor(dc, 1);
+  run.milestones.trial_order.note = 'SECRET-MS-NOTE';
+  TB.setReminderChannel(dc, 1, 'whatsapp');
+  TB.logRunContact(dc, 1, '2019-03-07');
+  dc.partnerReadiness[1] = { items: [{ id: 'secret_item', response: 'missing', note: 'SECRET-READINESS' }] };
+  TB.addQualityEntry(dc, 1, { problem: 'Scratched pads', cause: 'SECRET-CAUSE', fix: 'SECRET-FIX', prevent: 'SECRET-PREVENT', status: 'open' });
+  const view = TB.sharedRunView(dc, 1, '2026-12-12');
+  const json = JSON.stringify(view);
+  assert(Object.keys(view).sort().join() === 'calendar,documents,milestones,quality,shipments', 'Partner view: only milestones, shipments, documents, quality and calendar are shared');
+  assert(!/SECRET|lastContact|reminder|whatsapp|2019-03-07|readiness|secret_item|price|note"/i.test(json), 'Partner view: no notes, contact log, reminder channel, readiness answers or prices');
+  assert(Object.values(view.milestones).every(m => Object.keys(m).sort().join() === 'date,status'), 'Partner view: milestones carry status and date only');
+  assert(view.quality.length > 0 && view.quality.every(q => q.status === 'open' && Object.keys(q).sort().join() === 'date,id,problem,shipmentRef,status') && json.includes('Scratched pads'), 'Partner view: open quality items show the problem, not the cause or fix');
+  const okVals = [...TB.SHIPMENT_ITEM_STATUSES, ...TB.SHIPMENT_QUESTION_ANSWERS];
+  assert(view.shipments.length === run.shipments.length && view.shipments.every(s => typeof s.open === 'number' && s.defs.length > 0 && s.defs.every(d => Object.keys(d).sort().join() === 'key,kind,labelKey,noteKey') && Object.values(s.items).every(v => okVals.includes(v))), 'Partner view: every shipment checklist is shared, labels and statuses only');
+  assert(Object.values(view.milestones).every(m => TB.RUN_MILESTONE_STATUSES.includes(m.status)), 'Partner view: milestone statuses are known statuses');
+  assert(BL.CHAMBER.idr === BL.CHAMBER.eur * 10000 && BL.CHAMBER.seats === 50 && BL.chamberPerMember('EUR') === 120 && BL.chamberPerMember('IDR') === 1200000, 'Chamber: €6,000 / Rp 60,000,000 for 50 member codes, €120 per member (Rp = € × 10,000)');
+  const red = BL.redeemMemberCode(' demo-chamber-2027 ', '2026-12-12', [], 'IDR');
+  assert(red.ok && red.sub.plan === 'annual' && red.sub.provider === 'chamber' && red.sub.amount === 0 && red.sub.expiresAt === '2027-12-12', 'Chamber: a member code activates Partnership Annual for a year, paid by the chamber');
+  const ns = BL.normalizeSubscription(JSON.parse(JSON.stringify(red.sub)));
+  assert(ns.provider === 'chamber' && BL.subscriptionActive(ns, '2027-06-01'), 'Chamber: the chamber subscription survives a reload');
+  assert(BL.redeemMemberCode('DEMO-CHAMBER-2027', '2026-12-13', [red.code], 'EUR').reason === 'used', 'Chamber: a member code cannot be used twice');
+  assert(BL.redeemMemberCode('ABC-123', '2026-12-12', [], 'EUR').reason === 'invalid', 'Chamber: an unknown code is refused');
+  const paid = BL.activate('annual', '', 'stripe', 'card', '2026-12-01', 3, null);
+  assert(BL.redeemMemberCode('DEMO-CHAMBER-2027', '2026-12-12', [], 'EUR', paid).reason === 'has_plan' && BL.redeemMemberCode('DEMO-CHAMBER-2027', '2028-01-01', [], 'EUR', paid).ok, 'Chamber: a member code never replaces a running paid plan, only an ended one');
+  assert(BL.normalizeSubscription(Object.assign({}, red.sub, { provider: 'paypal' })).provider === 'stripe', 'Chamber: unknown providers still fall back to Stripe');
+  const s = BL.CHAMBER_SAMPLE;
+  assert(s.cases.de_id + s.cases.id_de === s.seatsUsed && s.seatsUsed <= BL.CHAMBER.seats, 'Chamber view: sample cases add up to the seats used');
+  assert(s.gaps.every(g => Object.keys(g).sort().join() === 'count,id' && /^[a-z_]+$/.test(g.id)), 'Chamber view: counts only, no company names');
+  assert(BL.HOTEL_REFERRAL.rate === 0.1 && BL.HOTEL_REFERRAL.status === 'proposal', 'Hotels: 10% referral fee is a demo assumption to confirm');
+}
+
 console.log('\nAll readiness + onboarding + market intelligence + trade preparation + partner discovery + communication + trip planning + follow-up + journey guide + research integration + Phase 3 presentation acceptance checks passed.');

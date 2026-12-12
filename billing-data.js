@@ -50,8 +50,8 @@
     { id: 'customs_session', eur: 390, idr: 3900000, minutes: 90, replyDays: 0, status: 'decided' }
   ];
   const EXPERT_LANGS = ['en', 'de', 'id'];
-  /** Demo time slots, in days from today; the real product shows the expert's calendar. */
-  const EXPERT_SLOT_DAYS = [3, 5, 8];
+  /** Partnership Annual includes one free written answer or 60-minute call per subscription year. Proposal [A]. */
+  const ANNUAL_FREE_EXPERT = { per: 1, formats: ['doc_check', 'partner_call'], status: 'proposal' };
 
   /** Live online workshops. Dates are planned (to_confirm), placed around calendar-data.js. */
   const WORKSHOPS = [
@@ -221,6 +221,15 @@
     return Math.max(0, p.seats - used);
   }
 
+  /** Free expert sessions left on Partnership Annual, counted within the current subscription year. */
+  function freeExpertLeft(plan, sub, purchases, today) {
+    if (plan !== 'annual') return 0;
+    const s = normalizeSubscription(sub);
+    const from = s && s.plan === 'annual' && subscriptionActive(s, today) ? s.startedAt : '';
+    const used = (purchases || []).filter(x => x && x.kind === 'expert' && x.free && (!from || x.date >= from)).length;
+    return Math.max(0, ANNUAL_FREE_EXPERT.per - used);
+  }
+
   function workshopsFor(series) {
     return WORKSHOPS.filter(w => w.audience === 'both' || w.audience === series);
   }
@@ -242,11 +251,11 @@
   }
 
   global.TBBilling = {
-    PLANS, PLAN_ORDER, PROVIDERS, EXPERT_PACKAGES, EXPERT_LANGS, EXPERT_SLOT_DAYS, WORKSHOPS,
+    PLANS, PLAN_ORDER, PROVIDERS, EXPERT_PACKAGES, EXPERT_LANGS, ANNUAL_FREE_EXPERT, WORKSHOPS,
     PASS_CREDIT_GRACE_DAYS, PASS_ENDING_DAYS, EXPERT_SHARE,
     CHAMBER, DEMO_MEMBER_CODES, CHAMBER_SAMPLE, HOTEL_REFERRAL, chamberPerMember, normalizeMemberCode, redeemMemberCode,
     isoDay, addDays, daysBetween, providerForCountry, currencyForProvider, planPrice, planDays, itemPrice,
     expertPackage, workshop, normalizeSubscription, receiptId, passCredit, checkoutAmount, activate,
-    subscriptionActive, freeSeatsLeft, workshopsFor, upsellReason
+    subscriptionActive, freeSeatsLeft, freeExpertLeft, workshopsFor, upsellReason
   };
 })(typeof window !== 'undefined' ? window : globalThis);

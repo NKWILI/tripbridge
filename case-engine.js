@@ -3222,13 +3222,14 @@
  /* ——— Run the partnership (journey step 9): after an agreement is signed ——— */
 
  /** Demo plans. Nothing is charged: the plan only decides which banner a page shows. */
- const DEMO_PLANS = ['free', 'pass', 'annual', 'intel'];
+ const DEMO_PLANS = ['free', 'pass', 'annual', 'pro', 'intel'];
  function normalizeDemoPlan(v) {
  return DEMO_PLANS.includes(v) ? v : 'free';
  }
- /** "Run the partnership" belongs to the Partnership Annual plan (soft paywall, demo only). */
+ /** Shared Workspace full run belongs to Partnership Annual and Pro (soft paywall, demo only). */
  function planIncludesRun(plan) {
- return normalizeDemoPlan(plan) === 'annual';
+ const p = normalizeDemoPlan(plan);
+ return p === 'annual' || p === 'pro';
  }
 
  const RUN_ACTIVE_STATUSES = ['agreement_signed', 'partnership_active'];
@@ -3315,7 +3316,21 @@
  const CULTURE_CONFLICT_TEMPLATES = ['communication', 'decision', 'deadline', 'formality'];
  const CULTURE_CONFLICT_STATUSES = ['open', 'guided', 'mediated', 'closed'];
  const CULTURE_CONFLICTS_MAX = 20;
- const RUN_ACTIVITY_ACTIONS = ['invited', 'joined', 'role_changed', 'note_private', 'milestone_confirmed', 'task_created', 'task_assigned', 'task_moved', 'task_approved', 'subtask_done', 'profile_updated', 'conflict_logged', 'channel_message', 'message_task'];
+ const RUN_ACTIVITY_ACTIONS = ['invited', 'joined', 'role_changed', 'note_private', 'milestone_confirmed', 'task_created', 'task_assigned', 'task_moved', 'task_approved', 'subtask_done', 'profile_updated', 'conflict_logged', 'channel_message', 'message_task', 'library_uploaded', 'library_reviewed', 'order_created', 'order_advanced', 'order_issue', 'agreement_approved', 'agreement_signed'];
+ const LIBRARY_FOLDERS = ['technical', 'certificates', 'commercial', 'contracts', 'orders', 'meetings'];
+ const LIBRARY_STATUSES = ['draft', 'available', 'under_review', 'approved', 'awaiting_expert'];
+ const LIBRARY_VIS = ['shared', 'private'];
+ const LIBRARY_DOCS_MAX = 80;
+ const LIBRARY_QUOTA_BYTES = 5 * 1024 * 1024 * 1024;
+ const PO_STATUSES = ['awaiting_confirmation', 'in_preparation', 'in_transit', 'delivered', 'cancelled'];
+ const PO_STAGES = ['confirmed', 'preparation', 'quality', 'documentation', 'ready', 'transit', 'customs', 'delivered'];
+ const PO_PRODUCTS = ['brake_pads', 'oil_filters', 'air_filters', 'shock_absorbers'];
+ const PO_MAX = 40;
+ const ORDER_ISSUE_TYPES = ['product_damage', 'missing_docs', 'delay', 'quantity', 'other'];
+ const ORDER_ISSUE_PRIORITIES = ['low', 'medium', 'high', 'urgent'];
+ const ORDER_ISSUES_MAX = 40;
+ const OPS_AGREEMENT_STATUSES = ['draft', 'partner_review', 'negotiation', 'expert_consultation', 'management_approval', 'signed', 'active'];
+ const OPS_AGREEMENTS_MAX = 20;
  const RUN_ACTIVITY_MAX = 80;
  const RUN_MEMBERS_MAX = 24;
  const BOARD_STATUSES = ['backlog', 'todo', 'in_progress', 'review', 'done'];
@@ -3454,7 +3469,19 @@
  channelMessages: Array.isArray(seed.channelMessages)
  ? seed.channelMessages.slice(-CHANNEL_MSG_MAX).map(normalizeChannelMessage).filter(Boolean)
  : [],
- channelReadAt: seed.channelReadAt && typeof seed.channelReadAt === 'object' ? { ...seed.channelReadAt } : {}
+ channelReadAt: seed.channelReadAt && typeof seed.channelReadAt === 'object' ? { ...seed.channelReadAt } : {},
+ libraryDocs: Array.isArray(seed.libraryDocs)
+ ? seed.libraryDocs.slice(0, LIBRARY_DOCS_MAX).map(normalizeLibraryDoc).filter(Boolean)
+ : [],
+ purchaseOrders: Array.isArray(seed.purchaseOrders)
+ ? seed.purchaseOrders.slice(0, PO_MAX).map(normalizePurchaseOrder).filter(Boolean)
+ : [],
+ orderIssues: Array.isArray(seed.orderIssues)
+ ? seed.orderIssues.slice(0, ORDER_ISSUES_MAX).map(normalizeOrderIssue).filter(Boolean)
+ : [],
+ opsAgreements: Array.isArray(seed.opsAgreements)
+ ? seed.opsAgreements.slice(0, OPS_AGREEMENTS_MAX).map(normalizeOpsAgreement).filter(Boolean)
+ : []
  };
  }
 
@@ -4522,6 +4549,10 @@
  run.cultureConflicts = [];
  seedDemoBoardTasks(c, partnerId, at);
  seedDemoChannels(c, partnerId, at);
+ seedDemoLibrary(c, partnerId, at);
+ seedDemoOrders(c, partnerId, at);
+ seedDemoOrderIssues(c, partnerId, at);
+ seedDemoAgreements(c, partnerId, at);
  return run;
  }
 
@@ -4715,6 +4746,501 @@
  if (run.channelMessages.some(m => /^cm-demo/.test(m.id))) return false;
  seedDemoChannels(c, partnerId, atDay);
  return true;
+ }
+
+ /* ——— Package 5: library docs, purchase orders, agreements ——— */
+
+ function normalizeLibraryVersions(seed) {
+ if (!Array.isArray(seed)) return [];
+ return seed.slice(0, 8).map((v, i) => ({
+ id: typeof v.id === 'string' && /^lv-[a-z0-9-]{2,20}$/.test(v.id) ? v.id : ('lv-' + (i + 1)),
+ label: String(v.label || ('v' + (i + 1))).slice(0, 40),
+ at: isoMoment(v.at) || new Date().toISOString(),
+ by: typeof v.by === 'string' ? v.by.slice(0, 40) : ''
+ }));
+ }
+
+ function normalizeLibraryDoc(seed = {}) {
+ if (!seed || typeof seed !== 'object') return null;
+ if (!LIBRARY_FOLDERS.includes(seed.folder)) return null;
+ const validId = typeof seed.id === 'string' && /^ld-[a-z0-9-]{2,28}$/.test(seed.id);
+ const title = String(seed.title || '').trim().slice(0, 120);
+ if (!title) return null;
+ return {
+ id: validId ? seed.id : ('ld-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6)),
+ title,
+ folder: seed.folder,
+ status: LIBRARY_STATUSES.includes(seed.status) ? seed.status : 'available',
+ visibility: LIBRARY_VIS.includes(seed.visibility) ? seed.visibility : 'shared',
+ memberId: typeof seed.memberId === 'string' ? seed.memberId.slice(0, 40) : '',
+ reviewerId: typeof seed.reviewerId === 'string' ? seed.reviewerId.slice(0, 40) : '',
+ format: String(seed.format || 'pdf').slice(0, 8).toLowerCase(),
+ size: Math.max(0, Math.min(RUN_FILE_MAX_BYTES, Math.round(Number(seed.size) || 120000))),
+ addedAt: isoMoment(seed.addedAt) || new Date().toISOString(),
+ modifiedAt: isoMoment(seed.modifiedAt) || isoMoment(seed.addedAt) || new Date().toISOString(),
+ runFileId: typeof seed.runFileId === 'string' ? seed.runFileId.slice(0, 40) : '',
+ sample: seed.sample !== false,
+ versions: normalizeLibraryVersions(seed.versions),
+ aiSummary: String(seed.aiSummary || '').slice(0, 600),
+ aiIssues: Array.isArray(seed.aiIssues) ? seed.aiIssues.map(x => String(x).slice(0, 160)).filter(Boolean).slice(0, 6) : []
+ };
+ }
+
+ function libraryDocsFor(c, partnerId) {
+ return partnerRunFor(c, partnerId).libraryDocs;
+ }
+
+ function findLibraryDoc(c, partnerId, docId) {
+ return libraryDocsFor(c, partnerId).find(d => d.id === docId) || null;
+ }
+
+ function libraryDocsVisible(c, partnerId, member) {
+ return libraryDocsFor(c, partnerId).filter(d => {
+ if (d.visibility === 'shared') return true;
+ if (!member) return false;
+ const owner = partnerRunFor(c, partnerId).members.find(m => m.id === d.memberId);
+ return owner && owner.companySide === member.companySide;
+ });
+ }
+
+ function libraryStorageUsed(c, partnerId) {
+ return libraryDocsFor(c, partnerId).reduce((n, d) => n + (d.size || 0), 0);
+ }
+
+ function addLibraryDoc(c, partnerId, seed = {}) {
+ const run = partnerRunFor(c, partnerId);
+ if (run.libraryDocs.length >= LIBRARY_DOCS_MAX) return null;
+ const doc = normalizeLibraryDoc({
+ ...seed,
+ addedAt: seed.addedAt || new Date().toISOString(),
+ modifiedAt: seed.modifiedAt || seed.addedAt || new Date().toISOString()
+ });
+ if (!doc) return null;
+ run.libraryDocs.unshift(doc);
+ return doc;
+ }
+
+ function updateLibraryDoc(c, partnerId, docId, patch = {}) {
+ const doc = findLibraryDoc(c, partnerId, docId);
+ if (!doc) return null;
+ if (patch.title != null) doc.title = String(patch.title).trim().slice(0, 120) || doc.title;
+ if (LIBRARY_FOLDERS.includes(patch.folder)) doc.folder = patch.folder;
+ if (LIBRARY_STATUSES.includes(patch.status)) doc.status = patch.status;
+ if (LIBRARY_VIS.includes(patch.visibility)) doc.visibility = patch.visibility;
+ if (typeof patch.reviewerId === 'string') doc.reviewerId = patch.reviewerId.slice(0, 40);
+ if (typeof patch.memberId === 'string') doc.memberId = patch.memberId.slice(0, 40);
+ doc.modifiedAt = new Date().toISOString();
+ return doc;
+ }
+
+ function demoLibraryAi(title) {
+ const t = String(title || '');
+ if (/distribution agreement/i.test(t)) {
+ return {
+ aiSummary: 'Simulated analysis: distribution territory and payment terms are present; liability for defective goods needs clearer wording before signature.',
+ aiIssues: ['Delivery responsibilities need clarification', 'Quality defect liability incomplete', 'Dispute resolution clause needs review']
+ };
+ }
+ if (/import/i.test(t)) {
+ return {
+ aiSummary: 'Simulated analysis: import checklist references API-U and origin proof; packing list cross-check still open.',
+ aiIssues: ['Origin proof not attached', 'HS / BTKI line to confirm with customs specialist']
+ };
+ }
+ return {
+ aiSummary: 'Simulated analysis: document structure looks complete for demo purposes. No live model was used.',
+ aiIssues: ['Confirm latest revision with the uploader', 'Cross-check against the related purchase order']
+ };
+ }
+
+ function seedDemoLibrary(c, partnerId, atDay) {
+ const run = partnerRunFor(c, partnerId);
+ if (run.libraryDocs.some(d => /^ld-demo/.test(d.id))) return run.libraryDocs;
+ const at = typeof atDay === 'function' ? atDay : n => localDay();
+ const mk = (id, title, folder, memberId, status, visibility, extra = {}) => {
+ const ai = demoLibraryAi(title);
+ return normalizeLibraryDoc({
+ id: 'ld-demo-' + id,
+ title,
+ folder,
+ memberId,
+ status,
+ visibility,
+ format: extra.format || 'pdf',
+ size: extra.size || 180000,
+ reviewerId: extra.reviewerId || '',
+ addedAt: at(extra.day || -2) + 'T10:00:00.000Z',
+ modifiedAt: at(extra.mod || extra.day || -1) + 'T14:00:00.000Z',
+ sample: true,
+ versions: extra.versions || [{ id: 'lv-1', label: 'v1', at: at((extra.day || -2) - 2) + 'T09:00:00.000Z', by: memberId }],
+ aiSummary: ai.aiSummary,
+ aiIssues: ai.aiIssues
+ });
+ };
+ run.libraryDocs = [
+ mk('1', 'Brake Pad Technical Specifications.pdf', 'technical', 'tm-anna', 'approved', 'shared', { day: -5, size: 420000, versions: [
+ { id: 'lv-a1', label: 'v1', at: at(-8) + 'T09:00:00.000Z', by: 'tm-anna' },
+ { id: 'lv-a2', label: 'v2', at: at(-5) + 'T10:00:00.000Z', by: 'tm-anna' }
+ ] }),
+ mk('2', 'Product Compatibility Sheet.xlsx', 'technical', 'tm-anna', 'available', 'shared', { day: -4, format: 'xlsx', size: 96000 }),
+ mk('3', 'Import Documentation.pdf', 'certificates', 'tm-siti', 'under_review', 'shared', { day: -2, reviewerId: 'tm-anna' }),
+ mk('4', 'Distribution Agreement v2.pdf', 'contracts', 'tm-markus', 'awaiting_expert', 'shared', { day: -3, size: 510000, versions: [
+ { id: 'lv-d1', label: 'v1', at: at(-10) + 'T11:00:00.000Z', by: 'tm-markus' },
+ { id: 'lv-d2', label: 'v2', at: at(-3) + 'T11:00:00.000Z', by: 'tm-markus' }
+ ] }),
+ mk('5', 'Internal Pricing Strategy.xlsx', 'commercial', 'tm-markus', 'available', 'private', { day: -6, format: 'xlsx', size: 88000 }),
+ mk('6', 'First Shipment Packing List.pdf', 'orders', 'tm-thomas', 'draft', 'shared', { day: -1, size: 140000 })
+ ].filter(Boolean);
+ return run.libraryDocs;
+ }
+
+ function ensureDemoLibrary(c, partnerId, atDay) {
+ const run = partnerRunFor(c, partnerId);
+ if (run.libraryDocs.some(d => /^ld-demo/.test(d.id))) return false;
+ seedDemoLibrary(c, partnerId, atDay);
+ return true;
+ }
+
+ function normalizePurchaseOrder(seed = {}) {
+ if (!seed || typeof seed !== 'object') return null;
+ const productId = PO_PRODUCTS.includes(seed.productId) ? seed.productId : '';
+ if (!productId) return null;
+ const validId = typeof seed.id === 'string' && /^po-[a-z0-9-]{2,28}$/.test(seed.id);
+ const qty = Math.max(1, Math.min(100000, Math.round(Number(seed.quantity) || 1)));
+ const unit = Math.max(0, Math.min(100000, Number(seed.unitPrice) || 0));
+ let stage = Number(seed.stage);
+ if (!Number.isFinite(stage)) stage = 0;
+ stage = Math.max(0, Math.min(PO_STAGES.length - 1, Math.round(stage)));
+ const status = PO_STATUSES.includes(seed.status) ? seed.status : 'awaiting_confirmation';
+ return {
+ id: validId ? seed.id : ('po-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5)),
+ ref: String(seed.ref || '').slice(0, 40) || 'PO-NEW',
+ productId,
+ quantity: qty,
+ unitPrice: unit,
+ currency: seed.currency === 'IDR' ? 'IDR' : 'EUR',
+ status,
+ stage,
+ ownerId: typeof seed.ownerId === 'string' ? seed.ownerId.slice(0, 40) : '',
+ expectedDelivery: isoDay(seed.expectedDelivery),
+ notes: String(seed.notes || '').slice(0, 500),
+ docIds: Array.isArray(seed.docIds) ? seed.docIds.filter(id => typeof id === 'string').slice(0, 12) : [],
+ taskIds: Array.isArray(seed.taskIds) ? seed.taskIds.filter(id => typeof id === 'string').slice(0, 12) : [],
+ shipmentRef: String(seed.shipmentRef || '').slice(0, 60),
+ createdAt: isoMoment(seed.createdAt) || new Date().toISOString(),
+ updatedAt: isoMoment(seed.updatedAt) || isoMoment(seed.createdAt) || new Date().toISOString(),
+ history: Array.isArray(seed.history) ? seed.history.slice(-20).map(h => ({
+ at: isoMoment(h.at) || new Date().toISOString(),
+ text: String(h.text || '').slice(0, 160),
+ memberId: typeof h.memberId === 'string' ? h.memberId.slice(0, 40) : ''
+ })) : []
+ };
+ }
+
+ function purchaseOrdersFor(c, partnerId) {
+ return partnerRunFor(c, partnerId).purchaseOrders;
+ }
+
+ function findPurchaseOrder(c, partnerId, orderId) {
+ return purchaseOrdersFor(c, partnerId).find(o => o.id === orderId) || null;
+ }
+
+ function poStatusFromStage(stage) {
+ if (stage >= 7) return 'delivered';
+ if (stage >= 5) return 'in_transit';
+ if (stage >= 1) return 'in_preparation';
+ return 'awaiting_confirmation';
+ }
+
+ function addPurchaseOrder(c, partnerId, seed = {}) {
+ const run = partnerRunFor(c, partnerId);
+ if (run.purchaseOrders.length >= PO_MAX) return null;
+ const n = run.purchaseOrders.length + 1;
+ const order = normalizePurchaseOrder({
+ ...seed,
+ ref: seed.ref || ('PO-' + String(n).padStart(3, '0')),
+ createdAt: seed.createdAt || new Date().toISOString(),
+ updatedAt: new Date().toISOString(),
+ history: seed.history || [{ at: new Date().toISOString(), text: 'Order created (demo)', memberId: seed.ownerId || '' }]
+ });
+ if (!order) return null;
+ run.purchaseOrders.unshift(order);
+ return order;
+ }
+
+ function advancePurchaseOrder(c, partnerId, orderId, memberId) {
+ const order = findPurchaseOrder(c, partnerId, orderId);
+ if (!order || order.status === 'cancelled' || order.stage >= PO_STAGES.length - 1) return null;
+ order.stage += 1;
+ order.status = poStatusFromStage(order.stage);
+ order.updatedAt = new Date().toISOString();
+ order.history.push({
+ at: order.updatedAt,
+ text: 'Advanced to ' + PO_STAGES[order.stage],
+ memberId: memberId || ''
+ });
+ return order;
+ }
+
+ function orderStats(c, partnerId) {
+ const list = purchaseOrdersFor(c, partnerId);
+ const issues = orderIssuesFor(c, partnerId).filter(i => i.status === 'open');
+ return {
+ active: list.filter(o => o.status !== 'delivered' && o.status !== 'cancelled').length,
+ awaiting_confirmation: list.filter(o => o.status === 'awaiting_confirmation').length,
+ in_preparation: list.filter(o => o.status === 'in_preparation').length,
+ in_transit: list.filter(o => o.status === 'in_transit').length,
+ delivered: list.filter(o => o.status === 'delivered').length,
+ outstanding_issues: issues.length
+ };
+ }
+
+ function seedDemoOrders(c, partnerId, atDay) {
+ const run = partnerRunFor(c, partnerId);
+ if (run.purchaseOrders.some(o => /^po-demo/.test(o.id))) return run.purchaseOrders;
+ const at = typeof atDay === 'function' ? atDay : n => localDay();
+ const docs = run.libraryDocs;
+ const docId = title => (docs.find(d => d.title === title) || {}).id || '';
+ run.purchaseOrders = [
+ normalizePurchaseOrder({
+ id: 'po-demo-1', ref: 'PO-001', productId: 'brake_pads', quantity: 500, unitPrice: 15, currency: 'EUR',
+ status: 'in_preparation', stage: 2, ownerId: 'tm-thomas', expectedDelivery: at(14),
+ notes: 'Initial distributor evaluation order', shipmentRef: 'SH-001',
+ docIds: [docId('Brake Pad Technical Specifications.pdf'), docId('First Shipment Packing List.pdf')].filter(Boolean),
+ createdAt: at(-12) + 'T09:00:00.000Z', updatedAt: at(-1) + 'T11:00:00.000Z',
+ history: [
+ { at: at(-12) + 'T09:00:00.000Z', text: 'Order created', memberId: 'tm-markus' },
+ { at: at(-10) + 'T10:00:00.000Z', text: 'Confirmed by buyer', memberId: 'tm-budi' },
+ { at: at(-3) + 'T09:00:00.000Z', text: 'Preparation started', memberId: 'tm-thomas' }
+ ]
+ }),
+ normalizePurchaseOrder({
+ id: 'po-demo-2', ref: 'PO-002', productId: 'oil_filters', quantity: 1000, unitPrice: 4.8, currency: 'EUR',
+ status: 'awaiting_confirmation', stage: 0, ownerId: 'tm-budi', expectedDelivery: at(28),
+ notes: 'Volume trial for filtration line', createdAt: at(-4) + 'T08:00:00.000Z', updatedAt: at(-4) + 'T08:00:00.000Z',
+ history: [{ at: at(-4) + 'T08:00:00.000Z', text: 'Order drafted', memberId: 'tm-budi' }]
+ }),
+ normalizePurchaseOrder({
+ id: 'po-demo-3', ref: 'PO-003', productId: 'shock_absorbers', quantity: 200, unitPrice: 60, currency: 'EUR',
+ status: 'in_transit', stage: 5, ownerId: 'tm-thomas', expectedDelivery: at(5), shipmentRef: 'SH-002',
+ createdAt: at(-20) + 'T09:00:00.000Z', updatedAt: at(-2) + 'T16:00:00.000Z',
+ history: [
+ { at: at(-20) + 'T09:00:00.000Z', text: 'Order created', memberId: 'tm-markus' },
+ { at: at(-2) + 'T16:00:00.000Z', text: 'Departed origin', memberId: 'tm-thomas' }
+ ]
+ }),
+ normalizePurchaseOrder({
+ id: 'po-demo-4', ref: 'PO-004', productId: 'air_filters', quantity: 800, unitPrice: 4, currency: 'EUR',
+ status: 'delivered', stage: 7, ownerId: 'tm-andi', expectedDelivery: at(-7),
+ createdAt: at(-40) + 'T09:00:00.000Z', updatedAt: at(-7) + 'T12:00:00.000Z',
+ history: [{ at: at(-7) + 'T12:00:00.000Z', text: 'Delivered', memberId: 'tm-andi' }]
+ })
+ ].filter(Boolean);
+ // Pad delivered count toward demo dashboard (7 delivered including PO-004)
+ for (let i = 5; i <= 10; i += 1) {
+ run.purchaseOrders.push(normalizePurchaseOrder({
+ id: 'po-demo-' + i, ref: 'PO-' + String(i).padStart(3, '0'), productId: i % 2 ? 'oil_filters' : 'brake_pads',
+ quantity: 100 * i, unitPrice: 10, currency: 'EUR', status: 'delivered', stage: 7,
+ ownerId: 'tm-thomas', expectedDelivery: at(-30 - i),
+ createdAt: at(-60 - i) + 'T09:00:00.000Z', updatedAt: at(-30 - i) + 'T12:00:00.000Z',
+ history: [{ at: at(-30 - i) + 'T12:00:00.000Z', text: 'Delivered (demo archive)', memberId: 'tm-thomas' }]
+ }));
+ }
+ return run.purchaseOrders;
+ }
+
+ function normalizeOrderIssue(seed = {}) {
+ if (!seed || typeof seed !== 'object') return null;
+ const validId = typeof seed.id === 'string' && /^oi-[a-z0-9-]{2,28}$/.test(seed.id);
+ return {
+ id: validId ? seed.id : ('oi-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5)),
+ type: ORDER_ISSUE_TYPES.includes(seed.type) ? seed.type : 'other',
+ orderId: typeof seed.orderId === 'string' ? seed.orderId.slice(0, 40) : '',
+ quantity: Math.max(0, Math.min(100000, Math.round(Number(seed.quantity) || 0))),
+ priority: ORDER_ISSUE_PRIORITIES.includes(seed.priority) ? seed.priority : 'medium',
+ ownerId: typeof seed.ownerId === 'string' ? seed.ownerId.slice(0, 40) : '',
+ description: String(seed.description || '').slice(0, 800),
+ status: seed.status === 'closed' ? 'closed' : 'open',
+ taskId: typeof seed.taskId === 'string' ? seed.taskId.slice(0, 40) : '',
+ createdAt: isoMoment(seed.createdAt) || new Date().toISOString()
+ };
+ }
+
+ function orderIssuesFor(c, partnerId) {
+ return partnerRunFor(c, partnerId).orderIssues;
+ }
+
+ function addOrderIssue(c, partnerId, seed = {}) {
+ const run = partnerRunFor(c, partnerId);
+ if (run.orderIssues.length >= ORDER_ISSUES_MAX) return null;
+ const issue = normalizeOrderIssue(seed);
+ if (!issue) return null;
+ run.orderIssues.unshift(issue);
+ return issue;
+ }
+
+ function seedDemoOrderIssues(c, partnerId, atDay) {
+ const run = partnerRunFor(c, partnerId);
+ if (run.orderIssues.some(i => /^oi-demo/.test(i.id))) return run.orderIssues;
+ const at = typeof atDay === 'function' ? atDay : n => localDay();
+ run.orderIssues = [
+ normalizeOrderIssue({
+ id: 'oi-demo-1', type: 'product_damage', orderId: 'po-demo-1', quantity: 15, priority: 'high',
+ ownerId: 'tm-anna', description: 'Packaging damaged during transport — 15 brake-pad sets affected.',
+ status: 'open', createdAt: at(-2) + 'T15:00:00.000Z'
+ }),
+ normalizeOrderIssue({
+ id: 'oi-demo-2', type: 'missing_docs', orderId: 'po-demo-1', quantity: 0, priority: 'medium',
+ ownerId: 'tm-siti', description: 'Import documentation still under review for the trial order.',
+ status: 'open', createdAt: at(-1) + 'T08:00:00.000Z'
+ })
+ ].filter(Boolean);
+ return run.orderIssues;
+ }
+
+ function normalizeOpsAgreement(seed = {}) {
+ if (!seed || typeof seed !== 'object') return null;
+ const validId = typeof seed.id === 'string' && /^oa-[a-z0-9-]{2,28}$/.test(seed.id);
+ const title = String(seed.title || '').trim().slice(0, 120);
+ if (!title) return null;
+ const approvals = seed.approvals && typeof seed.approvals === 'object' ? seed.approvals : {};
+ return {
+ id: validId ? seed.id : ('oa-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5)),
+ title,
+ version: String(seed.version || 'V1').slice(0, 12),
+ status: OPS_AGREEMENT_STATUSES.includes(seed.status) ? seed.status : 'draft',
+ summary: String(seed.summary || '').slice(0, 600),
+ commercial: String(seed.commercial || '').slice(0, 600),
+ docId: typeof seed.docId === 'string' ? seed.docId.slice(0, 40) : '',
+ negotiation: Array.isArray(seed.negotiation) ? seed.negotiation.slice(-12).map(n => ({
+ at: isoMoment(n.at) || new Date().toISOString(),
+ text: String(n.text || '').slice(0, 240),
+ memberId: typeof n.memberId === 'string' ? n.memberId.slice(0, 40) : ''
+ })) : [],
+ diff: Array.isArray(seed.diff) ? seed.diff.map(d => ({
+ field: String(d.field || '').slice(0, 80),
+ from: String(d.from || '').slice(0, 120),
+ to: String(d.to || '').slice(0, 120)
+ })).slice(0, 8) : [],
+ expertFindings: Array.isArray(seed.expertFindings) ? seed.expertFindings.map(f => ({
+ topic: String(f.topic || '').slice(0, 80),
+ finding: String(f.finding || '').slice(0, 160)
+ })).slice(0, 8) : [],
+ approvals: {
+ us: !!approvals.us,
+ partner: !!approvals.partner,
+ usAt: isoMoment(approvals.usAt),
+ partnerAt: isoMoment(approvals.partnerAt),
+ usBy: typeof approvals.usBy === 'string' ? approvals.usBy.slice(0, 40) : '',
+ partnerBy: typeof approvals.partnerBy === 'string' ? approvals.partnerBy.slice(0, 40) : ''
+ },
+ signedAt: isoMoment(seed.signedAt),
+ createdAt: isoMoment(seed.createdAt) || new Date().toISOString()
+ };
+ }
+
+ function opsAgreementsFor(c, partnerId) {
+ return partnerRunFor(c, partnerId).opsAgreements;
+ }
+
+ function findOpsAgreement(c, partnerId, agreementId) {
+ return opsAgreementsFor(c, partnerId).find(a => a.id === agreementId) || null;
+ }
+
+ function approveOpsAgreement(c, partnerId, agreementId, member) {
+ const agr = findOpsAgreement(c, partnerId, agreementId);
+ if (!agr || !member || member.role !== 'manager') return null;
+ const side = member.companySide === 'partner' ? 'partner' : 'us';
+ agr.approvals[side] = true;
+ agr.approvals[side + 'At'] = new Date().toISOString();
+ agr.approvals[side + 'By'] = member.id;
+ if (agr.approvals.us && agr.approvals.partner && agr.status === 'management_approval') {
+ agr.status = 'signed';
+ }
+ if (agr.status === 'expert_consultation' || agr.status === 'negotiation') {
+ agr.status = 'management_approval';
+ }
+ return agr;
+ }
+
+ function signOpsAgreement(c, partnerId, agreementId) {
+ const agr = findOpsAgreement(c, partnerId, agreementId);
+ if (!agr) return null;
+ if (!(agr.approvals.us && agr.approvals.partner)) return null;
+ if (agr.status !== 'signed' && agr.status !== 'management_approval') return null;
+ agr.status = 'active';
+ agr.signedAt = new Date().toISOString();
+ return agr;
+ }
+
+ function demoExpertContractReport() {
+ return {
+ title: 'International Trade & Contract Review (simulated)',
+ findings: [
+ { topic: 'Delivery responsibilities', finding: 'Needs clarification' },
+ { topic: 'Payment conditions', finding: 'Clearly specified' },
+ { topic: 'Quality responsibilities', finding: 'Additional detail recommended' },
+ { topic: 'Dispute resolution', finding: 'Requires further review' }
+ ],
+ recommendation: 'Clarify responsibility for defective products before approving the distribution agreement.'
+ };
+ }
+
+ function seedDemoAgreements(c, partnerId, atDay) {
+ const run = partnerRunFor(c, partnerId);
+ if (run.opsAgreements.some(a => /^oa-demo/.test(a.id))) return run.opsAgreements;
+ const at = typeof atDay === 'function' ? atDay : n => localDay();
+ const distDoc = (run.libraryDocs.find(d => /Distribution Agreement/i.test(d.title)) || {}).id || '';
+ run.opsAgreements = [
+ normalizeOpsAgreement({
+ id: 'oa-demo-1', title: 'Distribution Agreement', version: 'V2', status: 'expert_consultation',
+ summary: 'Framework for distributing ceramic brake pads and related aftermarket parts in Indonesia.',
+ commercial: 'Trial: 500 brake-pad sets · Target landed terms under negotiation · EUR invoicing.',
+ docId: distDoc,
+ negotiation: [
+ { at: at(-14) + 'T10:00:00.000Z', text: 'V1 shared for partner review', memberId: 'tm-markus' },
+ { at: at(-9) + 'T11:00:00.000Z', text: 'Partner asked to clarify defect liability', memberId: 'tm-budi' },
+ { at: at(-3) + 'T09:00:00.000Z', text: 'V2 prepared; expert review requested', memberId: 'tm-markus' }
+ ],
+ diff: [
+ { field: 'Defect liability', from: 'Supplier bears all returns', to: 'Shared after incoming inspection window' },
+ { field: 'Exclusivity', from: 'Nationwide exclusive', to: 'Non-exclusive for trial period' }
+ ],
+ expertFindings: demoExpertContractReport().findings,
+ createdAt: at(-14) + 'T10:00:00.000Z'
+ }),
+ normalizeOpsAgreement({
+ id: 'oa-demo-2', title: 'Confidentiality Agreement', version: 'V1', status: 'signed',
+ summary: 'Mutual NDA covering technical drawings and commercial offers.',
+ commercial: 'No price commitments.', signedAt: at(-20) + 'T12:00:00.000Z',
+ approvals: { us: true, partner: true, usAt: at(-21) + 'T10:00:00.000Z', partnerAt: at(-20) + 'T12:00:00.000Z', usBy: 'tm-markus', partnerBy: 'tm-budi' },
+ createdAt: at(-25) + 'T09:00:00.000Z'
+ }),
+ normalizeOpsAgreement({
+ id: 'oa-demo-3', title: 'Commercial Terms', version: 'V3', status: 'negotiation',
+ summary: 'Payment, Incoterms preference and reorder lead times.',
+ commercial: 'Net 45 proposed · FCA origin under discussion.',
+ negotiation: [{ at: at(-5) + 'T15:00:00.000Z', text: 'V3 circulated after commercial call', memberId: 'tm-markus' }],
+ createdAt: at(-18) + 'T09:00:00.000Z'
+ }),
+ normalizeOpsAgreement({
+ id: 'oa-demo-4', title: 'Product Quality Agreement', version: 'V1', status: 'draft',
+ summary: 'Incoming inspection criteria and 8D expectations for serial supply.',
+ commercial: 'Applies after trial order acceptance.',
+ createdAt: at(-2) + 'T09:00:00.000Z'
+ })
+ ].filter(Boolean);
+ return run.opsAgreements;
+ }
+
+ function ensureDemoOps(c, partnerId, atDay) {
+ const run = partnerRunFor(c, partnerId);
+ let changed = false;
+ if (!run.libraryDocs.some(d => /^ld-demo/.test(d.id))) { seedDemoLibrary(c, partnerId, atDay); changed = true; }
+ if (!run.purchaseOrders.some(o => /^po-demo/.test(o.id))) { seedDemoOrders(c, partnerId, atDay); changed = true; }
+ if (!run.orderIssues.some(i => /^oi-demo/.test(i.id))) { seedDemoOrderIssues(c, partnerId, atDay); changed = true; }
+ if (!run.opsAgreements.some(a => /^oa-demo/.test(a.id))) { seedDemoAgreements(c, partnerId, atDay); changed = true; }
+ return changed;
  }
 
  function getMemberCulturalProfile(c, partnerId, memberId) {
@@ -5383,6 +5909,45 @@
  demoMeetingSummary,
  seedDemoChannels,
  ensureDemoChannels,
+ LIBRARY_FOLDERS,
+ LIBRARY_STATUSES,
+ LIBRARY_VIS,
+ LIBRARY_QUOTA_BYTES,
+ normalizeLibraryDoc,
+ libraryDocsFor,
+ libraryDocsVisible,
+ findLibraryDoc,
+ libraryStorageUsed,
+ addLibraryDoc,
+ updateLibraryDoc,
+ demoLibraryAi,
+ seedDemoLibrary,
+ ensureDemoLibrary,
+ PO_STATUSES,
+ PO_STAGES,
+ PO_PRODUCTS,
+ normalizePurchaseOrder,
+ purchaseOrdersFor,
+ findPurchaseOrder,
+ addPurchaseOrder,
+ advancePurchaseOrder,
+ orderStats,
+ seedDemoOrders,
+ ORDER_ISSUE_TYPES,
+ ORDER_ISSUE_PRIORITIES,
+ normalizeOrderIssue,
+ orderIssuesFor,
+ addOrderIssue,
+ seedDemoOrderIssues,
+ OPS_AGREEMENT_STATUSES,
+ normalizeOpsAgreement,
+ opsAgreementsFor,
+ findOpsAgreement,
+ approveOpsAgreement,
+ signOpsAgreement,
+ demoExpertContractReport,
+ seedDemoAgreements,
+ ensureDemoOps,
  BOARD_STATUSES,
  BOARD_PRIORITIES,
  BOARD_CATEGORIES,

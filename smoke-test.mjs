@@ -1946,7 +1946,7 @@ assert(/Vertrag unterzeichnet/.test(I18N.de.rx_later_hidden_one), 'DE later-stag
 
 // ——— Run the partnership (step 9) ———
 {
-  assert(TB.normalizeDemoPlan('nonsense') === 'free' && TB.planIncludesRun('annual') && !TB.planIncludesRun('pass'), 'Run: demo plan defaults to free; only Annual includes it');
+  assert(TB.normalizeDemoPlan('nonsense') === 'free' && TB.planIncludesRun('annual') && TB.planIncludesRun('pro') && !TB.planIncludesRun('pass'), 'Run: demo plan defaults to free; Annual and Pro include Shared Workspace');
   const pads = TB.normalizeProductEntry({ id: 'brake_pads' });
   const deId = TB.createCase({ companyName: 'Run DE', objective: 'find_distributor', originCountry: 'Germany', targetCountry: 'Indonesia', caseProducts: [pads], products: [pads] });
   TB.ensureCaseShape(deId);
@@ -2173,8 +2173,12 @@ assert(/Vertrag unterzeichnet/.test(I18N.de.rx_later_hidden_one), 'DE later-stag
   assert(BL && BL.providerForCountry('Germany') === 'stripe' && BL.providerForCountry('Indonesia') === 'midtrans', 'Billing: Stripe for companies in Germany, Midtrans for Indonesia');
   assert(BL.currencyForProvider('stripe') === 'EUR' && BL.currencyForProvider('midtrans') === 'IDR', 'Billing: Stripe charges in EUR, Midtrans in IDR');
   assert(BL.planPrice('pass', 'EUR') === 149 && BL.planPrice('pass', 'IDR') === 1490000 && BL.planPrice('annual', 'EUR') === 590 && BL.planPrice('annual', 'IDR') === 5900000, 'Billing: Pass and Annual prices');
+  assert(BL.planPrice('pro', 'EUR') === 990 && BL.planPrice('pro', 'IDR') === 9900000 && BL.PLANS.pro.teamSeats === 15 && BL.PLANS.pro.storageGb === 25, 'Billing: Partnership Pro price, 15 seats and 25 GB');
+  assert(BL.PLAN_ORDER.includes('pro') && BL.planFeature('pass', 'workspace') === 'preview' && BL.planFeature('annual', 'orders') === true && !BL.planFeature('pass', 'orders'), 'Billing: Pro is listed; Pass previews workspace; orders need Annual/Pro');
+  assert(BL.planTeamSeats('free') === 1 && BL.planTeamSeats('pass') === 2 && BL.planTeamSeats('annual') === 5 && BL.planStorageBytes('annual') === 5 * 1024 * 1024 * 1024, 'Billing: team and storage limits match the Shared Workspace matrix');
   assert(BL.planPrice('intel', 'EUR', 'monthly') === 99 && BL.planPrice('intel', 'EUR', 'yearly') === 990 && BL.planPrice('intel', 'IDR', 'yearly') === 9900000, 'Billing: Trade Intelligence monthly and yearly');
-  assert(['pass', 'annual'].every(p => BL.PLANS[p].idr === BL.PLANS[p].eur * 10000) && BL.EXPERT_PACKAGES.every(p => p.idr === p.eur * 10000), 'Billing: Rp = € × 10,000 for plans and Expert Support');
+  assert(['pass', 'annual', 'pro'].every(p => BL.PLANS[p].idr === BL.PLANS[p].eur * 10000) && BL.EXPERT_PACKAGES.every(p => p.idr === p.eur * 10000), 'Billing: Rp = € × 10,000 for plans and Expert Support');
+  assert(BL.EXPERT_SERVICES.length === 6 && BL.expertPackage('contract_review').eur === 390, 'Billing: six expert marketplace services including contract review from €390');
   assert(BL.WORKSHOPS.every(w => w.eur === 79 && w.idr === 290000 && w.status === 'to_confirm'), 'Billing: workshops €79 / Rp 290,000, dates to confirm');
   const pass = BL.activate('pass', '', 'stripe', 'card', '2026-12-12', 1, null);
   assert(pass.expiresAt === '2027-03-12' && pass.amount === 149 && pass.receiptId === 'DEMO-2026-0001', 'Billing: Pass runs 90 days with a demo receipt');
@@ -2299,6 +2303,20 @@ assert(/Vertrag unterzeichnet/.test(I18N.de.rx_later_hidden_one), 'DE later-stag
   TB.addMeetingNote(dc, 1, { date: '2026-12-12', agreed: report.summary, next: report.actions[0].title, owner: 'us', due: friday, visibility: 'shared' });
   assert(sumTask && TB.partnerRunFor(dc, 1).notes.length === notesBefore + 1, 'Channels: approving summary creates a board task and a meeting note');
   assert(['en', 'de', 'id'].every(l => I18N[l].ch_channel_technical && I18N[l].ch_ai_title && I18N[l].ch_adapt && I18N[l].sw_act_channel_message), 'Channels: EN, DE and ID carry communication strings');
+  const lib = TB.libraryDocsFor(dc, 1);
+  assert(lib.length >= 6 && lib.some(d => /Brake Pad Technical/i.test(d.title) && d.status === 'approved') && lib.some(d => d.visibility === 'private'), 'Ops: library seeds six demo documents including private pricing');
+  assert(TB.orderStats(dc, 1).delivered === 7 && TB.orderStats(dc, 1).outstanding_issues === 2 && TB.orderStats(dc, 1).active >= 3, 'Ops: order dashboard counts match demo purchases and issues');
+  const po1 = TB.findPurchaseOrder(dc, 1, 'po-demo-1');
+  assert(po1 && po1.stage === 2 && TB.advancePurchaseOrder(dc, 1, po1.id, 'tm-thomas').stage === 3, 'Ops: simulate next milestone advances PO-001 timeline');
+  const createdPo = TB.addPurchaseOrder(dc, 1, { productId: 'brake_pads', quantity: 500, unitPrice: 15, ownerId: 'tm-thomas', status: 'awaiting_confirmation', stage: 0, notes: 'Demo PO' });
+  assert(createdPo && createdPo.ref && TB.purchaseOrdersFor(dc, 1).some(o => o.id === createdPo.id), 'Ops: creating a purchase order stores it locally');
+  const agr = TB.findOpsAgreement(dc, 1, 'oa-demo-1');
+  assert(agr && agr.status === 'expert_consultation' && agr.expertFindings.length >= 3, 'Ops: distribution agreement awaits expert review with findings');
+  TB.setActingMember(dc, 1, 'tm-markus');
+  assert(TB.approveOpsAgreement(dc, 1, agr.id, TB.actingMember(dc, 1)) && TB.findOpsAgreement(dc, 1, agr.id).approvals.us, 'Ops: Markus can approve as manager');
+  TB.setActingMember(dc, 1, 'tm-budi');
+  assert(TB.approveOpsAgreement(dc, 1, agr.id, TB.actingMember(dc, 1)) && TB.signOpsAgreement(dc, 1, agr.id).status === 'active', 'Ops: after both managers approve, demo signature activates the agreement');
+  assert(['en', 'de', 'id'].every(l => I18N[l].ops_lib_title && I18N[l].ops_orders_title && I18N[l].ops_agr_sign && I18N[l].ex_need_contract_review), 'Ops: EN, DE and ID carry business operations and contract-review strings');
   const okVals = [...TB.SHIPMENT_ITEM_STATUSES, ...TB.SHIPMENT_QUESTION_ANSWERS];
   assert(view.shipments.length === run.shipments.length && view.shipments.every(s => typeof s.open === 'number' && s.defs.length > 0 && s.defs.every(d => Object.keys(d).sort().join() === 'key,kind,labelKey,noteKey') && Object.values(s.items).every(v => okVals.includes(v))), 'Partner view: every shipment checklist is shared, labels and statuses only');
   assert(Object.values(view.milestones).every(m => TB.RUN_MILESTONE_STATUSES.includes(m.status)), 'Partner view: milestone statuses are known statuses');
@@ -2327,7 +2345,8 @@ assert(/Vertrag unterzeichnet/.test(I18N.de.rx_later_hidden_one), 'DE later-stag
   const BL = ectx.window.TBBilling;
   const X = ectx.window.TBExperts;
   const I = ctx.window.I18N;
-  assert(X && X.EXPERTS.length === 7 && X.NEEDS.length === 9, 'Experts: seven fictional experts and nine needs');
+  assert(X && X.EXPERTS.length === 7 && X.NEEDS.length === 10, 'Experts: seven fictional experts and ten needs');
+  assert(X.DIRECTIONS.every(d => ['en', 'de', 'id'].every(l => X.matchExperts('contract_review', d, l)[0].id === 'tb')), 'Experts: contract review goes to Thomas Berger first');
   assert(X.DIRECTIONS.every(d => ['en', 'de', 'id'].every(l => X.matchExperts('intercultural', d, l)[0].id === 'da')) && X.agendaKeys('intercultural', 'de_id').length === 4, 'Experts: intercultural mediation goes to Dewi first, four topics');
   assert(X.DIRECTIONS.every(d => ['en', 'de', 'id'].every(l => X.matchExperts('sales_route', d, l)[0].id === 'da')) && X.agendaKeys('sales_route', 'id_de').length === 4, 'Experts: the sales or sourcing route goes to Dewi first, four topics');
   assert(X.DIRECTIONS.every(d => ['en', 'de', 'id'].every(l => X.matchExperts('quality', d, l)[0].id === 'ah')) && X.agendaKeys('quality', 'de_id').length === 4 && X.need('quality').formats[0] === 'partner_call', 'Experts: IATF / PPAP / 8D questions go to the quality specialist, four topics, call first');
@@ -2365,6 +2384,9 @@ assert(/Vertrag unterzeichnet/.test(I18N.de.rx_later_hidden_one), 'DE later-stag
   assert(X.bookingProgress('partner_call', bk.slot, start - 1, false) === 2 && X.bookingProgress('partner_call', bk.slot, start + 61 * 60000, false) === 4 && X.bookingProgress('partner_call', bk.slot, start - 1, true) === 4, 'Experts: status moves to "summary ready" after the session (or when the demo skips ahead)');
   const ann = BL.activate('annual', '', 'stripe', 'card', '2026-12-01', 4, null);
   assert(BL.freeExpertLeft('annual', ann, [], '2026-12-12') === 1 && BL.freeExpertLeft('annual', ann, [{ kind: 'expert', free: true, date: '2026-12-05' }], '2026-12-12') === 0 && BL.freeExpertLeft('pass', null, [], '2026-12-12') === 0, 'Experts: Annual includes one free session a year, other plans none');
+  const proSub = BL.activate('pro', '', 'stripe', 'card', '2026-12-01', 5, null);
+  const passForPro = BL.activate('pass', '', 'stripe', 'card', '2026-12-01', 6, null);
+  assert(BL.freeExpertLeft('pro', proSub, [], '2026-12-12') === 2 && BL.checkoutAmount('pro', '', 'EUR', passForPro, '2027-01-10').total === 841, 'Experts: Pro includes two free sessions; Pass credit applies toward Pro');
   assert(BL.freeExpertLeft('annual', ann, [{ kind: 'expert', free: true, date: '2026-11-20' }, { kind: 'expert', free: false, date: '2026-12-05' }], '2026-12-12') === 1, 'Experts: a free session from the previous subscription year or a paid one does not count');
   const portraits = X.EXPERTS.map(e => readFileSync('./assets/experts/' + e.id + '.svg', 'utf8'));
   assert(portraits.every(s => s.startsWith('<svg') && s.includes('creativecommons.org/publicdomain/zero/1.0') && !/<script|<image|on[a-z]+=|href="http/i.test(s)), 'Experts: every portrait is a local CC0 illustration with no scripts, images or external links');

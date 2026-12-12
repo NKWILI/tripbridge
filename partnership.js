@@ -17,7 +17,7 @@
   let inviteModalOpen = false;
   let lastAppliedActorId = null;
 
-  const PLAN_KEYS = { free: 'plan_free', pass: 'plan_pass', annual: 'plan_annual', intel: 'plan_intel' };
+  const PLAN_KEYS = { free: 'plan_free', pass: 'plan_pass', annual: 'plan_annual', pro: 'plan_pro', intel: 'plan_intel' };
 
   function ac() {
     const c = typeof ensureCase === 'function' ? ensureCase() : null;
@@ -109,9 +109,10 @@
   /** Soft paywall: never blocks, explains which plan includes the feature. */
   function planBannerHtml() {
     if (TB.planIncludesRun(currentPlan())) return '';
+    const target = currentPlan() === 'pass' ? 'annual' : 'pass';
     return `<div class="prun-plan-banner" role="note">
-      <p><strong>${safe(t('plan_banner_title'))}</strong> ${safe(t('plan_banner_body'))}</p>
-      <button type="button" class="btn small" onclick="typeof openPlans==='function'?openPlans('annual'):setDemoPlan('annual')">${safe(t('plan_try_annual'))}</button>
+      <p><strong>${safe(t('plan_banner_title'))}</strong> ${safe(t(currentPlan() === 'pass' ? 'plan_banner_body_pass' : 'plan_banner_body'))}</p>
+      <button type="button" class="btn small" onclick="typeof openUpgradeModal==='function'?openUpgradeModal('workspace','${target}'):(typeof openPlans==='function'?openPlans('${target}'):setDemoPlan('${target}'))">${safe(t(target === 'annual' ? 'plan_try_annual' : 'plan_try_pass'))}</button>
     </div>`;
   }
 
@@ -376,6 +377,7 @@
     }
     if (hasDemoPeople && TB.ensureDemoCulturalProfiles(c, partnerId)) save(c);
     if (hasDemoPeople && TB.ensureDemoChannels && TB.ensureDemoChannels(c, partnerId, dayOffsetFn())) save(c);
+    if (hasDemoPeople && TB.ensureDemoOps && TB.ensureDemoOps(c, partnerId, dayOffsetFn())) save(c);
   }
 
   function workspaceNavHtml(c, partnerId) {
@@ -439,6 +441,13 @@
     if (entry.action === 'conflict_logged') return t('sw_act_conflict_logged', { name });
     if (entry.action === 'channel_message') return t('sw_act_channel_message', { name });
     if (entry.action === 'message_task') return t('sw_act_message_task', { name });
+    if (entry.action === 'library_uploaded') return t('sw_act_library_uploaded', { name });
+    if (entry.action === 'library_reviewed') return t('sw_act_library_reviewed', { name });
+    if (entry.action === 'order_created') return t('sw_act_order_created', { name });
+    if (entry.action === 'order_advanced') return t('sw_act_order_advanced', { name });
+    if (entry.action === 'order_issue') return t('sw_act_order_issue', { name });
+    if (entry.action === 'agreement_approved') return t('sw_act_agreement_approved', { name });
+    if (entry.action === 'agreement_signed') return t('sw_act_agreement_signed', { name });
     return entry.action;
   }
 
@@ -498,6 +507,22 @@
         ${typeof window.TBBoard !== 'undefined' && window.TBBoard.statsCardHtml
           ? window.TBBoard.statsCardHtml(c, partnerId)
           : ''}
+        ${(() => {
+          if (!TB.ensureDemoOps || !TB.orderStats) return '';
+          TB.ensureDemoOps(c, partnerId, dayOffsetFn());
+          const s = TB.orderStats(c, partnerId);
+          return `<section class="card" aria-labelledby="swOpsTitle">
+            <h2 id="swOpsTitle">${safe(t('ops_orders_title'))}</h2>
+            <ul class="ops-stats">
+              <li><strong>${s.active}</strong><span>${safe(t('ops_stat_active'))}</span></li>
+              <li><strong>${s.in_transit}</strong><span>${safe(t('ops_stat_in_transit'))}</span></li>
+              <li><strong>${s.outstanding_issues}</strong><span>${safe(t('ops_stat_outstanding_issues'))}</span></li>
+            </ul>
+            <button type="button" class="btn small outline" onclick="setRunTab('shipments')">${safe(t('sw_nav_shipments'))}</button>
+            <button type="button" class="btn small outline" onclick="setRunTab('documents')">${safe(t('sw_nav_documents'))}</button>
+            <button type="button" class="btn small outline" onclick="setRunTab('agreements')">${safe(t('sw_nav_agreements'))}</button>
+          </section>`;
+        })()}
       </div>
       <section class="card sw-activity" aria-labelledby="swActTitle">
         <h2 id="swActTitle">${safe(t('sw_activity_title'))}</h2>
@@ -519,7 +544,10 @@
     </div>`;
   }
 
-  function agreementsHtml(c, partnerId) {
+  function agreementsHtml(c, partnerId, partner) {
+    if (window.TBOps && window.TBOps.agreementsHtml) {
+      return window.TBOps.agreementsHtml(c, partnerId, partner) + milestonesHtml(c, partnerId);
+    }
     const status = (c.partnerFollowUp[partnerId] || {}).partnershipStatus || 'agreement_signed';
     return `<section class="card" aria-labelledby="swAgrTitle">
       <h2 id="swAgrTitle">${safe(t('sw_nav_agreements'))}</h2>
@@ -539,17 +567,28 @@
     </section>`;
   }
 
+  function teamLimitInfo() {
+    const B = window.TBBilling;
+    const plan = currentPlan();
+    const limit = B && B.planTeamSeats ? B.planTeamSeats(plan) : 5;
+    return { plan, limit: limit || 1 };
+  }
+
   function teamHtml(c, partnerId, partner) {
     const run = TB.partnerRunFor(c, partnerId);
     const actor = currentActor(c, partnerId);
     const canInvite = TB.memberCanInvite(actor);
     const canRole = actor && actor.role === 'manager';
+    const lim = teamLimitInfo();
+    const used = (run.members || []).length;
+    const over = used >= lim.limit;
     return `<section class="card sw-team" aria-labelledby="swTeamTitle">
       <div class="prun-sec-head">
         <h2 id="swTeamTitle">${safe(t('sw_nav_team'))}</h2>
-        ${canInvite ? `<button type="button" class="btn small" onclick="openInviteColleague()">${safe(t('sw_invite'))}</button>` : ''}
+        ${canInvite ? `<button type="button" class="btn small" onclick="${over ? "openUpgradeModal('team','pro')" : 'openInviteColleague()'}">${safe(t('sw_invite'))}</button>` : ''}
       </div>
       <p class="muted">${safe(t('sw_team_lead'))}</p>
+      <p class="ops-quota">${safe(t('bill_team_usage', { used, total: lim.limit, plan: t(PLAN_KEYS[lim.plan] || 'plan_free') }))}</p>
       <p class="sw-demo-note">${safe(t('sw_team_demo'))}</p>
       <ul class="sw-member-list">${run.members.map(m => {
         const co = m.companySide === 'partner' ? partnerName(partner) : (c.companyName || t('mi_your_company'));
@@ -822,8 +861,16 @@
     }
     let body;
     if (LATER_NAV.includes(runTab)) body = laterPanelHtml(runTab);
-    else if (runTab === 'shipments') body = shipmentsHtml(c, runPartnerId) + glossaryHtml(c);
-    else if (runTab === 'documents') body = window.TBDocuments.storageHtml(c, runPartnerId, guided()) + documentsHtml(c, runPartnerId) + glossaryHtml(c);
+    else if (runTab === 'shipments') {
+      body = (window.TBOps && window.TBOps.ordersHtml
+        ? window.TBOps.ordersHtml(c, runPartnerId, partner, shipmentsHtml(c, runPartnerId))
+        : shipmentsHtml(c, runPartnerId)) + glossaryHtml(c);
+    }
+    else if (runTab === 'documents') {
+      body = (window.TBOps && window.TBOps.documentsHtml ? window.TBOps.documentsHtml(c, runPartnerId, partner) : '')
+        + (window.TBDocuments ? window.TBDocuments.storageHtml(c, runPartnerId, guided()) : '')
+        + documentsHtml(c, runPartnerId) + glossaryHtml(c);
+    }
     else if (runTab === 'log') body = window.TBDocuments.logHtml(c, runPartnerId, guided());
     else if (runTab === 'quality') body = qualityHtml(c, runPartnerId);
     else if (runTab === 'meetings') {
@@ -834,7 +881,7 @@
         + (window.TBBoard && window.TBBoard.calendarPanelHtml ? window.TBBoard.calendarPanelHtml(c, runPartnerId, partner) : '')
         + calendarHtml();
     }
-    else if (runTab === 'agreements') body = agreementsHtml(c, runPartnerId);
+    else if (runTab === 'agreements') body = agreementsHtml(c, runPartnerId, partner);
     else if (runTab === 'culture') body = cultureLinkHtml(c, runPartnerId, partner);
     else if (runTab === 'team') body = teamHtml(c, runPartnerId, partner);
     else if (runTab === 'tasks') body = window.TBBoard && window.TBBoard.render ? window.TBBoard.render(c, runPartnerId, partner) : laterPanelHtml('tasks');
@@ -1104,6 +1151,15 @@
   window.openInviteColleague = function () {
     const actor = runPartnerId != null ? currentActor(ac(), runPartnerId) : null;
     if (!TB.memberCanInvite(actor)) return;
+    const c = ac();
+    if (c && runPartnerId != null) {
+      const lim = teamLimitInfo();
+      const used = TB.partnerRunFor(c, runPartnerId).members.length;
+      if (used >= lim.limit && typeof openUpgradeModal === 'function') {
+        openUpgradeModal('team', 'pro');
+        return;
+      }
+    }
     inviteModalOpen = true;
     runTab = 'team';
     window.renderPartnership();

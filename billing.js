@@ -594,6 +594,13 @@
     return `<button type="button" class="bl-ask" onclick="openExpertBooking('${p.id}')">${tbIcon('partners', 14)} ${safe(t('bill_ex_ask', { price: fmt(B.itemPrice(p, currency), currency) }))}</button>`;
   };
 
+  /** A visible "Ask an expert" line for a step: a short question, then the booking button. */
+  window.tbExpertLine = function (pkgId, leadKey) {
+    const btn = window.tbExpertLink(pkgId);
+    if (!btn) return '';
+    return `<p class="bl-ask-line"><span>${safe(t(leadKey))}</span> ${btn}</p>`;
+  };
+
   /** Trade preparation: customs-code and origin documents → customs session; others → document check. */
   window.tbRequirementExpertLink = function (reqId) {
     if (!/^[a-z0-9_]{2,40}$/.test(String(reqId))) return '';
@@ -719,7 +726,8 @@
     else if (byId('expertback') && byId('expertback').classList.contains('show')) window.closeExpertBooking();
   });
 
-  if (expireIfNeeded()) window.render();
+  // Trade preparation and readiness may have rendered before this file loaded: draw their expert lines now.
+  if (expireIfNeeded() || ['trade', 'readiness'].includes(currentPage)) window.render();
   window.renderPlans();
   injectUpsell();
 })();

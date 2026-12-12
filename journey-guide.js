@@ -415,6 +415,8 @@
     window.__tbInitialLanded = true;
     const progress = buildProgress();
     const incompleteOnboarding = !(window.state && window.state.onboardingComplete);
+    // A new visitor gets the landing page first (landing.js); its buttons open Setup.
+    if (incompleteOnboarding && typeof window.openLanding === 'function') return;
     if (incompleteOnboarding || progress.currentStepId === 'setup') {
       if (typeof window.openOnboarding === 'function') {
         window.openOnboarding(!!(window.state && window.state.onboardingComplete));

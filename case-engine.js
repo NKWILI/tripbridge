@@ -3891,6 +3891,40 @@
  return c.partnerRun[id];
  }
 
+ /** Fictional partner for a demo case: a distribution partner in the target country, else any fictional one there. */
+ function pickDemoPartner(companies, c) {
+ const target = (c && c.targetCountry) || (c && c.originCountry === 'Indonesia' ? 'Germany' : 'Indonesia');
+ const pool = (companies || []).filter(co => /FICTIONAL/.test(co.name || '') && co.country === target);
+ return pool.find(co => /distribution/i.test(co.type || '')) || pool[0] || null;
+ }
+
+ /**
+ * Example company (landing page): fictional data in the earlier journey steps too, so a demo
+ * shows a case in progress. Entry strategy chosen; partner readiness answered from the
+ * partner's side as self-reported, nothing verified; document requests drafted from the
+ * open gaps; then the running partnership (seedDemoPartnership). Trade classification is
+ * left to the user: no customs code is proposed on their behalf.
+ */
+ function seedDemoCase(c, partner, today) {
+ if (!c || !partner) return null;
+ ensureCaseShape(c);
+ const id = Number(partner.id);
+ const strategies = entryStrategiesForObjective(c.objective, c.targetCountry);
+ if (!c.entryStrategy && strategies.length) c.entryStrategy = strategies[0].id;
+ const country = partner.country || c.targetCountry;
+ const opts = readinessOptsFor(partner, c);
+ c.partnerReadiness[id] = c.partnerReadiness[id]
+ ? migratePartnerReadiness(c.partnerReadiness[id], country, opts)
+ : defaultPartnerReadiness(country, opts);
+ const pattern = ['confirmed', 'confirmed', 'needs_verification', 'confirmed', 'missing'];
+ (c.partnerReadiness[id].items || [])
+ .filter(i => i.category !== 'post_appointment')
+ .forEach((item, i) => applyAssessmentResponse(item, pattern[i % pattern.length]));
+ syncDocumentRequestsFromGaps(c, id, country, opts);
+ seedDemoPartnership(c, id, today);
+ return c;
+ }
+
  /**
  * Bring forward open readiness/doc-request actions into followUpTasks without duplicates.
  * Completing a follow-up task does NOT close readiness gaps.
@@ -4325,6 +4359,8 @@
  upcomingCalendar,
  runAlerts,
  seedDemoPartnership,
+ seedDemoCase,
+ pickDemoPartner,
  isInviteCode,
  partnerInvite,
  partnerInviteFor,

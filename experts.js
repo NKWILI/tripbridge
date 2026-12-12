@@ -1,4 +1,4 @@
-/* TripBridge — Experts page and the expert booking panel (demo).
+/* PartPakt — Experts page and the expert booking panel (demo).
  * Need → matched expert and what they will explain → time → payment (billing.js checkout) → booked.
  * Every expert is fictional; payment is simulated; bookings are stored in state.purchases (kind 'expert')
  * with whitelisted fields only (TBExperts.normalizeBooking) — no free text, nothing about the user.
@@ -456,7 +456,7 @@
     if (!Number.isFinite(start)) return;
     const product = productName(p.productId);
     const lines = [
-      'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//TripBridge//Expert session demo//EN', 'BEGIN:VEVENT',
+      'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//PartPakt//Expert session demo//EN', 'BEGIN:VEVENT',
       `UID:${p.receiptId}@tripbridge.demo`, `DTSTAMP:${icsTime(Date.now())}`, `DTSTART:${icsTime(start)}`, `DTEND:${icsTime(end)}`,
       `SUMMARY:${icsText(t('ex_ics_summary', { name: e.name }))}`,
       `DESCRIPTION:${icsText(X.agendaKeys(p.need, bookingDir(p)).map(k => '- ' + t(k, { product })).join('\n') + '\n' + t('ex_fictional'))}`,

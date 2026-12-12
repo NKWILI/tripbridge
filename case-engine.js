@@ -1,4 +1,4 @@
-/* TripBridge Partnership Case engine — automotive Germany↔Indonesia */
+/* PartPakt Partnership Case engine — automotive Germany↔Indonesia */
 (function (global) {
  const uid = () => 'case-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 
@@ -1102,14 +1102,14 @@
  title: 'Entry guidance — German traveler → Indonesia',
  items: [
  { label: 'Passport validity', note: 'Confirm current Indonesian immigration rules for your nationality and trip purpose.' },
- { label: 'Visa / VOA eligibility', note: 'Business meetings and factory visits may require a specific permission — verify on official immigration pages before travel. TripBridge does not infer nationality from company country.' },
+ { label: 'Visa / VOA eligibility', note: 'Business meetings and factory visits may require a specific permission — verify on official immigration pages before travel. PartPakt does not infer nationality from company country.' },
  { label: 'Invitation / host details', note: 'Carry partner invitation, meeting agenda and host contact for border questions.' },
  { label: 'Return / onward ticket', note: 'Airlines and immigration may ask for proof of onward travel.' }
  ],
  sources: [
  { name: 'Indonesian immigration (Kemenimipas)', url: 'https://www.imigrasi.go.id/' }
  ],
- disclaimer: 'TripBridge does not issue visas or verify eligibility. Requirements depend on nationality, residence status, destination and activity — verify official sources.'
+ disclaimer: 'PartPakt does not issue visas or verify eligibility. Requirements depend on nationality, residence status, destination and activity — verify official sources.'
  };
  }
  if (travelerCountry === 'Indonesia' && destinationCountry === 'Germany') {
@@ -1127,7 +1127,7 @@
  sources: [
  { name: 'German Embassy Jakarta — business visa guidance', url: 'https://jakarta.diplo.de/' }
  ],
- disclaimer: 'TripBridge does not issue visas or infer nationality from company country. Follow the embassy checklist current on the application date.'
+ disclaimer: 'PartPakt does not issue visas or infer nationality from company country. Follow the embassy checklist current on the application date.'
  };
  }
  return {
@@ -1642,15 +1642,15 @@
  return localizeMarketPack({
  unavailable: true,
  overviewKey: 'mpack_unavail_overview',
- overview: `Research data unavailable for ${product} in ${c.originCountry} → ${city}. TripBridge does not invent market statistics. Use Access2Markets, GTAI and national trade portals to validate demand before travel.`,
+ overview: `Research data unavailable for ${product} in ${c.originCountry} → ${city}. PartPakt does not invent market statistics. Use Access2Markets, GTAI and national trade portals to validate demand before travel.`,
  overviewSource: { name: 'No curated pack for this corridor/product yet', url: 'https://trade.ec.europa.eu/access-to-markets/en/home', date: 'Reviewed', status: 'unavailable' },
  demandBullets: [
- { textKey: 'mpack_unavail_demand_1', text: `Product-specific demand evidence for “${product}” is not available in this workspace.`, textVars: vars, source: 'TripBridge research library', status: 'unavailable' },
+ { textKey: 'mpack_unavail_demand_1', text: `Product-specific demand evidence for “${product}” is not available in this workspace.`, textVars: vars, source: 'PartPakt research library', status: 'unavailable' },
  { textKey: 'mpack_integrity_rule', text: 'Do not reuse Indonesia findings for Germany (or the reverse). Validate the destination market separately.', source: 'Research integrity rule', status: 'sourced' }
  ],
  competition: [],
  barriers: [
- { titleKey: 'mpack_unavail_bar_title', textKey: 'mpack_unavail_bar_text', title: 'Research data unavailable', text: 'Complete official source checks before quoting or travelling.', source: 'TripBridge', status: 'unavailable' }
+ { titleKey: 'mpack_unavail_bar_title', textKey: 'mpack_unavail_bar_text', title: 'Research data unavailable', text: 'Complete official source checks before quoting or travelling.', source: 'PartPakt', status: 'unavailable' }
  ],
  strategies: marketPacks['Automotive|Germany|Indonesia'].strategies,
  assessment: [
@@ -2210,8 +2210,8 @@
  const base = rawBase ? localizeMarketPack(rawBase) : unavailableMarketPack(c);
  const demandVars = { product: productLabel, country: intel.country || '' };
  const demandBullets = [
- { text: intel.marketDemand?.text || L('mpack_demand_pending', `Demand evidence for ${productLabel} in ${intel.country} is pending research.`, demandVars), source: 'TripBridge market-data', status: intel.marketDemand?.status === 'pending_research' ? 'unavailable' : (intel.marketDemand?.status || 'hypothesis') },
- { text: L('mpack_market_size_line', `Market size: ${intel.marketSize?.value == null ? L('mpack_data_pending', 'Data pending research') : intel.marketSize.value}`, { value: intel.marketSize?.value == null ? L('mpack_data_pending', 'Data pending research') : String(intel.marketSize.value) }), source: 'TripBridge market-data', status: intel.marketSize?.status === 'pending_research' ? 'unavailable' : (intel.marketSize?.status || 'unavailable') },
+ { text: intel.marketDemand?.text || L('mpack_demand_pending', `Demand evidence for ${productLabel} in ${intel.country} is pending research.`, demandVars), source: 'PartPakt market-data', status: intel.marketDemand?.status === 'pending_research' ? 'unavailable' : (intel.marketDemand?.status || 'hypothesis') },
+ { text: L('mpack_market_size_line', `Market size: ${intel.marketSize?.value == null ? L('mpack_data_pending', 'Data pending research') : intel.marketSize.value}`, { value: intel.marketSize?.value == null ? L('mpack_data_pending', 'Data pending research') : String(intel.marketSize.value) }), source: 'PartPakt market-data', status: intel.marketSize?.status === 'pending_research' ? 'unavailable' : (intel.marketSize?.status || 'unavailable') },
  { text: L('mpack_integrity_rule', 'Do not reuse Indonesia findings for Germany (or the reverse). Validate the destination market separately.'), source: 'Research integrity rule', status: 'sourced' }
  ];
  const competition = (intel.competitors || []).map(comp => ({
@@ -2223,7 +2223,7 @@
  const barriers = (intel.risks || []).map(r => ({
  title: r.status === 'pending_research' ? L('mpack_missing_info', 'Missing market information') : L('mpack_market_risk', 'Market risk'),
  text: r.textKey ? L(r.textKey, r.text, r.textVars) : r.text,
- source: r.source?.name || 'TripBridge market-data',
+ source: r.source?.name || 'PartPakt market-data',
  status: r.status === 'verified' ? 'sourced' : (r.status === 'pending_research' ? 'unavailable' : 'hypothesis')
  }));
  const strategies = intel.viewMode === 'supplier_landscape'
@@ -4029,7 +4029,7 @@
  risks.push('After-sales / support arrangements are still unclear.');
  }
  if (confirmedReview.length || inReview.length) {
- risks.push('Some answers are self-reported or need verification — TripBridge does not independently verify companies.');
+ risks.push('Some answers are self-reported or need verification — PartPakt does not independently verify companies.');
  }
  if (family === 'braking' && (c.targetCountry === 'Indonesia' || country === 'Indonesia')) {
  risks.push('Brake-pad partnerships may involve product-specific standards — confirm applicability before quoting.');

@@ -1,4 +1,4 @@
-/* TripBridge workspace upgrades — Partnership Case, Market MI, CEPA/Invest, Meeting Pack */
+/* PartPakt workspace upgrades — Partnership Case, Market MI, CEPA/Invest, Meeting Pack */
 (function () {
   if (!window.TBCase) {
     console.error('case-engine.js required');

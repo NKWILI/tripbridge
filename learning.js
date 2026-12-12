@@ -1,4 +1,4 @@
-/* TripBridge — Learn: short "slide videos" (chapters with auto-advance, subtitles in EN/DE/ID, transcript, sources).
+/* PartPakt — Learn: short "slide videos" (chapters with auto-advance, subtitles in EN/DE/ID, transcript, sources).
  * Library with photo thumbnails, a watch page (#learn/<id>) with Up next and a description box,
  * chapter-1 previews with a plan card for locked videos, and video cards in each journey step.
  * Content, photos and the plan rule live in learning-data.js. Watching a video never changes readiness.
@@ -498,7 +498,7 @@
       ${checked ? `<span class="lx-muted">${safe(t('learn_brief_checked', { date: checked }))}</span>` : ''}</p>`;
   }
 
-  /** Case story: after the last chapter, the part of TripBridge that helped. */
+  /** Case story: after the last chapter, the part of PartPakt that helped. */
   function helpHtml(co) {
     const h = co.kind === 'case' ? co.help : null;
     if (!h) return '';

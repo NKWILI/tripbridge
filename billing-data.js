@@ -1,4 +1,4 @@
-/* TripBridge — plans, demo checkout, Expert Support and workshops (Group C).
+/* PartPakt — plans, demo checkout, Expert Support and workshops (Group C).
  * DEMO ONLY: nothing is charged, no card or bank details are asked for, nothing personal is stored.
  * Providers in the real product: Stripe (company in Germany, EUR) and Midtrans (company in Indonesia, IDR).
  * Price rule: Rp = € × 10,000 (plans, Expert Support). Workshops are a deliberate exception (Rp 290,000).

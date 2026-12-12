@@ -1,4 +1,4 @@
-/* Resource library: every official portal TripBridge points to, on one page.
+/* Resource library: every official portal PartPakt points to, on one page.
  * Reads the same data the journey steps used to list inline (trade-data.js,
  * market-data.js, case-engine.js); no URL is retyped here. A link that appears
  * in several groups is shown once, in the first group, with every step that uses it. */

@@ -1,4 +1,4 @@
-/* TripBridge — Cultural Intelligence module.
+/* PartPakt — Cultural Intelligence module.
  * Germany vs Indonesia, side by side, with the consequence for the product underneath each row.
  * Scores: four of Hofstede's six dimensions (national averages) plus one Trompenaars & Hampden-Turner dimension.
  * These are hypotheses about national tendencies, never rules about an individual counterpart.
@@ -16,10 +16,10 @@
   const COPY = {
     en: {
       kicker: 'Germany ↔ Indonesia',
-      lead: 'Differences that change how a first partnership meeting goes — and what TripBridge does about each one.',
+      lead: 'Differences that change how a first partnership meeting goes — and what PartPakt does about each one.',
       model: 'Model: four of Hofstede\'s six dimensions (national averages, 0–100), chosen because Germany and Indonesia differ most on them, plus one dimension from Trompenaars & Hampden-Turner. Indulgence is left out because the two countries are nearly equal on that dimension (Hofstede Insights). Use these as hypotheses for preparation, not as rules about the person you meet.',
       levels: 'These are national averages. Company culture, professional background and the individual person can outweigh them in any single meeting.',
-      de: 'Germany', id: 'Indonesia', so: 'What TripBridge does', score: 'Score',
+      de: 'Germany', id: 'Indonesia', so: 'What PartPakt does', score: 'Score',
       practice: 'Negotiation practice (no Hofstede score)',
       comm: 'Communication practice (no Hofstede score)',
       ctx: 'Context-specific culture (sector practice, no score)',
@@ -67,10 +67,10 @@
     },
     de: {
       kicker: 'Deutschland ↔ Indonesien',
-      lead: 'Unterschiede, die ein erstes Partnerschaftsgespräch verändern — und was TripBridge jeweils daraus macht.',
+      lead: 'Unterschiede, die ein erstes Partnerschaftsgespräch verändern — und was PartPakt jeweils daraus macht.',
       model: 'Modell: vier der sechs Hofstede-Dimensionen (Landesdurchschnitte, 0–100), ausgewählt nach dem größten Unterschied zwischen Deutschland und Indonesien, dazu eine Dimension von Trompenaars & Hampden-Turner. Indulgence bleibt weg, weil beide Länder auf dieser Dimension nahezu gleich liegen (Hofstede Insights). Als Hypothesen zur Vorbereitung nutzen, nicht als Regeln über die Person, die Sie treffen.',
       levels: 'Dies sind Landesdurchschnitte. Unternehmenskultur, beruflicher Hintergrund und die einzelne Person können im konkreten Gespräch stärker wirken.',
-      de: 'Deutschland', id: 'Indonesien', so: 'Was TripBridge daraus macht', score: 'Wert',
+      de: 'Deutschland', id: 'Indonesien', so: 'Was PartPakt daraus macht', score: 'Wert',
       practice: 'Verhandlungspraxis (kein Hofstede-Wert)',
       comm: 'Kommunikationspraxis (kein Hofstede-Wert)',
       ctx: 'Kontextspezifische Kultur (Branchenpraxis, kein Wert)',
@@ -118,10 +118,10 @@
     },
     id: {
       kicker: 'Jerman ↔ Indonesia',
-      lead: 'Perbedaan yang mengubah jalannya pertemuan kemitraan pertama — dan apa yang dilakukan TripBridge untuk masing-masing.',
+      lead: 'Perbedaan yang mengubah jalannya pertemuan kemitraan pertama — dan apa yang dilakukan PartPakt untuk masing-masing.',
       model: 'Model: empat dari enam dimensi Hofstede (rata-rata nasional, 0–100), dipilih karena perbedaan Jerman dan Indonesia paling besar di sana, ditambah satu dimensi dari Trompenaars & Hampden-Turner. Indulgence tidak ditampilkan karena kedua negara hampir sama pada dimensi itu (Hofstede Insights). Gunakan sebagai hipotesis persiapan, bukan aturan tentang orang yang Anda temui.',
       levels: 'Ini adalah rata-rata nasional. Budaya perusahaan, latar belakang profesional dan orang itu sendiri bisa lebih menentukan dalam satu pertemuan.',
-      de: 'Jerman', id: 'Indonesia', so: 'Yang dilakukan TripBridge', score: 'Skor',
+      de: 'Jerman', id: 'Indonesia', so: 'Yang dilakukan PartPakt', score: 'Skor',
       practice: 'Praktik negosiasi (tanpa skor Hofstede)',
       comm: 'Praktik komunikasi (tanpa skor Hofstede)',
       ctx: 'Budaya spesifik konteks (praktik sektor, tanpa skor)',

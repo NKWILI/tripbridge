@@ -1,4 +1,4 @@
-/* TripBridge company directory — researched candidates + fictional demo mode.
+/* PartPakt company directory — researched candidates + fictional demo mode.
  * Research-listed companies are public-research candidates, not verified partners.
  * Never invent NIB/EORI, certificates, contacts or partnership willingness.
  */
@@ -31,7 +31,7 @@
       "businessRegistrationChecked": false,
       "certificatesChecked": false,
       "importExportAuthChecked": false,
-      "notes": "Identified in TripBridge public research. Product activity is research-supported where listed; registration, certificates and authorisations are not independently verified in this POC."
+      "notes": "Identified in PartPakt public research. Product activity is research-supported where listed; registration, certificates and authorisations are not independently verified in this POC."
     },
     "sources": [{
         "name": "Company website / public research listing",
@@ -78,7 +78,7 @@
       "businessRegistrationChecked": false,
       "certificatesChecked": false,
       "importExportAuthChecked": false,
-      "notes": "Identified in TripBridge public research. Product activity is research-supported where listed; registration, certificates and authorisations are not independently verified in this POC."
+      "notes": "Identified in PartPakt public research. Product activity is research-supported where listed; registration, certificates and authorisations are not independently verified in this POC."
     },
     "sources": [{
         "name": "Company website / public research listing",
@@ -125,7 +125,7 @@
       "businessRegistrationChecked": false,
       "certificatesChecked": false,
       "importExportAuthChecked": false,
-      "notes": "Identified in TripBridge public research. Product activity is research-supported where listed; registration, certificates and authorisations are not independently verified in this POC."
+      "notes": "Identified in PartPakt public research. Product activity is research-supported where listed; registration, certificates and authorisations are not independently verified in this POC."
     },
     "sources": [{
         "name": "Company website / public research listing",
@@ -174,7 +174,7 @@
       "businessRegistrationChecked": false,
       "certificatesChecked": false,
       "importExportAuthChecked": false,
-      "notes": "Identified in TripBridge public research. Product activity is research-supported where listed; registration, certificates and authorisations are not independently verified in this POC."
+      "notes": "Identified in PartPakt public research. Product activity is research-supported where listed; registration, certificates and authorisations are not independently verified in this POC."
     },
     "sources": [{
         "name": "Company website / public research listing",
@@ -221,7 +221,7 @@
       "businessRegistrationChecked": false,
       "certificatesChecked": false,
       "importExportAuthChecked": false,
-      "notes": "Identified in TripBridge public research. Product activity is research-supported where listed; registration, certificates and authorisations are not independently verified in this POC."
+      "notes": "Identified in PartPakt public research. Product activity is research-supported where listed; registration, certificates and authorisations are not independently verified in this POC."
     },
     "sources": [{
         "name": "Company website / public research listing",
@@ -269,7 +269,7 @@
       "businessRegistrationChecked": false,
       "certificatesChecked": false,
       "importExportAuthChecked": false,
-      "notes": "Identified in TripBridge public research. Product activity is research-supported where listed; registration, certificates and authorisations are not independently verified in this POC."
+      "notes": "Identified in PartPakt public research. Product activity is research-supported where listed; registration, certificates and authorisations are not independently verified in this POC."
     },
     "sources": [{
         "name": "Company website / public research listing",
@@ -315,7 +315,7 @@
       "businessRegistrationChecked": false,
       "certificatesChecked": false,
       "importExportAuthChecked": false,
-      "notes": "Identified in TripBridge public research. Product activity is research-supported where listed; registration, certificates and authorisations are not independently verified in this POC."
+      "notes": "Identified in PartPakt public research. Product activity is research-supported where listed; registration, certificates and authorisations are not independently verified in this POC."
     },
     "sources": [{
         "name": "Company website / public research listing",
@@ -362,7 +362,7 @@
       "businessRegistrationChecked": false,
       "certificatesChecked": false,
       "importExportAuthChecked": false,
-      "notes": "Identified in TripBridge public research. Product activity is research-supported where listed; registration, certificates and authorisations are not independently verified in this POC."
+      "notes": "Identified in PartPakt public research. Product activity is research-supported where listed; registration, certificates and authorisations are not independently verified in this POC."
     },
     "sources": [{
         "name": "Company website / public research listing",
@@ -409,7 +409,7 @@
       "businessRegistrationChecked": false,
       "certificatesChecked": false,
       "importExportAuthChecked": false,
-      "notes": "Identified in TripBridge public research. Product activity is research-supported where listed; registration, certificates and authorisations are not independently verified in this POC."
+      "notes": "Identified in PartPakt public research. Product activity is research-supported where listed; registration, certificates and authorisations are not independently verified in this POC."
     },
     "sources": [{
         "name": "Company website / public research listing",
@@ -455,7 +455,7 @@
       "businessRegistrationChecked": false,
       "certificatesChecked": false,
       "importExportAuthChecked": false,
-      "notes": "Identified in TripBridge public research. Product activity is research-supported where listed; registration, certificates and authorisations are not independently verified in this POC."
+      "notes": "Identified in PartPakt public research. Product activity is research-supported where listed; registration, certificates and authorisations are not independently verified in this POC."
     },
     "sources": [{
         "name": "Company website / public research listing",
@@ -503,7 +503,7 @@
       "businessRegistrationChecked": false,
       "certificatesChecked": false,
       "importExportAuthChecked": false,
-      "notes": "Identified in TripBridge public research. Product activity is research-supported where listed; registration, certificates and authorisations are not independently verified in this POC."
+      "notes": "Identified in PartPakt public research. Product activity is research-supported where listed; registration, certificates and authorisations are not independently verified in this POC."
     },
     "sources": [{
         "name": "Company website / public research listing",
@@ -550,7 +550,7 @@
       "businessRegistrationChecked": false,
       "certificatesChecked": false,
       "importExportAuthChecked": false,
-      "notes": "Identified in TripBridge public research. Product activity is research-supported where listed; registration, certificates and authorisations are not independently verified in this POC."
+      "notes": "Identified in PartPakt public research. Product activity is research-supported where listed; registration, certificates and authorisations are not independently verified in this POC."
     },
     "sources": [{
         "name": "Company website / public research listing",
@@ -642,7 +642,7 @@
       "businessRegistrationChecked": false,
       "certificatesChecked": false,
       "importExportAuthChecked": false,
-      "notes": "Identified in TripBridge public research. Product activity is research-supported where listed; registration, certificates and authorisations are not independently verified in this POC."
+      "notes": "Identified in PartPakt public research. Product activity is research-supported where listed; registration, certificates and authorisations are not independently verified in this POC."
     },
     "sources": [{
         "name": "Company website / public research listing",
@@ -688,7 +688,7 @@
       "businessRegistrationChecked": false,
       "certificatesChecked": false,
       "importExportAuthChecked": false,
-      "notes": "Identified in TripBridge public research. Product activity is research-supported where listed; registration, certificates and authorisations are not independently verified in this POC."
+      "notes": "Identified in PartPakt public research. Product activity is research-supported where listed; registration, certificates and authorisations are not independently verified in this POC."
     },
     "sources": [{
         "name": "Company website / public research listing",
@@ -734,7 +734,7 @@
       "businessRegistrationChecked": false,
       "certificatesChecked": false,
       "importExportAuthChecked": false,
-      "notes": "Identified in TripBridge public research. Product activity is research-supported where listed; registration, certificates and authorisations are not independently verified in this POC."
+      "notes": "Identified in PartPakt public research. Product activity is research-supported where listed; registration, certificates and authorisations are not independently verified in this POC."
     },
     "sources": [{
         "name": "Company website / public research listing",
@@ -780,7 +780,7 @@
       "businessRegistrationChecked": false,
       "certificatesChecked": false,
       "importExportAuthChecked": false,
-      "notes": "Identified in TripBridge public research. Product activity is research-supported where listed; registration, certificates and authorisations are not independently verified in this POC."
+      "notes": "Identified in PartPakt public research. Product activity is research-supported where listed; registration, certificates and authorisations are not independently verified in this POC."
     },
     "sources": [{
         "name": "Company website / public research listing",
@@ -935,7 +935,7 @@
       "businessRegistrationChecked": false,
       "certificatesChecked": false,
       "importExportAuthChecked": false,
-      "notes": "Identified in TripBridge public research. Product activity is research-supported where listed; registration, certificates and authorisations are not independently verified in this POC."
+      "notes": "Identified in PartPakt public research. Product activity is research-supported where listed; registration, certificates and authorisations are not independently verified in this POC."
     },
     "sources": [{
         "name": "Company website / public research listing",
@@ -989,7 +989,7 @@
       "businessRegistrationChecked": false,
       "certificatesChecked": false,
       "importExportAuthChecked": false,
-      "notes": "Identified in TripBridge public research. Product activity is research-supported where listed; registration, certificates and authorisations are not independently verified in this POC."
+      "notes": "Identified in PartPakt public research. Product activity is research-supported where listed; registration, certificates and authorisations are not independently verified in this POC."
     },
     "sources": [{
         "name": "Company website / public research listing",
@@ -1045,7 +1045,7 @@
       "businessRegistrationChecked": false,
       "certificatesChecked": false,
       "importExportAuthChecked": false,
-      "notes": "Identified in TripBridge public research. Product activity is research-supported where listed; registration, certificates and authorisations are not independently verified in this POC."
+      "notes": "Identified in PartPakt public research. Product activity is research-supported where listed; registration, certificates and authorisations are not independently verified in this POC."
     },
     "sources": [{
         "name": "Company website / public research listing",
@@ -1096,7 +1096,7 @@
       "businessRegistrationChecked": false,
       "certificatesChecked": false,
       "importExportAuthChecked": false,
-      "notes": "Identified in TripBridge public research. Product activity is research-supported where listed; registration, certificates and authorisations are not independently verified in this POC."
+      "notes": "Identified in PartPakt public research. Product activity is research-supported where listed; registration, certificates and authorisations are not independently verified in this POC."
     },
     "sources": [{
         "name": "Company website / public research listing",
@@ -1149,7 +1149,7 @@
       "businessRegistrationChecked": false,
       "certificatesChecked": false,
       "importExportAuthChecked": false,
-      "notes": "Identified in TripBridge public research. Product activity is research-supported where listed; registration, certificates and authorisations are not independently verified in this POC."
+      "notes": "Identified in PartPakt public research. Product activity is research-supported where listed; registration, certificates and authorisations are not independently verified in this POC."
     },
     "sources": [{
         "name": "Company website / public research listing",
@@ -1241,7 +1241,7 @@ const DEMO_COMPANIES = [{
       "notes": "Fictional demo profile for POC scenarios only — not a real company."
     },
     "sources": [{
-        "name": "TripBridge fictional demo directory",
+        "name": "PartPakt fictional demo directory",
         "url": null,
         "status": "illustrative"
       }]
@@ -1314,7 +1314,7 @@ const DEMO_COMPANIES = [{
       "notes": "Fictional demo profile for POC scenarios only — not a real company."
     },
     "sources": [{
-        "name": "TripBridge fictional demo directory",
+        "name": "PartPakt fictional demo directory",
         "url": null,
         "status": "illustrative"
       }]
@@ -1386,7 +1386,7 @@ const DEMO_COMPANIES = [{
       "notes": "Fictional demo profile for POC scenarios only — not a real company."
     },
     "sources": [{
-        "name": "TripBridge fictional demo directory",
+        "name": "PartPakt fictional demo directory",
         "url": null,
         "status": "illustrative"
       }]
@@ -1457,7 +1457,7 @@ const DEMO_COMPANIES = [{
       "notes": "Fictional demo profile for POC scenarios only — not a real company."
     },
     "sources": [{
-        "name": "TripBridge fictional demo directory",
+        "name": "PartPakt fictional demo directory",
         "url": null,
         "status": "illustrative"
       }]
@@ -1533,7 +1533,7 @@ const DEMO_COMPANIES = [{
       "notes": "Fictional demo profile for POC scenarios only — not a real company."
     },
     "sources": [{
-        "name": "TripBridge fictional demo directory",
+        "name": "PartPakt fictional demo directory",
         "url": null,
         "status": "illustrative"
       }]
@@ -1604,7 +1604,7 @@ const DEMO_COMPANIES = [{
       "notes": "Fictional demo profile for POC scenarios only — not a real company."
     },
     "sources": [{
-        "name": "TripBridge fictional demo directory",
+        "name": "PartPakt fictional demo directory",
         "url": null,
         "status": "illustrative"
       }]
@@ -1669,7 +1669,7 @@ const DEMO_COMPANIES = [{
       "notes": "Fictional demo profile for POC scenarios only — not a real company."
     },
     "sources": [{
-        "name": "TripBridge fictional demo directory",
+        "name": "PartPakt fictional demo directory",
         "url": null,
         "status": "illustrative"
       }]
@@ -1739,7 +1739,7 @@ const DEMO_COMPANIES = [{
       "notes": "Fictional demo profile for POC scenarios only — not a real company."
     },
     "sources": [{
-        "name": "TripBridge fictional demo directory",
+        "name": "PartPakt fictional demo directory",
         "url": null,
         "status": "illustrative"
       }]
@@ -1814,7 +1814,7 @@ const DEMO_COMPANIES = [{
       "notes": "Fictional demo profile for POC scenarios only — not a real company."
     },
     "sources": [{
-        "name": "TripBridge fictional demo directory",
+        "name": "PartPakt fictional demo directory",
         "url": null,
         "status": "illustrative"
       }]
@@ -1886,7 +1886,7 @@ const DEMO_COMPANIES = [{
       "notes": "Fictional demo profile for POC scenarios only — not a real company."
     },
     "sources": [{
-        "name": "TripBridge fictional demo directory",
+        "name": "PartPakt fictional demo directory",
         "url": null,
         "status": "illustrative"
       }]
@@ -1959,7 +1959,7 @@ const DEMO_COMPANIES = [{
       "notes": "Fictional demo profile for POC scenarios only — not a real company."
     },
     "sources": [{
-        "name": "TripBridge fictional demo directory",
+        "name": "PartPakt fictional demo directory",
         "url": null,
         "status": "illustrative"
       }]
@@ -2032,7 +2032,7 @@ const DEMO_COMPANIES = [{
       "notes": "Fictional demo profile for POC scenarios only — not a real company."
     },
     "sources": [{
-        "name": "TripBridge fictional demo directory",
+        "name": "PartPakt fictional demo directory",
         "url": null,
         "status": "illustrative"
       }]

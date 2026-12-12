@@ -1,4 +1,4 @@
-/* TripBridge — Plans page, demo checkout (Stripe for Germany, Midtrans for Indonesia), Expert Support,
+/* PartPakt — Plans page, demo checkout (Stripe for Germany, Midtrans for Indonesia), Expert Support,
  * workshops and the upsell to Partnership Annual (Group C).
  * DEMO ONLY: no payment is taken, no card or bank details are asked for, no provider logos or styling.
  * Stored: state.subscription, state.purchases, state.receiptSeq, state.upsellShown, state.memberCodesUsed (nothing personal).

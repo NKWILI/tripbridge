@@ -1,4 +1,4 @@
-/* TripBridge cultural presentation + visual themes.
+/* PartPakt cultural presentation + visual themes.
  * Same facts and features — different information organization, guidance density, and UI warmth.
  * Default profile follows Company Setup home country (Indonesia → Guided/warmer, Germany → Compact/cooler).
  * Sets data-culture=de|id for CSS theme tokens. Presentation control remains a manual override.

@@ -1,4 +1,4 @@
-/* TripBridge — simulated chat, video calls, shared Meeting Pack */
+/* PartPakt — simulated chat, video calls, shared Meeting Pack */
 (function () {
   if (!window.TBCase) return;
   const TB = window.TBCase;

@@ -1,4 +1,4 @@
-/* TripBridge — Always-visible Partnership Journey Guide */
+/* PartPakt — Always-visible Partnership Journey Guide */
 (function () {
   if (!window.TBCase) {
     console.error('journey-guide.js requires case-engine.js');

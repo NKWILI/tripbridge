@@ -1,4 +1,4 @@
-/* TripBridge — Partnership Readiness v2 (paged compact + guided) */
+/* PartPakt — Partnership Readiness v2 (paged compact + guided) */
 (function () {
   if (!window.TBCase) return;
   const TB = window.TBCase;

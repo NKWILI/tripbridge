@@ -1329,7 +1329,7 @@
 
   function partnerCitiesForCountry(country) {
     if (typeof TB.citiesForCountry === 'function') return TB.citiesForCountry(country);
-    if (country === 'Germany') return ['Berlin', 'Hamburg', 'Munich', 'Stuttgart'];
+    if (country === 'Germany') return ['Berlin', 'Frankfurt', 'Hamburg', 'Munich', 'Stuttgart'];
     if (country === 'Indonesia') return ['Jakarta', 'Bekasi', 'Bandung', 'Karawang', 'Surabaya'];
     return [];
   }

@@ -150,6 +150,23 @@
       }
     },
     Germany: {
+      Frankfurt: {
+        stay: [
+          { id: 'de-fra-stay-1', name: 'Trade Fair District Business Hotel (demo)', reasonKey: 'trip_near_reason_near_meetings', lat: 50.1110, lng: 8.6520, area: 'Westend / Messe' },
+          { id: 'de-fra-stay-2', name: 'Hauptbahnhof Transit Stay (demo)', reasonKey: 'trip_near_reason_transit', lat: 50.1070, lng: 8.6640, area: 'Bahnhofsviertel' },
+          { id: 'de-fra-stay-3', name: 'Airport Gateway Overnight (demo)', reasonKey: 'trip_near_reason_early_start', lat: 50.0510, lng: 8.5710, area: 'Flughafen' }
+        ],
+        dining: [
+          { id: 'de-fra-dine-1', name: 'Sachsenhausen client dinner (demo)', reasonKey: 'trip_near_reason_client_dinner', lat: 50.1030, lng: 8.6870, area: 'Sachsenhausen' },
+          { id: 'de-fra-dine-2', name: 'Business lunch near Messe (demo)', reasonKey: 'trip_near_reason_business_lunch', lat: 50.1120, lng: 8.6560, area: 'Westend' },
+          { id: 'de-fra-dine-3', name: 'Quiet partner table (demo)', reasonKey: 'trip_near_reason_quiet_talk', lat: 50.1150, lng: 8.6800, area: 'Innenstadt' }
+        ],
+        after: [
+          { id: 'de-fra-after-1', name: 'Main riverside walk (demo)', reasonKey: 'trip_near_reason_short_walk', lat: 50.1080, lng: 8.6800, area: 'Mainkai' },
+          { id: 'de-fra-after-2', name: 'Hotel lounge wind-down (demo)', reasonKey: 'trip_near_reason_after_hours', lat: 50.1110, lng: 8.6520, area: 'Westend / Messe' },
+          { id: 'de-fra-after-3', name: 'Römerberg old town area (demo)', reasonKey: 'trip_near_reason_local_context', lat: 50.1106, lng: 8.6821, area: 'Altstadt' }
+        ]
+      },
       Stuttgart: {
         stay: [
           { id: 'de-str-stay-1', name: 'Stuttgart Mitte Business Hotel (demo)', reasonKey: 'trip_near_reason_near_meetings', lat: 48.7784, lng: 9.1800, area: 'Mitte' },

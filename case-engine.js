@@ -712,7 +712,7 @@
 
  /** Target cities by partner/market country — single source for filters, trip, corridor inference. */
  const CITIES_BY_COUNTRY = {
- Germany: ['Berlin', 'Hamburg', 'Munich', 'Stuttgart'],
+ Germany: ['Berlin', 'Frankfurt', 'Hamburg', 'Munich', 'Stuttgart'],
  Indonesia: ['Jakarta', 'Bekasi', 'Bandung', 'Karawang', 'Surabaya']
  };
  const TARGET_CITY_COUNTRY = Object.fromEntries(
@@ -3321,6 +3321,7 @@
  lastContactAt: isoDay(seed.lastContactAt),
  documents,
  quality: Array.isArray(seed.quality) ? seed.quality.slice(0, 100).map(normalizeQualityEntry) : [],
+ notes: Array.isArray(seed.notes) ? seed.notes.slice(0, 100).map(normalizeMeetingNote) : [],
  reminderChannel: REMINDER_CHANNELS.includes(seed.reminderChannel) ? seed.reminderChannel : ''
  };
  }
@@ -3469,6 +3470,11 @@
  }
  const run = c.partnerRun && c.partnerRun[id];
  if (run) days.push(isoDay(run.lastContactAt));
+ if (run && Array.isArray(run.notes)) {
+ const now = localDay();
+ // Only a note with content counts: an empty "Add note" click is not a contact.
+ run.notes.forEach(n => { const d = isoDay(n && n.date); if (d && d <= now && (n.agreed || n.next)) days.push(d); });
+ }
  return days.filter(Boolean).sort().pop() || '';
  }
 
@@ -3505,6 +3511,8 @@
  });
  const openQ = run.quality.filter(q => q.status === 'open').length;
  if (openQ) reasons.push({ key: 'prun_reason_quality_open', vars: { count: openQ } });
+ const lateSteps = meetingNotesOverdue(run, day).length;
+ if (lateSteps) reasons.push({ key: 'prun_reason_note_due', vars: { count: lateSteps } });
  return { status: reasons.length ? 'attention' : 'on_track', reasons, lastContact: last };
  }
 
@@ -3558,15 +3566,30 @@
  docs.push({ id: 'rex', holder: 'supplier', official: 'gsp', conditional: true, registration: true });
  }
  docs.push({ id: 'iatf', holder: 'supplier', official: null, conditional: true });
+ docs.push({ id: 'supplier_decl', holder: 'supplier', official: 'a2m', conditional: true });
+ // Travel documents of the own team for visits to the partner. personal: only the earliest end date is stored
+ // (no names, no passport numbers), and they are never shared with the partner seat.
+ const travelSource = runTravelSource(c);
+ docs.push({ id: 'passport', holder: 'traveller', conditional: true, personal: true, travelSource });
+ docs.push({ id: 'visa', holder: 'traveller', conditional: true, personal: true, travelSource });
  const weShip = caseShipsGoods(c);
  return docs.map(d => ({
- ...d,
+ id: d.id, holder: d.holder, official: d.official || null, requirement: d.requirement, conditional: !!d.conditional,
  registration: !!d.registration,
- owner: (d.holder === 'supplier') === weShip ? 'us' : 'partner',
+ personal: !!d.personal,
+ owner: d.holder === 'traveller' ? 'us' : (d.holder === 'supplier') === weShip ? 'us' : 'partner',
  labelKey: 'prun_doc_' + d.id,
  noteKey: 'prun_doc_note_' + d.id,
- source: d.official || d.requirement ? runSource(d.official, d.requirement) : null
+ source: d.travelSource || (d.official || d.requirement ? runSource(d.official, d.requirement) : null)
  }));
+ }
+
+ /** Official entry rules for the country the own team travels to (the partner's country). */
+ function runTravelSource(c) {
+ const home = normalizeCorridorCountry(c && c.originCountry) || (c && c.role === 'indonesian' ? 'Indonesia' : 'Germany');
+ return home === 'Indonesia'
+ ? { name: 'German Embassy Jakarta — visa guidance', url: 'https://jakarta.diplo.de/' }
+ : { name: 'Indonesian immigration (Kemenimipas)', url: 'https://www.imigrasi.go.id/' };
  }
 
  function normalizeRunDocument(seed = {}) {
@@ -3647,6 +3670,56 @@
  const before = run.quality.length;
  run.quality = run.quality.filter(q => q.id !== entryId);
  return run.quality.length !== before;
+ }
+
+ /* ——— Shared meeting notes: what was agreed, the next step, who, by when ——— */
+
+ const MEETING_NOTE_OWNERS = ['us', 'partner', 'both'];
+
+ function normalizeMeetingNote(seed = {}) {
+ const validId = typeof seed.id === 'string' && /^mn-[a-z0-9]{3,20}$/.test(seed.id);
+ return {
+ id: validId ? seed.id : ('mn-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5)),
+ date: isoDay(seed.date),
+ agreed: String(seed.agreed || '').slice(0, 1000),
+ next: String(seed.next || '').slice(0, 500),
+ owner: MEETING_NOTE_OWNERS.includes(seed.owner) ? seed.owner : 'us',
+ due: isoDay(seed.due),
+ done: !!seed.done
+ };
+ }
+
+ function addMeetingNote(c, partnerId, seed = {}) {
+ const run = partnerRunFor(c, partnerId);
+ const note = normalizeMeetingNote({ date: localDay(), ...seed });
+ run.notes.unshift(note);
+ return note;
+ }
+
+ function updateMeetingNote(c, partnerId, noteId, field, value) {
+ const run = partnerRunFor(c, partnerId);
+ const n = run.notes.find(x => x.id === noteId);
+ if (!n) return null;
+ if (field === 'date' || field === 'due') n[field] = isoDay(value);
+ else if (field === 'agreed') n.agreed = String(value || '').slice(0, 1000);
+ else if (field === 'next') n.next = String(value || '').slice(0, 500);
+ else if (field === 'owner') { if (!MEETING_NOTE_OWNERS.includes(value)) return null; n.owner = value; }
+ else if (field === 'done') n.done = !!value;
+ else return null;
+ return n;
+ }
+
+ function removeMeetingNote(c, partnerId, noteId) {
+ const run = partnerRunFor(c, partnerId);
+ const before = run.notes.length;
+ run.notes = run.notes.filter(n => n.id !== noteId);
+ return run.notes.length !== before;
+ }
+
+ /** Next steps with a due date before today that are not marked done. */
+ function meetingNotesOverdue(run, today) {
+ const day = isoDay(today) || localDay();
+ return (run && Array.isArray(run.notes) ? run.notes : []).filter(n => n.next && !n.done && n.due && n.due < day);
  }
 
  /** Default reminder channel: WhatsApp for an Indonesian company, email for a German one. */
@@ -3770,13 +3843,16 @@
  return { id: sh.id, ref: sh.ref, shipDate: sh.shipDate, clearanceDate: sh.clearanceDate, defs, items, open: shipmentOpenItems(c, sh).length };
  });
  const documents = {};
- runDocumentCatalog(c, day).forEach(d => {
+ runDocumentCatalog(c, day).filter(d => !d.personal).forEach(d => {
  const doc = run.documents[d.id] || {};
  documents[d.id] = { expiry: doc.expiry || '', notNeeded: !!doc.notNeeded, status: runDocumentStatus(doc, day) };
  });
+ // Meeting notes are shared. owner is turned round: 'us' in the case is 'partner' for the reader of this view.
+ const flip = { us: 'partner', partner: 'us', both: 'both' };
+ const notes = run.notes.filter(n => n.agreed || n.next).map(n => ({ id: n.id, date: n.date, agreed: n.agreed, next: n.next, owner: flip[n.owner] || 'both', due: n.due, done: n.done }));
  const quality = run.quality.filter(q => q.status === 'open')
  .map(q => ({ id: q.id, date: q.date, shipmentRef: q.shipmentRef, problem: q.problem, status: q.status }));
- return { milestones, shipments, documents, quality, calendar: upcomingCalendar(day).map(e => e.id) };
+ return { milestones, shipments, documents, quality, notes, calendar: upcomingCalendar(day).map(e => e.id) };
  }
 
  /**
@@ -3811,6 +3887,7 @@
  });
  addQualityEntry(c, id, { date: at(-40), shipmentRef: 'Samples', problem: 'Two sample parts outside the drawing tolerance.', cause: 'Old tool used for the sample run.', fix: 'New samples made with the series tool.', prevent: 'Tool check added before every sample run.', status: 'closed' });
  addQualityEntry(c, id, { date: at(-3), shipmentRef: 'SH-001', problem: 'Noise on 40 brake pads at the incoming inspection.' });
+ addMeetingNote(c, id, { date: at(-10), agreed: 'Trial order of 500 brake pad sets confirmed; packaging in the partner\'s language.', next: 'Send the packaging artwork for approval.', owner: 'us', due: at(-2) });
  return c.partnerRun[id];
  }
 
@@ -4238,6 +4315,11 @@
  addQualityEntry,
  updateQualityEntry,
  removeQualityEntry,
+ MEETING_NOTE_OWNERS,
+ addMeetingNote,
+ updateMeetingNote,
+ removeMeetingNote,
+ meetingNotesOverdue,
  reminderChannelFor,
  setReminderChannel,
  upcomingCalendar,

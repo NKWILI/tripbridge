@@ -10,10 +10,12 @@
   const TB = window.TBCase || null;
   const LANGS = ['en', 'de', 'id'];
   const SPEEDS = [1, 1.25, 1.5];
-  const SERIES_KEYS = { free: 'learn_series_free', de_id: 'learn_series_de_id', id_de: 'learn_series_id_de', after: 'learn_series_after' };
+  const SERIES_KEYS = { free: 'learn_series_free', de_id: 'learn_series_de_id', id_de: 'learn_series_id_de', after: 'learn_series_after', both: 'learn_series_both' };
+  const CTX_RE = /^[A-Za-z0-9_-]{1,40}$/;
+  const STEP2_KINDS = ['doc', 'risk'];
   const ID_RE = /^[a-z][0-9]$/;
 
-  const player = { courseId: null, idx: 0, playing: false, elapsed: 0, speed: 1, sub: 'en', subChosen: false, timer: null, last: 0, gate: false, returnPage: null, more: false, toLibrary: false };
+  const player = { courseId: null, idx: 0, playing: false, elapsed: 0, speed: 1, sub: 'en', subChosen: false, timer: null, last: 0, gate: false, returnPage: null, more: false, toLibrary: false, ctx: null, ctxAdded: false };
 
   /* ——— Helpers ——— */
 
@@ -83,7 +85,7 @@
     Object.values(c.partnerReadiness).forEach(pr => (pr && Array.isArray(pr.items) ? pr.items : []).forEach(i => {
       const r = TB.assessmentResponseFromItem(i);
       if (r !== 'missing' && r !== 'needs_verification') return;
-      const id = LD.lessonForReadiness(i.id, dest);
+      const id = LD.lessonForReadiness(i.id, dest, pr.side);
       if (id) out.add(id);
     }));
     return [...out];
@@ -120,6 +122,7 @@
       ${p ? `<img src="${safe(p.file)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : ''}
       <span class="lx-th-shade"></span>
       <span class="lx-th-kind">${safe(t('learn_kind_' + co.kind))}</span>
+      ${co.badge ? `<span class="lx-th-badge">${safe(co.badge)}</span>` : ''}
       ${isLocked ? `<span class="lx-th-lock">${tbIcon('lock', 12)}${size === 'lg' ? ' ' + safe(t('plan_' + planNeeded(co.id))) : ''}</span>` : done ? `<span class="lx-th-lock is-done">${tbIcon('check', 12)}</span>` : ''}
       ${size === 'lg' ? `<span class="lx-th-title">${safe(txt(co.title, uiLang()))}</span>` : ''}
       <span class="lx-th-time">${fmtTime(LD.totalSeconds(co))}</span>
@@ -149,13 +152,15 @@
   }
 
   /** Compact card used in the journey steps. chapter: index the video opens at. */
-  function miniCard(courseId, chapter, label) {
+  function miniCard(courseId, chapter, label, ctx) {
     const co = LD.course(courseId);
     if (!co) return '';
     const ch = Math.max(0, Math.min(co.chapters.length - 1, Number(chapter) || 0));
     const lang = uiLang();
+    const withCtx = ctx && CTX_RE.test(String(ctx.partnerId)) && CTX_RE.test(String(ctx.itemId));
+    const open = withCtx ? `openLesson('${co.id}',${ch},'${ctx.partnerId}','${ctx.itemId}')` : `openLesson('${co.id}',${ch})`;
     const from = ch > 0 ? `<span class="lx-mini-from">${safe(t('learn_from_chapter', { n: ch + 1 }))}: ${safe(txt({ en: co.chapters[ch].en.t, de: co.chapters[ch].de.t, id: co.chapters[ch].id.t }, lang))}</span>` : '';
-    return `<button type="button" class="lx-mini" onclick="openLesson('${co.id}',${ch})" aria-label="${label ? safe(label) + ': ' : ''}${safe(txt(co.title, lang))}. ${safe(a11yMeta(co))}">
+    return `<button type="button" class="lx-mini" onclick="${open}" aria-label="${label ? safe(label) + ': ' : ''}${safe(txt(co.title, lang))}. ${safe(a11yMeta(co))}">
       ${thumbHtml(co, 'sm')}
       <span class="lx-mini-text">
         ${label ? `<span class="lx-mini-label">${safe(label)}</span>` : ''}
@@ -172,11 +177,13 @@
     return miniCard(courseId, chapter, t('learn_step_video'));
   };
 
-  window.tbReadinessLessonChip = function (itemId) {
+  /** Open readiness item → its risk video; opened from here, the video can add the question to the request. */
+  window.tbReadinessLessonChip = function (itemId, partnerId, side) {
     const c = ac();
     const dest = c && TB && TB.importDestinationForCase ? TB.importDestinationForCase(c) : null;
-    const id = LD.lessonForReadiness(itemId, dest);
-    return id ? `<div class="lx-chip-row">${miniCard(id, 0, t('learn_risk_video'))}</div>` : '';
+    const id = LD.lessonForReadiness(itemId, dest, typeof side === 'string' ? side : undefined);
+    const ctx = partnerId != null && LD.course(id) && LD.course(id).kind === 'risk' ? { partnerId, itemId } : null;
+    return id ? `<div class="lx-chip-row">${miniCard(id, 0, t('learn_risk_video'), ctx)}</div>` : '';
   };
 
   window.tbRequirementLessonCard = function (reqId) {
@@ -204,6 +211,14 @@
     const mine = caseSeries();
     const other = mine === 'de_id' ? 'id_de' : 'de_id';
     const order = ['free', mine, 'after', other];
+    const route = co => !STEP2_KINDS.includes(co.kind);
+    const docs = LD.COURSES.filter(co => co.kind === 'doc').sort((a, b) => (a.series === mine ? 0 : 1) - (b.series === mine ? 0 : 1));
+    const risks = LD.COURSES.filter(co => co.kind === 'risk');
+    const step2Section = (key, list, lead) => `<section class="lx-series" aria-labelledby="lxSeries_${key}">
+          <div class="lx-series-head"><h2 id="lxSeries_${key}">${safe(t('learn_row_' + key))}</h2></div>
+          <p class="lx-series-lead">${safe(t(lead))}</p>
+          <ul class="lx-grid">${list.map(libraryCard).join('')}</ul>
+        </section>`;
     const learned = learnedMap();
     const total = LD.COURSES.length;
     const done = LD.COURSES.filter(co => learned[co.id]).length;
@@ -219,8 +234,8 @@
             <h2 id="lxSeries_${series}">${safe(t(SERIES_KEYS[series]))}</h2>
             ${series === mine ? `<span class="lx-tag is-in">${safe(t('learn_for_you'))}</span>` : ''}
           </div>
-          <ul class="lx-grid">${LD.COURSES.filter(co => co.series === series).map(libraryCard).join('')}</ul>
-        </section>`).join('')}
+          <ul class="lx-grid">${LD.COURSES.filter(co => co.series === series && route(co)).map(libraryCard).join('')}</ul>
+        </section>${series === mine ? step2Section('docs', docs, 'learn_row_docs_lead') + step2Section('risks', risks, 'learn_row_risks_lead') : ''}`).join('')}
       <details class="lx-credits">
         <summary>${safe(t('learn_photo_credits'))}</summary>
         <ul>${used.map(k => `<li>${photoCredit(k)}</li>`).join('')}</ul>
@@ -374,6 +389,7 @@
       play.textContent = t(player.playing ? 'learn_pause' : finished(co) ? 'learn_replay' : 'learn_play');
       play.setAttribute('aria-pressed', String(player.playing));
     }
+    paintCtx();
     if (focusInStage || (lost && (lost.disabled || !document.body.contains(lost)))) {
       const target = player.gate ? stage.querySelector('.lx-pw .btn') : play;
       if (target) target.focus();
@@ -405,7 +421,13 @@
       <button type="button" class="lx-linkbtn lx-desc-toggle" id="lxMore" aria-expanded="${player.more}" aria-controls="lxDescMore" onclick="lessonMore()">${safe(t(player.more ? 'learn_show_less' : 'learn_show_more'))}</button>
       <div id="lxDescMore"${player.more ? '' : ' hidden'}>
         ${reqs.length ? `<h3>${safe(t('learn_docs_covered'))}</h3>
-          <div class="lx-doc-chips">${reqs.map(id => `<button type="button" class="lx-doc-chip" onclick="openTradeRequirement('${id}')">${safe(reqName(id))}</button>`).join('')}</div>` : ''}
+          <div class="lx-doc-chips">${reqs.map(id => {
+            const ex = LD.requirementLesson(id);
+            if (ex && ex.id !== co.id && LD.course(ex.id) && LD.course(ex.id).kind === 'doc') {
+              return `<button type="button" class="lx-doc-chip" onclick="openLesson('${ex.id}')">${tbIcon(locked(ex.id) ? 'lock' : 'video', 12)} ${safe(reqName(id))}<span class="sr-only"> — ${safe(t('learn_doc_explainer'))}</span></button>`;
+            }
+            return `<button type="button" class="lx-doc-chip" onclick="openTradeRequirement('${id}')">${tbIcon('trade', 12)} ${safe(co.kind === 'doc' ? t('learn_doc_open') : reqName(id))}</button>`;
+          }).join('')}</div>` : ''}
         <h3>${safe(t('learn_chapters_title'))}</h3>
         <ol class="lx-chapters">${co.chapters.map((c2, i) => {
           const lk = isLocked && i > 0;
@@ -434,6 +456,34 @@
       <h2 id="lxNextTitle">${safe(t('learn_up_next'))}</h2>
       <div class="lx-next-list">${ids.map(id => miniCard(id, 0)).join('')}</div>
     </aside>`;
+  }
+
+  function ctxPartner() {
+    const ctx = player.ctx;
+    if (!ctx || typeof companies === 'undefined' || !Array.isArray(companies)) return null;
+    return companies.find(x => String(x.id) === String(ctx.partnerId)) || null;
+  }
+
+  /** Opened from a partner's open readiness item: after the last chapter, add the question to the request. */
+  function ctxHtml(co) {
+    const partner = ctxPartner();
+    if (co.kind !== 'risk' || !partner || typeof window.tbReadyRequestAdd !== 'function') return '';
+    const added = typeof window.tbReadyRequestHas === 'function' && window.tbReadyRequestHas(player.ctx.partnerId, player.ctx.itemId);
+    const name = partner.name || '';
+    return `<div class="lx-ctx" id="lxCtx" hidden>
+      <p>${tbIcon('readiness', 15)} ${safe(t('learn_ctx_from', { partner: name }))}</p>
+      ${added
+        ? `<p class="lx-ctx-done" role="status">${tbIcon('check', 14)} ${safe(t(player.ctxAdded ? 'learn_ctx_added' : 'learn_ctx_already', { partner: name }))}</p>
+           <button type="button" class="btn small outline" onclick="lessonCtxOpen()">${safe(t('learn_ctx_open'))}</button>`
+        : `<button type="button" class="btn small" id="lxCtxAdd" onclick="lessonCtxAdd()">${safe(t('learn_ctx_add', { partner: name }))}</button>`}
+    </div>`;
+  }
+
+  function paintCtx() {
+    const box = byId('lxCtx');
+    const co = LD.course(player.courseId);
+    if (!box || !co) return;
+    box.hidden = player.gate || player.idx !== co.chapters.length - 1;
   }
 
   /** The whole watch page; rebuilt on open, language, plan or subtitle change. Keeps focus. */
@@ -468,7 +518,8 @@
             </div>
           </div>
           <h1 class="lx-watch-title" id="learnTitle" lang="${sub}">${safe(txt(co.title, sub))}</h1>
-          <p class="lx-demo">${tbIcon('shield-check', 14)} ${safe(t('learn_demo_note'))}</p>
+          <p class="lx-demo">${tbIcon('shield-check', 14)} ${safe(t('learn_demo_note'))}${co.kind === 'risk' ? ` ${safe(t('learn_fictional_note'))}` : ''}</p>
+          ${ctxHtml(co)}
           ${guided() ? `<a class="btn small outline lx-share" href="${safe(shareUrl)}" target="_blank" rel="noopener noreferrer">${safe(t('learn_share_wa'))}</a>` : ''}
           ${descriptionHtml(co)}
           ${typeof window.tbWorkshopCard === 'function' ? window.tbWorkshopCard(co.id) : ''}
@@ -500,9 +551,11 @@
     } catch (e) { /* file:// or sandbox */ }
   }
 
-  function showLesson(id, chapter, push) {
+  function showLesson(id, chapter, push, ctx) {
     const co = LD.course(id);
     if (!co) return;
+    player.ctx = ctx && co.kind === 'risk' ? ctx : null;
+    player.ctxAdded = false;
     if (currentPage !== 'learn') player.returnPage = currentPage;
     const ch = Math.max(0, Math.min(co.chapters.length - 1, Number(chapter) || 0));
     stopTimer();
@@ -522,9 +575,38 @@
     if (focus && !modalOpen) focus.focus();
   }
 
-  window.openLesson = function (id, chapter) {
+  window.openLesson = function (id, chapter, partnerId, itemId) {
     if (!ID_RE.test(String(id))) return;
-    showLesson(id, chapter, true);
+    const ctx = CTX_RE.test(String(partnerId)) && CTX_RE.test(String(itemId)) ? { partnerId: String(partnerId), itemId: String(itemId) } : null;
+    showLesson(id, chapter, true, ctx);
+  };
+
+  window.lessonCtxAdd = function () {
+    const ctx = player.ctx;
+    if (!ctx || typeof window.tbReadyRequestAdd !== 'function') return;
+    if (!window.tbReadyRequestAdd(ctx.partnerId, ctx.itemId)) return;
+    player.ctxAdded = true;
+    window.renderLearn();
+    const live = byId('lxLive');
+    const partner = ctxPartner();
+    if (live) live.textContent = t('learn_ctx_added', { partner: partner ? partner.name || '' : '' });
+    const next = document.querySelector('#lxCtx .btn');
+    if (next) next.focus();
+  };
+
+  window.lessonCtxOpen = function () {
+    const ctx = player.ctx;
+    leaveWatch();
+    setHash(null);
+    go('readiness');
+    if (!ctx) return;
+    const c = ac();
+    const sel = c && Array.isArray(c.selectedPartners) ? c.selectedPartners[0] : null;
+    if (String(sel) !== String(ctx.partnerId) && typeof window.readySwitchPartner === 'function') window.readySwitchPartner(ctx.partnerId);
+    setTimeout(() => {
+      const el = document.querySelector(`[data-open="${ctx.itemId}"]`);
+      if (el) el.scrollIntoView({ block: 'center', behavior: reducedMotion() ? 'auto' : 'smooth' });
+    }, 60);
   };
 
   function leaveWatch() {

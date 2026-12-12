@@ -5,7 +5,9 @@
  *
  * series: 'free' | 'de_id' (German company, goods to Indonesia) | 'id_de' (Indonesian company, goods to Germany) | 'after'
  *         | 'both' (partner risk videos, either direction)
- * kind 'doc': a document explainer for one trade-data.js requirement (`req`); kind 'risk': a partner-readiness risk.
+ * kind 'doc': a document explainer for one trade-data.js requirement (`req`); kind 'risk': a partner-readiness risk;
+ * kind 'case': a fictional case told from both sides (`help`: where the app helps); kind 'briefing': a dated rule
+ * briefing for Trade Intelligence (`eventId`: calendar-data.js event that gives its date and status).
  * sources: keys of TBTradeData.OFFICIAL, or of LOCAL_SOURCES below.
  */
 (function (global) {
@@ -42,7 +44,7 @@
         ch('calendar',
           ['GSP ends for Indonesia', 'From 1 January 2027 Indonesia is no longer in the EU GSP (Regulation (EU) 2025/1951). Goods clearing EU customs from that day no longer get GSP preferences.'],
           ['Das APS endet für Indonesien', 'Ab dem 1. Januar 2027 ist Indonesien nicht mehr im EU-APS (Verordnung (EU) 2025/1951). Ware, die ab diesem Tag in der EU abgefertigt wird, erhält keine APS-Präferenzen mehr.'],
-          ['GSP berakhir untuk Indonesia', 'Mulai 1 Januari 2027 Indonesia tidak lagi termasuk GSP UE (Regulasi (UE) 2025/1951). Barang yang diurus bea cukai UE mulai hari itu tidak lagi mendapat preferensi GSP.']),
+          ['GSP berakhir untuk Indonesia', 'Mulai 1 Januari 2027 Indonesia tidak lagi termasuk GSP UE (Peraturan (UE) 2025/1951). Barang yang diurus bea cukai UE mulai hari itu tidak lagi mendapat preferensi GSP.']),
         ch('trade',
           ['CEPA: signed, not yet in force', 'IEU–CEPA was signed on 21 November 2026. Provisional application is targeted for 1 January 2027, but it is not final until both sides complete their procedures.'],
           ['CEPA: unterzeichnet, noch nicht in Kraft', 'IEU–CEPA wurde am 21. November 2026 unterzeichnet. Die vorläufige Anwendung ist für den 1. Januar 2027 angestrebt. Endgültig ist das erst, wenn beide Seiten ihre Verfahren abgeschlossen haben.'],
@@ -521,7 +523,7 @@
         ch('calendar',
           ['Who is involved, and until when', 'The Indonesian exporter and the EU importer. Only for goods clearing EU customs up to 31 December 2026: from 1 January 2027 Indonesia is no longer in the EU GSP (Regulation (EU) 2025/1951).'],
           ['Wer beteiligt ist und bis wann', 'Der indonesische Exporteur und der EU-Importeur. Nur für Ware, die bis zum 31. Dezember 2026 in der EU abgefertigt wird: Ab dem 1. Januar 2027 ist Indonesien nicht mehr im EU-APS (Verordnung (EU) 2025/1951).'],
-          ['Siapa yang terlibat dan sampai kapan', 'Eksportir Indonesia dan importir UE. Hanya untuk barang yang diurus bea cukai UE sampai 31 Desember 2026: mulai 1 Januari 2027 Indonesia tidak lagi termasuk GSP UE (Regulasi (UE) 2025/1951).']),
+          ['Siapa yang terlibat dan sampai kapan', 'Eksportir Indonesia dan importir UE. Hanya untuk barang yang diurus bea cukai UE sampai 31 Desember 2026: mulai 1 Januari 2027 Indonesia tidak lagi termasuk GSP UE (Peraturan (UE) 2025/1951).']),
         ch('lightbulb',
           ['After 31 December 2026', 'A wrong preference claim creates a duty risk, and after the GSP exit no GSP claim is possible. CEPA is signed but not yet in force, and a REX registration does not carry over to CEPA automatically. Still to check: does the product qualify, and will clearance happen before 1 January 2027?'],
           ['Nach dem 31. Dezember 2026', 'Ein falscher Präferenzantrag ist ein Zollrisiko, und nach dem APS-Austritt ist kein APS-Antrag mehr möglich. CEPA ist unterzeichnet, aber noch nicht in Kraft, und eine REX-Registrierung gilt nicht automatisch für CEPA weiter. Noch zu prüfen: Erfüllt das Produkt die Regeln, und erfolgt die Abfertigung vor dem 1. Januar 2027?'],
@@ -679,10 +681,215 @@
 
   COURSES.push(...DOC_COURSES, ...RISK_COURSES);
 
+  /* ——— Step 3: case stories, "Two sides of one story" (4 chapters; fictional; culture points only from culture.js) ——— */
+  const CASE_DESC = {
+    en: 'One situation, seen from the German and the Indonesian side, and what helped. A fictional example case.',
+    de: 'Eine Situation aus deutscher und aus indonesischer Sicht, und was geholfen hat. Ein fiktiver Beispielfall.',
+    id: 'Satu situasi dari sisi Jerman dan sisi Indonesia, serta apa yang membantu. Contoh kasus fiktif.'
+  };
+  const CASE_COURSES = [
+    {
+      id: 'c1', thumb: 'brake', kind: 'case', series: 'both', minutes: 3, sources: ['culture', 'insw'], help: { lesson: 'e6' },
+      title: { en: 'The question nobody asked', de: 'Die Frage, die niemand gestellt hat', id: 'Pertanyaan yang tidak pernah diajukan' },
+      desc: CASE_DESC,
+      chapters: [
+        ch('readiness',
+          ['What happened', 'A German brake-parts maker and a Jakarta distributor agree on a first order. In the meeting the German side asks: “You will check SNI, right?” The answer is a friendly “yes”. Weeks later the broker asks whether mandatory SNI applies to this 8-digit BTKI line. Nobody has checked.'],
+          ['Was passiert ist', 'Ein deutscher Bremsteilehersteller und ein Händler in Jakarta vereinbaren einen ersten Auftrag. Im Gespräch fragt die deutsche Seite: „Sie prüfen SNI, oder?“ Die Antwort ist ein freundliches „Ja“. Wochen später fragt der Zollagent, ob für diese 8-stellige BTKI-Position eine SNI-Pflicht gilt. Niemand hat es geprüft.'],
+          ['Apa yang terjadi', 'Produsen suku cadang rem dari Jerman dan distributor di Jakarta menyepakati pesanan pertama. Dalam pertemuan, pihak Jerman bertanya: "Anda akan cek SNI, kan?" Jawabannya "ya" yang ramah. Beberapa minggu kemudian PPJK bertanya apakah SNI wajib berlaku untuk pos BTKI 8 digit ini. Ternyata belum ada yang mengecek.']),
+        ch('culture',
+          ['How the German side saw it', '“We asked, they said yes, so it was handled.” For the German side, a yes in a meeting is a commitment, and an open problem is raised at once. If there were a problem, they expected to hear it directly.'],
+          ['Wie die deutsche Seite es sah', '„Wir haben gefragt, sie haben Ja gesagt, also war es erledigt.“ Für die deutsche Seite ist ein Ja im Gespräch eine Zusage, und ein offenes Problem wird sofort angesprochen. Bei einem Problem erwartete sie, es direkt zu hören.'],
+          ['Bagaimana pihak Jerman melihatnya', '"Kami sudah bertanya, mereka bilang ya, jadi sudah beres." Bagi pihak Jerman, "ya" dalam pertemuan adalah komitmen, dan masalah yang ada langsung disampaikan. Kalau ada masalah, mereka berharap mendengarnya langsung.']),
+        ch('culture',
+          ['How the Indonesian side saw it', '“We said we would look into it.” The yes meant “we heard you”. When the check turned out to be complicated, raising it felt like bringing bad news to a new partner, so the team waited for a better moment.'],
+          ['Wie die indonesische Seite es sah', '„Wir haben gesagt, dass wir uns darum kümmern.“ Das Ja hieß „Wir haben Sie gehört“. Als die Prüfung kompliziert wurde, fühlte es sich an, als bringe man einem neuen Partner schlechte Nachrichten, also wartete das Team auf einen besseren Moment.'],
+          ['Bagaimana pihak Indonesia melihatnya', '"Kami bilang akan kami pelajari." "Ya" itu berarti "kami mendengar Anda". Ketika pengecekannya ternyata rumit, menyampaikannya terasa seperti membawa kabar buruk kepada mitra baru, jadi tim menunggu saat yang lebih tepat.']),
+        ch('lightbulb',
+          ['What helped', 'They turned the question into a written request with a name and a date: which 8-digit BTKI line, and does mandatory SNI apply to it? A short call in private made it easy to say “not checked yet”. SNI is never automatic, so the check is worth asking for.'],
+          ['Was geholfen hat', 'Sie machten aus der Frage eine schriftliche Anfrage mit Name und Termin: Welche 8-stellige BTKI-Position, und gilt dafür eine SNI-Pflicht? Ein kurzes Telefonat unter vier Augen machte es leicht, „noch nicht geprüft“ zu sagen. SNI ist nie automatisch, darum lohnt sich die Nachfrage.'],
+          ['Apa yang membantu', 'Mereka mengubah pertanyaan itu menjadi permintaan tertulis dengan nama dan tanggal: pos BTKI 8 digit yang mana, dan apakah SNI wajib berlaku? Telepon singkat secara pribadi membuat mudah untuk mengatakan "belum dicek". SNI tidak pernah otomatis, jadi pengecekan ini layak diminta.'])
+      ]
+    },
+    {
+      id: 'c2', thumb: 'jakarta', kind: 'case', series: 'both', minutes: 3, sources: ['culture'], help: { page: 'meetings' },
+      title: { en: 'The wrong person in the room', de: 'Die falsche Person im Raum', id: 'Orang yang salah di ruangan' },
+      desc: CASE_DESC,
+      chapters: [
+        ch('meetings',
+          ['What happened', 'A German supplier sends its best application engineer to Jakarta for the first meeting. The owner of the Indonesian distributor joins briefly, is polite, and leaves after ten minutes. The rest of the meeting is friendly, but no one on the Indonesian side will commit to anything.'],
+          ['Was passiert ist', 'Ein deutscher Zulieferer schickt seinen besten Anwendungsingenieur zum ersten Gespräch nach Jakarta. Der Inhaber des indonesischen Händlers kommt kurz dazu, ist höflich und geht nach zehn Minuten. Der Rest des Gesprächs ist freundlich, aber niemand auf indonesischer Seite sagt etwas zu.'],
+          ['Apa yang terjadi', 'Pemasok Jerman mengirim insinyur aplikasi terbaiknya ke Jakarta untuk pertemuan pertama. Pemilik distributor Indonesia hadir sebentar, bersikap sopan, lalu pergi setelah sepuluh menit. Sisa pertemuan berjalan ramah, tetapi tidak ada pihak Indonesia yang mau memberi komitmen.']),
+        ch('culture',
+          ['How the German side saw it', '“We sent our expert, not a salesperson. Expertise counts more than a title.” On the German side, decisions are delegated to the responsible manager, and the engineer is trusted to agree on the technical points.'],
+          ['Wie die deutsche Seite es sah', '„Wir haben unseren Experten geschickt, keinen Verkäufer. Fachwissen zählt mehr als ein Titel.“ Auf deutscher Seite werden Entscheidungen an die verantwortliche Führungskraft delegiert, und dem Ingenieur wird zugetraut, die technischen Punkte zu vereinbaren.'],
+          ['Bagaimana pihak Jerman melihatnya', '"Kami mengirim ahli kami, bukan tenaga penjual. Keahlian lebih penting daripada jabatan." Di pihak Jerman, keputusan didelegasikan kepada manajer yang bertanggung jawab, dan insinyur dipercaya untuk menyepakati hal teknis.']),
+        ch('culture',
+          ['How the Indonesian side saw it', '“The owner expected to meet someone at the same level.” Decisions sit with the director or owner. Without a counterpart of similar seniority, the owner stepped out politely, and junior staff could not commit on their own.'],
+          ['Wie die indonesische Seite es sah', '„Der Inhaber erwartete jemanden auf derselben Ebene.“ Entscheidungen liegen beim Direktor oder Inhaber. Ohne Gegenüber auf ähnlicher Ebene zog sich der Inhaber höflich zurück, und die Mitarbeitenden konnten nichts allein zusagen.'],
+          ['Bagaimana pihak Indonesia melihatnya', '"Pemilik berharap bertemu seseorang yang setingkat." Keputusan ada di tangan direktur atau pemilik. Tanpa lawan bicara yang setara, pemilik mundur dengan sopan, dan staf junior tidak dapat memberi komitmen sendiri.']),
+        ch('lightbulb',
+          ['What helped', 'For the second visit, the managing director came along with the engineer. The meeting opened with introductions by role and seniority, and seniors were addressed as Bapak / Ibu. The distributor, in turn, said beforehand who would attend and who decides. Now both sides agree on this before each trip and prepare the meeting in TripBridge.'],
+          ['Was geholfen hat', 'Zum zweiten Besuch kam die Geschäftsführung mit dem Ingenieur. Das Gespräch begann mit einer Vorstellung nach Rolle und Ebene, und Ältere wurden mit Bapak / Ibu angesprochen. Der Händler sagte seinerseits vorab, wer teilnimmt und wer entscheidet. Jetzt klären beide Seiten das vor jeder Reise und bereiten das Gespräch in TripBridge vor.'],
+          ['Apa yang membantu', 'Pada kunjungan kedua, direktur pelaksana ikut bersama insinyur. Pertemuan dibuka dengan perkenalan menurut peran dan jabatan, dan yang senior disapa Bapak / Ibu. Distributor, sebaliknya, memberi tahu sebelumnya siapa yang hadir dan siapa yang memutuskan. Kini kedua pihak menyepakatinya sebelum setiap perjalanan dan menyiapkan pertemuan di TripBridge.'])
+      ]
+    },
+    {
+      id: 'c3', thumb: 'frankfurt', kind: 'case', series: 'both', minutes: 3, sources: ['culture'], help: { page: 'meetings' },
+      title: { en: 'The direct “no” in Frankfurt', de: 'Das direkte „Nein“ in Frankfurt', id: '"Tidak" yang lugas di Frankfurt' },
+      desc: CASE_DESC,
+      chapters: [
+        ch('meetings',
+          ['What happened', 'An Indonesian manufacturer visits a German buyer in Frankfurt. In front of six people, the buyer’s quality engineer says: “This sample does not meet our specification.” The Indonesian team goes quiet, and the meeting ends early.'],
+          ['Was passiert ist', 'Ein indonesischer Hersteller besucht einen deutschen Einkäufer in Frankfurt. Vor sechs Personen sagt der Qualitätsingenieur des Einkäufers: „Dieses Muster erfüllt unsere Spezifikation nicht.“ Das indonesische Team wird still, und das Gespräch endet früh.'],
+          ['Apa yang terjadi', 'Produsen Indonesia mengunjungi pembeli Jerman di Frankfurt. Di depan enam orang, insinyur mutu pembeli berkata: "Sampel ini tidak memenuhi spesifikasi kami." Tim Indonesia terdiam, dan pertemuan berakhir lebih cepat.']),
+        ch('culture',
+          ['How the German side saw it', '“A clear, factual answer saves everyone time.” In low-context communication, a direct “no” about the product is not meant personally. The engineer expected a technical discussion about how to fix it.'],
+          ['Wie die deutsche Seite es sah', '„Eine klare, sachliche Antwort spart allen Zeit.“ In der Low-Context-Kommunikation ist ein direktes „Nein“ zum Produkt nicht persönlich gemeint. Der Ingenieur erwartete eine technische Diskussion darüber, wie es sich beheben lässt.'],
+          ['Bagaimana pihak Jerman melihatnya', '"Jawaban yang jelas dan faktual menghemat waktu semua orang." Dalam komunikasi low-context, "tidak" yang lugas tentang produk tidak dimaksudkan secara pribadi. Insinyur itu mengharapkan diskusi teknis tentang cara memperbaikinya.']),
+        ch('culture',
+          ['How the Indonesian side saw it', '“Criticism in front of the whole group felt like a loss of face (malu).” Open disagreement in a group is usually avoided. The team needed time to discuss it among themselves before they could answer.'],
+          ['Wie die indonesische Seite es sah', '„Kritik vor der ganzen Gruppe fühlte sich wie ein Gesichtsverlust an (malu).“ Offener Widerspruch in der Gruppe wird meist vermieden. Das Team brauchte Zeit, um es intern zu besprechen, bevor es antworten konnte.'],
+          ['Bagaimana pihak Indonesia melihatnya', '"Kritik di depan seluruh kelompok terasa memalukan (malu)." Ketidaksetujuan terbuka dalam kelompok biasanya dihindari. Tim perlu waktu untuk membahasnya secara internal sebelum bisa menjawab.']),
+        ch('lightbulb',
+          ['What helped', 'Before the next visit, the buyer sent the specification questions in writing, and the technical gaps were first discussed in a small group. The Indonesian team, in turn, named one contact for technical questions and answered in writing within a week. A written summary confirmed what each side would change.'],
+          ['Was geholfen hat', 'Vor dem nächsten Besuch schickte der Einkäufer die Fragen zur Spezifikation schriftlich, und die technischen Lücken wurden zuerst in kleiner Runde besprochen. Das indonesische Team nannte seinerseits eine Ansprechperson für technische Fragen und antwortete innerhalb einer Woche schriftlich. Eine schriftliche Zusammenfassung bestätigte, was jede Seite ändert.'],
+          ['Apa yang membantu', 'Sebelum kunjungan berikutnya, pembeli mengirim pertanyaan spesifikasi secara tertulis, dan kekurangan teknis dibahas dulu dalam kelompok kecil. Tim Indonesia, sebaliknya, menunjuk satu kontak untuk pertanyaan teknis dan menjawab secara tertulis dalam seminggu. Ringkasan tertulis mengonfirmasi apa yang akan diubah setiap pihak.'])
+      ]
+    },
+    {
+      id: 'c4', thumb: 'port_de', kind: 'case', series: 'both', minutes: 3, sources: ['culture'], help: { page: 'followup' },
+      title: { en: 'The silent month', de: 'Der stille Monat', id: 'Sebulan tanpa kabar' },
+      desc: CASE_DESC,
+      chapters: [
+        ch('followup',
+          ['What happened', 'After a good first meeting, a German exporter sends an offer to an Indonesian distributor. Four weeks pass without a reply. The German side starts looking for another partner.'],
+          ['Was passiert ist', 'Nach einem guten ersten Gespräch schickt ein deutscher Exporteur ein Angebot an einen indonesischen Händler. Vier Wochen vergehen ohne Antwort. Die deutsche Seite sucht schon nach einem anderen Partner.'],
+          ['Apa yang terjadi', 'Setelah pertemuan pertama yang baik, eksportir Jerman mengirim penawaran kepada distributor Indonesia. Empat minggu berlalu tanpa balasan. Pihak Jerman mulai mencari mitra lain.']),
+        ch('culture',
+          ['How the German side saw it', '“We heard nothing, so we assumed the answer was no.” Decisions are sequential and documented, and one accountable person signs. The German side expected an explicit answer, even a “not yet”.'],
+          ['Wie die deutsche Seite es sah', '„Wir haben nichts gehört, also sind wir von einem Nein ausgegangen.“ Entscheidungen laufen nacheinander und schriftlich, und eine verantwortliche Person unterschreibt. Die deutsche Seite erwartete eine ausdrückliche Antwort, auch ein „noch nicht“.'],
+          ['Bagaimana pihak Jerman melihatnya', '"Kami tidak mendengar apa-apa, jadi kami kira jawabannya tidak." Keputusan berjalan bertahap dan tertulis, dan satu orang yang bertanggung jawab menandatangani. Pihak Jerman mengharapkan jawaban yang jelas, meskipun hanya "belum".']),
+        ch('culture',
+          ['How the Indonesian side saw it', '“We were still deciding together.” Consensus (musyawarah untuk mufakat) takes several meetings inside the company. Saying “not yet” felt impolite, and a final answer could only come once everyone agreed.'],
+          ['Wie die indonesische Seite es sah', '„Wir haben noch gemeinsam entschieden.“ Konsens (musyawarah untuk mufakat) braucht im Unternehmen mehrere Besprechungen. „Noch nicht“ zu sagen wirkte unhöflich, und eine endgültige Antwort konnte erst kommen, als alle zustimmten.'],
+          ['Bagaimana pihak Indonesia melihatnya', '"Kami masih memutuskan bersama." Konsensus (musyawarah untuk mufakat) memerlukan beberapa rapat di dalam perusahaan. Mengatakan "belum" terasa kurang sopan, dan jawaban akhir baru bisa datang setelah semua setuju.']),
+        ch('lightbulb',
+          ['What helped', 'A short written summary after the meeting, with a question the partner could answer in one line, kept the contact alive. The distributor replied: “Still deciding, answer by the end of the month.” Each open point was then tracked on its own.'],
+          ['Was geholfen hat', 'Eine kurze schriftliche Zusammenfassung nach dem Gespräch, mit einer Frage, die der Partner in einer Zeile beantworten konnte, hielt den Kontakt lebendig. Der Händler antwortete: „Wir entscheiden noch, Antwort bis Monatsende.“ Danach wurde jeder offene Punkt einzeln verfolgt.'],
+          ['Apa yang membantu', 'Ringkasan tertulis singkat setelah pertemuan, dengan pertanyaan yang bisa dijawab mitra dalam satu baris, menjaga kontak tetap hidup. Distributor membalas: "Kami masih memutuskan, jawaban paling lambat akhir bulan." Setelah itu setiap poin terbuka dipantau sendiri-sendiri.'])
+      ]
+    }
+  ];
+
+  /* ——— Step 3: rule briefings for Trade Intelligence (3 chapters). Dates and status are read from
+   * calendar-data.js ({d:event}, {s:event}, {last:event}) and trade-data.js ({signed}), never typed into the text. ——— */
+  const BRIEF_DESC = {
+    en: 'A dated rule briefing: what changes and when, who it affects, and what to do now.',
+    de: 'Ein datiertes Regel-Briefing: was sich wann ändert, wen es betrifft und was jetzt zu tun ist.',
+    id: 'Briefing aturan bertanggal: apa yang berubah dan kapan, siapa yang terdampak, dan apa yang perlu dilakukan sekarang.'
+  };
+  const BRIEF_COURSES = [
+    {
+      id: 'b1', eventId: 'cepa_ep_vote', thumb: 'frankfurt', kind: 'briefing', series: 'both', minutes: 2, sources: ['ecCepa'],
+      title: { en: 'CEPA: the European Parliament’s consent vote', de: 'CEPA: die Zustimmung des Europäischen Parlaments', id: 'CEPA: persetujuan Parlemen Eropa' },
+      desc: BRIEF_DESC,
+      chapters: [
+        ch('calendar',
+          ['What happens and when', 'The European Parliament’s consent vote on IEU–CEPA is planned for {d:cepa_ep_vote} (status: {s:cepa_ep_vote}). CEPA was signed on {signed}. It is not in force until the EU and Indonesia complete their procedures and notify each other.'],
+          ['Was passiert und wann', 'Die Abstimmung des Europäischen Parlaments über die Zustimmung zu IEU–CEPA ist für den {d:cepa_ep_vote} geplant (Status: {s:cepa_ep_vote}). CEPA wurde am {signed} unterzeichnet. In Kraft ist es erst, wenn die EU und Indonesien ihre Verfahren abgeschlossen und sich gegenseitig notifiziert haben.'],
+          ['Apa yang terjadi dan kapan', 'Pemungutan suara persetujuan Parlemen Eropa atas IEU–CEPA direncanakan pada {d:cepa_ep_vote} (status: {s:cepa_ep_vote}). CEPA ditandatangani pada {signed}. CEPA belum berlaku sampai UE dan Indonesia menyelesaikan prosedurnya dan saling memberi notifikasi.']),
+        ch('partners',
+          ['Who it affects', 'Mainly Indonesian exporters and their EU importers: GSP ends for goods clearing EU customs from {d:gsp_end}, and the vote is one step towards CEPA applying from that day. Indonesia aims to finish its own ratification by the end of December.'],
+          ['Wen es betrifft', 'Vor allem indonesische Exporteure und ihre EU-Importeure: Das APS endet für Ware, die ab dem {d:gsp_end} in der EU abgefertigt wird, und die Abstimmung ist ein Schritt dazu, dass CEPA ab diesem Tag angewendet werden kann. Indonesien will seine eigene Ratifizierung bis Ende Dezember abschließen.'],
+          ['Siapa yang terdampak', 'Terutama eksportir Indonesia dan importir UE mereka: GSP berakhir untuk barang yang diurus bea cukai UE mulai {d:gsp_end}, dan pemungutan suara ini salah satu langkah agar CEPA dapat berlaku sejak hari itu. Indonesia menargetkan ratifikasinya selesai akhir Desember.']),
+        ch('lightbulb',
+          ['What to do now, and what we are watching', 'Plan shipments into the EU that clear after {last:gsp_end} for both cases: CEPA applies (if the product qualifies), or the normal EU duty (MFN) applies in a gap. Do not quote CEPA savings yet. We are watching the result of the vote and the official notices on entry into force.'],
+          ['Was jetzt zu tun ist und was wir beobachten', 'Sendungen in die EU, die nach dem {last:gsp_end} abgefertigt werden, für beide Fälle planen: CEPA gilt (wenn das Produkt die Voraussetzungen erfüllt), oder in einer Lücke gilt der normale EU-Zoll (Meistbegünstigung). Noch keine CEPA-Ersparnis nennen. Wir beobachten das Abstimmungsergebnis und die offiziellen Mitteilungen zum Inkrafttreten.'],
+          ['Yang perlu dilakukan dan yang kami pantau', 'Rencanakan pengiriman ke UE yang diurus setelah {last:gsp_end} untuk dua kemungkinan: CEPA berlaku (jika produk memenuhi syarat), atau bea masuk UE normal (MFN) berlaku pada masa jeda. Jangan dulu menyebut penghematan CEPA. Kami memantau hasil pemungutan suara dan pengumuman resmi tentang mulai berlakunya.'])
+      ]
+    },
+    {
+      id: 'b2', eventId: 'gsp_end', thumb: 'port_de', kind: 'briefing', series: 'both', minutes: 2, sources: ['gspExit', 'gsp', 'ecCepa'],
+      title: { en: 'GSP ends for Indonesia; the CEPA target date', de: 'Das APS endet für Indonesien; das CEPA-Zieldatum', id: 'GSP berakhir untuk Indonesia; target tanggal CEPA' },
+      desc: BRIEF_DESC,
+      chapters: [
+        ch('calendar',
+          ['What changes and when', 'From {d:gsp_end} Indonesia is no longer in the EU GSP (Regulation (EU) 2025/1951; status: {s:gsp_end}). Provisional application of CEPA is targeted for {d:cepa_target} (status: {s:cepa_target}), but it is not final until both sides notify.'],
+          ['Was sich ändert und wann', 'Ab dem {d:gsp_end} ist Indonesien nicht mehr im EU-APS (Verordnung (EU) 2025/1951; Status: {s:gsp_end}). Die vorläufige Anwendung von CEPA ist für den {d:cepa_target} angestrebt (Status: {s:cepa_target}); endgültig ist sie aber erst nach der Notifizierung beider Seiten.'],
+          ['Apa yang berubah dan kapan', 'Mulai {d:gsp_end} Indonesia tidak lagi termasuk GSP UE (Peraturan (UE) 2025/1951; status: {s:gsp_end}). Penerapan sementara CEPA ditargetkan pada {d:cepa_target} (status: {s:cepa_target}), tetapi belum final sampai kedua pihak memberi notifikasi.']),
+        ch('partners',
+          ['Who it affects', 'Indonesian exporters and EU importers of Indonesian parts. GSP preferences only apply to consignments clearing EU customs up to {last:gsp_end}, and only if the product qualified. A REX registration under GSP does not carry over to CEPA automatically.'],
+          ['Wen es betrifft', 'Indonesische Exporteure und EU-Importeure indonesischer Teile. APS-Präferenzen gelten nur für Sendungen, die bis zum {last:gsp_end} in der EU abgefertigt werden, und nur, wenn das Produkt die Voraussetzungen erfüllte. Eine REX-Registrierung für das APS gilt nicht automatisch für CEPA weiter.'],
+          ['Siapa yang terdampak', 'Eksportir Indonesia dan importir UE untuk suku cadang Indonesia. Preferensi GSP hanya berlaku untuk kiriman yang diurus bea cukai UE sampai {last:gsp_end}, dan hanya jika produknya memenuhi syarat. Registrasi REX untuk GSP tidak otomatis berlaku untuk CEPA.']),
+        ch('lightbulb',
+          ['What to do now, and what we are watching', 'If CEPA does not apply on {d:cepa_target}, the normal EU duty (MFN) applies in the gap: plan for both. After entry into force, a CEPA preference needs the product-specific origin rules in the legal text. We are watching the official notices from the EU and Indonesia.'],
+          ['Was jetzt zu tun ist und was wir beobachten', 'Gilt CEPA am {d:cepa_target} noch nicht, gilt in der Lücke der normale EU-Zoll (Meistbegünstigung): für beide Fälle planen. Nach dem Inkrafttreten braucht eine CEPA-Präferenz die produktspezifischen Ursprungsregeln im Abkommenstext. Wir beobachten die offiziellen Mitteilungen der EU und Indonesiens.'],
+          ['Yang perlu dilakukan dan yang kami pantau', 'Jika CEPA belum berlaku pada {d:cepa_target}, bea masuk UE normal (MFN) berlaku pada masa jeda: rencanakan untuk keduanya. Setelah berlaku, preferensi CEPA memerlukan aturan asal barang khusus produk dalam teks perjanjian. Kami memantau pengumuman resmi dari UE dan Indonesia.'])
+      ]
+    },
+    {
+      id: 'b3', eventId: 'gsp_end', thumb: 'port_id', kind: 'briefing', series: 'both', minutes: 2, sources: ['a2m', 'insw', 'ecCepa'],
+      title: { en: 'Before the change: check your product codes', de: 'Vor der Änderung: Warencodes prüfen', id: 'Sebelum perubahan: cek kode barang Anda' },
+      desc: BRIEF_DESC,
+      chapters: [
+        ch('clipboard-list',
+          ['Why now', 'Whether CEPA or the normal EU duty (MFN) applies from {d:gsp_end}, it is decided per product code. A 6-digit research code is not enough: the EU uses the verified CN/TARIC line, Indonesia the verified 8-digit BTKI line.'],
+          ['Warum jetzt', 'Ob ab dem {d:gsp_end} CEPA oder der normale EU-Zoll (Meistbegünstigung) gilt, entscheidet sich je Warencode. Ein 6-stelliger Recherchecode reicht nicht: Die EU nutzt die geprüfte KN/TARIC-Position, Indonesien die geprüfte 8-stellige BTKI-Position.'],
+          ['Mengapa sekarang', 'Apakah CEPA atau bea masuk UE normal (MFN) yang berlaku mulai {d:gsp_end}, ditentukan per kode barang. Kode riset 6 digit tidak cukup: UE memakai pos CN/TARIC yang diverifikasi, Indonesia memakai pos BTKI 8 digit yang diverifikasi.']),
+        ch('partners',
+          ['Who does it', 'On each side, the importer and their customs broker confirm the code. You can help by sending the exact product description and technical data, so both sides classify the same part.'],
+          ['Wer es macht', 'Auf jeder Seite bestätigen der Importeur und sein Zollagent den Code. Sie können helfen, indem Sie die genaue Produktbeschreibung und technische Daten schicken, damit beide Seiten dasselbe Teil einreihen.'],
+          ['Siapa yang mengerjakan', 'Di tiap pihak, importir bersama agen bea cukainya mengonfirmasi kode. Anda bisa membantu dengan mengirim deskripsi produk yang tepat dan data teknisnya, agar kedua pihak mengklasifikasikan suku cadang yang sama.']),
+        ch('lightbulb',
+          ['What to do now', 'Look up the CN code on Access2Markets and the BTKI code in INSW/INTR, then record the classification in Trade preparation. CEPA tariff staging per product is set out in the schedules annexed to the agreement: check your own code there before quoting any saving.'],
+          ['Was jetzt zu tun ist', 'Den KN-Code in Access2Markets und den BTKI-Code in INSW/INTR nachschlagen und die Einreihung in der Handelsvorbereitung festhalten. Den CEPA-Zollabbau je Produkt regeln die Listen im Anhang des Abkommens: dort den eigenen Code prüfen, bevor Sie eine Ersparnis nennen.'],
+          ['Yang perlu dilakukan sekarang', 'Cari kode CN di Access2Markets dan kode BTKI di INSW/INTR, lalu catat klasifikasinya di Persiapan perdagangan. Jadwal penurunan tarif CEPA per produk ada di lampiran perjanjian: cek kode Anda di sana sebelum menyebut penghematan.'])
+      ]
+    }
+  ];
+
+  /** {d:event} → the event date, {s:event} → its status, from calendar-data.js in the chapter language. */
+  const calEvent = id => (global.TBCalendarData && global.TBCalendarData.EVENTS.find(e => e.id === id)) || null;
+  const LOCALES = { en: 'en-GB', de: 'de-DE', id: 'id-ID' };
+  const STATUS_WORDS = {
+    en: { official: 'official', expected: 'expected', estimated: 'estimated', to_confirm: 'to be confirmed' },
+    de: { official: 'offiziell', expected: 'erwartet', estimated: 'geschätzt', to_confirm: 'zu bestätigen' },
+    id: { official: 'resmi', expected: 'diperkirakan', estimated: 'perkiraan', to_confirm: 'perlu dikonfirmasi' }
+  };
+  function fmtIso(iso, lang, short, shiftDays) {
+    const d = new Date(Date.parse(iso + 'T00:00:00Z') + (shiftDays || 0) * 86400000);
+    if (Number.isNaN(d.getTime())) return '—';
+    return d.toLocaleDateString(LOCALES[lang] || 'en-GB', { day: 'numeric', month: short ? 'short' : 'long', year: 'numeric', timeZone: 'UTC' });
+  }
+  function eventDate(id, lang, short) {
+    const ev = calEvent(id);
+    return ev ? fmtIso(ev.start, lang, short) : '—';
+  }
+  /** {signed}: CEPA signature date (trade-data.js); {last:event}: the day before the event (last day under the old rule). */
+  const cepaSigned = () => (global.TBTradeData && global.TBTradeData.CEPA && global.TBTradeData.CEPA.signatureDate) || '';
+  function fillEvents(text, lang) {
+    return String(text)
+      .replace(/\{d:([a-z_]+)\}/g, (_, id) => eventDate(id, lang))
+      .replace(/\{last:([a-z_]+)\}/g, (_, id) => { const ev = calEvent(id); return ev ? fmtIso(ev.start, lang, false, -1) : '—'; })
+      .replace(/\{signed\}/g, () => (cepaSigned() ? fmtIso(cepaSigned(), lang) : '—'))
+      .replace(/\{s:([a-z_]+)\}/g, (_, id) => { const ev = calEvent(id); return ev ? (STATUS_WORDS[lang] || STATUS_WORDS.en)[ev.status] || ev.status : '—'; });
+  }
+  BRIEF_COURSES.forEach(co => co.chapters.forEach(c2 => ['en', 'de', 'id'].forEach(l => {
+    c2[l].t = fillEvents(c2[l].t, l);
+    c2[l].b = fillEvents(c2[l].b, l);
+  })));
+
+  COURSES.push(...CASE_COURSES, ...BRIEF_COURSES);
+
   const SERIES_ORDER = ['free', 'de_id', 'id_de', 'after'];
-  const KINDS = ['start', 'explainer', 'culture', 'partnership', 'doc', 'risk'];
+  const KINDS = ['start', 'explainer', 'culture', 'partnership', 'doc', 'risk', 'case', 'briefing'];
   /** Document explainers that are free in full; the other explainers and the risk videos need the Pass. */
   const FREE_DOCS = ['e1', 'u1'];
+  /** Case story that is free in full; the others need the Pass. */
+  const FREE_CASES = ['c2'];
+  /** Calendar event (trade rule alert) → the briefing that explains it. */
+  const EVENT_BRIEFINGS = { cepa_ep_vote: 'b1', gsp_end: 'b2', cepa_target: 'b2' };
 
   /**
    * Thumbnails: photos from Wikimedia Commons (free licences), stored in assets/learn/.
@@ -766,6 +973,7 @@
    * Free and Trade Intelligence: the free video and the first video of each series.
    * Partnership Pass: every video of both route series. Partnership Annual: everything.
    * Document explainers: NIB/KBLI and CN/TARIC are free, the rest from the Pass. Risk videos: from the Pass.
+   * Case stories: c2 free, the rest from the Pass. Rule briefings: Trade Intelligence (and Annual).
    */
   function planIncludesCourse(plan, courseId) {
     const co = course(courseId);
@@ -773,6 +981,8 @@
     if (co.series === 'free' || plan === 'annual') return true;
     if (co.kind === 'doc') return FREE_DOCS.includes(co.id) || plan === 'pass';
     if (co.kind === 'risk') return plan === 'pass';
+    if (co.kind === 'case') return FREE_CASES.includes(co.id) || plan === 'pass';
+    if (co.kind === 'briefing') return plan === 'intel';
     const first = COURSES.find(x => x.series === co.series);
     if (first && first.id === co.id) return true;
     return plan === 'pass' && co.series !== 'after';
@@ -867,7 +1077,7 @@
   }
 
   global.TBLearnData = {
-    COURSES, SERIES_ORDER, KINDS, FREE_DOCS, OVERVIEW_DOCS, PHOTOS, LOCAL_SOURCES, READINESS_LESSONS, REQUIREMENT_LESSONS, RESOURCE_LESSONS, STEP_LESSONS,
+    COURSES, SERIES_ORDER, KINDS, FREE_DOCS, FREE_CASES, EVENT_BRIEFINGS, OVERVIEW_DOCS, PHOTOS, STATUS_WORDS, calEvent, eventDate, LOCAL_SOURCES, READINESS_LESSONS, REQUIREMENT_LESSONS, RESOURCE_LESSONS, STEP_LESSONS,
     course, seriesForCase, planIncludesCourse, previewOnly, lessonForReadiness, requirementLesson, requirementsForCourse,
     resourceLesson, stepLessons, recommend, continueWatching, chapterSeconds, chapterStarts, totalSeconds
   };

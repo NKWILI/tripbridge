@@ -343,7 +343,7 @@
       ${alerts.length
         ? `<ul class="prun-alert-list">${alerts.map(a => `<li class="prun-alert is-${a.kind}">
             <span class="prun-alert-kind">${safe(t('prun_alert_kind_' + a.kind))}</span>
-            <span>${safe(alertText(a))}</span>
+            <span>${safe(alertText(a))}</span>${a.intel && a.eventId && typeof window.tbBriefingButton === 'function' ? window.tbBriefingButton(a.eventId) : ''}
           </li>`).join('')}</ul>`
         : `<p class="muted">${safe(t('prun_alerts_none'))}</p>`}
       ${intel ? `<p class="prun-intel-note">${safe(t('plan_intel_banner'))} <button type="button" class="btn small outline" onclick="setDemoPlan('intel')">${safe(t('plan_try_intel'))}</button></p>` : ''}

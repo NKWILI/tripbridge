@@ -2003,12 +2003,15 @@ assert(/Vertrag unterzeichnet/.test(I18N.de.rx_later_hidden_one), 'DE later-stag
   runInContext(readFileSync('./learning-data.js', 'utf8'), lctx);
   const LD = lctx.window.TBLearnData;
   const OFF = lctx.window.TBTradeData.OFFICIAL;
-  const ROUTE = LD.COURSES.filter(co => !['doc', 'risk'].includes(co.kind));
+  const ROUTE = LD.COURSES.filter(co => !['doc', 'risk', 'case', 'briefing'].includes(co.kind));
+  const CASES = LD.COURSES.filter(co => co.kind === 'case');
+  const BRIEFS = LD.COURSES.filter(co => co.kind === 'briefing');
+  const threeCh = co => co.kind === 'doc' || co.kind === 'briefing';
   const DOCS = LD.COURSES.filter(co => co.kind === 'doc');
   const RISKS = LD.COURSES.filter(co => co.kind === 'risk');
   assert(LD && ROUTE.length === 13 && DOCS.length === 10 && RISKS.length === 6, 'Learn: 13 route videos, 10 document explainers, 6 risk videos');
   assert(LD.SERIES_ORDER.every(sr => sr === 'free' ? ROUTE.filter(co => co.series === sr).length === 1 : ROUTE.filter(co => co.series === sr).length === 4), 'Learn: one free video and four per series');
-  assert(LD.COURSES.every(co => co.chapters.length === (co.kind === 'doc' ? 3 : 4) && co.chapters.every(ch => ['en', 'de', 'id'].every(l => ch[l] && ch[l].t && ch[l].b))), 'Learn: every chapter has a title and text in en, de and id (3 chapters for explainers, 4 otherwise)');
+  assert(LD.COURSES.every(co => co.chapters.length === (threeCh(co) ? 3 : 4) && co.chapters.every(ch => ['en', 'de', 'id'].every(l => ch[l] && ch[l].t && ch[l].b))), 'Learn: every chapter has a title and text in en, de and id (3 chapters for explainers, 4 otherwise)');
   assert(LD.COURSES.every(co => ['en', 'de', 'id'].every(l => co.title[l] && co.desc[l])), 'Learn: every video has a title and description in en, de and id');
   assert(LD.COURSES.every(co => co.sources.length && co.sources.every(k => OFF[k] || LD.LOCAL_SOURCES[k])), 'Learn: every source key resolves to an official or listed source');
   assert(new Set(LD.COURSES.map(co => co.id)).size === LD.COURSES.length, 'Learn: video ids are unique');
@@ -2041,7 +2044,7 @@ assert(/Vertrag unterzeichnet/.test(I18N.de.rx_later_hidden_one), 'DE later-stag
   assert(rec[0] === 'p2' && !rec.includes('l0') && !rec.includes('d1') && rec.length === 4, 'Learn: Up next puts open readiness topics first and skips the current and learned videos');
   assert(LD.recommend({ series: 'id_de', step: 'trade', learned: {}, limit: 2 })[0] === 'i1', 'Learn: Up next follows the journey step and the series');
   assert(JSON.stringify(LD.continueWatching({ d2: 1, i1: 0, l0: 3 }, { l0: '2026-12-12' })) === JSON.stringify(['d2', 'i1']), 'Learn: Continue watching lists started videos that are not finished');
-  assert(LD.COURSES.every(co => LD.chapterStarts(co)[0] === 0 && LD.totalSeconds(co) >= (co.kind === 'doc' ? 21 : 28)), 'Learn: chapter times start at 0:00 and every video has a duration');
+  assert(LD.COURSES.every(co => LD.chapterStarts(co)[0] === 0 && LD.totalSeconds(co) >= (threeCh(co) ? 21 : 28)), 'Learn: chapter times start at 0:00 and every video has a duration');
   // Step 2: document explainers and partner risk videos
   assert(DOCS.every(co => REQ.some(r => r.id === co.req) && LD.requirementLesson(co.req).id === co.id && co.badge && ['de_id', 'id_de'].includes(co.series)), 'Learn: every explainer belongs to one trade-data requirement, which links back to it');
   assert(DOCS.every(co => REQ.find(r => r.id === co.req).destinations.includes(co.series === 'de_id' ? 'Indonesia' : 'Germany')), 'Learn: explainers sit in the direction of their document');
@@ -2053,6 +2056,23 @@ assert(/Vertrag unterzeichnet/.test(I18N.de.rx_later_hidden_one), 'DE later-stag
   const gsp = LD.course('u4');
   assert(['en', 'de', 'id'].every(l => /31/.test(gsp.chapters[1][l].b) && /2026/.test(gsp.chapters[1][l].b) && /2025\/1951/.test(gsp.chapters[1][l].b)) && /not yet in force/.test(gsp.chapters[2].en.b) && /noch nicht in Kraft/.test(gsp.chapters[2].de.b) && /belum berlaku/.test(gsp.chapters[2].id.b), 'Learn: GSP explainer names the 31 Dec 2026 end and CEPA as not in force');
   assert(LD.planIncludesCourse('free', 'e1') && LD.planIncludesCourse('free', 'u1') && !LD.planIncludesCourse('free', 'e6') && !LD.planIncludesCourse('intel', 'u4') && LD.planIncludesCourse('pass', 'u4') && !LD.planIncludesCourse('free', 'r1') && LD.planIncludesCourse('pass', 'r6') && LD.planIncludesCourse('annual', 'r6'), 'Learn: NIB/KBLI and CN/TARIC free, other explainers and risk videos from the Pass');
+  // Step 3: case stories and rule briefings
+  const CAL = lctx.window.TBCalendarData.EVENTS;
+  assert(CASES.length === 4 && BRIEFS.length === 3, 'Learn: 4 case stories and 3 rule briefings');
+  assert(CASES.every(co => ['en', 'de', 'id'].every(l => /fictional|fiktiv|fiktif/.test(co.desc[l]))), 'Learn: every case story is labelled fictional in every language');
+  assert(CASES.every(co => co.help && (co.help.lesson ? LD.course(co.help.lesson) : ['meetings', 'followup', 'itinerary', 'trade', 'readiness'].includes(co.help.page))), 'Learn: every case story points to an existing video or page');
+  assert(BRIEFS.every(co => CAL.some(e => e.id === co.eventId && e.status && e.kind === 'trade_rule')), 'Learn: every briefing belongs to a dated trade-rule event with a status');
+  assert(Object.entries(LD.EVENT_BRIEFINGS).every(([ev, id]) => CAL.some(e => e.id === ev && e.kind === 'trade_rule') && LD.course(id) && LD.course(id).kind === 'briefing'), 'Learn: every trade-rule alert link opens a briefing');
+  const briefText = JSON.stringify(BRIEFS);
+  assert(!/\{[ds]:/.test(briefText) && !/—/.test(BRIEFS.map(co => co.chapters.map(c2 => c2.en.b).join(' ')).join(' ')), 'Learn: briefing dates and status are filled from the calendar data');
+  assert(/17 December 2026/.test(LD.course('b1').chapters[0].en.b) && /17\. Dezember 2026/.test(LD.course('b1').chapters[0].de.b) && /17 Desember 2026/.test(LD.course('b1').chapters[0].id.b), 'Learn: briefing dates follow the calendar event in each language');
+  assert(BRIEFS.every(co => !/CEPA (is|has entered|entered) (in|into) force/.test(co.chapters.map(c2 => c2.en.b).join(' '))) && /not in force/.test(LD.course('b1').chapters[0].en.b) && /not final/.test(LD.course('b2').chapters[0].en.b), 'Learn: briefings never present CEPA as in force');
+  assert(['en', 'de', 'id'].every(l => !/GSP|APS/.test(LD.course('b3').chapters[0][l].b)), 'Learn: the code briefing does not name GSP as applying after it ends');
+  assert(/31 December 2026/.test(LD.course('b1').chapters[2].en.b) && /21 November 2026/.test(LD.course('b1').chapters[0].en.b) && /31\. Dezember 2026/.test(LD.course('b2').chapters[1].de.b), 'Learn: derived briefing dates (last GSP day, CEPA signature) are filled from the data');
+  const i18nSrc = readFileSync('./i18n.js', 'utf8');
+  const statusIn = st => [...i18nSrc.matchAll(new RegExp(`prun_cal_status_${st}:'([^']*)'`, 'g'))].map(m => m[1]);
+  assert(['official', 'expected', 'estimated', 'to_confirm'].every(st => JSON.stringify(statusIn(st)) === JSON.stringify(['en', 'de', 'id'].map(l => LD.STATUS_WORDS[l][st]))), 'Learn: briefing status words match the calendar status labels in en, de and id');
+  assert(LD.planIncludesCourse('free', 'c2') && !LD.planIncludesCourse('free', 'c1') && LD.planIncludesCourse('pass', 'c4') && !LD.planIncludesCourse('pass', 'b1') && LD.planIncludesCourse('intel', 'b1') && LD.planIncludesCourse('annual', 'b3') && !LD.planIncludesCourse('free', 'b2'), 'Learn: one case free, cases from the Pass, briefings for Trade Intelligence and Annual');
   assert(JSON.stringify(LD.requirementsForCourse('d1')) === JSON.stringify(LD.OVERVIEW_DOCS.d1) && LD.requirementsForCourse('e3')[0] === 'id_btki', 'Learn: route videos list their documents, explainers their own');
 }
 

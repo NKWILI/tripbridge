@@ -12,7 +12,8 @@
   const SPEEDS = [1, 1.25, 1.5];
   const SERIES_KEYS = { free: 'learn_series_free', de_id: 'learn_series_de_id', id_de: 'learn_series_id_de', after: 'learn_series_after', both: 'learn_series_both' };
   const CTX_RE = /^[A-Za-z0-9_-]{1,40}$/;
-  const STEP2_KINDS = ['doc', 'risk'];
+  const STEP2_KINDS = ['doc', 'risk', 'case', 'briefing'];
+  const HELP_PAGES = ['meetings', 'followup', 'itinerary', 'trade', 'readiness'];
   const ID_RE = /^[a-z][0-9]$/;
 
   const player = { courseId: null, idx: 0, playing: false, elapsed: 0, speed: 1, sub: 'en', subChosen: false, timer: null, last: 0, gate: false, returnPage: null, more: false, toLibrary: false, ctx: null, ctxAdded: false };
@@ -65,6 +66,7 @@
   /** The plan that includes a course when the current one does not. */
   function planNeeded(courseId) {
     const co = LD.course(courseId);
+    if (co && co.kind === 'briefing') return 'intel';
     return co && co.series === 'after' ? 'annual' : 'pass';
   }
 
@@ -122,7 +124,7 @@
       ${p ? `<img src="${safe(p.file)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : ''}
       <span class="lx-th-shade"></span>
       <span class="lx-th-kind">${safe(t('learn_kind_' + co.kind))}</span>
-      ${co.badge ? `<span class="lx-th-badge">${safe(co.badge)}</span>` : ''}
+      ${co.badge || co.eventId ? `<span class="lx-th-badge${co.eventId ? ' is-date' : ''}">${safe(co.badge || LD.eventDate(co.eventId, uiLang(), true))}</span>` : ''}
       ${isLocked ? `<span class="lx-th-lock">${tbIcon('lock', 12)}${size === 'lg' ? ' ' + safe(t('plan_' + planNeeded(co.id))) : ''}</span>` : done ? `<span class="lx-th-lock is-done">${tbIcon('check', 12)}</span>` : ''}
       ${size === 'lg' ? `<span class="lx-th-title">${safe(txt(co.title, uiLang()))}</span>` : ''}
       <span class="lx-th-time">${fmtTime(LD.totalSeconds(co))}</span>
@@ -188,7 +190,8 @@
 
   window.tbRequirementLessonCard = function (reqId) {
     const l = LD.requirementLesson(reqId);
-    return l ? `<div class="lx-chip-row">${miniCard(l.id, l.chapter, t('learn_doc_video'))}</div>` : '';
+    const brief = reqId === 'de_gsp_rex' ? miniCard('b2', 0, t('learn_brief_label')) : '';
+    return l ? `<div class="lx-chip-row">${miniCard(l.id, l.chapter, t('learn_doc_video'))}${brief}</div>` : '';
   };
 
   function hostOf(u) {
@@ -214,6 +217,9 @@
     const route = co => !STEP2_KINDS.includes(co.kind);
     const docs = LD.COURSES.filter(co => co.kind === 'doc').sort((a, b) => (a.series === mine ? 0 : 1) - (b.series === mine ? 0 : 1));
     const risks = LD.COURSES.filter(co => co.kind === 'risk');
+    const cases = LD.COURSES.filter(co => co.kind === 'case');
+    const evStart = co => { const ev = LD.calEvent(co.eventId); return ev ? ev.start : ''; };
+    const briefings = LD.COURSES.filter(co => co.kind === 'briefing').sort((a, b) => evStart(a).localeCompare(evStart(b)));
     const step2Section = (key, list, lead) => `<section class="lx-series" aria-labelledby="lxSeries_${key}">
           <div class="lx-series-head"><h2 id="lxSeries_${key}">${safe(t('learn_row_' + key))}</h2></div>
           <p class="lx-series-lead">${safe(t(lead))}</p>
@@ -235,7 +241,7 @@
             ${series === mine ? `<span class="lx-tag is-in">${safe(t('learn_for_you'))}</span>` : ''}
           </div>
           <ul class="lx-grid">${LD.COURSES.filter(co => co.series === series && route(co)).map(libraryCard).join('')}</ul>
-        </section>${series === mine ? step2Section('docs', docs, 'learn_row_docs_lead') + step2Section('risks', risks, 'learn_row_risks_lead') : ''}`).join('')}
+        </section>${series === mine ? step2Section('docs', docs, 'learn_row_docs_lead') + step2Section('risks', risks, 'learn_row_risks_lead') + step2Section('cases', cases, 'learn_row_cases_lead') + step2Section('briefings', briefings, 'learn_row_briefings_lead') : ''}`).join('')}
       <details class="lx-credits">
         <summary>${safe(t('learn_photo_credits'))}</summary>
         <ul>${used.map(k => `<li>${photoCredit(k)}</li>`).join('')}</ul>
@@ -479,11 +485,32 @@
     </div>`;
   }
 
+  /** Rule briefing: date and status read from calendar-data.js, plus the date the data was last checked. */
+  function briefHtml(co) {
+    const ev = co.kind === 'briefing' ? LD.calEvent(co.eventId) : null;
+    if (!ev) return '';
+    const checked = window.TBCalendarData && window.TBCalendarData.lastChecked;
+    return `<p class="lx-brief">${tbIcon('calendar', 14)} <strong>${safe(LD.eventDate(co.eventId, uiLang()))}</strong>
+      <span class="lx-brief-status is-${safe(ev.status)}">${safe(t('prun_cal_status_' + ev.status))}</span>
+      ${checked ? `<span class="lx-muted">${safe(t('learn_brief_checked', { date: checked }))}</span>` : ''}</p>`;
+  }
+
+  /** Case story: after the last chapter, the part of TripBridge that helped. */
+  function helpHtml(co) {
+    const h = co.kind === 'case' ? co.help : null;
+    if (!h) return '';
+    let btn = '';
+    if (h.lesson && LD.course(h.lesson)) btn = `<button type="button" class="btn small" onclick="openLesson('${h.lesson}')">${safe(t('learn_help_watch', { title: txt(LD.course(h.lesson).title, uiLang()) }))}</button>`;
+    else if (HELP_PAGES.includes(h.page)) btn = `<button type="button" class="btn small" onclick="lessonHelpOpen('${h.page}')">${safe(t('learn_help_open', { page: t('nav_' + h.page) }))}</button>`;
+    if (!btn) return '';
+    return `<div class="lx-ctx" id="lxHelp" hidden><p>${tbIcon('lightbulb', 15)} ${safe(t('learn_help_title'))}</p>${btn}</div>`;
+  }
+
   function paintCtx() {
-    const box = byId('lxCtx');
     const co = LD.course(player.courseId);
-    if (!box || !co) return;
-    box.hidden = player.gate || player.idx !== co.chapters.length - 1;
+    if (!co) return;
+    const atEnd = !player.gate && player.idx === co.chapters.length - 1;
+    ['lxCtx', 'lxHelp'].forEach(id => { const box = byId(id); if (box) box.hidden = !atEnd; });
   }
 
   /** The whole watch page; rebuilt on open, language, plan or subtitle change. Keeps focus. */
@@ -518,8 +545,10 @@
             </div>
           </div>
           <h1 class="lx-watch-title" id="learnTitle" lang="${sub}">${safe(txt(co.title, sub))}</h1>
-          <p class="lx-demo">${tbIcon('shield-check', 14)} ${safe(t('learn_demo_note'))}${co.kind === 'risk' ? ` ${safe(t('learn_fictional_note'))}` : ''}</p>
+          <p class="lx-demo">${tbIcon('shield-check', 14)} ${safe(t('learn_demo_note'))}${co.kind === 'risk' || co.kind === 'case' ? ` ${safe(t('learn_fictional_note'))}` : ''}</p>
+          ${briefHtml(co)}
           ${ctxHtml(co)}
+          ${helpHtml(co)}
           ${guided() ? `<a class="btn small outline lx-share" href="${safe(shareUrl)}" target="_blank" rel="noopener noreferrer">${safe(t('learn_share_wa'))}</a>` : ''}
           ${descriptionHtml(co)}
           ${typeof window.tbWorkshopCard === 'function' ? window.tbWorkshopCard(co.id) : ''}
@@ -592,6 +621,21 @@
     if (live) live.textContent = t('learn_ctx_added', { partner: partner ? partner.name || '' : '' });
     const next = document.querySelector('#lxCtx .btn');
     if (next) next.focus();
+  };
+
+  window.lessonHelpOpen = function (page) {
+    if (!HELP_PAGES.includes(page)) return;
+    leaveWatch();
+    setHash(null);
+    go(page);
+  };
+
+  /** Run the partnership: a Trade Intelligence alert links to its briefing. */
+  window.tbBriefingButton = function (eventId) {
+    const id = LD.EVENT_BRIEFINGS[eventId];
+    const co = id && LD.course(id);
+    if (!co) return '';
+    return `<button type="button" class="lx-reslink" onclick="openLesson('${co.id}')">${tbIcon(locked(co.id) ? 'lock' : 'video', 14)} ${safe(t('learn_brief_watch'))}</button>`;
   };
 
   window.lessonCtxOpen = function () {
@@ -818,10 +862,11 @@
     const target = targetCountry();
     const toId = target !== 'Germany';
     placeAfterHead('trade', miniCard(series === 'id_de' ? 'i1' : 'd1', 0, t('learn_step_video')));
-    placeAfterHead('culture', miniCard(series === 'id_de' ? 'i3' : 'd3', 0, t('learn_step_video')));
-    placeAfterHead('itinerary', miniCard(series === 'id_de' ? 'i4' : 'd4', 0, t('learn_step_video')));
-    placeAfterHead('meetings', miniCard(toId ? 'd3' : 'i3', 0, t('learn_before_meeting')));
-    placeAfterHead('followup', miniCard(toId ? 'd3' : 'i3', 3, t('learn_before_negotiation')));
+    const caseLabel = t('learn_case_label');
+    placeAfterHead('culture', miniCard(series === 'id_de' ? 'i3' : 'd3', 0, t('learn_step_video')) + ['c1', 'c2', 'c3', 'c4'].map(id => miniCard(id, 0, caseLabel)).join(''));
+    placeAfterHead('itinerary', miniCard(series === 'id_de' ? 'i4' : 'd4', 0, t('learn_step_video')) + miniCard('c3', 0, caseLabel));
+    placeAfterHead('meetings', miniCard(toId ? 'd3' : 'i3', 0, t('learn_before_meeting')) + miniCard('c2', 0, caseLabel));
+    placeAfterHead('followup', miniCard(toId ? 'd3' : 'i3', 3, t('learn_before_negotiation')) + miniCard('c4', 0, caseLabel));
     renderOverviewRows();
   }
 

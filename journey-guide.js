@@ -111,9 +111,9 @@
   const IN_MODULE_FOCUS = {
     setup: null,
     market: '#marketWorkspace .strategy-opt, #marketWorkspace .mi-section',
-    trade: '#tradeWorkspace .tp-hs-card, #hsCodeInput, #tradeWorkspace',
+    trade: '#tradeWorkspace .tp-pick, #tpHsCode, #tradeWorkspace',
     partners: '#companyGrid .mi-partner-card, #partnerFilters',
-    readiness: '#readinessWorkspace, .ready-item',
+    readiness: '#readiness .rx-g-ans, #readiness .rx-ans, #readiness .rx-root, #readiness',
     meetings: '#commsChat, #commsTabs',
     itinerary: '#itinerary',
     followup: '#followup',
@@ -278,12 +278,27 @@
     }
     const sel = IN_MODULE_FOCUS[stepId];
     if (!sel) return;
-    const el = document.querySelector(sel);
-    if (!el) return;
-    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    if (typeof el.focus === 'function') {
-      try { el.focus({ preventScroll: true }); } catch (e) { el.focus(); }
+    // Market and Trade preparation show one section at a time: open the section the action is in.
+    if (stepId === 'market' && typeof window.setMarketTab === 'function') window.setMarketTab('mx-strategy');
+    if (stepId === 'trade' && typeof window.setTradeTab === 'function') window.setTradeTab('tp-classification');
+    // Selectors are tried in the order written (querySelector on the whole list would return
+    // the first match in the page, usually the outer container), and only visible ones count.
+    const visible = el => !!el && el.getClientRects().length > 0;
+    let el = null;
+    for (const one of sel.split(',')) {
+      el = Array.from(document.querySelectorAll(one.trim())).find(visible) || null;
+      if (el) break;
     }
+    if (!el) return;
+    // Land on a real control, so the click visibly does something and keyboard users can act on it.
+    const FOCUSABLE = 'button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), a[href]';
+    const target = el.matches(FOCUSABLE) ? el : (Array.from(el.querySelectorAll(FOCUSABLE)).find(visible) || el);
+    target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    if (typeof target.focus === 'function') {
+      try { target.focus({ preventScroll: true }); } catch (e) { target.focus(); }
+    }
+    target.classList.add('jx-flash');
+    setTimeout(() => target.classList.remove('jx-flash'), 1600);
   };
 
   const ICON_CHECK = '<svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3.5 8.5 3 3 6-7"/></svg>';

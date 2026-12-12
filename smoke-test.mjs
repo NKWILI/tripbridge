@@ -2015,6 +2015,15 @@ assert(/Vertrag unterzeichnet/.test(I18N.de.rx_later_hidden_one), 'DE later-stag
   assert(LD.COURSES.every(co => ['en', 'de', 'id'].every(l => co.title[l] && co.desc[l])), 'Learn: every video has a title and description in en, de and id');
   assert(LD.COURSES.every(co => co.sources.length && co.sources.every(k => OFF[k] || LD.LOCAL_SOURCES[k])), 'Learn: every source key resolves to an official or listed source');
   assert(new Set(LD.COURSES.map(co => co.id)).size === LD.COURSES.length, 'Learn: video ids are unique');
+  {
+    // Video text is fixed, so it must stay true after 1 January 2027: no "CEPA is not yet in force" as a present fact.
+    const stale = /not yet in force|noch nicht in Kraft|(sudah ditandatangani,? (tetapi )?belum berlaku)/;
+    const texts = LD.COURSES.flatMap(co => ['en', 'de', 'id'].flatMap(l => [co.desc[l], ...co.chapters.flatMap(ch => [ch[l].t, ch[l].b])]));
+    assert(texts.every(s => !stale.test(s)), 'Learn: no video states that CEPA is not yet in force (date-safe wording)');
+    const l0 = LD.course('l0');
+    const signed = lctx.window.TBTradeData.CEPA.signatureDate === '2026-11-21';
+    assert(signed && /21 November 2026/.test(l0.desc.en) && /21\. November 2026/.test(l0.desc.de) && /21 November 2026/.test(l0.desc.id), 'Learn: the free video names the CEPA signature date from trade-data.js');
+  }
   const catalogIds = new Set();
   for (const side of ['Indonesia', 'Germany']) for (const pt of ['Distribution partner', 'Supplier', 'Manufacturer']) {
     const pr = TB.defaultPartnerReadiness(side, { partnerType: pt });
@@ -2054,7 +2063,7 @@ assert(/Vertrag unterzeichnet/.test(I18N.de.rx_later_hidden_one), 'DE later-stag
   const docText = l => DOCS.map(co => co.chapters.map(c2 => c2[l].b).join(' ')).join(' ');
   assert(/not automatic/.test(docText('en')) && /nicht automatisch/.test(docText('de')) && /tidak otomatis/.test(docText('id')), 'Learn: the SNI explainer says SNI is not automatic, in every language');
   const gsp = LD.course('u4');
-  assert(['en', 'de', 'id'].every(l => /31/.test(gsp.chapters[1][l].b) && /2026/.test(gsp.chapters[1][l].b) && /2025\/1951/.test(gsp.chapters[1][l].b)) && /not yet in force/.test(gsp.chapters[2].en.b) && /noch nicht in Kraft/.test(gsp.chapters[2].de.b) && /belum berlaku/.test(gsp.chapters[2].id.b), 'Learn: GSP explainer names the 31 Dec 2026 end and CEPA as not in force');
+  assert(['en', 'de', 'id'].every(l => /31/.test(gsp.chapters[1][l].b) && /2026/.test(gsp.chapters[1][l].b) && /2025\/1951/.test(gsp.chapters[1][l].b)) && /applies only once both sides have completed their procedures/.test(gsp.chapters[2].en.b) && /gilt erst, wenn beide Seiten ihre Verfahren abgeschlossen haben/.test(gsp.chapters[2].de.b) && /baru berlaku setelah kedua pihak menyelesaikan prosedurnya/.test(gsp.chapters[2].id.b), 'Learn: GSP explainer names the 31 Dec 2026 end and says CEPA applies only after both sides complete their procedures');
   assert(LD.planIncludesCourse('free', 'e1') && LD.planIncludesCourse('free', 'u1') && !LD.planIncludesCourse('free', 'e6') && !LD.planIncludesCourse('intel', 'u4') && LD.planIncludesCourse('pass', 'u4') && !LD.planIncludesCourse('free', 'r1') && LD.planIncludesCourse('pass', 'r6') && LD.planIncludesCourse('annual', 'r6'), 'Learn: NIB/KBLI and CN/TARIC free, other explainers and risk videos from the Pass');
   // Step 3: case stories and rule briefings
   const CAL = lctx.window.TBCalendarData.EVENTS;

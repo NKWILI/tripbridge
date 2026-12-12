@@ -2600,7 +2600,6 @@
  }
 
  const pageToStep = {
- dashboard: progressCurrentId,
  company: 'partners',
  setup: 'setup',
  market: 'market',
@@ -3222,13 +3221,14 @@
  /* ——— Run the partnership (journey step 9): after an agreement is signed ——— */
 
  /** Demo plans. Nothing is charged: the plan only decides which banner a page shows. */
- const DEMO_PLANS = ['free', 'pass', 'annual', 'intel'];
+ const DEMO_PLANS = ['free', 'pass', 'annual', 'pro', 'intel'];
  function normalizeDemoPlan(v) {
  return DEMO_PLANS.includes(v) ? v : 'free';
  }
- /** "Run the partnership" belongs to the Partnership Annual plan (soft paywall, demo only). */
+ /** Shared Workspace full run belongs to Partnership Annual and Pro (soft paywall, demo only). */
  function planIncludesRun(plan) {
- return normalizeDemoPlan(plan) === 'annual';
+ const p = normalizeDemoPlan(plan);
+ return p === 'annual' || p === 'pro';
  }
 
  const RUN_ACTIVE_STATUSES = ['agreement_signed', 'partnership_active'];
@@ -3299,6 +3299,129 @@
  };
  }
 
+ const RUN_MEMBER_ROLES = ['manager', 'member'];
+ const RUN_MEMBER_SIDES = ['us', 'partner'];
+ const RUN_MEMBER_LANGS = ['en', 'de', 'id'];
+ const RUN_MEMBER_PRES = ['de_compact', 'id_guided'];
+ const CULTURE_DIMS = ['communication', 'decision', 'negotiation', 'meeting', 'formality', 'planning'];
+ const CULTURE_OPTIONS = {
+ communication: ['direct', 'diplomatic'],
+ decision: ['individual', 'collective'],
+ negotiation: ['task_first', 'relationship_first'],
+ meeting: ['structured', 'flexible'],
+ formality: ['low', 'moderate', 'high'],
+ planning: ['deadline', 'context']
+ };
+ const CULTURE_CONFLICT_TEMPLATES = ['communication', 'decision', 'deadline', 'formality'];
+ const CULTURE_CONFLICT_STATUSES = ['open', 'guided', 'mediated', 'closed'];
+ const CULTURE_CONFLICTS_MAX = 20;
+ const RUN_ACTIVITY_ACTIONS = ['invited', 'joined', 'role_changed', 'note_private', 'milestone_confirmed', 'task_created', 'task_assigned', 'task_moved', 'task_approved', 'subtask_done', 'profile_updated', 'conflict_logged', 'channel_message', 'message_task', 'library_uploaded', 'library_reviewed', 'order_created', 'order_advanced', 'order_issue', 'agreement_approved', 'agreement_signed'];
+ const LIBRARY_FOLDERS = ['technical', 'certificates', 'commercial', 'contracts', 'orders', 'meetings'];
+ const LIBRARY_STATUSES = ['draft', 'available', 'under_review', 'approved', 'awaiting_expert'];
+ const LIBRARY_VIS = ['shared', 'private'];
+ const LIBRARY_DOCS_MAX = 80;
+ const LIBRARY_QUOTA_BYTES = 5 * 1024 * 1024 * 1024;
+ const PO_STATUSES = ['awaiting_confirmation', 'in_preparation', 'in_transit', 'delivered', 'cancelled'];
+ const PO_STAGES = ['confirmed', 'preparation', 'quality', 'documentation', 'ready', 'transit', 'customs', 'delivered'];
+ const PO_PRODUCTS = ['brake_pads', 'oil_filters', 'air_filters', 'shock_absorbers'];
+ const PO_MAX = 40;
+ const ORDER_ISSUE_TYPES = ['product_damage', 'missing_docs', 'delay', 'quantity', 'other'];
+ const ORDER_ISSUE_PRIORITIES = ['low', 'medium', 'high', 'urgent'];
+ const ORDER_ISSUES_MAX = 40;
+ const OPS_AGREEMENT_STATUSES = ['draft', 'partner_review', 'negotiation', 'expert_consultation', 'management_approval', 'signed', 'active'];
+ const OPS_AGREEMENTS_MAX = 20;
+ const RUN_ACTIVITY_MAX = 80;
+ const RUN_MEMBERS_MAX = 24;
+ const BOARD_STATUSES = ['backlog', 'todo', 'in_progress', 'review', 'done'];
+ const BOARD_PRIORITIES = ['low', 'medium', 'high', 'urgent'];
+ const BOARD_CATEGORIES = ['technical', 'commercial', 'logistics', 'compliance', 'cultural', 'general'];
+ const BOARD_TASKS_MAX = 80;
+ const CHANNEL_IDS = ['general', 'technical', 'commercial', 'logistics', 'compliance'];
+ const CHANNEL_MSG_MAX = 200;
+ const CHANNEL_LANGS = ['en', 'de', 'id'];
+
+ function emptyCulturalProfile() {
+ const profile = {};
+ CULTURE_DIMS.forEach(dim => { profile[dim] = ''; });
+ return profile;
+ }
+
+ function normalizeCulturalProfile(seed = {}) {
+ const src = seed && typeof seed === 'object' ? seed : {};
+ const profile = emptyCulturalProfile();
+ CULTURE_DIMS.forEach(dim => {
+ const opts = CULTURE_OPTIONS[dim] || [];
+ if (opts.includes(src[dim])) profile[dim] = src[dim];
+ });
+ return profile;
+ }
+
+ function culturalProfileComplete(profile) {
+ const p = normalizeCulturalProfile(profile);
+ return CULTURE_DIMS.every(dim => !!p[dim]);
+ }
+
+ /** Recommendation key when two profiles differ on a dimension (i18n: ci_rec_<dim>). */
+ function cultureRecKey(dim) {
+ return CULTURE_DIMS.includes(dim) ? ('ci_rec_' + dim) : '';
+ }
+
+ function compareCulturalProfiles(a, b) {
+ const left = normalizeCulturalProfile(a);
+ const right = normalizeCulturalProfile(b);
+ return CULTURE_DIMS.map(dim => {
+ const same = !!(left[dim] && right[dim] && left[dim] === right[dim]);
+ const bothSet = !!(left[dim] && right[dim]);
+ return {
+ dim,
+ left: left[dim],
+ right: right[dim],
+ same: bothSet ? same : null,
+ recKey: bothSet && !same ? cultureRecKey(dim) : ''
+ };
+ });
+ }
+
+ function normalizeCultureConflict(seed = {}) {
+ if (!seed || typeof seed !== 'object') return null;
+ const validId = typeof seed.id === 'string' && /^cc-[a-z0-9-]{2,24}$/.test(seed.id);
+ return {
+ id: validId ? seed.id : ('cc-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5)),
+ template: CULTURE_CONFLICT_TEMPLATES.includes(seed.template) ? seed.template : 'communication',
+ note: String(seed.note || '').slice(0, 800),
+ status: CULTURE_CONFLICT_STATUSES.includes(seed.status) ? seed.status : 'open',
+ createdBy: typeof seed.createdBy === 'string' ? seed.createdBy.slice(0, 40) : '',
+ createdAt: seed.createdAt || new Date().toISOString()
+ };
+ }
+
+ function normalizeRunMember(seed = {}) {
+ const validId = typeof seed.id === 'string' && /^tm-[a-z0-9]{3,20}$/.test(seed.id);
+ return {
+ id: validId ? seed.id : ('tm-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5)),
+ name: String(seed.name || '').slice(0, 80),
+ companySide: RUN_MEMBER_SIDES.includes(seed.companySide) ? seed.companySide : 'us',
+ department: String(seed.department || '').slice(0, 60),
+ role: RUN_MEMBER_ROLES.includes(seed.role) ? seed.role : 'member',
+ lang: RUN_MEMBER_LANGS.includes(seed.lang) ? seed.lang : 'en',
+ presentation: RUN_MEMBER_PRES.includes(seed.presentation) ? seed.presentation : 'de_compact',
+ culturalProfile: normalizeCulturalProfile(seed.culturalProfile)
+ };
+ }
+
+ function normalizeRunActivity(seed = {}) {
+ const validId = typeof seed.id === 'string' && /^ac-[a-z0-9]{3,20}$/.test(seed.id);
+ const at = String(seed.at || '');
+ return {
+ id: validId ? seed.id : ('ac-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5)),
+ at: /^\d{4}-\d{2}-\d{2}T/.test(at) ? at : (isoDay(seed.at) ? isoDay(seed.at) + 'T09:00:00.000Z' : new Date().toISOString()),
+ memberId: typeof seed.memberId === 'string' ? seed.memberId.slice(0, 40) : '',
+ action: RUN_ACTIVITY_ACTIONS.includes(seed.action) ? seed.action : 'joined',
+ targetName: String(seed.targetName || '').slice(0, 80),
+ visibility: seed.visibility === 'us' || seed.visibility === 'partner' ? seed.visibility : 'shared'
+ };
+ }
+
  function emptyPartnerRun(seed = {}) {
  const milestones = {};
  const src = seed.milestones && typeof seed.milestones === 'object' ? seed.milestones : {};
@@ -3315,6 +3438,14 @@
  Object.keys(srcDocs).forEach(k => {
  if (/^[a-z_]{2,20}$/.test(k)) documents[k] = normalizeRunDocument(srcDocs[k]);
  });
+ const members = Array.isArray(seed.members)
+ ? seed.members.slice(0, RUN_MEMBERS_MAX).map(normalizeRunMember).filter(m => m.name)
+ : [];
+ const activityLog = Array.isArray(seed.activityLog)
+ ? seed.activityLog.slice(-RUN_ACTIVITY_MAX).map(normalizeRunActivity)
+ : [];
+ const actingRaw = seed.actingMemberId;
+ const actingMemberId = typeof actingRaw === 'string' && members.some(m => m.id === actingRaw) ? actingRaw : (members[0] ? members[0].id : '');
  return {
  milestones,
  shipments: Array.isArray(seed.shipments) ? seed.shipments.slice(0, 50).map(normalizeShipment) : [],
@@ -3324,8 +3455,320 @@
  notes: Array.isArray(seed.notes) ? seed.notes.slice(0, 100).map(normalizeMeetingNote) : [],
  reminderChannel: REMINDER_CHANNELS.includes(seed.reminderChannel) ? seed.reminderChannel : '',
  files: Array.isArray(seed.files) ? seed.files.map(normalizeRunFile).filter(Boolean).slice(0, RUN_FILES_MAX) : [],
- fileLog: Array.isArray(seed.fileLog) ? seed.fileLog.map(normalizeFileLogEntry).filter(Boolean).slice(-RUN_FILE_LOG_MAX) : []
+ fileLog: Array.isArray(seed.fileLog) ? seed.fileLog.map(normalizeFileLogEntry).filter(Boolean).slice(-RUN_FILE_LOG_MAX) : [],
+ members,
+ activityLog,
+ actingMemberId,
+ boardTasks: Array.isArray(seed.boardTasks)
+ ? seed.boardTasks.slice(0, BOARD_TASKS_MAX).map(normalizeBoardTask).filter(Boolean)
+ : [],
+ cultureConflicts: Array.isArray(seed.cultureConflicts)
+ ? seed.cultureConflicts.slice(-CULTURE_CONFLICTS_MAX).map(normalizeCultureConflict).filter(Boolean)
+ : [],
+ channelMessages: Array.isArray(seed.channelMessages)
+ ? seed.channelMessages.slice(-CHANNEL_MSG_MAX).map(normalizeChannelMessage).filter(Boolean)
+ : [],
+ channelReadAt: seed.channelReadAt && typeof seed.channelReadAt === 'object' ? { ...seed.channelReadAt } : {},
+ libraryDocs: Array.isArray(seed.libraryDocs)
+ ? seed.libraryDocs.slice(0, LIBRARY_DOCS_MAX).map(normalizeLibraryDoc).filter(Boolean)
+ : [],
+ purchaseOrders: Array.isArray(seed.purchaseOrders)
+ ? seed.purchaseOrders.slice(0, PO_MAX).map(normalizePurchaseOrder).filter(Boolean)
+ : [],
+ orderIssues: Array.isArray(seed.orderIssues)
+ ? seed.orderIssues.slice(0, ORDER_ISSUES_MAX).map(normalizeOrderIssue).filter(Boolean)
+ : [],
+ opsAgreements: Array.isArray(seed.opsAgreements)
+ ? seed.opsAgreements.slice(0, OPS_AGREEMENTS_MAX).map(normalizeOpsAgreement).filter(Boolean)
+ : []
  };
+ }
+
+ function isChannelId(id) {
+ const s = String(id || '');
+ return CHANNEL_IDS.includes(s) || /^dm-tm-[a-z0-9-]{2,24}$/.test(s);
+ }
+
+ function normalizeChannelTranslation(seed) {
+ if (!seed || typeof seed !== 'object') return {};
+ const out = {};
+ CHANNEL_LANGS.forEach(lang => {
+ if (typeof seed[lang] === 'string' && seed[lang]) out[lang] = String(seed[lang]).slice(0, 1000);
+ });
+ return out;
+ }
+
+ function normalizeChannelMessage(seed = {}) {
+ if (!seed || typeof seed !== 'object') return null;
+ if (!isChannelId(seed.channelId)) return null;
+ const validId = typeof seed.id === 'string' && /^cm-[a-z0-9-]{2,28}$/.test(seed.id);
+ return {
+ id: validId ? seed.id : ('cm-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5)),
+ channelId: String(seed.channelId),
+ memberId: typeof seed.memberId === 'string' ? seed.memberId.slice(0, 40) : '',
+ text: String(seed.text || '').slice(0, 1000),
+ lang: CHANNEL_LANGS.includes(seed.lang) ? seed.lang : 'en',
+ at: /^\d{4}-\d{2}-\d{2}T/.test(String(seed.at || '')) ? seed.at : (isoDay(seed.at) ? isoDay(seed.at) + 'T09:00:00.000Z' : new Date().toISOString()),
+ translation: normalizeChannelTranslation(seed.translation),
+ docRef: seed.docRef ? String(seed.docRef).slice(0, 120) : '',
+ taskId: typeof seed.taskId === 'string' ? seed.taskId.slice(0, 40) : '',
+ replyTo: typeof seed.replyTo === 'string' ? seed.replyTo.slice(0, 40) : ''
+ };
+ }
+
+ function normalizeBoardSubtask(seed = {}) {
+ const validId = typeof seed.id === 'string' && /^bs-[a-z0-9-]{2,24}$/.test(seed.id);
+ return {
+ id: validId ? seed.id : ('bs-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5)),
+ text: String(seed.text || '').slice(0, 200),
+ done: !!seed.done
+ };
+ }
+
+ function normalizeBoardComment(seed = {}) {
+ const validId = typeof seed.id === 'string' && /^bc-[a-z0-9-]{2,24}$/.test(seed.id);
+ const at = String(seed.at || '');
+ return {
+ id: validId ? seed.id : ('bc-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5)),
+ memberId: typeof seed.memberId === 'string' ? seed.memberId.slice(0, 40) : '',
+ text: String(seed.text || '').slice(0, 500),
+ at: /^\d{4}-\d{2}-\d{2}T/.test(at) ? at : (isoDay(seed.at) ? isoDay(seed.at) + 'T09:00:00.000Z' : new Date().toISOString())
+ };
+ }
+
+ function normalizeBoardTask(seed = {}) {
+ if (!seed || typeof seed !== 'object') return null;
+ const validId = typeof seed.id === 'string' && /^bt-[a-z0-9-]{3,28}$/.test(seed.id);
+ const assignees = Array.isArray(seed.assigneeIds)
+ ? seed.assigneeIds.filter(id => typeof id === 'string').map(id => id.slice(0, 40)).slice(0, 8)
+ : (seed.assigneeId ? [String(seed.assigneeId).slice(0, 40)] : []);
+ return {
+ id: validId ? seed.id : ('bt-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5)),
+ title: String(seed.title || '').slice(0, 160),
+ description: String(seed.description || '').slice(0, 2000),
+ category: BOARD_CATEGORIES.includes(seed.category) ? seed.category : 'general',
+ status: BOARD_STATUSES.includes(seed.status) ? seed.status : 'todo',
+ priority: BOARD_PRIORITIES.includes(seed.priority) ? seed.priority : 'medium',
+ assigneeIds: assignees,
+ companySide: RUN_MEMBER_SIDES.includes(seed.companySide) || seed.companySide === 'both' ? seed.companySide : 'us',
+ deadline: isoDay(seed.deadline),
+ visibility: seed.visibility === 'private' ? 'private' : 'shared',
+ approvalRequired: !!seed.approvalRequired,
+ approverId: typeof seed.approverId === 'string' ? seed.approverId.slice(0, 40) : '',
+ approved: !!seed.approved,
+ subtasks: Array.isArray(seed.subtasks) ? seed.subtasks.slice(0, 20).map(normalizeBoardSubtask).filter(s => s.text) : [],
+ comments: Array.isArray(seed.comments) ? seed.comments.slice(0, 40).map(normalizeBoardComment).filter(c => c.text) : [],
+ attachmentRefs: Array.isArray(seed.attachmentRefs)
+ ? seed.attachmentRefs.slice(0, 10).map(a => ({
+ label: String(a.label || a.name || '').slice(0, 120),
+ status: ['available', 'review', 'missing'].includes(a.status) ? a.status : 'available'
+ })).filter(a => a.label)
+ : [],
+ followUpTaskId: typeof seed.followUpTaskId === 'string' ? seed.followUpTaskId.slice(0, 40) : '',
+ createdBy: typeof seed.createdBy === 'string' ? seed.createdBy.slice(0, 40) : '',
+ createdAt: seed.createdAt || new Date().toISOString(),
+ updatedAt: seed.updatedAt || null
+ };
+ }
+
+ function boardTasksFor(c, partnerId) {
+ return partnerRunFor(c, partnerId).boardTasks;
+ }
+
+ function findBoardTask(c, partnerId, taskId) {
+ return boardTasksFor(c, partnerId).find(t => t.id === taskId) || null;
+ }
+
+ function addBoardTask(c, partnerId, seed = {}) {
+ const run = partnerRunFor(c, partnerId);
+ if (run.boardTasks.length >= BOARD_TASKS_MAX) return null;
+ const task = normalizeBoardTask(seed);
+ if (!task || !task.title) return null;
+ run.boardTasks.unshift(task);
+ return task;
+ }
+
+ function updateBoardTask(c, partnerId, taskId, patch = {}) {
+ const task = findBoardTask(c, partnerId, taskId);
+ if (!task || !patch || typeof patch !== 'object') return null;
+ Object.keys(patch).forEach(key => {
+ if (key === 'id' || key === 'createdAt' || key === 'createdBy') return;
+ if (key === 'title') task.title = String(patch.title || '').slice(0, 160);
+ else if (key === 'description') task.description = String(patch.description || '').slice(0, 2000);
+ else if (key === 'category' && BOARD_CATEGORIES.includes(patch.category)) task.category = patch.category;
+ else if (key === 'status' && BOARD_STATUSES.includes(patch.status)) task.status = patch.status;
+ else if (key === 'priority' && BOARD_PRIORITIES.includes(patch.priority)) task.priority = patch.priority;
+ else if (key === 'assigneeIds' && Array.isArray(patch.assigneeIds)) {
+ task.assigneeIds = patch.assigneeIds.filter(id => typeof id === 'string').map(id => id.slice(0, 40)).slice(0, 8);
+ } else if (key === 'companySide' && (RUN_MEMBER_SIDES.includes(patch.companySide) || patch.companySide === 'both')) {
+ task.companySide = patch.companySide;
+ } else if (key === 'deadline') task.deadline = isoDay(patch.deadline);
+ else if (key === 'visibility') task.visibility = patch.visibility === 'private' ? 'private' : 'shared';
+ else if (key === 'approvalRequired') task.approvalRequired = !!patch.approvalRequired;
+ else if (key === 'approverId') task.approverId = typeof patch.approverId === 'string' ? patch.approverId.slice(0, 40) : '';
+ else if (key === 'approved') task.approved = !!patch.approved;
+ else if (key === 'subtasks' && Array.isArray(patch.subtasks)) {
+ task.subtasks = patch.subtasks.slice(0, 20).map(normalizeBoardSubtask).filter(s => s.text);
+ } else if (key === 'comments' && Array.isArray(patch.comments)) {
+ task.comments = patch.comments.slice(0, 40).map(normalizeBoardComment).filter(x => x.text);
+ } else if (key === 'attachmentRefs' && Array.isArray(patch.attachmentRefs)) {
+ task.attachmentRefs = patch.attachmentRefs.slice(0, 10).map(a => ({
+ label: String(a.label || a.name || '').slice(0, 120),
+ status: ['available', 'review', 'missing'].includes(a.status) ? a.status : 'available'
+ })).filter(a => a.label);
+ }
+ });
+ task.updatedAt = new Date().toISOString();
+ return task;
+ }
+
+ function setBoardTaskStatus(c, partnerId, taskId, status) {
+ if (!BOARD_STATUSES.includes(status)) return null;
+ const patch = { status };
+ if (status === 'done') patch.approved = true;
+ else if (status !== 'review') patch.approved = false;
+ return updateBoardTask(c, partnerId, taskId, patch);
+ }
+
+ function toggleBoardSubtask(c, partnerId, taskId, subtaskId) {
+ const task = findBoardTask(c, partnerId, taskId);
+ if (!task) return null;
+ const sub = task.subtasks.find(s => s.id === subtaskId);
+ if (!sub) return null;
+ sub.done = !sub.done;
+ task.updatedAt = new Date().toISOString();
+ return task;
+ }
+
+ function addBoardComment(c, partnerId, taskId, memberId, text) {
+ const task = findBoardTask(c, partnerId, taskId);
+ if (!task) return null;
+ const comment = normalizeBoardComment({ memberId, text, at: new Date().toISOString() });
+ if (!comment.text) return null;
+ task.comments.push(comment);
+ task.updatedAt = new Date().toISOString();
+ return comment;
+ }
+
+ function approveBoardTask(c, partnerId, taskId, actorId) {
+ const task = findBoardTask(c, partnerId, taskId);
+ if (!task || !task.approvalRequired) return null;
+ if (task.approverId && actorId && task.approverId !== actorId) return null;
+ task.approved = true;
+ task.status = 'done';
+ task.updatedAt = new Date().toISOString();
+ return task;
+ }
+
+ function boardTaskStats(c, partnerId, today) {
+ const day = isoDay(today) || localDay();
+ const tasks = boardTasksVisible(c, partnerId, actingMember(c, partnerId));
+ const count = status => tasks.filter(t => t.status === status).length;
+ const overdue = tasks.filter(t => t.deadline && t.deadline < day && t.status !== 'done').length;
+ return {
+ total: tasks.length,
+ completed: count('done'),
+ inProgress: count('in_progress'),
+ review: count('review'),
+ overdue,
+ backlog: count('backlog'),
+ todo: count('todo')
+ };
+ }
+
+ /** Tasks visible to the acting member (shared + own company's private). */
+ function boardTasksVisible(c, partnerId, member) {
+ const side = member && member.companySide === 'partner' ? 'partner' : 'us';
+ return boardTasksFor(c, partnerId).filter(t => {
+ if (t.visibility !== 'private') return true;
+ return t.companySide === side || t.companySide === 'both';
+ });
+ }
+
+ function boardDeadlines(c, partnerId, member, today) {
+ const day = isoDay(today) || localDay();
+ return boardTasksVisible(c, partnerId, member)
+ .filter(t => t.deadline && t.status !== 'done')
+ .slice()
+ .sort((a, b) => String(a.deadline).localeCompare(String(b.deadline)))
+ .map(t => ({
+ id: t.id,
+ title: t.title,
+ deadline: t.deadline,
+ status: t.status,
+ priority: t.priority,
+ overdue: t.deadline < day,
+ assigneeIds: t.assigneeIds.slice()
+ }));
+ }
+
+ /** Seed a Trello-style board for the demo partnership (brake pads, filters, suspension). */
+ function seedDemoBoardTasks(c, partnerId, atDay) {
+ const run = partnerRunFor(c, partnerId);
+ if (run.boardTasks.some(t => /^bt-demo/.test(t.id))) return run.boardTasks;
+ const at = typeof atDay === 'function' ? atDay : n => localDay();
+ const mk = (id, title, status, extra = {}) => normalizeBoardTask({
+ id: 'bt-demo-' + id,
+ title,
+ status,
+ createdBy: 'tm-markus',
+ createdAt: at(-5) + 'T09:00:00.000Z',
+ ...extra
+ });
+ const tasks = [
+ mk('1', 'Prepare second order', 'backlog', { category: 'commercial', priority: 'medium', companySide: 'us', assigneeIds: ['tm-markus'], deadline: at(21) }),
+ mk('2', 'Review packaging alternatives', 'backlog', { category: 'logistics', priority: 'low', companySide: 'us', assigneeIds: ['tm-thomas'], deadline: at(18) }),
+ mk('3', 'Investigate suspension products', 'backlog', { category: 'technical', priority: 'medium', companySide: 'both', assigneeIds: ['tm-anna', 'tm-siti'], deadline: at(28) }),
+ mk('4', 'Prepare 500 brake-pad samples', 'todo', {
+ category: 'technical', priority: 'high', companySide: 'us', assigneeIds: ['tm-anna', 'tm-thomas'], deadline: at(6),
+ approvalRequired: true, approverId: 'tm-markus',
+ description: 'Prepare samples for the Indonesian distributor\'s initial product evaluation.',
+ subtasks: [
+ { id: 'bs-d1', text: 'Confirm product specifications', done: true },
+ { id: 'bs-d2', text: 'Prepare 500 samples', done: false },
+ { id: 'bs-d3', text: 'Perform quality inspection', done: false },
+ { id: 'bs-d4', text: 'Prepare packaging', done: false },
+ { id: 'bs-d5', text: 'Upload product documentation', done: false }
+ ],
+ comments: [
+ { id: 'bc-d1', memberId: 'tm-anna', text: 'Product specifications have been confirmed.', at: at(-2) + 'T10:00:00.000Z' },
+ { id: 'bc-d2', memberId: 'tm-siti', text: 'Please include the technical documentation with the samples.', at: at(-1) + 'T04:30:00.000Z' },
+ { id: 'bc-d3', memberId: 'tm-thomas', text: 'Packaging should be ready by Thursday.', at: at(-1) + 'T14:00:00.000Z' }
+ ],
+ attachmentRefs: [
+ { label: 'Brake-pad specifications.pdf', status: 'available' },
+ { label: 'Product certificate.pdf', status: 'review' },
+ { label: 'Packaging requirements.pdf', status: 'available' }
+ ]
+ }),
+ mk('5', 'Confirm delivery date', 'todo', { category: 'logistics', priority: 'medium', companySide: 'us', assigneeIds: ['tm-thomas'], deadline: at(9) }),
+ mk('6', 'Schedule follow-up meeting', 'todo', { category: 'general', priority: 'medium', companySide: 'both', assigneeIds: ['tm-markus', 'tm-budi'], deadline: at(12) }),
+ mk('7', 'Verify import requirements', 'in_progress', { category: 'compliance', priority: 'high', companySide: 'partner', assigneeIds: ['tm-siti'], deadline: at(7), approvalRequired: true, approverId: 'tm-budi', description: 'Verify brake-pad import documentation for Indonesia.' }),
+ mk('8', 'Prepare packaging', 'in_progress', { category: 'logistics', priority: 'high', companySide: 'us', assigneeIds: ['tm-thomas'], deadline: at(5) }),
+ mk('9', 'Review shipment documents', 'in_progress', { category: 'compliance', priority: 'medium', companySide: 'both', assigneeIds: ['tm-anna', 'tm-andi'], deadline: at(8) }),
+ mk('10', 'Verify brake-pad import documentation', 'in_progress', {
+ category: 'compliance', priority: 'high', companySide: 'partner', assigneeIds: ['tm-siti'], deadline: at(7),
+ approvalRequired: true, approverId: 'tm-budi',
+ subtasks: [
+ { id: 'bs-d6', text: 'Check HS classification', done: true },
+ { id: 'bs-d7', text: 'Confirm SNI applicability', done: true },
+ { id: 'bs-d8', text: 'Collect importer registration', done: false },
+ { id: 'bs-d9', text: 'File checklist for customs', done: false }
+ ],
+ attachmentRefs: [{ label: 'Import checklist.pdf', status: 'available' }, { label: 'NIB excerpt.pdf', status: 'review' }],
+ comments: [{ id: 'bc-d4', memberId: 'tm-siti', text: 'HS group confirmed for brake pads.', at: at(-1) + 'T03:00:00.000Z' }]
+ }),
+ mk('11', 'Approve product certificates', 'review', { category: 'compliance', priority: 'high', companySide: 'us', assigneeIds: ['tm-anna'], approvalRequired: true, approverId: 'tm-markus', deadline: at(4) }),
+ mk('12', 'Review commercial offer', 'review', { category: 'commercial', priority: 'medium', companySide: 'partner', assigneeIds: ['tm-budi'], approvalRequired: true, approverId: 'tm-markus', deadline: at(10) }),
+ mk('13', 'Validate product specifications', 'review', { category: 'technical', priority: 'high', companySide: 'both', assigneeIds: ['tm-siti', 'tm-anna'], approvalRequired: true, approverId: 'tm-budi', deadline: at(3) }),
+ mk('14', 'Confirm partnership', 'done', { category: 'general', priority: 'high', companySide: 'both', assigneeIds: ['tm-markus', 'tm-budi'], deadline: at(-12), approved: true }),
+ mk('15', 'Complete business visit', 'done', { category: 'cultural', priority: 'medium', companySide: 'us', assigneeIds: ['tm-markus'], deadline: at(-20), approved: true }),
+ mk('16', 'Exchange company profiles', 'done', { category: 'general', priority: 'low', companySide: 'both', assigneeIds: ['tm-anna', 'tm-siti'], deadline: at(-25), approved: true }),
+ mk('17', 'Oil-filter packaging artwork', 'done', { category: 'technical', priority: 'medium', companySide: 'us', assigneeIds: ['tm-anna'], deadline: at(-8), approved: true }),
+ mk('18', 'Shock-absorber freight quote', 'todo', { category: 'logistics', priority: 'urgent', companySide: 'us', assigneeIds: ['tm-thomas'], deadline: at(-1) })
+ ].filter(Boolean);
+ run.boardTasks = tasks;
+ return run.boardTasks;
  }
 
  function partnerRunFor(c, partnerId) {
@@ -3847,6 +4290,8 @@
 
  const MEETING_NOTE_OWNERS = ['us', 'partner', 'both'];
 
+ const RUN_NOTE_VISIBILITY = ['shared', 'private'];
+
  function normalizeMeetingNote(seed = {}) {
  const validId = typeof seed.id === 'string' && /^mn-[a-z0-9]{3,20}$/.test(seed.id);
  return {
@@ -3856,7 +4301,8 @@
  next: String(seed.next || '').slice(0, 500),
  owner: MEETING_NOTE_OWNERS.includes(seed.owner) ? seed.owner : 'us',
  due: isoDay(seed.due),
- done: !!seed.done
+ done: !!seed.done,
+ visibility: RUN_NOTE_VISIBILITY.includes(seed.visibility) ? seed.visibility : 'shared'
  };
  }
 
@@ -3876,6 +4322,7 @@
  else if (field === 'next') n.next = String(value || '').slice(0, 500);
  else if (field === 'owner') { if (!MEETING_NOTE_OWNERS.includes(value)) return null; n.owner = value; }
  else if (field === 'done') n.done = !!value;
+ else if (field === 'visibility') { if (!RUN_NOTE_VISIBILITY.includes(value)) return null; n.visibility = value; }
  else return null;
  return n;
  }
@@ -4019,9 +4466,9 @@
  const doc = run.documents[d.id] || {};
  documents[d.id] = { expiry: doc.expiry || '', notNeeded: !!doc.notNeeded, status: runDocumentStatus(doc, day) };
  });
- // Meeting notes are shared. owner is turned round: 'us' in the case is 'partner' for the reader of this view.
+ // Meeting notes are shared unless marked private. owner is turned round: 'us' in the case is 'partner' for the reader of this view.
  const flip = { us: 'partner', partner: 'us', both: 'both' };
- const notes = run.notes.filter(n => n.agreed || n.next).map(n => ({ id: n.id, date: n.date, agreed: n.agreed, next: n.next, owner: flip[n.owner] || 'both', due: n.due, done: n.done }));
+ const notes = run.notes.filter(n => n.visibility !== 'private' && (n.agreed || n.next)).map(n => ({ id: n.id, date: n.date, agreed: n.agreed, next: n.next, owner: flip[n.owner] || 'both', due: n.due, done: n.done }));
  const quality = run.quality.filter(q => q.status === 'open')
  .map(q => ({ id: q.id, date: q.date, shipmentRef: q.shipmentRef, problem: q.problem, status: q.status }));
  const files = run.files.filter(f => runFileStatus(f, day) === 'shared')
@@ -4062,7 +4509,893 @@
  addQualityEntry(c, id, { date: at(-40), shipmentRef: 'Samples', problem: 'Two sample parts outside the drawing tolerance.', cause: 'Old tool used for the sample run.', fix: 'New samples made with the series tool.', prevent: 'Tool check added before every sample run.', status: 'closed' });
  addQualityEntry(c, id, { date: at(-3), shipmentRef: 'SH-001', problem: 'Noise on 40 brake pads at the incoming inspection.' });
  addMeetingNote(c, id, { date: at(-10), agreed: 'Trial order of 500 brake pad sets confirmed; packaging in the partner\'s language.', next: 'Send the packaging artwork for approval.', owner: 'us', due: at(-2) });
+ seedDemoTeam(c, id, at);
  return c.partnerRun[id];
+ }
+
+ /** Demo working-style profiles (voluntary preferences, not nationality rules). */
+ function demoCulturalProfileFor(memberId) {
+ const profiles = {
+ 'tm-markus': { communication: 'direct', decision: 'individual', negotiation: 'task_first', meeting: 'structured', formality: 'moderate', planning: 'deadline' },
+ 'tm-anna': { communication: 'direct', decision: 'individual', negotiation: 'task_first', meeting: 'structured', formality: 'moderate', planning: 'deadline' },
+ 'tm-thomas': { communication: 'direct', decision: 'individual', negotiation: 'task_first', meeting: 'structured', formality: 'low', planning: 'deadline' },
+ 'tm-budi': { communication: 'diplomatic', decision: 'collective', negotiation: 'relationship_first', meeting: 'flexible', formality: 'high', planning: 'context' },
+ 'tm-siti': { communication: 'diplomatic', decision: 'collective', negotiation: 'relationship_first', meeting: 'flexible', formality: 'high', planning: 'context' },
+ 'tm-andi': { communication: 'direct', decision: 'collective', negotiation: 'task_first', meeting: 'structured', formality: 'moderate', planning: 'deadline' }
+ };
+ return normalizeCulturalProfile(profiles[memberId] || {});
+ }
+
+ /** Six fictional colleagues for the Shared Workspace demonstration. */
+ function seedDemoTeam(c, partnerId, atDay) {
+ const run = partnerRunFor(c, partnerId);
+ const at = typeof atDay === 'function' ? atDay : n => localDay();
+ const people = [
+ { id: 'tm-markus', name: 'Markus Weber', companySide: 'us', department: 'Management', role: 'manager', lang: 'de', presentation: 'de_compact' },
+ { id: 'tm-anna', name: 'Anna Fischer', companySide: 'us', department: 'Engineering', role: 'member', lang: 'de', presentation: 'de_compact' },
+ { id: 'tm-thomas', name: 'Thomas Müller', companySide: 'us', department: 'Logistics', role: 'member', lang: 'en', presentation: 'de_compact' },
+ { id: 'tm-budi', name: 'Budi Santoso', companySide: 'partner', department: 'Management', role: 'manager', lang: 'id', presentation: 'id_guided' },
+ { id: 'tm-siti', name: 'Siti Rahma', companySide: 'partner', department: 'Procurement', role: 'member', lang: 'id', presentation: 'id_guided' },
+ { id: 'tm-andi', name: 'Andi Pratama', companySide: 'partner', department: 'Logistics', role: 'member', lang: 'en', presentation: 'de_compact' }
+ ];
+ run.members = people.map(p => normalizeRunMember({ ...p, culturalProfile: demoCulturalProfileFor(p.id) }));
+ run.actingMemberId = 'tm-markus';
+ run.activityLog = [
+ { id: 'ac-demo1', at: at(-3) + 'T08:00:00.000Z', memberId: 'tm-markus', action: 'invited', targetName: 'Anna Fischer', visibility: 'shared' },
+ { id: 'ac-demo2', at: at(-3) + 'T08:15:00.000Z', memberId: 'tm-budi', action: 'joined', targetName: '', visibility: 'shared' },
+ { id: 'ac-demo3', at: at(-2) + 'T10:00:00.000Z', memberId: 'tm-siti', action: 'milestone_confirmed', targetName: 'trial_order', visibility: 'shared' }
+ ].map(normalizeRunActivity);
+ run.cultureConflicts = [];
+ seedDemoBoardTasks(c, partnerId, at);
+ seedDemoChannels(c, partnerId, at);
+ seedDemoLibrary(c, partnerId, at);
+ seedDemoOrders(c, partnerId, at);
+ seedDemoOrderIssues(c, partnerId, at);
+ seedDemoAgreements(c, partnerId, at);
+ return run;
+ }
+
+ function channelMessagesFor(c, partnerId, channelId) {
+ const run = partnerRunFor(c, partnerId);
+ if (!isChannelId(channelId)) return [];
+ return run.channelMessages.filter(m => m.channelId === channelId);
+ }
+
+ function findChannelMessage(c, partnerId, messageId) {
+ return partnerRunFor(c, partnerId).channelMessages.find(m => m.id === messageId) || null;
+ }
+
+ function addChannelMessage(c, partnerId, seed = {}) {
+ const run = partnerRunFor(c, partnerId);
+ if (run.channelMessages.length >= CHANNEL_MSG_MAX) run.channelMessages = run.channelMessages.slice(-CHANNEL_MSG_MAX + 1);
+ const msg = normalizeChannelMessage(seed);
+ if (!msg || !msg.text) return null;
+ run.channelMessages.push(msg);
+ return msg;
+ }
+
+ function linkChannelMessageTask(c, partnerId, messageId, taskId) {
+ const msg = findChannelMessage(c, partnerId, messageId);
+ if (!msg) return null;
+ msg.taskId = typeof taskId === 'string' ? taskId.slice(0, 40) : '';
+ return msg;
+ }
+
+ function markChannelRead(c, partnerId, channelId, atIso) {
+ const run = partnerRunFor(c, partnerId);
+ if (!isChannelId(channelId)) return;
+ run.channelReadAt[channelId] = atIso || new Date().toISOString();
+ }
+
+ function channelUnreadCount(c, partnerId, channelId, actorId) {
+ const run = partnerRunFor(c, partnerId);
+ const since = run.channelReadAt[channelId] || '';
+ return channelMessagesFor(c, partnerId, channelId).filter(m =>
+ m.at > since && m.memberId && m.memberId !== actorId
+ ).length;
+ }
+
+ /** Soften a draft for a diplomatic / formal / collective recipient (simulated). */
+ function adaptMessageForProfile(text, recipientProfile) {
+ const raw = String(text || '').trim();
+ if (!raw) return { text: '', reasonKeys: [] };
+ const p = normalizeCulturalProfile(recipientProfile);
+ const reasons = [];
+ let out = raw;
+ if (p.communication === 'diplomatic' || p.formality === 'high') {
+ if (!/thank you|please|could you|kindly|terima kasih|bitte|möchten/i.test(out)) {
+ out = 'Thank you for your cooperation. Could you please ' + out.replace(/^[A-Z]/, ch => ch.toLowerCase()).replace(/\?*$/, '') + '?';
+ reasons.push('ci_rec_communication');
+ }
+ if (p.formality === 'high' && !reasons.includes('ci_rec_formality')) reasons.push('ci_rec_formality');
+ }
+ if (p.decision === 'collective' && !/consult|internal|team|approval|abstimmung/i.test(out)) {
+ out += ' Please allow time for internal consultation before confirming.';
+ reasons.push('ci_rec_decision');
+ }
+ if (p.negotiation === 'relationship_first' && !/appreciate|partnership|relationship|kerjasama/i.test(out)) {
+ out = out.replace(/^Thank you for your cooperation\.\s*/i, 'Thank you for the good partnership so far. ');
+ if (!reasons.includes('ci_rec_negotiation')) reasons.push('ci_rec_negotiation');
+ }
+ return { text: out.slice(0, 1000), reasonKeys: reasons };
+ }
+
+ /** Simulated phrase-book translation for demo messages. */
+ function simulateChannelTranslation(text, fromLang, toLang) {
+ const src = String(text || '').trim();
+ if (!src || fromLang === toLang) return src;
+ const book = [
+ { de: 'Können Sie uns die technischen Unterlagen schicken?', en: 'Could you send us the technical documentation?', id: 'Bisakah Anda mengirimkan dokumen teknis kepada kami?' },
+ { de: 'Wir bereiten 500 Bremsbelag-Muster vor.', en: 'We are preparing 500 brake-pad samples.', id: 'Kami sedang menyiapkan 500 sampel kampas rem.' },
+ { id: 'Kami sedang memeriksa dokumen impor.', en: 'We are currently reviewing the import documents.', de: 'Wir prüfen gerade die Importdokumente.' },
+ { id: 'Mohon kirim spesifikasi teknis sebelum Jumat.', en: 'Please send the technical specifications before Friday.', de: 'Bitte senden Sie die technischen Spezifikationen vor Freitag.' },
+ { en: 'Send us the certificates before Friday.', de: 'Senden Sie uns die Zertifikate vor Freitag.', id: 'Mohon kirimkan sertifikat sebelum hari Jumat.' },
+ { en: 'Thank you for your cooperation. Could you please send us the certificates before Friday?', de: 'Vielen Dank für Ihre Zusammenarbeit. Könnten Sie uns die Zertifikate bitte vor Freitag senden?', id: 'Terima kasih atas kerja samanya. Bisakah Anda mengirimkan sertifikat sebelum hari Jumat?' }
+ ];
+ const hit = book.find(row => row[fromLang] && row[fromLang].toLowerCase() === src.toLowerCase());
+ if (hit && hit[toLang]) return hit[toLang];
+ const partial = book.find(row => row[fromLang] && src.toLowerCase().includes(String(row[fromLang]).toLowerCase().slice(0, 24)));
+ if (partial && partial[toLang]) return partial[toLang];
+ return '[' + toLang.toUpperCase() + ' · simulated] ' + src;
+ }
+
+ function nextFridayIso(fromDay) {
+ const day = isoDay(fromDay) || localDay();
+ const d = new Date(day + 'T12:00:00Z');
+ const dow = d.getUTCDay();
+ const add = dow === 5 ? 7 : (5 - dow + 7) % 7 || 7;
+ d.setUTCDate(d.getUTCDate() + add);
+ return d.toISOString().slice(0, 10);
+ }
+
+ function channelCategory(channelId) {
+ if (channelId === 'technical') return 'technical';
+ if (channelId === 'commercial') return 'commercial';
+ if (channelId === 'logistics') return 'logistics';
+ if (channelId === 'compliance') return 'compliance';
+ return 'general';
+ }
+
+ /** Predefined SW meeting summary for the brake-pad demo call. */
+ function demoMeetingSummary() {
+ return {
+ title: 'First Brake-Pad Shipment Preparation',
+ participants: ['tm-markus', 'tm-anna', 'tm-budi', 'tm-siti'],
+ summary: 'Both companies discussed the preparation of 500 brake-pad samples, outstanding technical documentation and the expected shipment schedule.',
+ decisions: [
+ { id: 'd1', label: 'Sample quantity', result: '500 brake-pad samples' },
+ { id: 'd2', label: 'Technical documentation', result: 'German manufacturer to provide' },
+ { id: 'd3', label: 'Import documentation', result: 'Indonesian distributor to review' },
+ { id: 'd4', label: 'Next meeting', result: 'Following week' }
+ ],
+ actions: [
+ { id: 'a1', title: 'Prepare 500 samples', assigneeId: 'tm-anna', priority: 'high', category: 'technical', deadlineOffset: 6 },
+ { id: 'a2', title: 'Upload product specifications', assigneeId: 'tm-anna', priority: 'high', category: 'technical', deadlineOffset: 5 },
+ { id: 'a3', title: 'Verify import documentation', assigneeId: 'tm-siti', priority: 'high', category: 'compliance', deadlineOffset: 7 },
+ { id: 'a4', title: 'Confirm shipment schedule', assigneeId: 'tm-thomas', priority: 'medium', category: 'logistics', deadlineOffset: 9 },
+ { id: 'a5', title: 'Schedule follow-up meeting', assigneeId: 'tm-markus', priority: 'medium', category: 'general', deadlineOffset: 12 }
+ ],
+ agenda: ['Product specifications', 'Import documents', 'Delivery dates', 'Next steps'],
+ transcript: [
+ { who: 'tm-markus', text: 'Welcome — today we align on the 500 brake-pad samples.', lang: 'en' },
+ { who: 'tm-budi', text: 'Terima kasih. Tim kami akan memeriksa dokumen impor minggu ini.', lang: 'id' },
+ { who: 'tm-anna', text: 'Die Spezifikationen sind fast fertig; wir laden sie morgen hoch.', lang: 'de' },
+ { who: 'tm-siti', text: 'Please send the certificates before Friday.', lang: 'en' }
+ ]
+ };
+ }
+
+ function seedDemoChannels(c, partnerId, atDay) {
+ const run = partnerRunFor(c, partnerId);
+ if (run.channelMessages.some(m => /^cm-demo/.test(m.id))) return run.channelMessages;
+ const at = typeof atDay === 'function' ? atDay : n => localDay();
+ const mk = (id, channelId, memberId, text, lang, extra = {}) => normalizeChannelMessage({
+ id: 'cm-demo-' + id,
+ channelId,
+ memberId,
+ text,
+ lang,
+ at: at(extra.day || -1) + 'T' + (extra.time || '10:00:00.000Z'),
+ translation: extra.translation || {},
+ docRef: extra.docRef || ''
+ });
+ run.channelMessages = [
+ mk('g1', 'general', 'tm-markus', 'Welcome to our Shared Workspace communication — demo only, nothing is sent by e-mail.', 'en', { day: -4, time: '08:00:00.000Z' }),
+ mk('g2', 'general', 'tm-budi', 'Terima kasih. Kami siap koordinasi mingguan untuk pengiriman pertama.', 'id', {
+ day: -4, time: '08:20:00.000Z',
+ translation: { en: 'Thank you. We are ready for weekly coordination on the first shipment.', de: 'Danke. Wir sind bereit für die wöchentliche Abstimmung zur ersten Sendung.' }
+ }),
+ mk('t1', 'technical', 'tm-anna', 'Wir bereiten 500 Bremsbelag-Muster vor.', 'de', {
+ day: -2, time: '09:00:00.000Z',
+ translation: { en: 'We are preparing 500 brake-pad samples.', id: 'Kami sedang menyiapkan 500 sampel kampas rem.' }
+ }),
+ mk('t2', 'technical', 'tm-siti', 'Mohon kirim spesifikasi teknis sebelum Jumat.', 'id', {
+ day: -2, time: '09:30:00.000Z',
+ translation: { en: 'Please send the technical specifications before Friday.', de: 'Bitte senden Sie die technischen Spezifikationen vor Freitag.' }
+ }),
+ mk('t3', 'technical', 'tm-markus', 'Anna will upload the drawings tomorrow.', 'en', { day: -1, time: '11:00:00.000Z' }),
+ mk('c1', 'commercial', 'tm-budi', 'Please confirm the trial order quantity stays at 500 sets.', 'en', { day: -3 }),
+ mk('c2', 'commercial', 'tm-markus', 'Confirmed — 500 sets for the trial order.', 'en', { day: -3, time: '14:00:00.000Z' }),
+ mk('l1', 'logistics', 'tm-thomas', 'Target dispatch window is next week if documents are ready.', 'en', { day: -2, time: '15:00:00.000Z' }),
+ mk('l2', 'logistics', 'tm-andi', 'Kami siap menerima di Jakarta setelah clearance.', 'id', {
+ day: -2, time: '15:20:00.000Z',
+ translation: { en: 'We are ready to receive in Jakarta after clearance.', de: 'Wir sind bereit, nach der Abfertigung in Jakarta zu empfangen.' }
+ }),
+ mk('p1', 'compliance', 'tm-siti', 'Kami sedang memeriksa dokumen impor.', 'id', {
+ day: -1, time: '04:00:00.000Z',
+ translation: { en: 'We are currently reviewing the import documents.', de: 'Wir prüfen gerade die Importdokumente.' },
+ docRef: 'Import checklist.pdf'
+ }),
+ mk('p2', 'compliance', 'tm-anna', 'Können Sie uns die technischen Unterlagen schicken?', 'de', {
+ day: -1, time: '12:00:00.000Z',
+ translation: { en: 'Could you send us the technical documentation?', id: 'Bisakah Anda mengirimkan dokumen teknis kepada kami?' }
+ }),
+ mk('dm1', 'dm-tm-siti', 'tm-markus', 'Siti — can we align on the certificate list before Friday?', 'en', { day: -1, time: '16:00:00.000Z' }),
+ mk('dm2', 'dm-tm-siti', 'tm-siti', 'Ya, saya kirim daftar setelah rapat internal.', 'id', {
+ day: -1, time: '16:25:00.000Z',
+ translation: { en: 'Yes, I will send the list after the internal meeting.', de: 'Ja, ich sende die Liste nach dem internen Meeting.' }
+ })
+ ].filter(Boolean);
+ run.channelReadAt = {};
+ return run.channelMessages;
+ }
+
+ function ensureDemoChannels(c, partnerId, atDay) {
+ const run = partnerRunFor(c, partnerId);
+ if (run.channelMessages.some(m => /^cm-demo/.test(m.id))) return false;
+ seedDemoChannels(c, partnerId, atDay);
+ return true;
+ }
+
+ /* ——— Package 5: library docs, purchase orders, agreements ——— */
+
+ function normalizeLibraryVersions(seed) {
+ if (!Array.isArray(seed)) return [];
+ return seed.slice(0, 8).map((v, i) => ({
+ id: typeof v.id === 'string' && /^lv-[a-z0-9-]{2,20}$/.test(v.id) ? v.id : ('lv-' + (i + 1)),
+ label: String(v.label || ('v' + (i + 1))).slice(0, 40),
+ at: isoMoment(v.at) || new Date().toISOString(),
+ by: typeof v.by === 'string' ? v.by.slice(0, 40) : ''
+ }));
+ }
+
+ function normalizeLibraryDoc(seed = {}) {
+ if (!seed || typeof seed !== 'object') return null;
+ if (!LIBRARY_FOLDERS.includes(seed.folder)) return null;
+ const validId = typeof seed.id === 'string' && /^ld-[a-z0-9-]{2,28}$/.test(seed.id);
+ const title = String(seed.title || '').trim().slice(0, 120);
+ if (!title) return null;
+ return {
+ id: validId ? seed.id : ('ld-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6)),
+ title,
+ folder: seed.folder,
+ status: LIBRARY_STATUSES.includes(seed.status) ? seed.status : 'available',
+ visibility: LIBRARY_VIS.includes(seed.visibility) ? seed.visibility : 'shared',
+ memberId: typeof seed.memberId === 'string' ? seed.memberId.slice(0, 40) : '',
+ reviewerId: typeof seed.reviewerId === 'string' ? seed.reviewerId.slice(0, 40) : '',
+ format: String(seed.format || 'pdf').slice(0, 8).toLowerCase(),
+ size: Math.max(0, Math.min(RUN_FILE_MAX_BYTES, Math.round(Number(seed.size) || 120000))),
+ addedAt: isoMoment(seed.addedAt) || new Date().toISOString(),
+ modifiedAt: isoMoment(seed.modifiedAt) || isoMoment(seed.addedAt) || new Date().toISOString(),
+ runFileId: typeof seed.runFileId === 'string' ? seed.runFileId.slice(0, 40) : '',
+ sample: seed.sample !== false,
+ versions: normalizeLibraryVersions(seed.versions),
+ aiSummary: String(seed.aiSummary || '').slice(0, 600),
+ aiIssues: Array.isArray(seed.aiIssues) ? seed.aiIssues.map(x => String(x).slice(0, 160)).filter(Boolean).slice(0, 6) : []
+ };
+ }
+
+ function libraryDocsFor(c, partnerId) {
+ return partnerRunFor(c, partnerId).libraryDocs;
+ }
+
+ function findLibraryDoc(c, partnerId, docId) {
+ return libraryDocsFor(c, partnerId).find(d => d.id === docId) || null;
+ }
+
+ function libraryDocsVisible(c, partnerId, member) {
+ return libraryDocsFor(c, partnerId).filter(d => {
+ if (d.visibility === 'shared') return true;
+ if (!member) return false;
+ const owner = partnerRunFor(c, partnerId).members.find(m => m.id === d.memberId);
+ return owner && owner.companySide === member.companySide;
+ });
+ }
+
+ function libraryStorageUsed(c, partnerId) {
+ return libraryDocsFor(c, partnerId).reduce((n, d) => n + (d.size || 0), 0);
+ }
+
+ function addLibraryDoc(c, partnerId, seed = {}) {
+ const run = partnerRunFor(c, partnerId);
+ if (run.libraryDocs.length >= LIBRARY_DOCS_MAX) return null;
+ const doc = normalizeLibraryDoc({
+ ...seed,
+ addedAt: seed.addedAt || new Date().toISOString(),
+ modifiedAt: seed.modifiedAt || seed.addedAt || new Date().toISOString()
+ });
+ if (!doc) return null;
+ run.libraryDocs.unshift(doc);
+ return doc;
+ }
+
+ function updateLibraryDoc(c, partnerId, docId, patch = {}) {
+ const doc = findLibraryDoc(c, partnerId, docId);
+ if (!doc) return null;
+ if (patch.title != null) doc.title = String(patch.title).trim().slice(0, 120) || doc.title;
+ if (LIBRARY_FOLDERS.includes(patch.folder)) doc.folder = patch.folder;
+ if (LIBRARY_STATUSES.includes(patch.status)) doc.status = patch.status;
+ if (LIBRARY_VIS.includes(patch.visibility)) doc.visibility = patch.visibility;
+ if (typeof patch.reviewerId === 'string') doc.reviewerId = patch.reviewerId.slice(0, 40);
+ if (typeof patch.memberId === 'string') doc.memberId = patch.memberId.slice(0, 40);
+ doc.modifiedAt = new Date().toISOString();
+ return doc;
+ }
+
+ function demoLibraryAi(title) {
+ const t = String(title || '');
+ if (/distribution agreement/i.test(t)) {
+ return {
+ aiSummary: 'Simulated analysis: distribution territory and payment terms are present; liability for defective goods needs clearer wording before signature.',
+ aiIssues: ['Delivery responsibilities need clarification', 'Quality defect liability incomplete', 'Dispute resolution clause needs review']
+ };
+ }
+ if (/import/i.test(t)) {
+ return {
+ aiSummary: 'Simulated analysis: import checklist references API-U and origin proof; packing list cross-check still open.',
+ aiIssues: ['Origin proof not attached', 'HS / BTKI line to confirm with customs specialist']
+ };
+ }
+ return {
+ aiSummary: 'Simulated analysis: document structure looks complete for demo purposes. No live model was used.',
+ aiIssues: ['Confirm latest revision with the uploader', 'Cross-check against the related purchase order']
+ };
+ }
+
+ function seedDemoLibrary(c, partnerId, atDay) {
+ const run = partnerRunFor(c, partnerId);
+ if (run.libraryDocs.some(d => /^ld-demo/.test(d.id))) return run.libraryDocs;
+ const at = typeof atDay === 'function' ? atDay : n => localDay();
+ const mk = (id, title, folder, memberId, status, visibility, extra = {}) => {
+ const ai = demoLibraryAi(title);
+ return normalizeLibraryDoc({
+ id: 'ld-demo-' + id,
+ title,
+ folder,
+ memberId,
+ status,
+ visibility,
+ format: extra.format || 'pdf',
+ size: extra.size || 180000,
+ reviewerId: extra.reviewerId || '',
+ addedAt: at(extra.day || -2) + 'T10:00:00.000Z',
+ modifiedAt: at(extra.mod || extra.day || -1) + 'T14:00:00.000Z',
+ sample: true,
+ versions: extra.versions || [{ id: 'lv-1', label: 'v1', at: at((extra.day || -2) - 2) + 'T09:00:00.000Z', by: memberId }],
+ aiSummary: ai.aiSummary,
+ aiIssues: ai.aiIssues
+ });
+ };
+ run.libraryDocs = [
+ mk('1', 'Brake Pad Technical Specifications.pdf', 'technical', 'tm-anna', 'approved', 'shared', { day: -5, size: 420000, versions: [
+ { id: 'lv-a1', label: 'v1', at: at(-8) + 'T09:00:00.000Z', by: 'tm-anna' },
+ { id: 'lv-a2', label: 'v2', at: at(-5) + 'T10:00:00.000Z', by: 'tm-anna' }
+ ] }),
+ mk('2', 'Product Compatibility Sheet.xlsx', 'technical', 'tm-anna', 'available', 'shared', { day: -4, format: 'xlsx', size: 96000 }),
+ mk('3', 'Import Documentation.pdf', 'certificates', 'tm-siti', 'under_review', 'shared', { day: -2, reviewerId: 'tm-anna' }),
+ mk('4', 'Distribution Agreement v2.pdf', 'contracts', 'tm-markus', 'awaiting_expert', 'shared', { day: -3, size: 510000, versions: [
+ { id: 'lv-d1', label: 'v1', at: at(-10) + 'T11:00:00.000Z', by: 'tm-markus' },
+ { id: 'lv-d2', label: 'v2', at: at(-3) + 'T11:00:00.000Z', by: 'tm-markus' }
+ ] }),
+ mk('5', 'Internal Pricing Strategy.xlsx', 'commercial', 'tm-markus', 'available', 'private', { day: -6, format: 'xlsx', size: 88000 }),
+ mk('6', 'First Shipment Packing List.pdf', 'orders', 'tm-thomas', 'draft', 'shared', { day: -1, size: 140000 })
+ ].filter(Boolean);
+ return run.libraryDocs;
+ }
+
+ function ensureDemoLibrary(c, partnerId, atDay) {
+ const run = partnerRunFor(c, partnerId);
+ if (run.libraryDocs.some(d => /^ld-demo/.test(d.id))) return false;
+ seedDemoLibrary(c, partnerId, atDay);
+ return true;
+ }
+
+ function normalizePurchaseOrder(seed = {}) {
+ if (!seed || typeof seed !== 'object') return null;
+ const productId = PO_PRODUCTS.includes(seed.productId) ? seed.productId : '';
+ if (!productId) return null;
+ const validId = typeof seed.id === 'string' && /^po-[a-z0-9-]{2,28}$/.test(seed.id);
+ const qty = Math.max(1, Math.min(100000, Math.round(Number(seed.quantity) || 1)));
+ const unit = Math.max(0, Math.min(100000, Number(seed.unitPrice) || 0));
+ let stage = Number(seed.stage);
+ if (!Number.isFinite(stage)) stage = 0;
+ stage = Math.max(0, Math.min(PO_STAGES.length - 1, Math.round(stage)));
+ const status = PO_STATUSES.includes(seed.status) ? seed.status : 'awaiting_confirmation';
+ return {
+ id: validId ? seed.id : ('po-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5)),
+ ref: String(seed.ref || '').slice(0, 40) || 'PO-NEW',
+ productId,
+ quantity: qty,
+ unitPrice: unit,
+ currency: seed.currency === 'IDR' ? 'IDR' : 'EUR',
+ status,
+ stage,
+ ownerId: typeof seed.ownerId === 'string' ? seed.ownerId.slice(0, 40) : '',
+ expectedDelivery: isoDay(seed.expectedDelivery),
+ notes: String(seed.notes || '').slice(0, 500),
+ docIds: Array.isArray(seed.docIds) ? seed.docIds.filter(id => typeof id === 'string').slice(0, 12) : [],
+ taskIds: Array.isArray(seed.taskIds) ? seed.taskIds.filter(id => typeof id === 'string').slice(0, 12) : [],
+ shipmentRef: String(seed.shipmentRef || '').slice(0, 60),
+ createdAt: isoMoment(seed.createdAt) || new Date().toISOString(),
+ updatedAt: isoMoment(seed.updatedAt) || isoMoment(seed.createdAt) || new Date().toISOString(),
+ history: Array.isArray(seed.history) ? seed.history.slice(-20).map(h => ({
+ at: isoMoment(h.at) || new Date().toISOString(),
+ text: String(h.text || '').slice(0, 160),
+ memberId: typeof h.memberId === 'string' ? h.memberId.slice(0, 40) : ''
+ })) : []
+ };
+ }
+
+ function purchaseOrdersFor(c, partnerId) {
+ return partnerRunFor(c, partnerId).purchaseOrders;
+ }
+
+ function findPurchaseOrder(c, partnerId, orderId) {
+ return purchaseOrdersFor(c, partnerId).find(o => o.id === orderId) || null;
+ }
+
+ function poStatusFromStage(stage) {
+ if (stage >= 7) return 'delivered';
+ if (stage >= 5) return 'in_transit';
+ if (stage >= 1) return 'in_preparation';
+ return 'awaiting_confirmation';
+ }
+
+ function addPurchaseOrder(c, partnerId, seed = {}) {
+ const run = partnerRunFor(c, partnerId);
+ if (run.purchaseOrders.length >= PO_MAX) return null;
+ const n = run.purchaseOrders.length + 1;
+ const order = normalizePurchaseOrder({
+ ...seed,
+ ref: seed.ref || ('PO-' + String(n).padStart(3, '0')),
+ createdAt: seed.createdAt || new Date().toISOString(),
+ updatedAt: new Date().toISOString(),
+ history: seed.history || [{ at: new Date().toISOString(), text: 'Order created (demo)', memberId: seed.ownerId || '' }]
+ });
+ if (!order) return null;
+ run.purchaseOrders.unshift(order);
+ return order;
+ }
+
+ function advancePurchaseOrder(c, partnerId, orderId, memberId) {
+ const order = findPurchaseOrder(c, partnerId, orderId);
+ if (!order || order.status === 'cancelled' || order.stage >= PO_STAGES.length - 1) return null;
+ order.stage += 1;
+ order.status = poStatusFromStage(order.stage);
+ order.updatedAt = new Date().toISOString();
+ order.history.push({
+ at: order.updatedAt,
+ text: 'Advanced to ' + PO_STAGES[order.stage],
+ memberId: memberId || ''
+ });
+ return order;
+ }
+
+ function orderStats(c, partnerId) {
+ const list = purchaseOrdersFor(c, partnerId);
+ const issues = orderIssuesFor(c, partnerId).filter(i => i.status === 'open');
+ return {
+ active: list.filter(o => o.status !== 'delivered' && o.status !== 'cancelled').length,
+ awaiting_confirmation: list.filter(o => o.status === 'awaiting_confirmation').length,
+ in_preparation: list.filter(o => o.status === 'in_preparation').length,
+ in_transit: list.filter(o => o.status === 'in_transit').length,
+ delivered: list.filter(o => o.status === 'delivered').length,
+ outstanding_issues: issues.length
+ };
+ }
+
+ function seedDemoOrders(c, partnerId, atDay) {
+ const run = partnerRunFor(c, partnerId);
+ if (run.purchaseOrders.some(o => /^po-demo/.test(o.id))) return run.purchaseOrders;
+ const at = typeof atDay === 'function' ? atDay : n => localDay();
+ const docs = run.libraryDocs;
+ const docId = title => (docs.find(d => d.title === title) || {}).id || '';
+ run.purchaseOrders = [
+ normalizePurchaseOrder({
+ id: 'po-demo-1', ref: 'PO-001', productId: 'brake_pads', quantity: 500, unitPrice: 15, currency: 'EUR',
+ status: 'in_preparation', stage: 2, ownerId: 'tm-thomas', expectedDelivery: at(14),
+ notes: 'Initial distributor evaluation order', shipmentRef: 'SH-001',
+ docIds: [docId('Brake Pad Technical Specifications.pdf'), docId('First Shipment Packing List.pdf')].filter(Boolean),
+ createdAt: at(-12) + 'T09:00:00.000Z', updatedAt: at(-1) + 'T11:00:00.000Z',
+ history: [
+ { at: at(-12) + 'T09:00:00.000Z', text: 'Order created', memberId: 'tm-markus' },
+ { at: at(-10) + 'T10:00:00.000Z', text: 'Confirmed by buyer', memberId: 'tm-budi' },
+ { at: at(-3) + 'T09:00:00.000Z', text: 'Preparation started', memberId: 'tm-thomas' }
+ ]
+ }),
+ normalizePurchaseOrder({
+ id: 'po-demo-2', ref: 'PO-002', productId: 'oil_filters', quantity: 1000, unitPrice: 4.8, currency: 'EUR',
+ status: 'awaiting_confirmation', stage: 0, ownerId: 'tm-budi', expectedDelivery: at(28),
+ notes: 'Volume trial for filtration line', createdAt: at(-4) + 'T08:00:00.000Z', updatedAt: at(-4) + 'T08:00:00.000Z',
+ history: [{ at: at(-4) + 'T08:00:00.000Z', text: 'Order drafted', memberId: 'tm-budi' }]
+ }),
+ normalizePurchaseOrder({
+ id: 'po-demo-3', ref: 'PO-003', productId: 'shock_absorbers', quantity: 200, unitPrice: 60, currency: 'EUR',
+ status: 'in_transit', stage: 5, ownerId: 'tm-thomas', expectedDelivery: at(5), shipmentRef: 'SH-002',
+ createdAt: at(-20) + 'T09:00:00.000Z', updatedAt: at(-2) + 'T16:00:00.000Z',
+ history: [
+ { at: at(-20) + 'T09:00:00.000Z', text: 'Order created', memberId: 'tm-markus' },
+ { at: at(-2) + 'T16:00:00.000Z', text: 'Departed origin', memberId: 'tm-thomas' }
+ ]
+ }),
+ normalizePurchaseOrder({
+ id: 'po-demo-4', ref: 'PO-004', productId: 'air_filters', quantity: 800, unitPrice: 4, currency: 'EUR',
+ status: 'delivered', stage: 7, ownerId: 'tm-andi', expectedDelivery: at(-7),
+ createdAt: at(-40) + 'T09:00:00.000Z', updatedAt: at(-7) + 'T12:00:00.000Z',
+ history: [{ at: at(-7) + 'T12:00:00.000Z', text: 'Delivered', memberId: 'tm-andi' }]
+ })
+ ].filter(Boolean);
+ // Pad delivered count toward demo dashboard (7 delivered including PO-004)
+ for (let i = 5; i <= 10; i += 1) {
+ run.purchaseOrders.push(normalizePurchaseOrder({
+ id: 'po-demo-' + i, ref: 'PO-' + String(i).padStart(3, '0'), productId: i % 2 ? 'oil_filters' : 'brake_pads',
+ quantity: 100 * i, unitPrice: 10, currency: 'EUR', status: 'delivered', stage: 7,
+ ownerId: 'tm-thomas', expectedDelivery: at(-30 - i),
+ createdAt: at(-60 - i) + 'T09:00:00.000Z', updatedAt: at(-30 - i) + 'T12:00:00.000Z',
+ history: [{ at: at(-30 - i) + 'T12:00:00.000Z', text: 'Delivered (demo archive)', memberId: 'tm-thomas' }]
+ }));
+ }
+ return run.purchaseOrders;
+ }
+
+ function normalizeOrderIssue(seed = {}) {
+ if (!seed || typeof seed !== 'object') return null;
+ const validId = typeof seed.id === 'string' && /^oi-[a-z0-9-]{2,28}$/.test(seed.id);
+ return {
+ id: validId ? seed.id : ('oi-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5)),
+ type: ORDER_ISSUE_TYPES.includes(seed.type) ? seed.type : 'other',
+ orderId: typeof seed.orderId === 'string' ? seed.orderId.slice(0, 40) : '',
+ quantity: Math.max(0, Math.min(100000, Math.round(Number(seed.quantity) || 0))),
+ priority: ORDER_ISSUE_PRIORITIES.includes(seed.priority) ? seed.priority : 'medium',
+ ownerId: typeof seed.ownerId === 'string' ? seed.ownerId.slice(0, 40) : '',
+ description: String(seed.description || '').slice(0, 800),
+ status: seed.status === 'closed' ? 'closed' : 'open',
+ taskId: typeof seed.taskId === 'string' ? seed.taskId.slice(0, 40) : '',
+ createdAt: isoMoment(seed.createdAt) || new Date().toISOString()
+ };
+ }
+
+ function orderIssuesFor(c, partnerId) {
+ return partnerRunFor(c, partnerId).orderIssues;
+ }
+
+ function addOrderIssue(c, partnerId, seed = {}) {
+ const run = partnerRunFor(c, partnerId);
+ if (run.orderIssues.length >= ORDER_ISSUES_MAX) return null;
+ const issue = normalizeOrderIssue(seed);
+ if (!issue) return null;
+ run.orderIssues.unshift(issue);
+ return issue;
+ }
+
+ function seedDemoOrderIssues(c, partnerId, atDay) {
+ const run = partnerRunFor(c, partnerId);
+ if (run.orderIssues.some(i => /^oi-demo/.test(i.id))) return run.orderIssues;
+ const at = typeof atDay === 'function' ? atDay : n => localDay();
+ run.orderIssues = [
+ normalizeOrderIssue({
+ id: 'oi-demo-1', type: 'product_damage', orderId: 'po-demo-1', quantity: 15, priority: 'high',
+ ownerId: 'tm-anna', description: 'Packaging damaged during transport — 15 brake-pad sets affected.',
+ status: 'open', createdAt: at(-2) + 'T15:00:00.000Z'
+ }),
+ normalizeOrderIssue({
+ id: 'oi-demo-2', type: 'missing_docs', orderId: 'po-demo-1', quantity: 0, priority: 'medium',
+ ownerId: 'tm-siti', description: 'Import documentation still under review for the trial order.',
+ status: 'open', createdAt: at(-1) + 'T08:00:00.000Z'
+ })
+ ].filter(Boolean);
+ return run.orderIssues;
+ }
+
+ function normalizeOpsAgreement(seed = {}) {
+ if (!seed || typeof seed !== 'object') return null;
+ const validId = typeof seed.id === 'string' && /^oa-[a-z0-9-]{2,28}$/.test(seed.id);
+ const title = String(seed.title || '').trim().slice(0, 120);
+ if (!title) return null;
+ const approvals = seed.approvals && typeof seed.approvals === 'object' ? seed.approvals : {};
+ return {
+ id: validId ? seed.id : ('oa-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5)),
+ title,
+ version: String(seed.version || 'V1').slice(0, 12),
+ status: OPS_AGREEMENT_STATUSES.includes(seed.status) ? seed.status : 'draft',
+ summary: String(seed.summary || '').slice(0, 600),
+ commercial: String(seed.commercial || '').slice(0, 600),
+ docId: typeof seed.docId === 'string' ? seed.docId.slice(0, 40) : '',
+ negotiation: Array.isArray(seed.negotiation) ? seed.negotiation.slice(-12).map(n => ({
+ at: isoMoment(n.at) || new Date().toISOString(),
+ text: String(n.text || '').slice(0, 240),
+ memberId: typeof n.memberId === 'string' ? n.memberId.slice(0, 40) : ''
+ })) : [],
+ diff: Array.isArray(seed.diff) ? seed.diff.map(d => ({
+ field: String(d.field || '').slice(0, 80),
+ from: String(d.from || '').slice(0, 120),
+ to: String(d.to || '').slice(0, 120)
+ })).slice(0, 8) : [],
+ expertFindings: Array.isArray(seed.expertFindings) ? seed.expertFindings.map(f => ({
+ topic: String(f.topic || '').slice(0, 80),
+ finding: String(f.finding || '').slice(0, 160)
+ })).slice(0, 8) : [],
+ approvals: {
+ us: !!approvals.us,
+ partner: !!approvals.partner,
+ usAt: isoMoment(approvals.usAt),
+ partnerAt: isoMoment(approvals.partnerAt),
+ usBy: typeof approvals.usBy === 'string' ? approvals.usBy.slice(0, 40) : '',
+ partnerBy: typeof approvals.partnerBy === 'string' ? approvals.partnerBy.slice(0, 40) : ''
+ },
+ signedAt: isoMoment(seed.signedAt),
+ createdAt: isoMoment(seed.createdAt) || new Date().toISOString()
+ };
+ }
+
+ function opsAgreementsFor(c, partnerId) {
+ return partnerRunFor(c, partnerId).opsAgreements;
+ }
+
+ function findOpsAgreement(c, partnerId, agreementId) {
+ return opsAgreementsFor(c, partnerId).find(a => a.id === agreementId) || null;
+ }
+
+ function approveOpsAgreement(c, partnerId, agreementId, member) {
+ const agr = findOpsAgreement(c, partnerId, agreementId);
+ if (!agr || !member || member.role !== 'manager') return null;
+ const side = member.companySide === 'partner' ? 'partner' : 'us';
+ agr.approvals[side] = true;
+ agr.approvals[side + 'At'] = new Date().toISOString();
+ agr.approvals[side + 'By'] = member.id;
+ if (agr.approvals.us && agr.approvals.partner && agr.status === 'management_approval') {
+ agr.status = 'signed';
+ }
+ if (agr.status === 'expert_consultation' || agr.status === 'negotiation') {
+ agr.status = 'management_approval';
+ }
+ return agr;
+ }
+
+ function signOpsAgreement(c, partnerId, agreementId) {
+ const agr = findOpsAgreement(c, partnerId, agreementId);
+ if (!agr) return null;
+ if (!(agr.approvals.us && agr.approvals.partner)) return null;
+ if (agr.status !== 'signed' && agr.status !== 'management_approval') return null;
+ agr.status = 'active';
+ agr.signedAt = new Date().toISOString();
+ return agr;
+ }
+
+ function demoExpertContractReport() {
+ return {
+ title: 'International Trade & Contract Review (simulated)',
+ findings: [
+ { topic: 'Delivery responsibilities', finding: 'Needs clarification' },
+ { topic: 'Payment conditions', finding: 'Clearly specified' },
+ { topic: 'Quality responsibilities', finding: 'Additional detail recommended' },
+ { topic: 'Dispute resolution', finding: 'Requires further review' }
+ ],
+ recommendation: 'Clarify responsibility for defective products before approving the distribution agreement.'
+ };
+ }
+
+ function seedDemoAgreements(c, partnerId, atDay) {
+ const run = partnerRunFor(c, partnerId);
+ if (run.opsAgreements.some(a => /^oa-demo/.test(a.id))) return run.opsAgreements;
+ const at = typeof atDay === 'function' ? atDay : n => localDay();
+ const distDoc = (run.libraryDocs.find(d => /Distribution Agreement/i.test(d.title)) || {}).id || '';
+ run.opsAgreements = [
+ normalizeOpsAgreement({
+ id: 'oa-demo-1', title: 'Distribution Agreement', version: 'V2', status: 'expert_consultation',
+ summary: 'Framework for distributing ceramic brake pads and related aftermarket parts in Indonesia.',
+ commercial: 'Trial: 500 brake-pad sets · Target landed terms under negotiation · EUR invoicing.',
+ docId: distDoc,
+ negotiation: [
+ { at: at(-14) + 'T10:00:00.000Z', text: 'V1 shared for partner review', memberId: 'tm-markus' },
+ { at: at(-9) + 'T11:00:00.000Z', text: 'Partner asked to clarify defect liability', memberId: 'tm-budi' },
+ { at: at(-3) + 'T09:00:00.000Z', text: 'V2 prepared; expert review requested', memberId: 'tm-markus' }
+ ],
+ diff: [
+ { field: 'Defect liability', from: 'Supplier bears all returns', to: 'Shared after incoming inspection window' },
+ { field: 'Exclusivity', from: 'Nationwide exclusive', to: 'Non-exclusive for trial period' }
+ ],
+ expertFindings: demoExpertContractReport().findings,
+ createdAt: at(-14) + 'T10:00:00.000Z'
+ }),
+ normalizeOpsAgreement({
+ id: 'oa-demo-2', title: 'Confidentiality Agreement', version: 'V1', status: 'signed',
+ summary: 'Mutual NDA covering technical drawings and commercial offers.',
+ commercial: 'No price commitments.', signedAt: at(-20) + 'T12:00:00.000Z',
+ approvals: { us: true, partner: true, usAt: at(-21) + 'T10:00:00.000Z', partnerAt: at(-20) + 'T12:00:00.000Z', usBy: 'tm-markus', partnerBy: 'tm-budi' },
+ createdAt: at(-25) + 'T09:00:00.000Z'
+ }),
+ normalizeOpsAgreement({
+ id: 'oa-demo-3', title: 'Commercial Terms', version: 'V3', status: 'negotiation',
+ summary: 'Payment, Incoterms preference and reorder lead times.',
+ commercial: 'Net 45 proposed · FCA origin under discussion.',
+ negotiation: [{ at: at(-5) + 'T15:00:00.000Z', text: 'V3 circulated after commercial call', memberId: 'tm-markus' }],
+ createdAt: at(-18) + 'T09:00:00.000Z'
+ }),
+ normalizeOpsAgreement({
+ id: 'oa-demo-4', title: 'Product Quality Agreement', version: 'V1', status: 'draft',
+ summary: 'Incoming inspection criteria and 8D expectations for serial supply.',
+ commercial: 'Applies after trial order acceptance.',
+ createdAt: at(-2) + 'T09:00:00.000Z'
+ })
+ ].filter(Boolean);
+ return run.opsAgreements;
+ }
+
+ function ensureDemoOps(c, partnerId, atDay) {
+ const run = partnerRunFor(c, partnerId);
+ let changed = false;
+ if (!run.libraryDocs.some(d => /^ld-demo/.test(d.id))) { seedDemoLibrary(c, partnerId, atDay); changed = true; }
+ if (!run.purchaseOrders.some(o => /^po-demo/.test(o.id))) { seedDemoOrders(c, partnerId, atDay); changed = true; }
+ if (!run.orderIssues.some(i => /^oi-demo/.test(i.id))) { seedDemoOrderIssues(c, partnerId, atDay); changed = true; }
+ if (!run.opsAgreements.some(a => /^oa-demo/.test(a.id))) { seedDemoAgreements(c, partnerId, atDay); changed = true; }
+ return changed;
+ }
+
+ function getMemberCulturalProfile(c, partnerId, memberId) {
+ const run = partnerRunFor(c, partnerId);
+ const m = run.members.find(x => x.id === memberId);
+ return m ? normalizeCulturalProfile(m.culturalProfile) : emptyCulturalProfile();
+ }
+
+ function setMemberCulturalProfile(c, partnerId, memberId, profile) {
+ const run = partnerRunFor(c, partnerId);
+ const m = run.members.find(x => x.id === memberId);
+ if (!m) return null;
+ m.culturalProfile = normalizeCulturalProfile(profile);
+ return m.culturalProfile;
+ }
+
+ function setMemberCulturalDim(c, partnerId, memberId, dim, value) {
+ if (!CULTURE_DIMS.includes(dim)) return null;
+ const opts = CULTURE_OPTIONS[dim] || [];
+ if (!opts.includes(value)) return null;
+ const profile = getMemberCulturalProfile(c, partnerId, memberId);
+ profile[dim] = value;
+ return setMemberCulturalProfile(c, partnerId, memberId, profile);
+ }
+
+ /** Other company's manager (or first other-side member) for compatibility demos. */
+ function cultureComparePartner(c, partnerId, actor) {
+ const run = partnerRunFor(c, partnerId);
+ if (!actor) return null;
+ const otherSide = actor.companySide === 'partner' ? 'us' : 'partner';
+ const managers = run.members.filter(m => m.companySide === otherSide && m.role === 'manager');
+ if (managers.length) return managers[0];
+ return run.members.find(m => m.companySide === otherSide) || null;
+ }
+
+ function addCultureConflict(c, partnerId, seed = {}) {
+ const run = partnerRunFor(c, partnerId);
+ const entry = normalizeCultureConflict(seed);
+ if (!entry) return null;
+ run.cultureConflicts.push(entry);
+ if (run.cultureConflicts.length > CULTURE_CONFLICTS_MAX) {
+ run.cultureConflicts = run.cultureConflicts.slice(-CULTURE_CONFLICTS_MAX);
+ }
+ return entry;
+ }
+
+ function cultureConflictsFor(c, partnerId) {
+ return partnerRunFor(c, partnerId).cultureConflicts.slice();
+ }
+
+ /** Simulated conflict guidance keys (i18n: ci_conflict_<template>_step_n). */
+ function cultureConflictGuidance(template) {
+ const t = CULTURE_CONFLICT_TEMPLATES.includes(template) ? template : 'communication';
+ return {
+ template: t,
+ summaryKey: 'ci_conflict_' + t + '_summary',
+ steps: [1, 2, 3].map(n => 'ci_conflict_' + t + '_step_' + n)
+ };
+ }
+
+ /** Tip keys for contextual chips (differences only). */
+ function cultureTipKeys(actorProfile, partnerProfile, limit) {
+ const rows = compareCulturalProfiles(actorProfile, partnerProfile).filter(r => r.same === false);
+ const n = typeof limit === 'number' ? limit : 2;
+ return rows.slice(0, n).map(r => r.recKey).filter(Boolean);
+ }
+
+ /** Ensure demo colleagues carry cultural profiles after older LocalStorage loads. */
+ function ensureDemoCulturalProfiles(c, partnerId) {
+ const run = partnerRunFor(c, partnerId);
+ let changed = false;
+ run.members.forEach(m => {
+ if (!/^tm-(markus|anna|thomas|budi|siti|andi)$/.test(m.id)) return;
+ if (culturalProfileComplete(m.culturalProfile)) return;
+ m.culturalProfile = demoCulturalProfileFor(m.id);
+ changed = true;
+ });
+ return changed;
+ }
+
+ /** Two managers named from the companies — used when a partnership has no team yet. */
+ function ensureWorkspaceTeam(c, partnerId, opts = {}) {
+ const run = partnerRunFor(c, partnerId);
+ if (run.members.length) return run;
+ const usName = String(opts.companyName || 'Partnership Manager').slice(0, 80);
+ const partnerName = String(opts.partnerName || 'Partner Manager').slice(0, 80);
+ const usLang = opts.originCountry === 'Indonesia' ? 'id' : 'de';
+ const partnerLang = opts.partnerCountry === 'Germany' ? 'de' : 'id';
+ run.members = [
+ normalizeRunMember({ id: 'tm-own', name: usName, companySide: 'us', department: 'Management', role: 'manager', lang: usLang, presentation: usLang === 'id' ? 'id_guided' : 'de_compact' }),
+ normalizeRunMember({ id: 'tm-partner', name: partnerName, companySide: 'partner', department: 'Management', role: 'manager', lang: partnerLang, presentation: partnerLang === 'id' ? 'id_guided' : 'de_compact' })
+ ];
+ run.actingMemberId = run.members[0].id;
+ return run;
+ }
+
+ function actingMember(c, partnerId) {
+ const run = partnerRunFor(c, partnerId);
+ if (!run.members.length) return null;
+ const m = run.members.find(x => x.id === run.actingMemberId);
+ return m || run.members[0];
+ }
+
+ function setActingMember(c, partnerId, memberId) {
+ const run = partnerRunFor(c, partnerId);
+ const m = run.members.find(x => x.id === memberId);
+ if (!m) return null;
+ run.actingMemberId = m.id;
+ return m;
+ }
+
+ function addRunMember(c, partnerId, seed = {}) {
+ const run = partnerRunFor(c, partnerId);
+ if (run.members.length >= RUN_MEMBERS_MAX) return null;
+ const member = normalizeRunMember(seed);
+ if (!member.name) return null;
+ run.members.push(member);
+ return member;
+ }
+
+ function setRunMemberRole(c, partnerId, memberId, role) {
+ if (!RUN_MEMBER_ROLES.includes(role)) return null;
+ const run = partnerRunFor(c, partnerId);
+ const m = run.members.find(x => x.id === memberId);
+ if (!m) return null;
+ m.role = role;
+ return m;
+ }
+
+ function appendRunActivity(c, partnerId, seed = {}) {
+ const run = partnerRunFor(c, partnerId);
+ const entry = normalizeRunActivity(seed);
+ run.activityLog.push(entry);
+ if (run.activityLog.length > RUN_ACTIVITY_MAX) run.activityLog = run.activityLog.slice(-RUN_ACTIVITY_MAX);
+ return entry;
+ }
+
+ /** Partnership Manager may invite; Member may not. Demo-only interface rule. */
+ function memberCanInvite(member) {
+ return !!(member && member.role === 'manager');
+ }
+
+ /** Notes visible to the acting company side (shared + own private). */
+ function notesForMember(run, member) {
+ const side = member && member.companySide === 'partner' ? 'partner' : 'us';
+ return (run.notes || []).filter(n => {
+ if (n.visibility !== 'private') return true;
+ if (n.owner === 'both') return side === 'us';
+ return n.owner === side;
+ });
+ }
+
+ /** Activity lines visible to the acting company side. */
+ function activityForMember(run, member) {
+ const side = member && member.companySide === 'partner' ? 'partner' : 'us';
+ return (run.activityLog || []).filter(a => a.visibility === 'shared' || a.visibility === side).slice().reverse();
  }
 
  /** Fictional partner for a demo case: a distribution partner in the target country, else any fictional one there. */
@@ -4525,10 +5858,117 @@
  updateQualityEntry,
  removeQualityEntry,
  MEETING_NOTE_OWNERS,
+ RUN_NOTE_VISIBILITY,
+ RUN_MEMBER_ROLES,
+ RUN_MEMBER_SIDES,
+ RUN_MEMBER_LANGS,
+ RUN_MEMBER_PRES,
+ RUN_ACTIVITY_ACTIONS,
  addMeetingNote,
  updateMeetingNote,
  removeMeetingNote,
  meetingNotesOverdue,
+ seedDemoTeam,
+ seedDemoBoardTasks,
+ ensureWorkspaceTeam,
+ actingMember,
+ CULTURE_DIMS,
+ CULTURE_OPTIONS,
+ CULTURE_CONFLICT_TEMPLATES,
+ CULTURE_CONFLICT_STATUSES,
+ emptyCulturalProfile,
+ normalizeCulturalProfile,
+ culturalProfileComplete,
+ compareCulturalProfiles,
+ cultureRecKey,
+ getMemberCulturalProfile,
+ setMemberCulturalProfile,
+ setMemberCulturalDim,
+ cultureComparePartner,
+ addCultureConflict,
+ cultureConflictsFor,
+ cultureConflictGuidance,
+ cultureTipKeys,
+ ensureDemoCulturalProfiles,
+ demoCulturalProfileFor,
+ CHANNEL_IDS,
+ CHANNEL_LANGS,
+ isChannelId,
+ normalizeChannelMessage,
+ channelMessagesFor,
+ findChannelMessage,
+ addChannelMessage,
+ linkChannelMessageTask,
+ markChannelRead,
+ channelUnreadCount,
+ adaptMessageForProfile,
+ simulateChannelTranslation,
+ nextFridayIso,
+ channelCategory,
+ demoMeetingSummary,
+ seedDemoChannels,
+ ensureDemoChannels,
+ LIBRARY_FOLDERS,
+ LIBRARY_STATUSES,
+ LIBRARY_VIS,
+ LIBRARY_QUOTA_BYTES,
+ normalizeLibraryDoc,
+ libraryDocsFor,
+ libraryDocsVisible,
+ findLibraryDoc,
+ libraryStorageUsed,
+ addLibraryDoc,
+ updateLibraryDoc,
+ demoLibraryAi,
+ seedDemoLibrary,
+ ensureDemoLibrary,
+ PO_STATUSES,
+ PO_STAGES,
+ PO_PRODUCTS,
+ normalizePurchaseOrder,
+ purchaseOrdersFor,
+ findPurchaseOrder,
+ addPurchaseOrder,
+ advancePurchaseOrder,
+ orderStats,
+ seedDemoOrders,
+ ORDER_ISSUE_TYPES,
+ ORDER_ISSUE_PRIORITIES,
+ normalizeOrderIssue,
+ orderIssuesFor,
+ addOrderIssue,
+ seedDemoOrderIssues,
+ OPS_AGREEMENT_STATUSES,
+ normalizeOpsAgreement,
+ opsAgreementsFor,
+ findOpsAgreement,
+ approveOpsAgreement,
+ signOpsAgreement,
+ demoExpertContractReport,
+ seedDemoAgreements,
+ ensureDemoOps,
+ BOARD_STATUSES,
+ BOARD_PRIORITIES,
+ BOARD_CATEGORIES,
+ normalizeBoardTask,
+ boardTasksFor,
+ boardTasksVisible,
+ findBoardTask,
+ addBoardTask,
+ updateBoardTask,
+ setBoardTaskStatus,
+ toggleBoardSubtask,
+ addBoardComment,
+ approveBoardTask,
+ boardTaskStats,
+ boardDeadlines,
+ setActingMember,
+ addRunMember,
+ setRunMemberRole,
+ appendRunActivity,
+ memberCanInvite,
+ notesForMember,
+ activityForMember,
  reminderChannelFor,
  setReminderChannel,
  upcomingCalendar,

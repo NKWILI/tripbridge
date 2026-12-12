@@ -109,27 +109,6 @@
     return s;
   }
 
-  function caseNextAction(c) {
-    if (!c) return { page: 'dashboard', label: 'Open workspace' };
-    TB.ensureCaseShape(c);
-    const base = TB.nextAction(c);
-    const caseMeetings = (window.state.meetings || []).filter(m => TB.meetingBelongsToCase(m, c.id));
-    const hasTripEligible = caseMeetings.some(m => TB.isTripEligibleMeeting(m));
-    const hasCompleted = caseMeetings.some(m => m.status === 'Completed');
-    if (hasCompleted && (!(c.followUpTasks || []).length || !c.followUpMilestone)) {
-      return { page: 'followup', label: 'Record follow-up' };
-    }
-    if (hasTripEligible && !(c.tripPlan && c.tripPlan.generated)) {
-      return { page: 'itinerary', label: 'Build trip agenda' };
-    }
-    if (c.selectedPartners.length) {
-      const gaps = TB.readinessGaps(c, c.selectedPartners[0]);
-      const unknown = gaps.some(g => g.status === 'unknown');
-      if (unknown && base.page === 'meetings') return { page: 'readiness', label: 'Evaluate partner readiness' };
-    }
-    return base;
-  }
-
   function mapGoalToObjective(goal, role) {
     const g = String(goal || '');
     if (g === 'find_distributor' || /^Find a distributor/i.test(g) || /Find Indonesian distributors/i.test(g)) return 'find_distributor';
@@ -354,13 +333,6 @@
     return typeof categoryLabelL === 'function' ? categoryLabelL(catId, fb) : fb;
   }
 
-  /** Engine next-action labels are English; the interface translates them by key. */
-  function nextActionLabelL(label) {
-    const key = 'na_' + String(label || '').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
-    const out = t(key);
-    return out === key ? label : out;
-  }
-
   /** Item 7: the dashboard case card — translated, case products as chips, direction as a badge. */
   function renderCaseStrip(nodeId) {
     const node = byId(nodeId);
@@ -368,7 +340,6 @@
     const c = ensureCase();
     const partner = casePartner();
     const stats = cepaStats();
-    const next = caseNextAction(c);
     const entries = TB.caseProductEntries ? TB.caseProductEntries(c) : [];
     const chips = entries.length
       ? entries.map(p => `<span class="mx-badge">${safe(p.custom ? (p.customLabel || p.label) : productLabelL(p.id, p.label))}</span>`).join('')
@@ -395,7 +366,6 @@
           <span>${safe(where)}</span><span>${t('case_partner_label')}: <strong>${partner ? safe(partner.name) : t('case_partner_none')}</strong></span><span>${safe(tradeLbl)}</span>
         </p>
       </div>
-      <button class="btn" onclick="go('${next.page}')">${safe(nextActionLabelL(next.label))} <span aria-hidden="true">→</span></button>
     </div>`;
   }
 
@@ -3836,7 +3806,7 @@
 
   // Expose
   Object.assign(window, {
-    ensureCase, activeCase, touchCase, setActiveCase, createNewCaseFromProfile, newPartnershipCase, caseNextAction,
+    ensureCase, activeCase, touchCase, setActiveCase, createNewCaseFromProfile, newPartnershipCase,
     criticalTradeOpen, cepaStats, casePartner, renderCaseBar, renderTradeCaseStrip,
     renderMarket, renderMarketCaseCta: renderMarketCaseStrip, selectEntryStrategy,
     saveFinding, addResearchQuestion, addPartnerCriterion, addMeetingQuestion,

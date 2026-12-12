@@ -88,6 +88,7 @@
 
   function periodLabel(plan, period) {
     if (plan === 'intel') return t(period === 'yearly' ? 'bill_period_yearly' : 'bill_period_monthly');
+    if (plan === 'pro') return t('bill_period_annual');
     return t('bill_period_' + plan);
   }
 
@@ -95,23 +96,28 @@
 
   function priceBlock(plan, currency) {
     if (plan === 'free') return `<p class="bl-price"><strong>${safe(fmt(0, currency))}</strong></p>`;
-    const per = plan === 'pass' ? t('bill_per_90') : plan === 'annual' ? t('bill_per_year') : t(ui.period === 'yearly' ? 'bill_per_year' : 'bill_per_month');
+    const per = plan === 'pass' ? t('bill_per_90')
+      : (plan === 'annual' || plan === 'pro') ? t('bill_per_year')
+      : t(ui.period === 'yearly' ? 'bill_per_year' : 'bill_per_month');
     return `<p class="bl-price"><strong>${safe(fmt(B.planPrice(plan, currency, ui.period), currency))}</strong> <span>${safe(per)}</span></p>`;
   }
 
-  const FEATURES = { free: 3, pass: 4, annual: 5, intel: 3 };
+  const FEATURES = { free: 3, pass: 5, annual: 6, pro: 6, intel: 3 };
 
   function planCard(plan, currency) {
     const cur = currentPlan() === plan;
     const s = sub();
     const until = cur && s && s.plan === plan && s.expiresAt ? `<p class="bl-until">${safe(t('bill_active_until', { date: fmtDay(s.expiresAt) }))}</p>` : '';
     const hl = ui.highlight === plan;
-    const list = Array.from({ length: FEATURES[plan] }, (_, i) => `<li>${tbIcon('check', 14)} ${safe(t(`bill_feat_${plan}_${i + 1}`))}</li>`).join('');
+    const list = Array.from({ length: FEATURES[plan] || 3 }, (_, i) => `<li>${tbIcon('check', 14)} ${safe(t(`bill_feat_${plan}_${i + 1}`))}</li>`).join('');
+    const featured = plan === 'pro' || plan === 'annual';
     const btn = cur
       ? `<span class="bl-current">${safe(t('bill_current'))}</span>`
-      : plan === 'free' ? '' : `<button type="button" class="btn${hl || plan === 'annual' ? '' : ' outline'}" data-co="plan:${plan}" onclick="openCheckout('plan','${plan}')">${safe(t('bill_choose'))}</button>`;
-    return `<article class="bl-plan${cur ? ' is-current' : ''}${hl ? ' is-highlight' : ''}${plan === 'annual' ? ' is-annual' : ''}" aria-labelledby="blPlan_${plan}">
-      ${hl ? `<span class="bl-flag">${safe(t('bill_highlight'))}</span>` : plan === 'annual' ? `<span class="bl-flag is-soft">${safe(t('bill_after_agreement'))}</span>` : ''}
+      : plan === 'free' ? '' : `<button type="button" class="btn${hl || featured ? '' : ' outline'}" data-co="plan:${plan}" onclick="openCheckout('plan','${plan}')">${safe(t('bill_choose'))}</button>`;
+    return `<article class="bl-plan${cur ? ' is-current' : ''}${hl ? ' is-highlight' : ''}${plan === 'pro' ? ' is-pro' : plan === 'annual' ? ' is-annual' : ''}" aria-labelledby="blPlan_${plan}">
+      ${hl ? `<span class="bl-flag">${safe(t('bill_highlight'))}</span>`
+        : plan === 'pro' ? `<span class="bl-flag">${safe(t('bill_flag_pro'))}</span>`
+        : plan === 'annual' ? `<span class="bl-flag is-soft">${safe(t('bill_after_agreement'))}</span>` : ''}
       <h2 id="blPlan_${plan}">${safe(t('plan_' + plan))}</h2>
       ${priceBlock(plan, currency)}
       ${plan === 'intel' ? `<div class="bl-seg" role="group" aria-label="${safe(t('bill_billing_period'))}">
@@ -124,15 +130,23 @@
   }
 
   function compareHtml() {
+    const tick = (v) => v === true ? '✓' : v === false ? '–' : v;
     const rows = [
-      ['bill_cmp_case', ['✓', '✓', '✓', '✓']],
-      ['bill_cmp_prep', ['–', '✓', '✓', '–']],
-      ['bill_cmp_videos', [t('bill_cmp_preview'), t('bill_cmp_route'), t('bill_cmp_all'), t('bill_cmp_preview')]],
-      ['bill_cmp_run', ['–', '–', '✓', '–']],
-      ['bill_cmp_seats', ['0', '1', '2', '0']],
-      ['bill_cmp_partner', ['–', '–', '✓', '–']],
-      ['bill_cmp_alerts', ['–', '–', '–', '✓']]
-    ];
+      ['bill_cmp_mi', [t('bill_cmp_limited'), '✓', '✓', '✓', '✓']],
+      ['bill_cmp_discovery', [t('bill_cmp_limited'), '✓', '✓', '✓', '✓']],
+      ['bill_cmp_ready', [t('bill_cmp_limited'), '✓', '✓', '✓', '✓']],
+      ['bill_cmp_culture', [t('bill_cmp_basic'), '✓', '✓', '✓', '–']],
+      ['bill_cmp_trip', [t('bill_cmp_limited'), '✓', '✓', '✓', '–']],
+      ['bill_cmp_workspace', ['–', t('bill_cmp_preview'), '✓', '✓', '–']],
+      ['bill_cmp_tasks', ['–', '–', '✓', '✓', '–']],
+      ['bill_cmp_comms', ['–', '✓', '✓', '✓', '–']],
+      ['bill_cmp_storage', ['–', t('bill_cmp_limited'), '5 GB', '25 GB', '–']],
+      ['bill_cmp_orders', ['–', '–', '✓', '✓', '–']],
+      ['bill_cmp_agreements', ['–', '–', '✓', '✓', '–']],
+      ['bill_cmp_team', ['1', '2', '5', '15', '–']],
+      ['bill_cmp_experts', [t('bill_cmp_paid'), t('bill_cmp_paid'), '1', '2', '–']],
+      ['bill_cmp_alerts', ['–', '–', '–', '–', '✓']]
+    ].map(([k, v]) => [k, v.map(tick)]);
     return `<details class="bl-compare"${ui.more ? ' open' : ''} ontoggle="billCompareToggled(this.open)">
       <summary>${safe(t('bill_compare'))}</summary>
       <div class="bl-table-wrap"><table class="bl-table">
@@ -170,17 +184,19 @@
 
   function expertHtml() {
     const currency = itemCurrency();
+    const services = B.EXPERT_SERVICES || [];
     return `<section class="bl-sec" aria-labelledby="blExTitle">
       <h2 id="blExTitle">${safe(t('bill_ex_title'))}</h2>
       <p class="muted">${safe(t('bill_ex_lead'))}</p>
-      <ul class="bl-list">${B.EXPERT_PACKAGES.map(p => `<li class="bl-item">
+      <ul class="bl-list">${services.map(s => `<li class="bl-item">
         <div class="bl-item-text">
-          <strong>${safe(t('bill_ex_' + p.id))}</strong>
-          <span class="bl-meta">${safe(t('bill_ex_' + p.id + '_desc'))}</span>
+          <strong>${safe(t('bill_svc_' + s.id))}</strong>
+          <span class="bl-meta">${safe(t('bill_svc_' + s.id + '_desc'))}</span>
         </div>
-        <span class="bl-ex-price">${safe(fmt(B.itemPrice(p, currency), currency))}</span>
+        <span class="bl-ex-price">${safe(s.id === 'contract_review' ? t('bill_svc_from', { price: fmt(s.eur === undefined ? B.itemPrice(s, currency) : (currency === 'IDR' ? s.idr : s.eur), currency) }) : fmt(currency === 'IDR' ? s.idr : s.eur, currency))}</span>
       </li>`).join('')}</ul>
       <p class="bl-meta">${safe(t('bill_ex_annual_free'))}</p>
+      <p class="bl-meta">${safe(t('bill_ex_pro_free'))}</p>
       <div class="bl-ex-actions">
         <button type="button" class="btn small" onclick="openExpertFlow()">${safe(t('ex_book_cta'))}</button>
         <button type="button" class="btn small outline" onclick="go('experts')">${safe(t('ex_meet_team'))}</button>
@@ -380,13 +396,45 @@
     return { currency, base, credit: 0, total: base };
   }
 
-  /** Only one plan is active at a time; Pass → Annual is the credited upgrade, anything else replaces. */
+  /** Only one plan is active at a time; Pass → Annual/Pro is the credited upgrade, anything else replaces. */
   function replaceWarning(item) {
     const now = currentPlan();
     if (item.kind !== 'plan' || now === 'free' || now === item.id) return '';
-    if (now === 'pass' && item.id === 'annual') return '';
+    if (now === 'pass' && (item.id === 'annual' || item.id === 'pro')) return '';
     return `<p class="bl-warn" role="note">${tbIcon('lightbulb', 15)} ${safe(t('bill_co_replace', { plan: t('plan_' + now) }))}</p>`;
   }
+
+  /** Soft upgrade modal when a Shared Workspace feature needs a higher plan. */
+  window.openUpgradeModal = function (feature, suggested) {
+    const plan = currentPlan();
+    const target = B.PLANS[suggested] ? suggested : (B.suggestedUpgrade ? B.suggestedUpgrade(plan, feature) : 'annual');
+    const back = byId('checkoutback');
+    const box = byId('checkoutBody');
+    if (!back || !box) {
+      if (typeof openPlans === 'function') openPlans(target);
+      return;
+    }
+    box.innerHTML = `<div class="bl-upgrade" role="dialog" aria-labelledby="blUpTitle">
+      <h2 id="blUpTitle">${safe(t('bill_upgrade_title'))}</h2>
+      <p>${safe(t('bill_upgrade_body', { feature: t('bill_up_' + (feature || 'workspace')), plan: t('plan_' + target) }))}</p>
+      <p class="sw-demo-note">${safe(t('bill_upgrade_demo'))}</p>
+      <div class="ops-actions">
+        <button type="button" class="btn outline" onclick="closeCheckout()">${safe(t('bill_upgrade_later'))}</button>
+        <button type="button" class="btn outline" onclick="closeCheckout();setDemoPlan('${target}')">${safe(t('bill_upgrade_try', { plan: t('plan_' + target) }))}</button>
+        <button type="button" class="btn" onclick="closeCheckout();openCheckout('plan','${target}')">${safe(t('bill_upgrade_buy'))}</button>
+      </div>
+    </div>`;
+    back.classList.add('show');
+    back.setAttribute('aria-hidden', 'false');
+    const title = byId('checkoutTitle');
+    if (title) title.textContent = t('bill_upgrade_title');
+  };
+
+  window.planAllowsFeature = function (feature) {
+    const plan = currentPlan();
+    const v = B.planFeature ? B.planFeature(plan, feature) : true;
+    return v === true || v === 'preview' || v === 'limited';
+  };
 
   function stepsHtml() {
     return `<ol class="bl-steps" aria-label="${safe(t('bill_co_progress'))}">${[1, 2, 3].map(n => `<li class="${co.step === n ? 'is-on' : co.step > n ? 'is-done' : ''}"${co.step === n ? ' aria-current="step"' : ''}>${safe(t('bill_co_s' + n))}</li>`).join('')}</ol>`;

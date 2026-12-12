@@ -1,12 +1,10 @@
-/* PartPakt — Cultural Intelligence module.
- * Germany vs Indonesia, side by side, with the consequence for the product underneath each row.
- * Scores: four of Hofstede's six dimensions (national averages) plus one Trompenaars & Hampden-Turner dimension.
- * These are hypotheses about national tendencies, never rules about an individual counterpart.
- * Content is local to this module so the three languages stay in one place.
+/* PartPakt — Cultural Intelligence.
+ * Country Insights (national DE↔ID hypotheses) plus personal profiles, compatibility,
+ * collaboration guide, simulated conflict help and intercultural expert booking.
  */
 (function () {
+  const TB = () => window.TBCase;
   const SCORES = {
-    // dimension: [Germany, Indonesia]
     pdi: [35, 78],
     idv: [67, 14],
     uai: [65, 48],
@@ -58,7 +56,7 @@
       adaptTitle: 'Culturalization: how the design changes per country',
       adaptLead: 'Same facts and features in both views. What changes is order, density and guidance. The view follows the home country chosen in Company Setup and can be switched here.',
       adapt: [
-        ['Journey', 'The current and the recommended step explained, with the recommended next action', 'One line per step; only the current step explained'],
+        ['Journey', 'Steps with icons and a short explanation of the current step', 'Numbered steps, one line each'],
         ['Company profile', 'Opens with who to approach: role and seniority', 'Opens with sources, verification status and legal basis'],
         ['Market, trade, readiness', 'Short interpretation and next step before the data', 'Data, tables and sources first; explanations collapsed']
       ],
@@ -98,76 +96,82 @@
           id: 'Flexible Zeit (jam karet), Pläne passen sich an; kurz vor dem Termin erneut bestätigen.',
           so: 'Terminvorschläge zeigen Berliner und Jakarta-Zeit nebeneinander (inkl. Sommerzeit); Reiseagenden behalten Puffer.' },
         { dim: null, noteKey: 'ctx', title: 'Verhandeln',
-          de: 'Das erste Angebot liegt nahe am Endpreis; langes Feilschen wirkt unprofessionell.',
-          id: 'Verhandeln wird erwartet und gehört zur Beziehung; der erste Preis lässt Spielraum.',
-          so: 'Verhandlungspunkte werden im Follow-up einzeln erfasst, damit Zugeständnisse auf beiden Seiten sichtbar bleiben.' },
+          de: 'Erstangebot nahe am Endpreis; langes Feilschen wirkt unprofessionell.',
+          id: 'Feilschen gehört zur Beziehung; der Erstpreis lässt Spielraum.',
+          so: 'Verhandlungsbedingungen werden einzeln im Follow-up geführt, damit Zugeständnisse auf beiden Seiten sichtbar bleiben.' },
         { dim: null, noteKey: 'tromp', title: 'Regel oder Beziehung',
-          de: 'Universalistisch: dieselben Regeln gelten für alle. Eine Spezifikation, ein Vertrag oder ein Zertifikat gilt unabhängig davon, wer gegenüber sitzt.',
+          de: 'Universalistisch: dieselben Regeln für alle. Spezifikation, Vertrag oder Zertifikat gelten unabhängig vom Gegenüber.',
           id: 'Eher partikularistisch: was gilt, kann von der Beziehung abhängen. Eine Ausnahme für einen vertrauten Partner gilt nicht als Regelbruch.',
-          so: 'Readiness trennt, was ein Dokument belegt, von dem, was eine Beziehung nahelegt: jeder Punkt erfasst den Nachweis und wer bestätigt hat; „Bestätigt — selbst angegeben“ ist eine andere Antwort als „Nachweis nötig“.' }
+          so: 'Readiness trennt Beleg von Beziehung: jeder Punkt speichert den Nachweis und wer bestätigt hat; „Bestätigt — selbst angegeben“ ist nicht „Noch prüfen“.' }
       ],
-      adaptTitle: 'Culturalization: Wie sich das Design je Land ändert',
-      adaptLead: 'Gleiche Fakten und Funktionen in beiden Ansichten. Es ändern sich Reihenfolge, Dichte und Anleitung. Die Ansicht folgt dem Heimatland aus dem Unternehmens-Setup und lässt sich hier umschalten.',
+      adaptTitle: 'Kulturalisierung: wie sich das Design je Land ändert',
+      adaptLead: 'Dieselben Fakten und Funktionen in beiden Ansichten. Was sich ändert, sind Reihenfolge, Dichte und Führung. Die Ansicht folgt dem Heimatland im Unternehmens-Setup und lässt sich hier umschalten.',
       adapt: [
-        ['Journey', 'Aktueller und empfohlener Schritt erklärt, mit empfohlener nächster Aktion', 'Eine Zeile pro Schritt; nur der aktuelle Schritt erklärt'],
-        ['Unternehmensprofil', 'Beginnt mit wen ansprechen: Rolle und Hierarchieebene', 'Beginnt mit Quellen, Prüfstatus und Rechtsgrundlage'],
-        ['Markt, Handel, Readiness', 'Kurze Einordnung und nächster Schritt vor den Daten', 'Daten, Tabellen und Quellen zuerst; Erklärungen eingeklappt']
+        ['Reise', 'Schritte mit Symbolen und kurzer Erklärung des aktuellen Schritts', 'Nummerierte Schritte, je eine Zeile'],
+        ['Unternehmensprofil', 'Beginnt mit Wen ansprechen: Rolle und Hierarchie', 'Beginnt mit Quellen, Prüfstatus und Rechtsgrundlage'],
+        ['Markt, Handel, Bereitschaft', 'Kurze Deutung und nächster Schritt vor den Daten', 'Daten, Tabellen und Quellen zuerst; Erklärungen eingeklappt']
       ],
       colArea: 'Bereich', colId: 'Indonesische Ansicht', colDe: 'Deutsche Ansicht',
       switchTo: 'App in der {view} zeigen', current: 'Aktuelle Ansicht: {view}'
     },
     id: {
       kicker: 'Jerman ↔ Indonesia',
-      lead: 'Perbedaan yang mengubah jalannya pertemuan kemitraan pertama — dan apa yang dilakukan PartPakt untuk masing-masing.',
-      model: 'Model: empat dari enam dimensi Hofstede (rata-rata nasional, 0–100), dipilih karena perbedaan Jerman dan Indonesia paling besar di sana, ditambah satu dimensi dari Trompenaars & Hampden-Turner. Indulgence tidak ditampilkan karena kedua negara hampir sama pada dimensi itu (Hofstede Insights). Gunakan sebagai hipotesis persiapan, bukan aturan tentang orang yang Anda temui.',
-      levels: 'Ini adalah rata-rata nasional. Budaya perusahaan, latar belakang profesional dan orang itu sendiri bisa lebih menentukan dalam satu pertemuan.',
+      lead: 'Perbedaan yang mengubah pertemuan kemitraan pertama — dan apa yang PartPakt lakukan untuk masing-masing.',
+      model: 'Model: empat dari enam dimensi Hofstede (rata-rata nasional, 0–100), dipilih karena Jerman dan Indonesia paling berbeda di sini, plus satu dimensi Trompenaars & Hampden-Turner. Indulgence tidak dipakai karena kedua negara hampir sama (Hofstede Insights). Pakai sebagai hipotesis persiapan, bukan aturan tentang individu yang Anda temui.',
+      levels: 'Ini rata-rata nasional. Budaya perusahaan, latar belakang profesional, dan individu dapat lebih menentukan dalam satu pertemuan.',
       de: 'Jerman', id: 'Indonesia', so: 'Yang dilakukan PartPakt', score: 'Skor',
       practice: 'Praktik negosiasi (tanpa skor Hofstede)',
       comm: 'Praktik komunikasi (tanpa skor Hofstede)',
       ctx: 'Budaya spesifik konteks (praktik sektor, tanpa skor)',
-      tromp: 'Trompenaars: universalisme vs partikularisme (tanpa skor)',
+      tromp: 'Trompenaars: universalisme vs particularisme (tanpa skor)',
       dims: { pdi: 'Jarak kekuasaan', idv: 'Individualisme', uai: 'Penghindaran ketidakpastian', lto: 'Orientasi jangka panjang' },
       rows: [
         { dim: 'pdi', title: 'Hierarki dan siapa yang memutuskan',
-          de: 'Keputusan didelegasikan ke manajer yang bertanggung jawab. Keahlian lebih penting daripada jabatan.',
-          id: 'Keputusan ada di direktur atau pemilik. Senior disapa secara formal (Bapak / Ibu); staf junior jarang berkomitmen sendiri.',
-          so: 'Tampilan Indonesia: profil perusahaan dibuka dengan “Siapa yang dihubungi lebih dulu” — peran dan senioritas, bukan nama tebakan.' },
-        { dim: null, noteKey: 'comm', title: 'Keterusterangan dan kritik',
-          de: 'Konteks rendah: disampaikan secara eksplisit. “Tidak” yang jelas atau kritik produk tidak bersifat pribadi.',
-          id: 'Konteks tinggi: harmoni dan menjaga muka (malu) penting. “Ya” bisa berarti “saya dengar”; ketidaksetujuan terbuka di depan kelompok dihindari.',
-          so: 'Celah kesiapan menjadi pertanyaan sopan dalam permintaan dokumen; paket pertemuan diakhiri ringkasan tertulis untuk memastikan pemahaman.' },
+          de: 'Keputusan dilimpahkan ke manajer yang bertanggung jawab. Keahlian lebih dihitung daripada gelar.',
+          id: 'Keputusan ada pada direktur atau pemilik. Senior disapa formal (Bapak / Ibu); staf junior jarang berkomitmen sendiri.',
+          so: 'Tampilan Indonesia: profil perusahaan dibuka dengan “Siapa yang didekati dulu” — peran dan tingkat senioritas, bukan nama tebakan.' },
+        { dim: null, noteKey: 'comm', title: 'Kelugasan dan kritik',
+          de: 'Konteks rendah: katakan secara eksplisit. “Tidak” atau kritik produk tidak dimaksudkan pribadi.',
+          id: 'Konteks tinggi: harmoni dan malu penting. “Ya” bisa berarti “Saya mendengar”; ketidaksetujuan terbuka di grup dihindari.',
+          so: 'Celan kesiapan menjadi pertanyaan sopan dalam permintaan dokumen; paket rapat diakhiri ringkasan tertulis.' },
         { dim: 'idv', title: 'Pengambilan keputusan',
-          de: 'Berurutan dan terdokumentasi: spesifikasi, penawaran, kontrak. Satu orang bertanggung jawab menandatangani.',
-          id: 'Konsensus (musyawarah untuk mufakat) setelah membangun hubungan; beberapa pertemuan sebelum komitmen itu wajar.',
-          so: 'Tindak lanjut mencatat hasil dari beberapa pertemuan, bukan menganggap satu pertemuan langsung memutuskan.' },
+          de: 'Berurutan dan terdokumentasi: spesifikasi, penawaran, kontrak. Satu orang menandatangani.',
+          id: 'Konsensus (musyawarah untuk mufakat) setelah membangun hubungan; beberapa pertemuan sebelum komitmen.',
+          so: 'Tindak lanjut mencatat hasil lintas beberapa pertemuan, bukan mengasumsikan satu pertemuan memutuskan.' },
         { dim: 'uai', title: 'Aturan, bukti, dan risiko',
-          de: 'Kebutuhan tinggi akan bukti tertulis: sertifikat, dasar hukum, sumber. Bukti yang kurang menghentikan proses.',
-          id: 'Lebih nyaman dengan pertanyaan terbuka; kepercayaan dalam hubungan dapat menggantikan dokumen di awal.',
-          so: 'Tampilan Jerman: profil dibuka dengan sumber dan dasar hukum; setiap angka disertai sumber dan status verifikasi.' },
+          de: 'Kebutuhan tinggi akan bukti tertulis: sertifikat, dasar hukum, sumber. Bukti hilang menghentikan proses.',
+          id: 'Lebih nyaman dengan pertanyaan terbuka; kepercayaan hubungan dapat mengganti dokumen di awal.',
+          so: 'Tampilan Jerman: profil dibuka dengan sumber dan dasar hukum; setiap angka membawa sumber dan status verifikasi.' },
         { dim: 'lto', title: 'Waktu dan perencanaan',
           de: 'Agenda dikirim lebih dulu, mulai tepat waktu, rencana tetap berminggu-minggu sebelumnya.',
-          id: 'Waktu fleksibel (jam karet) dan rencana menyesuaikan; konfirmasi ulang menjelang tanggal.',
-          so: 'Usulan pertemuan menampilkan waktu Berlin dan Jakarta berdampingan (termasuk waktu musim panas Jerman); agenda perjalanan menyisakan jeda.' },
+          id: 'Waktu fleksibel (jam karet) dan rencana yang menyesuaikan; konfirmasi lagi mendekati tanggal.',
+          so: 'Usulan pertemuan menampilkan waktu Berlin dan Jakarta berdampingan; agenda perjalanan menyisakan buffer.' },
         { dim: null, noteKey: 'ctx', title: 'Tawar-menawar',
-          de: 'Penawaran pertama mendekati harga akhir; tawar-menawar panjang terkesan tidak profesional.',
+          de: 'Penawaran pertama mendekati final; tawar lama terasa tidak profesional.',
           id: 'Tawar-menawar diharapkan dan bagian dari hubungan; harga pertama menyisakan ruang.',
-          so: 'Poin negosiasi dicatat satu per satu di Tindak lanjut agar konsesi kedua pihak tetap terlihat.' },
+          so: 'Syarat negosiasi dilacak satu per satu di Tindak lanjut agar konsesi terlihat di kedua sisi.' },
         { dim: null, noteKey: 'tromp', title: 'Aturan atau hubungan',
-          de: 'Universalis: aturan yang sama berlaku untuk semua orang. Spesifikasi, kontrak, atau sertifikat berlaku terlepas dari siapa di sisi lain.',
-          id: 'Lebih partikularis: yang berlaku bisa bergantung pada hubungan. Pengecualian untuk mitra yang dipercaya tidak dibaca sebagai melanggar aturan.',
-          so: 'Kesiapan memisahkan apa yang dibuktikan dokumen dari apa yang disarankan hubungan: setiap butir mencatat bukti dan siapa yang mengonfirmasi, dan “Dikonfirmasi — dilaporkan sendiri” berbeda dari “Perlu verifikasi”.' }
+          de: 'Universalis: aturan yang sama untuk semua. Spesifikasi, kontrak, atau sertifikat berlaku terlepas dari lawan bicara.',
+          id: 'Lebih particularis: yang berlaku dapat bergantung pada hubungan. Pengecualian untuk mitra terpercaya tidak dibaca sebagai melanggar aturan.',
+          so: 'Kesiapan memisahkan bukti dokumen dari saran hubungan: setiap butir mencatat bukti dan siapa yang mengonfirmasi.' }
       ],
-      adaptTitle: 'Culturalization: bagaimana desain berubah per negara',
+      adaptTitle: 'Kulturalisasi: bagaimana desain berubah per negara',
       adaptLead: 'Fakta dan fitur yang sama di kedua tampilan. Yang berubah adalah urutan, kepadatan, dan panduan. Tampilan mengikuti negara asal di Pengaturan Perusahaan dan dapat diganti di sini.',
       adapt: [
-        ['Perjalanan', 'Langkah saat ini dan langkah yang direkomendasikan dijelaskan, dengan tindakan berikutnya', 'Satu baris per langkah; hanya langkah saat ini yang dijelaskan'],
-        ['Profil perusahaan', 'Dibuka dengan siapa yang dihubungi: peran dan senioritas', 'Dibuka dengan sumber, status verifikasi, dan dasar hukum'],
-        ['Pasar, perdagangan, kesiapan', 'Interpretasi singkat dan langkah berikutnya sebelum data', 'Data, tabel, dan sumber lebih dulu; penjelasan dilipat']
+        ['Perjalanan', 'Langkah dengan ikon dan penjelasan singkat untuk langkah saat ini', 'Langkah bernomor, masing-masing satu baris'],
+        ['Profil perusahaan', 'Dibuka dengan siapa didekati: peran dan senioritas', 'Dibuka dengan sumber, status verifikasi, dan dasar hukum'],
+        ['Pasar, perdagangan, kesiapan', 'Interpretasi singkat dan langkah berikutnya sebelum data', 'Data, tabel, dan sumber dulu; penjelasan dilipat']
       ],
       colArea: 'Area', colId: 'Tampilan Indonesia', colDe: 'Tampilan Jerman',
       switchTo: 'Tampilkan aplikasi dalam {view}', current: 'Tampilan saat ini: {view}'
     }
   };
+
+  const TABS = ['country', 'profile', 'compat', 'guide', 'conflict', 'expert'];
+  let cultureTab = 'country';
+  let compatOtherId = '';
+  let conflictTemplate = 'deadline';
+  let lastGuidance = null;
 
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -181,18 +185,48 @@
     return `<span class="cx-bar ${cls}" style="--v:${value}%"><i></i></span><b>${value}</b>`;
   }
 
-  window.renderCulture = function () {
-    const host = document.getElementById('cultureWorkspace');
-    if (!host) return;
-    const lang = (window.state && window.state.lang) || 'en';
-    const L = COPY[lang] || COPY.en;
-    const P = window.TBPresentation;
-    const guided = !!(P && P.isGuided && P.isGuided());
-    const currentView = guided ? L.colId : L.colDe;
-    const otherView = guided ? L.colDe : L.colId;
-    const otherId = guided ? 'de_compact' : 'id_guided';
+  function guided() {
+    return !!(window.TBPresentation && window.TBPresentation.isGuided && window.TBPresentation.isGuided());
+  }
 
-    host.innerHTML = `
+  function activeCase() {
+    return typeof ensureCase === 'function' ? ensureCase() : null;
+  }
+
+  function runContext() {
+    const engine = TB();
+    const c = activeCase();
+    if (!engine || !c) return null;
+    const ids = engine.runPartnerIds(c);
+    if (!ids.length) return null;
+    const partnerId = typeof window.getRunPartnerId === 'function' && window.getRunPartnerId() != null
+      ? window.getRunPartnerId()
+      : ids[0];
+    if (!ids.includes(Number(partnerId))) return null;
+    engine.ensureDemoCulturalProfiles(c, partnerId);
+    const actor = engine.actingMember(c, partnerId);
+    const partner = (window.companies || []).find(x => Number(x.id) === Number(partnerId)) || null;
+    return { c, partnerId, actor, partner, run: engine.partnerRunFor(c, partnerId) };
+  }
+
+  function saveCase(c) {
+    if (c && typeof touchCase === 'function') touchCase(c);
+    if (typeof persist === 'function') persist();
+  }
+
+  function tabNavHtml() {
+    return `<nav class="cx-tabs" role="tablist" aria-label="${esc(t('ci_tabs_label'))}">${TABS.map(id =>
+      `<button type="button" role="tab" class="cx-tab${cultureTab === id ? ' is-on' : ''}" aria-selected="${cultureTab === id}" onclick="setCultureTab('${id}')">${esc(t('ci_tab_' + id))}</button>`
+    ).join('')}</nav>`;
+  }
+
+  function countryHtml(L) {
+    const P = window.TBPresentation;
+    const isGuided = !!(P && P.isGuided && P.isGuided());
+    const currentView = isGuided ? L.colId : L.colDe;
+    const otherView = isGuided ? L.colDe : L.colId;
+    const otherId = isGuided ? 'de_compact' : 'id_guided';
+    return `
       <p class="cx-model">${esc(L.model)}</p>
       <p class="cx-model">${esc(L.levels)}</p>
       <div class="cx-table" role="table" aria-label="${esc(L.kicker)}">
@@ -216,19 +250,367 @@
           </div>`;
         }).join('')}
       </div>
-
       <section class="cx-adapt" aria-labelledby="cxAdaptTitle">
         <h2 id="cxAdaptTitle">${esc(L.adaptTitle)}</h2>
         <p class="mi-meta">${esc(L.adaptLead)}</p>
         <div class="table-scroll"><table class="cx-adapt-table">
           <thead><tr><th scope="col">${esc(L.colArea)}</th><th scope="col">${esc(L.colId)}</th><th scope="col">${esc(L.colDe)}</th></tr></thead>
-          <tbody>${L.adapt.map(([a, idv, dev]) => `<tr><th scope="row">${esc(a)}</th><td class="${guided ? 'on' : ''}">${esc(idv)}</td><td class="${guided ? '' : 'on'}">${esc(dev)}</td></tr>`).join('')}</tbody>
+          <tbody>${L.adapt.map(([a, idv, dev]) => `<tr><th scope="row">${esc(a)}</th><td class="${isGuided ? 'on' : ''}">${esc(idv)}</td><td class="${isGuided ? '' : 'on'}">${esc(dev)}</td></tr>`).join('')}</tbody>
         </table></div>
         <div class="cx-switch">
           <span class="mi-meta">${esc(fill(L.current, { view: currentView }))}</span>
           <button type="button" class="btn small outline" onclick="setViewOverride('${otherId}')">${esc(fill(L.switchTo, { view: otherView }))}</button>
         </div>
       </section>`;
+  }
+
+  function profileBars(profile) {
+    const engine = TB();
+    return `<ul class="ci-bars">${engine.CULTURE_DIMS.map(dim => {
+      const val = profile[dim];
+      const opts = engine.CULTURE_OPTIONS[dim] || [];
+      const idx = Math.max(0, opts.indexOf(val));
+      const pct = opts.length > 1 ? Math.round((idx / (opts.length - 1)) * 100) : 50;
+      return `<li>
+        <div class="ci-bar-label"><strong>${esc(t('ci_dim_' + dim))}</strong>
+          <span>${val ? esc(t('ci_opt_' + dim + '_' + val)) : esc(t('ci_opt_unset'))}</span></div>
+        <span class="cx-bar" style="--v:${val ? pct : 0}%"><i></i></span>
+        ${guided() && val ? `<p class="ci-hint">${esc(t('ci_imp_' + dim + '_' + val))}</p>` : ''}
+      </li>`;
+    }).join('')}</ul>`;
+  }
+
+  function profileHtml(ctx) {
+    const engine = TB();
+    if (!ctx || !ctx.actor) {
+      return `<section class="card ci-panel"><h2>${esc(t('ci_tab_profile'))}</h2>
+        <p class="muted">${esc(t('ci_profile_need_run'))}</p>
+        <button type="button" class="btn outline" onclick="go('partnership')">${esc(t('ci_open_workspace'))}</button></section>`;
+    }
+    const profile = engine.getMemberCulturalProfile(ctx.c, ctx.partnerId, ctx.actor.id);
+    return `<section class="card ci-panel" aria-labelledby="ciProfileTitle">
+      <h2 id="ciProfileTitle">${esc(t('ci_tab_profile'))}</h2>
+      <p class="muted">${esc(t(guided() ? 'ci_profile_lead_guided' : 'ci_profile_lead'))}</p>
+      <p class="ci-actor"><strong>${esc(ctx.actor.name)}</strong> · ${esc(t('sw_role_' + ctx.actor.role))}</p>
+      <p class="sw-demo-note">${esc(t('ci_profile_demo'))}</p>
+      <div class="ci-profile-grid">
+        <div class="ci-questionnaire">${engine.CULTURE_DIMS.map(dim => {
+          const opts = engine.CULTURE_OPTIONS[dim] || [];
+          return `<fieldset class="ci-dim">
+            <legend>${esc(t('ci_dim_' + dim))}</legend>
+            ${guided() ? `<p class="ci-hint">${esc(t('ci_dim_help_' + dim))}</p>` : ''}
+            <div class="ci-opts">${opts.map(opt =>
+              `<label class="ci-opt${profile[dim] === opt ? ' is-on' : ''}">
+                <input type="radio" name="ci-${dim}" value="${opt}" ${profile[dim] === opt ? 'checked' : ''}
+                  onchange="setCultureDim('${esc(ctx.actor.id)}','${dim}','${opt}')">
+                ${esc(t('ci_opt_' + dim + '_' + opt))}
+              </label>`
+            ).join('')}</div>
+          </fieldset>`;
+        }).join('')}</div>
+        <div class="ci-viz">
+          <h3>${esc(t('ci_profile_viz'))}</h3>
+          ${profileBars(profile)}
+        </div>
+      </div>
+    </section>`;
+  }
+
+  function comparisonRows(ctx, other) {
+    const engine = TB();
+    const left = engine.getMemberCulturalProfile(ctx.c, ctx.partnerId, ctx.actor.id);
+    const right = engine.getMemberCulturalProfile(ctx.c, ctx.partnerId, other.id);
+    return engine.compareCulturalProfiles(left, right);
+  }
+
+  function compatHtml(ctx) {
+    const engine = TB();
+    if (!ctx || !ctx.actor) {
+      return `<section class="card ci-panel"><h2>${esc(t('ci_tab_compat'))}</h2>
+        <p class="muted">${esc(t('ci_profile_need_run'))}</p></section>`;
+    }
+    const others = ctx.run.members.filter(m => m.companySide !== ctx.actor.companySide);
+    if (!others.length) {
+      return `<section class="card ci-panel"><h2>${esc(t('ci_tab_compat'))}</h2>
+        <p class="muted">${esc(t('ci_compat_empty'))}</p></section>`;
+    }
+    const preferred = engine.cultureComparePartner(ctx.c, ctx.partnerId, ctx.actor);
+    if (!compatOtherId || !others.some(m => m.id === compatOtherId)) {
+      compatOtherId = preferred ? preferred.id : others[0].id;
+    }
+    const other = others.find(m => m.id === compatOtherId) || others[0];
+    const rows = comparisonRows(ctx, other);
+    const diffs = rows.filter(r => r.same === false).length;
+    return `<section class="card ci-panel" aria-labelledby="ciCompatTitle">
+      <h2 id="ciCompatTitle">${esc(t('ci_tab_compat'))}</h2>
+      <p class="muted">${esc(t(guided() ? 'ci_compat_lead_guided' : 'ci_compat_lead'))}</p>
+      <label class="ci-select"><span>${esc(t('ci_compat_compare_with'))}</span>
+        <select class="field" onchange="setCultureCompatOther(this.value)">
+          ${others.map(m => `<option value="${esc(m.id)}"${m.id === other.id ? ' selected' : ''}>${esc(m.name)}</option>`).join('')}
+        </select></label>
+      <p class="ci-compat-sum">${esc(t('ci_compat_summary', { diffs, total: rows.length }))}</p>
+      <div class="table-scroll"><table class="ci-compare-table">
+        <thead><tr>
+          <th>${esc(t('ci_compat_dim'))}</th>
+          <th>${esc(ctx.actor.name)}</th>
+          <th>${esc(other.name)}</th>
+          <th>${esc(t('ci_compat_result'))}</th>
+        </tr></thead>
+        <tbody>${rows.map(r => {
+          const left = r.left ? t('ci_opt_' + r.dim + '_' + r.left) : t('ci_opt_unset');
+          const right = r.right ? t('ci_opt_' + r.dim + '_' + r.right) : t('ci_opt_unset');
+          const result = r.same === null ? t('ci_compat_incomplete') : (r.same ? t('ci_compat_same') : t('ci_compat_differ'));
+          return `<tr class="${r.same === false ? 'is-diff' : ''}">
+            <th scope="row">${esc(t('ci_dim_' + r.dim))}</th>
+            <td>${esc(left)}</td><td>${esc(right)}</td>
+            <td>${esc(result)}</td></tr>`;
+        }).join('')}</tbody>
+      </table></div>
+      <button type="button" class="btn small outline" onclick="setCultureTab('guide')">${esc(t('ci_open_guide'))}</button>
+    </section>`;
+  }
+
+  function guideHtml(ctx) {
+    const engine = TB();
+    if (!ctx || !ctx.actor) {
+      return `<section class="card ci-panel"><h2>${esc(t('ci_tab_guide'))}</h2>
+        <p class="muted">${esc(t('ci_profile_need_run'))}</p></section>`;
+    }
+    const other = engine.cultureComparePartner(ctx.c, ctx.partnerId, ctx.actor)
+      || ctx.run.members.find(m => m.companySide !== ctx.actor.companySide);
+    if (!other) {
+      return `<section class="card ci-panel"><h2>${esc(t('ci_tab_guide'))}</h2>
+        <p class="muted">${esc(t('ci_compat_empty'))}</p></section>`;
+    }
+    const rows = comparisonRows(ctx, other);
+    const diffs = rows.filter(r => r.same === false);
+    const sames = rows.filter(r => r.same === true);
+    return `<section class="card ci-panel" aria-labelledby="ciGuideTitle">
+      <h2 id="ciGuideTitle">${esc(t('ci_tab_guide'))}</h2>
+      <p class="muted">${esc(t('ci_guide_lead', { a: ctx.actor.name, b: other.name }))}</p>
+      <h3>${esc(t('ci_guide_diffs'))}</h3>
+      ${diffs.length
+        ? `<ul class="ci-rec-list">${diffs.map(r =>
+          `<li><strong>${esc(t('ci_dim_' + r.dim))}</strong><p>${esc(t(r.recKey))}</p></li>`
+        ).join('')}</ul>`
+        : `<p class="muted">${esc(t('ci_guide_no_diff'))}</p>`}
+      ${sames.length ? `<h3>${esc(t('ci_guide_sames'))}</h3>
+        <ul class="ci-rec-list is-same">${sames.map(r =>
+          `<li><strong>${esc(t('ci_dim_' + r.dim))}</strong><p>${esc(t('ci_rec_same_' + r.dim))}</p></li>`
+        ).join('')}</ul>` : ''}
+    </section>`;
+  }
+
+  function conflictHtml(ctx) {
+    const engine = TB();
+    const guidance = lastGuidance;
+    const history = ctx ? engine.cultureConflictsFor(ctx.c, ctx.partnerId).slice().reverse().slice(0, 5) : [];
+    return `<section class="card ci-panel" aria-labelledby="ciConflictTitle">
+      <h2 id="ciConflictTitle">${esc(t('ci_tab_conflict'))}</h2>
+      <p class="muted">${esc(t(guided() ? 'ci_conflict_lead_guided' : 'ci_conflict_lead'))}</p>
+      <p class="sw-demo-note">${esc(t('ci_conflict_demo'))}</p>
+      <label class="ci-select"><span>${esc(t('ci_conflict_template'))}</span>
+        <select id="ciConflictTemplate" class="field" onchange="setCultureConflictTemplate(this.value)">
+          ${engine.CULTURE_CONFLICT_TEMPLATES.map(tpl =>
+            `<option value="${tpl}"${tpl === conflictTemplate ? ' selected' : ''}>${esc(t('ci_conflict_tpl_' + tpl))}</option>`
+          ).join('')}
+        </select></label>
+      <label class="prun-q-field"><span>${esc(t('ci_conflict_note'))}</span>
+        <textarea id="ciConflictNote" class="field" rows="3" maxlength="800" placeholder="${esc(t('ci_conflict_note_ph'))}"></textarea></label>
+      <div class="ci-actions">
+        <button type="button" class="btn" onclick="analyseCultureConflict()">${esc(t('ci_conflict_analyse'))}</button>
+        ${ctx && ctx.actor
+          ? `<button type="button" class="btn outline" onclick="requestCultureMediation()">${esc(t('ci_conflict_mediate'))}</button>`
+          : ''}
+      </div>
+      ${guidance ? `<div class="ci-guidance">
+        <h3>${esc(t('ci_conflict_result'))}</h3>
+        <p>${esc(t(guidance.summaryKey))}</p>
+        <ol>${guidance.steps.map(k => `<li>${esc(t(k))}</li>`).join('')}</ol>
+      </div>` : ''}
+      ${history.length ? `<h3>${esc(t('ci_conflict_history'))}</h3>
+        <ul class="ci-history">${history.map(h =>
+          `<li><strong>${esc(t('ci_conflict_tpl_' + h.template))}</strong>
+            <span class="muted">${esc(t('ci_conflict_status_' + h.status))}</span>
+            ${h.note ? `<p>${esc(h.note)}</p>` : ''}</li>`
+        ).join('')}</ul>` : ''}
+    </section>`;
+  }
+
+  function expertHtml() {
+    const line = typeof window.tbExpertLine === 'function'
+      ? window.tbExpertLine('intercultural', 'ci_expert_line')
+      : '';
+    return `<section class="card ci-panel" aria-labelledby="ciExpertTitle">
+      <h2 id="ciExpertTitle">${esc(t('ci_tab_expert'))}</h2>
+      <p class="muted">${esc(t('ci_expert_lead'))}</p>
+      <p class="sw-demo-note">${esc(t('ci_expert_demo'))}</p>
+      ${line || `<button type="button" class="btn" onclick="openExpertFlow({need:'intercultural',expertId:'da'})">${esc(t('ci_expert_book'))}</button>`}
+      <button type="button" class="btn outline" onclick="openExpertFlow({need:'intercultural',expertId:'da'})">${esc(t('ci_expert_book_da'))}</button>
+    </section>`;
+  }
+
+  function bodyForTab(L, ctx) {
+    if (cultureTab === 'profile') return profileHtml(ctx);
+    if (cultureTab === 'compat') return compatHtml(ctx);
+    if (cultureTab === 'guide') return guideHtml(ctx);
+    if (cultureTab === 'conflict') return conflictHtml(ctx);
+    if (cultureTab === 'expert') return expertHtml();
+    return countryHtml(L);
+  }
+
+  window.setCultureTab = function (id) {
+    if (!TABS.includes(id)) return;
+    cultureTab = id;
+    window.renderCulture();
+  };
+
+  window.setCultureCompatOther = function (id) {
+    compatOtherId = String(id || '');
+    window.renderCulture();
+  };
+
+  window.setCultureConflictTemplate = function (id) {
+    if ((TB() && TB().CULTURE_CONFLICT_TEMPLATES || []).includes(id)) conflictTemplate = id;
+  };
+
+  window.setCultureDim = function (memberId, dim, value) {
+    const ctx = runContext();
+    const engine = TB();
+    if (!ctx || !engine) return;
+    engine.setMemberCulturalDim(ctx.c, ctx.partnerId, memberId, dim, value);
+    engine.appendRunActivity(ctx.c, ctx.partnerId, {
+      memberId: ctx.actor ? ctx.actor.id : '',
+      action: 'profile_updated',
+      targetName: t('ci_dim_' + dim),
+      visibility: 'shared'
+    });
+    saveCase(ctx.c);
+    window.renderCulture();
+  };
+
+  window.analyseCultureConflict = function () {
+    const engine = TB();
+    if (!engine) return;
+    const sel = document.getElementById('ciConflictTemplate');
+    const noteEl = document.getElementById('ciConflictNote');
+    conflictTemplate = (sel && sel.value) || conflictTemplate;
+    const note = noteEl ? noteEl.value : '';
+    lastGuidance = engine.cultureConflictGuidance(conflictTemplate);
+    const ctx = runContext();
+    if (ctx && ctx.actor) {
+      engine.addCultureConflict(ctx.c, ctx.partnerId, {
+        template: conflictTemplate,
+        note,
+        status: 'guided',
+        createdBy: ctx.actor.id
+      });
+      engine.appendRunActivity(ctx.c, ctx.partnerId, {
+        memberId: ctx.actor.id,
+        action: 'conflict_logged',
+        targetName: t('ci_conflict_tpl_' + conflictTemplate),
+        visibility: 'shared'
+      });
+      saveCase(ctx.c);
+    }
+    window.renderCulture();
+  };
+
+  window.requestCultureMediation = function () {
+    const engine = TB();
+    const ctx = runContext();
+    if (ctx && ctx.actor && engine) {
+      const sel = document.getElementById('ciConflictTemplate');
+      const noteEl = document.getElementById('ciConflictNote');
+      conflictTemplate = (sel && sel.value) || conflictTemplate;
+      engine.addCultureConflict(ctx.c, ctx.partnerId, {
+        template: conflictTemplate,
+        note: noteEl ? noteEl.value : '',
+        status: 'mediated',
+        createdBy: ctx.actor.id
+      });
+      saveCase(ctx.c);
+    }
+    if (typeof window.openExpertFlow === 'function') {
+      window.openExpertFlow({ need: 'intercultural', expertId: 'da' });
+    }
+  };
+
+  /** Tip chips for other modules — i18n keys only. */
+  function tipKeysForRun(c, partnerId, limit) {
+    const engine = TB();
+    if (!engine || !c) return [];
+    engine.ensureDemoCulturalProfiles(c, partnerId);
+    const actor = engine.actingMember(c, partnerId);
+    const other = engine.cultureComparePartner(c, partnerId, actor);
+    if (!actor || !other) return [];
+    return engine.cultureTipKeys(
+      engine.getMemberCulturalProfile(c, partnerId, actor.id),
+      engine.getMemberCulturalProfile(c, partnerId, other.id),
+      limit
+    );
+  }
+
+  function tipHtml(c, partnerId, opts) {
+    const keys = tipKeysForRun(c, partnerId, (opts && opts.limit) || 2);
+    if (!keys.length) return '';
+    const title = (opts && opts.titleKey) ? t(opts.titleKey) : t('ci_tip_title');
+    return `<aside class="ci-tip" role="note">
+      <strong>${esc(title)}</strong>
+      <ul>${keys.map(k => `<li>${esc(t(k))}</li>`).join('')}</ul>
+      <button type="button" class="btn small outline" onclick="go('culture');setCultureTab('guide')">${esc(t('ci_tip_open'))}</button>
+    </aside>`;
+  }
+
+  function workspacePanelHtml(c, partnerId, partner) {
+    const engine = TB();
+    if (!engine) return '';
+    engine.ensureDemoCulturalProfiles(c, partnerId);
+    const actor = engine.actingMember(c, partnerId);
+    const other = engine.cultureComparePartner(c, partnerId, actor);
+    const profile = actor ? engine.getMemberCulturalProfile(c, partnerId, actor.id) : engine.emptyCulturalProfile();
+    const tips = tipKeysForRun(c, partnerId, 2);
+    return `<section class="card ci-sw-panel" aria-labelledby="ciSwTitle">
+      <div class="prun-sec-head">
+        <h2 id="ciSwTitle">${esc(t('sw_nav_culture'))}</h2>
+        <button type="button" class="btn small" onclick="go('culture')">${esc(t('sw_open_culture'))}</button>
+      </div>
+      <p class="muted">${esc(t('ci_sw_lead'))}</p>
+      ${actor ? `<p class="ci-actor"><strong>${esc(actor.name)}</strong>
+        ${other ? ` ↔ <strong>${esc(other.name)}</strong>` : ''}</p>` : ''}
+      <ul class="ci-sw-chips">${engine.CULTURE_DIMS.slice(0, 4).map(dim =>
+        `<li><span>${esc(t('ci_dim_' + dim))}</span>
+          <strong>${profile[dim] ? esc(t('ci_opt_' + dim + '_' + profile[dim])) : esc(t('ci_opt_unset'))}</strong></li>`
+      ).join('')}</ul>
+      ${tips.length
+        ? `<ul class="ci-rec-list compact">${tips.map(k => `<li>${esc(t(k))}</li>`).join('')}</ul>`
+        : `<p class="muted">${esc(t('ci_sw_aligned'))}</p>`}
+      <div class="ci-actions">
+        <button type="button" class="btn small outline" onclick="go('culture');setCultureTab('compat')">${esc(t('ci_tab_compat'))}</button>
+        <button type="button" class="btn small outline" onclick="go('culture');setCultureTab('conflict')">${esc(t('ci_tab_conflict'))}</button>
+      </div>
+    </section>`;
+  }
+
+  window.renderCulture = function () {
+    const host = document.getElementById('cultureWorkspace');
+    if (!host) return;
+    const lang = (window.state && window.state.lang) || 'en';
+    const L = COPY[lang] || COPY.en;
+    const ctx = runContext();
+    host.innerHTML = `<div class="ci-page">
+      <p class="cx-kicker">${esc(L.kicker)}</p>
+      <p class="mi-meta">${esc(t('ci_page_lead'))}</p>
+      ${tabNavHtml()}
+      <div class="ci-tab-body" role="tabpanel">${bodyForTab(L, ctx)}</div>
+    </div>`;
+  };
+
+  window.TBCultureTips = {
+    tipKeysForRun,
+    tipHtml,
+    workspacePanelHtml,
+    setTab: window.setCultureTab
   };
 
   const prevGo = window.go;

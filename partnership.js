@@ -1,6 +1,6 @@
-/* PartPakt — Run the partnership (journey step 9) and the demo plan badge.
+/* PartPakt — Shared Workspace (journey step 9) and the demo plan badge.
  * Opens once Follow-up records a signed agreement or an active partnership.
- * Milestones, a health check and one checklist per shipment. Payments are demo only.
+ * Team, overview, shipments, documents and meeting notes. Payments are demo only.
  */
 (function () {
   if (!window.TBCase) return;
@@ -11,8 +11,13 @@
   let partnerPreview = false;
   /** While the preview is built: the partner's view (true = guided), else null. */
   let previewGuided = null;
+  /** Company owner's language and presentation, restored when leaving the workspace. */
+  let ownerLang = null;   // language before a member's was applied
+  let memberLang = null;  // the member language the workspace applied
+  let inviteModalOpen = false;
+  let lastAppliedActorId = null;
 
-  const PLAN_KEYS = { free: 'plan_free', pass: 'plan_pass', annual: 'plan_annual', intel: 'plan_intel' };
+  const PLAN_KEYS = { free: 'plan_free', pass: 'plan_pass', annual: 'plan_annual', pro: 'plan_pro', intel: 'plan_intel' };
 
   function ac() {
     const c = typeof ensureCase === 'function' ? ensureCase() : null;
@@ -104,9 +109,10 @@
   /** Soft paywall: never blocks, explains which plan includes the feature. */
   function planBannerHtml() {
     if (TB.planIncludesRun(currentPlan())) return '';
+    const target = currentPlan() === 'pass' ? 'annual' : 'pass';
     return `<div class="prun-plan-banner" role="note">
-      <p><strong>${safe(t('plan_banner_title'))}</strong> ${safe(t('plan_banner_body'))}</p>
-      <button type="button" class="btn small" onclick="typeof openPlans==='function'?openPlans('annual'):setDemoPlan('annual')">${safe(t('plan_try_annual'))}</button>
+      <p><strong>${safe(t('plan_banner_title'))}</strong> ${safe(t(currentPlan() === 'pass' ? 'plan_banner_body_pass' : 'plan_banner_body'))}</p>
+      <button type="button" class="btn small" onclick="typeof openUpgradeModal==='function'?openUpgradeModal('workspace','${target}'):(typeof openPlans==='function'?openPlans('${target}'):setDemoPlan('${target}'))">${safe(t(target === 'annual' ? 'plan_try_annual' : 'plan_try_pass'))}</button>
     </div>`;
   }
 
@@ -313,26 +319,334 @@
     </section>`;
   }
 
-  /* ——— Group A: tabs, alerts, reminders, documents, quality, calendar ——— */
+  /* ——— Shared Workspace navigation ——— */
 
-  const RUN_TABS = ['overview', 'shipments', 'documents', 'log', 'quality', 'notes', 'calendar'];
+  const WORKSPACE_NAV = [
+    'overview', 'tasks', 'team', 'shipments', 'documents', 'meetings', 'agreements',
+    'culture', 'comms', 'knowledge', 'reports', 'log', 'quality'
+  ];
+  const LATER_NAV = ['knowledge', 'reports'];
   let runTab = 'overview';
   let reminderPreviewOpen = false;
 
-  function tabsHtml(c, partnerId) {
+  function monogram(name) {
+    const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
+    if (!parts.length) return '?';
+    if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+    return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+  }
+
+  function currentActor(c, partnerId) {
+    return TB.actingMember(c, partnerId);
+  }
+
+  /** Landing example companies and seeded demo runs get the six fictional colleagues. */
+  function isExampleDemoCase(c) {
+    if (!c) return false;
+    if (typeof TB.isBerlinBrakeTechDemoCase === 'function' && TB.isBerlinBrakeTechDemoCase(c)) return true;
+    const name = String(c.companyName || '').trim();
+    return /^PT Bandung Precision Components$/i.test(name) && /^Indonesia$/i.test(String(c.originCountry || ''));
+  }
+
+  function dayOffsetFn() {
+    const day = todayIso();
+    return n => {
+      const d = new Date(Date.parse(day + 'T00:00:00Z') + n * 86400000);
+      return d.toISOString().slice(0, 10);
+    };
+  }
+
+  function prepareWorkspaceTeam(c, partnerId, partner) {
     const run = TB.partnerRunFor(c, partnerId);
+    const hasDemoPeople = run.members.some(m => m.id === 'tm-markus');
+    const seededRun = (run.shipments || []).some(s => s.ref === 'SH-001');
+    if (!hasDemoPeople && (isExampleDemoCase(c) || seededRun)) {
+      TB.seedDemoTeam(c, partnerId, dayOffsetFn());
+      save(c);
+      return;
+    }
+    TB.ensureWorkspaceTeam(c, partnerId, {
+      companyName: c.companyName || t('mi_your_company'),
+      partnerName: partnerName(partner),
+      originCountry: c.originCountry,
+      partnerCountry: partner ? partner.country : c.targetCountry
+    });
+    if (hasDemoPeople && !(run.boardTasks || []).some(task => /^bt-demo/.test(task.id))) {
+      TB.seedDemoBoardTasks(c, partnerId, dayOffsetFn());
+      save(c);
+    }
+    if (hasDemoPeople && TB.ensureDemoCulturalProfiles(c, partnerId)) save(c);
+    if (hasDemoPeople && TB.ensureDemoChannels && TB.ensureDemoChannels(c, partnerId, dayOffsetFn())) save(c);
+    if (hasDemoPeople && TB.ensureDemoOps && TB.ensureDemoOps(c, partnerId, dayOffsetFn())) save(c);
+  }
+
+  function workspaceNavHtml(c, partnerId) {
+    const run = TB.partnerRunFor(c, partnerId);
+    const boardStats = TB.boardTaskStats(c, partnerId, todayIso());
     const counts = {
+      tasks: boardStats.overdue || boardStats.inProgress + boardStats.review,
       shipments: run.shipments.reduce((n, sh) => n + TB.shipmentOpenItems(c, sh).length, 0),
       documents: TB.runDocumentCatalog(c, todayIso()).filter(d => TB.runDocumentNeedsAttention(run.documents[d.id] || {}, todayIso())).length,
       quality: run.quality.filter(q => q.status === 'open').length,
-      notes: TB.meetingNotesOverdue(run, todayIso()).length
+      meetings: TB.meetingNotesOverdue(run, todayIso()).length + TB.boardDeadlines(c, partnerId, currentActor(c, partnerId), todayIso()).filter(d => d.overdue).length
     };
-    return `<div class="prun-tabs" role="tablist" aria-label="${safe(t('title_partnership'))}">${RUN_TABS.map(id => {
+    return `<nav class="sw-nav" aria-label="${safe(t('title_partnership'))}">${WORKSPACE_NAV.map(id => {
+      const later = LATER_NAV.includes(id);
       const n = counts[id] || 0;
-      return `<button type="button" role="tab" class="prun-tab${id === runTab ? ' is-on' : ''}" aria-selected="${id === runTab}" onclick="setRunTab('${id}')">
-        ${safe(t('prun_tab_' + id))}${n ? `<span class="prun-tab-count" aria-label="${safe(t('prun_tab_open', { count: n }))}">${n}</span>` : ''}
+      return `<button type="button" class="sw-nav-btn${id === runTab ? ' is-on' : ''}${later ? ' is-later' : ''}" aria-current="${id === runTab ? 'page' : 'false'}" onclick="setRunTab('${id}')">
+        <span>${safe(t('sw_nav_' + id))}</span>${n ? `<span class="prun-tab-count">${n}</span>` : ''}${later ? `<span class="sw-later-tag">${safe(t('sw_later'))}</span>` : ''}
       </button>`;
-    }).join('')}</div>`;
+    }).join('')}</nav>`;
+  }
+
+  function actorBarHtml(c, partnerId, partner) {
+    const run = TB.partnerRunFor(c, partnerId);
+    const actor = currentActor(c, partnerId);
+    if (!actor) return '';
+    const companyLabel = actor.companySide === 'partner'
+      ? partnerName(partner)
+      : (c.companyName || t('mi_your_company'));
+    return `<div class="sw-actor" role="group" aria-label="${safe(t('sw_acting_as'))}">
+      <div class="sw-actor-now">
+        <span class="sw-mono" aria-hidden="true">${safe(monogram(actor.name))}</span>
+        <div>
+          <span class="sw-actor-label">${safe(t('sw_acting_as'))}</span>
+          <strong>${safe(actor.name)}</strong>
+          <span class="muted">${safe(companyLabel)} · ${safe(t('sw_role_' + actor.role))}</span>
+        </div>
+      </div>
+      <label class="sw-actor-switch">
+        <span class="sr-only">${safe(t('sw_switch_user'))}</span>
+        <select class="field" onchange="setWorkspaceActor(this.value)">${run.members.map(m =>
+          `<option value="${safe(m.id)}"${m.id === actor.id ? ' selected' : ''}>${safe(m.name)} — ${safe(m.companySide === 'partner' ? partnerName(partner) : (c.companyName || t('mi_your_company')))}</option>`
+        ).join('')}</select>
+      </label>
+      <p class="sw-demo-note">${safe(t('sw_switch_demo'))}</p>
+    </div>`;
+  }
+
+  function activityText(entry) {
+    const name = entry.targetName || '';
+    if (entry.action === 'invited') return t('sw_act_invited', { name });
+    if (entry.action === 'joined') return t('sw_act_joined');
+    if (entry.action === 'role_changed') return t('sw_act_role', { role: t('sw_role_' + (TB.RUN_MEMBER_ROLES.includes(name) ? name : 'member')) });
+    if (entry.action === 'note_private') return t('sw_act_private');
+    if (entry.action === 'milestone_confirmed') return t('sw_act_milestone', { milestone: t('prun_ms_' + (entry.targetName || 'trial_order')) });
+    if (entry.action === 'task_created') return t('sw_act_task_created', { name });
+    if (entry.action === 'task_assigned') return t('sw_act_task_assigned', { name });
+    if (entry.action === 'task_moved') return t('sw_act_task_moved', { name });
+    if (entry.action === 'task_approved') return t('sw_act_task_approved', { name });
+    if (entry.action === 'subtask_done') return t('sw_act_subtask_done', { name });
+    if (entry.action === 'profile_updated') return t('sw_act_profile_updated', { name });
+    if (entry.action === 'conflict_logged') return t('sw_act_conflict_logged', { name });
+    if (entry.action === 'channel_message') return t('sw_act_channel_message', { name });
+    if (entry.action === 'message_task') return t('sw_act_message_task', { name });
+    if (entry.action === 'library_uploaded') return t('sw_act_library_uploaded', { name });
+    if (entry.action === 'library_reviewed') return t('sw_act_library_reviewed', { name });
+    if (entry.action === 'order_created') return t('sw_act_order_created', { name });
+    if (entry.action === 'order_advanced') return t('sw_act_order_advanced', { name });
+    if (entry.action === 'order_issue') return t('sw_act_order_issue', { name });
+    if (entry.action === 'agreement_approved') return t('sw_act_agreement_approved', { name });
+    if (entry.action === 'agreement_signed') return t('sw_act_agreement_signed', { name });
+    return entry.action;
+  }
+
+  function laterPanelHtml(id) {
+    return `<section class="card sw-later" aria-labelledby="swLaterTitle">
+      <h2 id="swLaterTitle">${safe(t('sw_nav_' + id))}</h2>
+      <p class="muted">${safe(t('sw_later_body'))}</p>
+      <p class="sw-demo-note">${safe(t('sw_later_demo'))}</p>
+    </section>`;
+  }
+
+  function overviewHtml(c, partnerId, partner) {
+    const run = TB.partnerRunFor(c, partnerId);
+    const actor = currentActor(c, partnerId);
+    const status = (c.partnerFollowUp[partnerId] || {}).partnershipStatus || 'agreement_signed';
+    const doneMs = TB.RUN_MILESTONES.filter(id => run.milestones[id].status === 'done').length;
+    const alerts = TB.runAlerts(c, partnerId, state.meetings || [], todayIso()).slice(0, 4);
+    const activity = TB.activityForMember(run, actor).slice(0, 6);
+    const products = (c.caseProducts || []).map(p => p.label || p.id).filter(Boolean).join(', ') || (c.products || []).join(', ');
+    const canInvite = TB.memberCanInvite(actor);
+    return `<div class="sw-overview">
+      <section class="card sw-identity">
+        <p class="sw-kicker">${safe(t('sw_identity_kicker'))}</p>
+        <h2>${safe(c.companyName || t('mi_your_company'))} ↔ ${safe(partnerName(partner))}</h2>
+        <p class="muted">${safe(c.originCountry || '')} → ${safe(partner ? partner.country : c.targetCountry || '')}${products ? ' · ' + safe(products) : ''}</p>
+        <span class="sw-status-badge">${safe(t('fu_pipe_' + status))}</span>
+      </section>
+      <div class="sw-overview-grid">
+        ${healthHtml(c, partnerId)}
+        <section class="card sw-progress" aria-labelledby="swProgTitle">
+          <h2 id="swProgTitle">${safe(t('prun_ms_title'))}</h2>
+          <p class="sw-progress-val"><strong>${doneMs}</strong> / ${TB.RUN_MILESTONES.length}</p>
+          <p class="muted">${safe(t('sw_progress_lead'))}</p>
+          <ol class="sw-ms-mini">${TB.RUN_MILESTONES.map(id => {
+            const m = run.milestones[id];
+            return `<li class="is-${m.status}"><span>${safe(t('prun_ms_' + id))}</span><span class="prun-pv-meta">${safe(t('prun_ms_status_' + m.status))}</span></li>`;
+          }).join('')}</ol>
+        </section>
+        <section class="card sw-team-strip" aria-labelledby="swTeamStripTitle">
+          <div class="prun-sec-head">
+            <h2 id="swTeamStripTitle">${safe(t('sw_nav_team'))}</h2>
+            ${canInvite ? `<button type="button" class="btn small" onclick="openInviteColleague()">${safe(t('sw_invite'))}</button>` : ''}
+          </div>
+          <ul class="sw-avatar-row">${run.members.map(m =>
+            `<li class="${m.id === (actor && actor.id) ? 'is-acting' : ''}" title="${safe(m.name)}">
+              <span class="sw-mono">${safe(monogram(m.name))}</span>
+              <span class="sw-avatar-name">${safe(m.name.split(' ')[0])}</span>
+            </li>`).join('')}</ul>
+          <button type="button" class="btn small outline" onclick="setRunTab('team')">${safe(t('sw_view_team'))}</button>
+        </section>
+        <section class="card sw-upcoming" aria-labelledby="swUpTitle">
+          <h2 id="swUpTitle">${safe(t('sw_upcoming'))}</h2>
+          ${alerts.length
+            ? `<ul class="prun-alert-list">${alerts.map(a => `<li class="prun-alert is-${a.kind}"><span>${safe(alertText(a))}</span></li>`).join('')}</ul>`
+            : `<p class="muted">${safe(t('prun_alerts_none'))}</p>`}
+        </section>
+        ${typeof window.TBBoard !== 'undefined' && window.TBBoard.statsCardHtml
+          ? window.TBBoard.statsCardHtml(c, partnerId)
+          : ''}
+        ${(() => {
+          if (!TB.ensureDemoOps || !TB.orderStats) return '';
+          TB.ensureDemoOps(c, partnerId, dayOffsetFn());
+          const s = TB.orderStats(c, partnerId);
+          return `<section class="card" aria-labelledby="swOpsTitle">
+            <h2 id="swOpsTitle">${safe(t('ops_orders_title'))}</h2>
+            <ul class="ops-stats">
+              <li><strong>${s.active}</strong><span>${safe(t('ops_stat_active'))}</span></li>
+              <li><strong>${s.in_transit}</strong><span>${safe(t('ops_stat_in_transit'))}</span></li>
+              <li><strong>${s.outstanding_issues}</strong><span>${safe(t('ops_stat_outstanding_issues'))}</span></li>
+            </ul>
+            <button type="button" class="btn small outline" onclick="setRunTab('shipments')">${safe(t('sw_nav_shipments'))}</button>
+            <button type="button" class="btn small outline" onclick="setRunTab('documents')">${safe(t('sw_nav_documents'))}</button>
+            <button type="button" class="btn small outline" onclick="setRunTab('agreements')">${safe(t('sw_nav_agreements'))}</button>
+          </section>`;
+        })()}
+      </div>
+      <section class="card sw-activity" aria-labelledby="swActTitle">
+        <h2 id="swActTitle">${safe(t('sw_activity_title'))}</h2>
+        ${activity.length
+          ? `<ul class="sw-activity-list">${activity.map(e => {
+            const who = run.members.find(m => m.id === e.memberId);
+            return `<li><span class="sw-mono small">${safe(monogram(who ? who.name : '?'))}</span>
+              <div><strong>${safe(who ? who.name : t('sw_someone'))}</strong> ${safe(activityText(e))}
+              <span class="muted">${safe(fmtDay(String(e.at).slice(0, 10)))}</span></div></li>`;
+          }).join('')}</ul>`
+          : `<p class="muted">${safe(t('sw_activity_empty'))}</p>`}
+      </section>
+      <div class="sw-quick">
+        ${canInvite ? `<button type="button" class="btn" onclick="openInviteColleague()">${safe(t('sw_invite'))}</button>` : ''}
+        <button type="button" class="btn outline" onclick="setRunTab('tasks')">${safe(t('sw_nav_tasks'))}</button>
+        <button type="button" class="btn outline" onclick="setRunTab('meetings')">${safe(t('sw_nav_meetings'))}</button>
+        <button type="button" class="btn outline" onclick="setRunTab('team')">${safe(t('sw_nav_team'))}</button>
+      </div>
+    </div>`;
+  }
+
+  function agreementsHtml(c, partnerId, partner) {
+    if (window.TBOps && window.TBOps.agreementsHtml) {
+      return window.TBOps.agreementsHtml(c, partnerId, partner) + milestonesHtml(c, partnerId);
+    }
+    const status = (c.partnerFollowUp[partnerId] || {}).partnershipStatus || 'agreement_signed';
+    return `<section class="card" aria-labelledby="swAgrTitle">
+      <h2 id="swAgrTitle">${safe(t('sw_nav_agreements'))}</h2>
+      <p class="muted">${safe(t('sw_agreements_lead'))}</p>
+      <p><span class="sw-status-badge">${safe(t('fu_pipe_' + status))}</span></p>
+    </section>${milestonesHtml(c, partnerId)}`;
+  }
+
+  function cultureLinkHtml(c, partnerId, partner) {
+    if (window.TBCultureTips && window.TBCultureTips.workspacePanelHtml) {
+      return window.TBCultureTips.workspacePanelHtml(c, partnerId, partner);
+    }
+    return `<section class="card" aria-labelledby="swCulTitle">
+      <h2 id="swCulTitle">${safe(t('sw_nav_culture'))}</h2>
+      <p class="muted">${safe(t('sw_culture_lead'))}</p>
+      <button type="button" class="btn" onclick="go('culture')">${safe(t('sw_open_culture'))}</button>
+    </section>`;
+  }
+
+  function teamLimitInfo() {
+    const B = window.TBBilling;
+    const plan = currentPlan();
+    const limit = B && B.planTeamSeats ? B.planTeamSeats(plan) : 5;
+    return { plan, limit: limit || 1 };
+  }
+
+  function teamHtml(c, partnerId, partner) {
+    const run = TB.partnerRunFor(c, partnerId);
+    const actor = currentActor(c, partnerId);
+    const canInvite = TB.memberCanInvite(actor);
+    const canRole = actor && actor.role === 'manager';
+    const lim = teamLimitInfo();
+    const used = (run.members || []).length;
+    const over = used >= lim.limit;
+    return `<section class="card sw-team" aria-labelledby="swTeamTitle">
+      <div class="prun-sec-head">
+        <h2 id="swTeamTitle">${safe(t('sw_nav_team'))}</h2>
+        ${canInvite ? `<button type="button" class="btn small" onclick="${over ? "openUpgradeModal('team','pro')" : 'openInviteColleague()'}">${safe(t('sw_invite'))}</button>` : ''}
+      </div>
+      <p class="muted">${safe(t('sw_team_lead'))}</p>
+      <p class="ops-quota">${safe(t('bill_team_usage', { used, total: lim.limit, plan: t(PLAN_KEYS[lim.plan] || 'plan_free') }))}</p>
+      <p class="sw-demo-note">${safe(t('sw_team_demo'))}</p>
+      <ul class="sw-member-list">${run.members.map(m => {
+        const co = m.companySide === 'partner' ? partnerName(partner) : (c.companyName || t('mi_your_company'));
+        return `<li class="sw-member${m.id === (actor && actor.id) ? ' is-acting' : ''}">
+          <span class="sw-mono">${safe(monogram(m.name))}</span>
+          <div class="sw-member-body">
+            <strong>${safe(m.name)}</strong>
+            <span class="muted">${safe(co)} · ${safe(m.department || '—')}</span>
+            <div class="sw-badges">
+              <span class="sw-role-badge">${safe(t('sw_role_' + m.role))}</span>
+              <span class="sw-dept-badge">${safe(m.lang.toUpperCase())} · ${safe(m.presentation === 'id_guided' ? t('pres_id_label') : t('pres_de_label'))}</span>
+            </div>
+          </div>
+          ${canRole ? `<label class="sw-role-edit"><span class="sr-only">${safe(t('sw_change_role'))}</span>
+            <select class="field" onchange="changeMemberRole('${m.id}', this.value)">
+              ${TB.RUN_MEMBER_ROLES.map(r => `<option value="${r}"${r === m.role ? ' selected' : ''}>${safe(t('sw_role_' + r))}</option>`).join('')}
+            </select></label>` : ''}
+        </li>`;
+      }).join('')}</ul>
+      ${seatHtml(c, partnerId, partner)}
+    </section>${inviteModalOpen ? inviteModalHtml(c, partner) : ''}`;
+  }
+
+  function inviteModalHtml(c, partner) {
+    return `<div class="modalback show sw-invite-back" id="swInviteBack" onclick="if(event.target===this)closeInviteColleague()">
+      <div class="modal sw-invite-modal" role="dialog" aria-modal="true" aria-labelledby="swInviteTitle">
+        <h2 id="swInviteTitle">${safe(t('sw_invite_title'))}</h2>
+        <p class="muted">${safe(t('sw_invite_lead'))}</p>
+        <p class="sw-demo-note">${safe(t('sw_invite_demo'))}</p>
+        <div class="formgroup"><label for="swInvName">${safe(t('sw_inv_name'))}</label>
+          <input id="swInvName" class="field" maxlength="80" placeholder="Anna Fischer"></div>
+        <div class="formgroup"><label for="swInvSide">${safe(t('sw_inv_company'))}</label>
+          <select id="swInvSide" class="field">
+            <option value="us">${safe(c.companyName || t('mi_your_company'))}</option>
+            <option value="partner">${safe(partnerName(partner))}</option>
+          </select></div>
+        <div class="formgroup"><label for="swInvDept">${safe(t('sw_inv_dept'))}</label>
+          <input id="swInvDept" class="field" maxlength="60" placeholder="Engineering"></div>
+        <div class="formgroup"><label for="swInvRole">${safe(t('sw_inv_role'))}</label>
+          <select id="swInvRole" class="field">
+            <option value="member">${safe(t('sw_role_member'))}</option>
+            <option value="manager">${safe(t('sw_role_manager'))}</option>
+          </select></div>
+        <div class="formgroup"><label for="swInvLang">${safe(t('sw_inv_lang'))}</label>
+          <select id="swInvLang" class="field">
+            <option value="en">EN</option><option value="de">DE</option><option value="id">ID</option>
+          </select></div>
+        <div class="formgroup"><label for="swInvPres">${safe(t('sw_inv_pres'))}</label>
+          <select id="swInvPres" class="field">
+            <option value="de_compact">${safe(t('pres_de_label'))}</option>
+            <option value="id_guided">${safe(t('pres_id_label'))}</option>
+          </select></div>
+        <div class="sw-invite-actions">
+          <button type="button" class="btn outline" onclick="closeInviteColleague()">${safe(t('sw_invite_cancel'))}</button>
+          <button type="button" class="btn" onclick="submitInviteColleague()">${safe(t('sw_invite_submit'))}</button>
+        </div>
+      </div>
+    </div>`;
   }
 
   function alertText(a) {
@@ -450,6 +764,8 @@
 
   function notesHtml(c, partnerId, partner) {
     const run = TB.partnerRunFor(c, partnerId);
+    const actor = currentActor(c, partnerId);
+    const notes = TB.notesForMember(run, actor);
     const g = guided();
     const today = todayIso();
     const ownerOpts = TB.MEETING_NOTE_OWNERS.map(v => ({ value: v, label: t('prun_mn_owner_' + v, { partner: partnerName(partner) }) }));
@@ -459,12 +775,14 @@
         <button type="button" class="btn small" onclick="addMeetingNoteUi()">${safe(t('prun_mn_add'))}</button>
       </div>
       <p class="muted">${safe(t(g ? 'prun_mn_lead_guided' : 'prun_mn_lead', { partner: partnerName(partner) }))}</p>
-      ${run.notes.length ? `<ul class="prun-q-list">${run.notes.map(n => {
+      ${notes.length ? `<ul class="prun-q-list">${notes.map(n => {
         const late = n.next && !n.done && n.due && n.due < today;
+        const vis = n.visibility === 'private' ? 'private' : 'shared';
         return `<li class="prun-q prun-note${n.done ? ' is-closed' : ''}">
         <div class="prun-q-head">
           <label class="prun-inline"><span>${safe(t('prun_mn_date'))}</span>
             <input type="date" class="field" value="${safe(n.date)}" onchange="updateMeetingNoteField('${n.id}','date',this.value)"></label>
+          <span class="sw-vis-badge is-${vis}">${safe(t('sw_vis_' + vis))}</span>
           ${late ? `<span class="prun-note-late">${safe(t('prun_mn_late'))}</span>` : ''}
         </div>
         <label class="prun-q-field"><span>${safe(t('prun_mn_agreed'))}</span>
@@ -479,6 +797,7 @@
           <label class="prun-inline"><span>${safe(t('prun_mn_due'))}</span>
             <input type="date" class="field" value="${safe(n.due)}" onchange="updateMeetingNoteField('${n.id}','due',this.value)"></label>
           <label class="prun-check"><input type="checkbox" ${n.done ? 'checked' : ''} onchange="updateMeetingNoteField('${n.id}','done',this.checked)"> ${safe(t('prun_mn_done'))}</label>
+          <label class="prun-check"><input type="checkbox" ${vis === 'private' ? 'checked' : ''} onchange="setNoteVisibility('${n.id}', this.checked ? 'private' : 'shared')"> ${safe(t('sw_mark_private'))}</label>
         </div>
         <button type="button" class="btn small outline prun-remove" onclick="removeMeetingNoteUi('${n.id}')">${safe(t('prun_mn_remove'))}</button>
       </li>`;
@@ -506,8 +825,9 @@
   }
 
   window.setRunTab = function (id) {
-    if (!RUN_TABS.includes(id)) return;
+    if (!WORKSPACE_NAV.includes(id)) return;
     runTab = id;
+    inviteModalOpen = false;
     window.renderPartnership();
   };
 
@@ -531,20 +851,45 @@
     }
     if (runPartnerId == null || !ids.includes(Number(runPartnerId))) runPartnerId = ids[0];
     const partner = resolveCompany(runPartnerId);
+    prepareWorkspaceTeam(c, runPartnerId, partner);
+    if (window.TBBoard && window.TBBoard.setPartnerId) window.TBBoard.setPartnerId(runPartnerId);
     if (strip) strip.innerHTML = headHtml(c, ids, partner);
-    if (window.TBDocuments.sync(c, runPartnerId, partner)) save(c);
+    if (window.TBDocuments && window.TBDocuments.sync && window.TBDocuments.sync(c, runPartnerId, partner)) save(c);
     if (partnerPreview) {
       node.innerHTML = previewHtml(c, runPartnerId, partner);
       return;
     }
-    const body = runTab === 'shipments' ? shipmentsHtml(c, runPartnerId) + glossaryHtml(c)
-      : runTab === 'documents' ? window.TBDocuments.storageHtml(c, runPartnerId, guided()) + documentsHtml(c, runPartnerId) + glossaryHtml(c)
-        : runTab === 'log' ? window.TBDocuments.logHtml(c, runPartnerId, guided())
-        : runTab === 'quality' ? qualityHtml(c, runPartnerId)
-          : runTab === 'notes' ? notesHtml(c, runPartnerId, partner)
-          : runTab === 'calendar' ? calendarHtml()
-            : alertsHtml(c, runPartnerId) + healthHtml(c, runPartnerId) + seatHtml(c, runPartnerId, partner) + milestonesHtml(c, runPartnerId);
-    node.innerHTML = planBannerHtml() + tabsHtml(c, runPartnerId) + `<div class="prun-panel" role="tabpanel">${body}</div>`;
+    let body;
+    if (LATER_NAV.includes(runTab)) body = laterPanelHtml(runTab);
+    else if (runTab === 'shipments') {
+      body = (window.TBOps && window.TBOps.ordersHtml
+        ? window.TBOps.ordersHtml(c, runPartnerId, partner, shipmentsHtml(c, runPartnerId))
+        : shipmentsHtml(c, runPartnerId)) + glossaryHtml(c);
+    }
+    else if (runTab === 'documents') {
+      body = (window.TBOps && window.TBOps.documentsHtml ? window.TBOps.documentsHtml(c, runPartnerId, partner) : '')
+        + (window.TBDocuments ? window.TBDocuments.storageHtml(c, runPartnerId, guided()) : '')
+        + documentsHtml(c, runPartnerId) + glossaryHtml(c);
+    }
+    else if (runTab === 'log') body = window.TBDocuments.logHtml(c, runPartnerId, guided());
+    else if (runTab === 'quality') body = qualityHtml(c, runPartnerId);
+    else if (runTab === 'meetings') {
+      body = (window.TBCultureTips && window.TBCultureTips.tipHtml
+          ? window.TBCultureTips.tipHtml(c, runPartnerId, { limit: 1, titleKey: 'ci_tip_meetings' })
+          : '')
+        + notesHtml(c, runPartnerId, partner)
+        + (window.TBBoard && window.TBBoard.calendarPanelHtml ? window.TBBoard.calendarPanelHtml(c, runPartnerId, partner) : '')
+        + calendarHtml();
+    }
+    else if (runTab === 'agreements') body = agreementsHtml(c, runPartnerId, partner);
+    else if (runTab === 'culture') body = cultureLinkHtml(c, runPartnerId, partner);
+    else if (runTab === 'team') body = teamHtml(c, runPartnerId, partner);
+    else if (runTab === 'tasks') body = window.TBBoard && window.TBBoard.render ? window.TBBoard.render(c, runPartnerId, partner) : laterPanelHtml('tasks');
+    else if (runTab === 'comms') body = window.TBChannels && window.TBChannels.render ? window.TBChannels.render(c, runPartnerId, partner) : laterPanelHtml('comms');
+    else body = overviewHtml(c, runPartnerId, partner);
+    node.innerHTML = planBannerHtml()
+      + actorBarHtml(c, runPartnerId, partner)
+      + `<div class="sw-layout">${workspaceNavHtml(c, runPartnerId)}<div class="prun-panel sw-panel" role="tabpanel">${body}</div></div>`;
   };
 
   /* ——— Actions ——— */
@@ -557,6 +902,10 @@
     save(c);
     window.renderPartnership();
   }
+
+  window.getRunPartnerId = function () {
+    return runPartnerId;
+  };
 
   window.setRunPartner = function (id) {
     runPartnerId = Number(id);
@@ -668,12 +1017,14 @@
     </section>`;
   }
 
-  /** Builds html with the partner's language and view, then puts the user's back. */
-  function inPartnerView(partner, build) {
+  /** Builds html with a partner-side member's language and presentation, then puts the user's back. */
+  function inPartnerView(c, partnerId, partner, build) {
     const lang = state.lang;
-    const indonesian = !!partner && partner.country === 'Indonesia';
-    state.lang = indonesian ? 'id' : 'de';
-    previewGuided = indonesian;
+    const run = TB.partnerRunFor(c, partnerId);
+    const member = run.members.find(m => m.companySide === 'partner') || run.members[0];
+    const nextLang = member && TB.RUN_MEMBER_LANGS.includes(member.lang) ? member.lang : 'en';
+    state.lang = nextLang;
+    previewGuided = !!(member && member.presentation === 'id_guided');
     try {
       return build();
     } finally {
@@ -684,12 +1035,14 @@
 
   function previewHtml(c, partnerId, partner) {
     const view = TB.sharedRunView(c, partnerId, todayIso());
+    const run = TB.partnerRunFor(c, partnerId);
+    const member = run.members.find(m => m.companySide === 'partner') || run.members[0];
     const banner = `<div class="prun-preview-banner">
       <p><strong>${safe(t('prun_preview_banner', { partner: partnerName(partner) }))}</strong> ${safe(t('prun_preview_private'))}</p>
       <button type="button" class="btn small" id="prunPreviewBack" onclick="setPartnerPreview(false)">${safe(t('prun_preview_back'))}</button>
     </div>`;
-    const lang = !!partner && partner.country === 'Indonesia' ? 'id' : 'de';
-    return banner + `<div class="prun-preview" lang="${lang}">${inPartnerView(partner, () => sharedViewHtml(c, view))}</div>`;
+    const lang = member && member.lang ? member.lang : 'en';
+    return banner + `<div class="prun-preview" lang="${lang}">${inPartnerView(c, partnerId, partner, () => sharedViewHtml(c, view))}</div>`;
   }
 
   /** Read-only. Uses only what sharedRunView returns. */
@@ -761,18 +1114,144 @@
     if (partnerPreview && target) target.scrollIntoView({ block: 'nearest' });
   };
 
+  /** Undo the member's language and view, but keep a language or view the user chose meanwhile. */
+  function restoreOwnerPresentation() {
+    const lang = state.lang === memberLang ? ownerLang : null;
+    // Cleared first: setLang renders again, and that render must not restore a second time.
+    ownerLang = null;
+    memberLang = null;
+    // The member's view is only put on the page, never stored, so the stored profile is the user's own.
+    if (window.TBPresentation) window.TBPresentation.applyProfileToDom(window.TBPresentation.currentProfileId());
+    if (lang && lang !== state.lang) window.setLang(lang);
+  }
+
+  function applyMemberPresentation(member) {
+    if (!member) return;
+    if (ownerLang == null || state.lang !== memberLang) ownerLang = state.lang || 'en';
+    lastAppliedActorId = member.id;
+    memberLang = member.lang || 'en';
+    if (state.lang !== memberLang) window.setLang(memberLang);
+    if (window.TBPresentation) window.TBPresentation.applyProfileToDom(member.presentation || 'de_compact');
+  }
+
+  window.setWorkspaceActor = function (memberId) {
+    withRun(c => {
+      const m = TB.setActingMember(c, runPartnerId, memberId);
+      if (!m) return false;
+      applyMemberPresentation(m);
+    });
+  };
+
+  window.openInviteColleague = function () {
+    const actor = runPartnerId != null ? currentActor(ac(), runPartnerId) : null;
+    if (!TB.memberCanInvite(actor)) return;
+    const c = ac();
+    if (c && runPartnerId != null) {
+      const lim = teamLimitInfo();
+      const used = TB.partnerRunFor(c, runPartnerId).members.length;
+      if (used >= lim.limit && typeof openUpgradeModal === 'function') {
+        openUpgradeModal('team', 'pro');
+        return;
+      }
+    }
+    inviteModalOpen = true;
+    runTab = 'team';
+    window.renderPartnership();
+    const input = byId('swInvName');
+    if (input) input.focus();
+  };
+
+  window.closeInviteColleague = function () {
+    inviteModalOpen = false;
+    window.renderPartnership();
+  };
+
+  window.submitInviteColleague = function () {
+    withRun(c => {
+      const actor = currentActor(c, runPartnerId);
+      if (!TB.memberCanInvite(actor)) return false;
+      const name = (byId('swInvName') && byId('swInvName').value || '').trim();
+      if (!name) { toast(t('sw_invite_need_name')); return false; }
+      const member = TB.addRunMember(c, runPartnerId, {
+        name,
+        companySide: (byId('swInvSide') && byId('swInvSide').value) || 'us',
+        department: (byId('swInvDept') && byId('swInvDept').value) || '',
+        role: (byId('swInvRole') && byId('swInvRole').value) || 'member',
+        lang: (byId('swInvLang') && byId('swInvLang').value) || 'en',
+        presentation: (byId('swInvPres') && byId('swInvPres').value) || 'de_compact'
+      });
+      if (!member) return false;
+      TB.appendRunActivity(c, runPartnerId, {
+        memberId: actor.id,
+        action: 'invited',
+        targetName: member.name,
+        visibility: 'shared'
+      });
+      inviteModalOpen = false;
+      toast(t('toast_sw_invited', { name: member.name }));
+    });
+  };
+
+  window.changeMemberRole = function (memberId, role) {
+    withRun(c => {
+      const actor = currentActor(c, runPartnerId);
+      if (!actor || actor.role !== 'manager') return false;
+      const m = TB.setRunMemberRole(c, runPartnerId, memberId, role);
+      if (!m) return false;
+      TB.appendRunActivity(c, runPartnerId, {
+        memberId: actor.id,
+        action: 'role_changed',
+        targetName: role,
+        visibility: 'shared'
+      });
+      toast(t('toast_sw_role', { name: m.name, role: t('sw_role_' + role) }));
+    });
+  };
+
+  window.setNoteVisibility = function (noteId, visibility) {
+    withRun(c => {
+      if (!TB.updateMeetingNote(c, runPartnerId, noteId, 'visibility', visibility)) return false;
+      if (visibility === 'private') {
+        const actor = currentActor(c, runPartnerId);
+        TB.appendRunActivity(c, runPartnerId, {
+          memberId: actor ? actor.id : '',
+          action: 'note_private',
+          visibility: actor && actor.companySide === 'partner' ? 'partner' : 'us'
+        });
+      }
+      toast(t(visibility === 'private' ? 'toast_sw_private' : 'toast_sw_shared'));
+    });
+  };
+
   /* ——— Wiring: render with the rest of the app ——— */
 
   const prevRender = window.render;
   window.render = function () {
     if (typeof prevRender === 'function') prevRender();
-    if (currentPage !== 'partnership') partnerPreview = false;
+    if (currentPage !== 'partnership') {
+      partnerPreview = false;
+      inviteModalOpen = false;
+      lastAppliedActorId = null;
+      if (ownerLang != null) restoreOwnerPresentation();
+    }
     renderPlanBadge();
-    if (currentPage === 'partnership') window.renderPartnership();
+    if (currentPage === 'partnership') {
+      const c = ac();
+      const ids = c ? TB.runPartnerIds(c) : [];
+      if (ids.length) {
+        if (runPartnerId == null || !ids.includes(Number(runPartnerId))) runPartnerId = ids[0];
+        const partner = resolveCompany(runPartnerId);
+        prepareWorkspaceTeam(c, runPartnerId, partner);
+        const actor = currentActor(c, runPartnerId);
+        if (actor && actor.id !== lastAppliedActorId) applyMemberPresentation(actor);
+      }
+      window.renderPartnership();
+    }
   };
 
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape' && byId('planback') && byId('planback').classList.contains('show')) window.closePlanSwitcher();
+    if (e.key === 'Escape' && inviteModalOpen) window.closeInviteColleague();
   });
 
   renderPlanBadge();

@@ -84,7 +84,8 @@
   }
 
   function isGuidedPresentation() {
-    return !!(window.TBPresentation && window.TBPresentation.isGuided && window.TBPresentation.isGuided());
+    // The view on the page, so steps and colours agree when Shared Workspace shows a member's view.
+    return document.documentElement.getAttribute('data-presentation') === 'id_guided';
   }
 
   function stepDesc(step) {
@@ -161,8 +162,7 @@
       };
     }
 
-    // Overview / unknown page: navigate into the recommended incomplete step
-    if (!viewingId || viewingId === 'dashboard') {
+    const goToCurrent = () => {
       const meta = STEP_META[progressStep.id] || STEP_META.setup;
       return {
         mode: 'do-current',
@@ -174,32 +174,23 @@
         targetPage: progressStep.page === 'setup' ? 'setup' : progressStep.page,
         focusSelector: null
       };
-    }
+    };
+
+    // Overview / unknown page: navigate into the recommended incomplete step
+    if (!viewingId) return goToCurrent();
 
     // Sequential next after the viewed step (skip optional trip when applicable)
     const viewIdx = steps.findIndex(s => s.id === viewingId);
     let sequential = null;
     for (let i = viewIdx + 1; i < steps.length; i++) {
       if (steps[i].id === 'itinerary' && progress.tripOptional) continue;
-      if (steps[i].status === 'locked') continue;
+      if (steps[i].status === 'locked' || steps[i].status === 'completed') continue;
       sequential = steps[i];
       break;
     }
 
-    if (!sequential) {
-      const follow = steps.find(s => s.id === 'followup') || progressStep;
-      const onFollowup = viewingId === 'followup';
-      return {
-        mode: 'complete',
-        step: onFollowup ? { id: 'dashboard', page: 'dashboard', index: 0 } : follow,
-        title: stepTitle(follow),
-        nextBlurb: tt('jg_complete_blurb'),
-        need: '',
-        buttonLabel: onFollowup ? tt('jg_complete_overview') : tt('jg_complete_cta'),
-        targetPage: onFollowup ? 'dashboard' : follow.page,
-        focusSelector: null
-      };
-    }
+    // Nothing open after the viewed step, but an earlier step still is (the journey is not done)
+    if (!sequential) return goToCurrent();
 
     const blockers = steps.filter(s =>
       s.index < sequential.index &&
@@ -304,37 +295,65 @@
   const ICON_CHECK = '<svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3.5 8.5 3 3 6-7"/></svg>';
   const ICON_LOCK = '<svg viewBox="0 0 16 16" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="7" width="9" height="6.5" rx="1.5"/><path d="M5.5 7V5.5a2.5 2.5 0 0 1 5 0V7"/></svg>';
 
+  /** The steps in four phases; every step of the engine belongs to exactly one. */
+  const PHASES = [
+    { key: 'jg_phase_prepare', steps: ['setup', 'market', 'trade'] },
+    { key: 'jg_phase_find', steps: ['partners', 'readiness'] },
+    { key: 'jg_phase_meet', steps: ['meetings', 'itinerary', 'followup'] },
+    { key: 'jg_phase_run', steps: ['partnership'] }
+  ];
+
   /**
-   * One line per step. German view: only the step being viewed is explained.
-   * Indonesian view: the viewed step and the recommended step are explained, with the next action.
+   * German view: numbered steps, one line each.
+   * Indonesian view: icon steps, and one step (opts.explainId) has a short explanation.
+   * The next action is shown in the sidebar footer, and as the same button on Overview.
    */
   function renderStepButton(step, opts = {}) {
-    const meta = STEP_META[step.id] || {};
-    const title = tt(meta.titleKey);
-    const locked = step.status === 'optional' || step.status === 'locked';
-    const recommended = step.isProgressCurrent && step.status !== 'completed';
-    const showDesc = step.isViewing || (opts.guided && recommended);
+    const title = stepTitle(step);
+    const done = step.status === 'completed';
+    const locked = step.status === 'locked';
+    const optional = step.optional && !done;
+    const recommended = step.isProgressCurrent && !done;
     const desc = stepDesc(step);
-    const action = opts.guided && recommended && !step.isViewing ? stepAction(step) : '';
-    const statusText = step.isViewing ? tt('jg_status_active')
-      : (recommended ? tt('jg_status_recommended') : (step.status === 'locked' ? tt('jg_locked_partnership') : (locked ? tt('jg_locked') : statusLabel(step.status))));
+    const note = locked ? tt('jg_note_locked') : (optional ? tt('jg_note_optional') : '');
+    const statusText = locked ? tt('jg_locked_partnership')
+      : (step.status === 'optional' ? tt('jg_locked')
+        : (step.isViewing ? tt('jg_status_active') : (recommended ? tt('jg_status_recommended') : statusLabel(step.status))));
     const cls = ['jx-step', 'status-' + step.status, step.isViewing ? 'is-viewing' : '', recommended && !step.isViewing ? 'is-recommended' : '']
       .filter(Boolean).join(' ');
-    // Each step shows its own icon; done = filled circle, current = bright ring (no numbers).
-    const dot = typeof window.tbIcon === 'function' ? window.tbIcon(step.id, 15) : (step.status === 'completed' ? ICON_CHECK : (locked ? ICON_LOCK : String(step.index)));
-    return `<li${step.status === 'completed' ? ' class="done-link"' : ''}><button type="button" class="${cls}" data-journey="${step.id}" onclick="goJourneyStep('${step.id}')"
+    const icon = size => (typeof window.tbIcon === 'function' ? window.tbIcon(step.id, size) : '');
+    const dot = locked ? ICON_LOCK : (opts.guided ? icon(15) : (done ? ICON_CHECK : String(step.index)));
+    const badge = done ? ICON_CHECK : (locked ? ICON_LOCK : '');
+    return `<li${done ? ' class="done-link"' : ''}><button type="button" class="${cls}" data-journey="${step.id}" onclick="goJourneyStep('${step.id}')"
         ${step.isViewing ? 'aria-current="step"' : ''} aria-label="${escapeHtml(`${step.index}. ${title} — ${statusText}`)}" title="${escapeHtml(`${title} — ${desc}`)}">
       <span class="jx-dot" aria-hidden="true">${dot}</span>
-      <span class="jx-ic" aria-hidden="true">${typeof window.tbIcon === 'function' ? window.tbIcon(step.id, 20) : ''}${step.status === 'completed' ? `<span class="jx-ic-badge">${ICON_CHECK}</span>` : ''}</span>
+      <span class="jx-ic" aria-hidden="true">${icon(20)}${badge ? `<span class="jx-ic-badge${locked ? ' is-lock' : ''}">${badge}</span>` : ''}</span>
       <span class="jx-text">
         <span class="jx-title">${escapeHtml(title)}</span>
-        ${showDesc ? `<span class="jx-desc">${escapeHtml(desc)}</span>` : ''}
-        ${action ? `<span class="jx-action">${escapeHtml(tt('pres_next_action'))}: ${escapeHtml(action)}</span>` : ''}
+        ${note ? `<span class="jx-note">${escapeHtml(note)}</span>` : ''}
+        ${opts.guided && opts.explainId === step.id ? `<span class="jx-desc">${escapeHtml(desc)}</span>` : ''}
       </span>
     </button></li>`;
   }
 
-  /** Sticky footer: one line of context and one short button — the only place the next action appears. */
+  function renderPhase(phase, progress, opts) {
+    const steps = (progress.steps || []).filter(s => phase.steps.includes(s.id));
+    if (!steps.length) return '';
+    const id = 'jx-' + phase.key;
+    return `<p class="jx-phase" id="${id}">${escapeHtml(tt(phase.key))}</p>
+      <ol class="jx-steps" start="${steps[0].index}" aria-labelledby="${id}">${steps.map(s => renderStepButton(s, opts)).join('')}</ol>`;
+  }
+
+  /** Overview hero button: the same next step as the sidebar footer. */
+  function renderHeroNext(progress) {
+    const btn = document.getElementById('heroNext');
+    if (!btn) return;
+    const cta = nextCta({ ...progress, viewingStepId: null });
+    btn.textContent = `${cta.buttonLabel} →`;
+    btn.onclick = () => goJourneyStep(cta.step.id);
+  }
+
+  /** Sticky footer: one line of context and one short button. */
   function renderNextCta(cta) {
     const label = cta.buttonLabel || tt('jg_continue_to', { step: cta.title || '' });
     const context = cta.mode === 'complete' ? tt('jg_complete_title') : (cta.need || cta.nextBlurb || '');
@@ -353,6 +372,8 @@
     if (!node) return;
     const guided = isGuidedPresentation();
     const cta = nextCta(progress);
+    const viewed = (progress.steps || []).find(x => x.isViewing);
+    const explainId = viewed ? viewed.id : progress.currentStepId;
     const total = progress.totalCount || (progress.steps || []).length || 8;
     const pct = Math.round(((progress.completedCount || 0) / total) * 100);
     const stepOf = tt('jg_done_of', { done: progress.completedCount || 0, total });
@@ -362,7 +383,7 @@
         <p class="jx-bar-text">${escapeHtml(stepOf)} · ${pct}%</p>
         <div class="jx-ring" style="--p:${pct}" role="img" aria-label="${escapeHtml(`${stepOf} · ${pct}%`)}" title="${escapeHtml(`${stepOf} · ${pct}%`)}"><span aria-hidden="true">${pct}%</span></div>
       </div>
-      <ol class="jx-steps">${(progress.steps || []).map(s => renderStepButton(s, { guided })).join('')}</ol>`;
+      ${PHASES.map(p => renderPhase(p, progress, { guided, explainId })).join('')}`;
     const foot = document.getElementById('sidebarNext');
     if (foot) foot.innerHTML = renderNextCta(cta);
   }
@@ -396,6 +417,7 @@
     const progress = buildProgress();
     renderSidebarCase();
     renderDesktop(progress);
+    renderHeroNext(progress);
     renderMobile();
     syncLegacyNav(progress);
     if (typeof window.ensureActiveNavVisible === 'function') {

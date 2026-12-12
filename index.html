@@ -130,8 +130,6 @@ body.nav-open{overflow:hidden}
 
 /* First-run setup flow */
 body.onboarding-open{overflow:hidden}
-.setup-link{display:flex;align-items:center;gap:9px;width:100%;margin:14px 0 4px;border:1px solid #416176;color:#d9f8f2;background:#183e54;border-radius:var(--radius-sm);padding:11px 12px;font-weight:700;text-align:left}
-.setup-link:hover{background:#28576b}
 .setup-context{background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:18px 22px;margin-top:18px;display:flex;align-items:center;justify-content:space-between;gap:15px;box-shadow:var(--shadow)}
 .setup-context h3{margin:2px 0 3px;font-size:15px}.setup-context p{margin:0;font-size:12px;color:var(--muted)}
 .setup-context .minitag{font-size:12px;color:#08766d;background:#e5f5ef;border-radius:20px;padding:5px 9px;display:inline-block;margin-right:8px;font-weight:750}
@@ -762,7 +760,6 @@ html[data-culture="id"] .pres-next-action,html.profile-id-guided .pres-next-acti
 .comms-shell{border-radius:var(--radius);box-shadow:var(--shadow)}
 .msg{box-shadow:0 1px 2px #10253c08}
 .setup-context{border-radius:var(--radius);box-shadow:var(--shadow)}
-.setup-link{transition:background .18s var(--ease),border-color .18s var(--ease);min-height:44px}
 .lang-btn{min-height:34px;transition:background .16s var(--ease),color .16s var(--ease)}
 .tcheck-item,.ready-item,.strategy-opt{transition:border-color .18s var(--ease),box-shadow .18s var(--ease),background .18s var(--ease)}
 .tcheck-item:hover,.ready-item:hover{border-color:#c5ddd8}
@@ -1093,7 +1090,6 @@ html[data-culture="id"] .pres-next-action,html.profile-id-guided .pres-next-acti
   margin-top:-28px;z-index:3
 }
 .nav-modules{display:none!important} /* Journey Guide is the module rail; avoid duplicate height */
-.sidebar-scroll .nav-label{margin:8px 10px 4px}
 .sidebar-scroll{padding:10px 12px 12px}
 .journey-step{padding:6px 8px}
 .journey-step-desc{display:-webkit-box;-webkit-line-clamp:2;line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
@@ -1243,7 +1239,6 @@ html[data-culture="id"] .pres-next-action,html.profile-id-guided .pres-next-acti
 @media(max-width:980px){
   /* Journey lives only in the sidebar drawer (hamburger) — no duplicate mobile panel */
   .journey-guide{display:block}
-  .sidebar-scroll .nav-label#journeyNavLabel{display:block}
   .journey-head .journey-kicker{display:block;margin-bottom:6px}
   .tabs{overflow-x:auto;-webkit-overflow-scrolling:touch;flex-wrap:nowrap;border-radius:var(--radius)}
   .tab{flex:0 0 auto;white-space:nowrap}
@@ -1281,7 +1276,6 @@ img,svg,video,canvas,iframe{max-width:100%}
   box-shadow:inset -1px 0 0 rgba(255,255,255,.04)
 }
 .sidebar-brand{letter-spacing:-.04em}
-.sidebar-scroll .nav-label:first-child{margin-top:2px}
 .brand{font-weight:750;letter-spacing:-.045em}
 .logo{
   background:linear-gradient(145deg,#1a9a8c,#0d7a72);
@@ -2209,6 +2203,130 @@ a.tp-row-cta:focus-visible{outline:2px solid var(--teal);outline-offset:2px;bord
 .cx-adapt-table td.on{background:#f2faf8;color:var(--obx-ink);font-weight:600;box-shadow:inset 3px 0 0 var(--teal)}
 .cx-switch{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:14px}
 .cx-switch .mi-meta{margin:0}
+.ci-page{display:grid;gap:14px}
+.cx-kicker{margin:0;font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--accent-ink)}
+.cx-tabs,.ci-tabs{display:flex;flex-wrap:wrap;gap:6px;padding:6px;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface-soft)}
+.cx-tab{border:0;background:transparent;color:var(--muted);font:inherit;font-size:13px;font-weight:700;padding:8px 12px;border-radius:8px;cursor:pointer}
+.cx-tab.is-on{background:var(--surface);color:var(--ink);box-shadow:0 1px 2px rgba(15,23,42,.08)}
+.ci-panel{display:grid;gap:12px}
+.ci-panel h2{margin:0;font-size:20px}
+.ci-panel h3{margin:8px 0 0;font-size:15px}
+.ci-actor{margin:0}
+.ci-profile-grid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr);gap:16px;align-items:start}
+.ci-questionnaire{display:grid;gap:12px}
+.ci-dim{margin:0;padding:12px;border:1px solid var(--line);border-radius:var(--radius-sm);background:var(--surface)}
+.ci-dim legend{font-weight:800;font-size:13px;padding:0 4px}
+.ci-opts{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.ci-opt{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border:1px solid var(--line);border-radius:999px;font-size:13px;font-weight:650;cursor:pointer;background:#fff}
+.ci-opt.is-on{border-color:var(--accent);background:var(--accent-soft);color:var(--accent-ink)}
+.ci-hint{margin:6px 0 0;font-size:12.5px;color:var(--muted);line-height:1.45;font-weight:500}
+.ci-bars{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.ci-bar-label{display:flex;justify-content:space-between;gap:10px;font-size:13px;margin-bottom:4px}
+.ci-compare-table{width:100%;border-collapse:collapse;font-size:13.5px;background:#fff}
+.ci-compare-table th,.ci-compare-table td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.ci-compare-table tr.is-diff{background:#fff8f0}
+.ci-rec-list{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.ci-rec-list li{padding:12px;border:1px solid var(--line);border-radius:var(--radius-sm);background:var(--surface)}
+.ci-rec-list li p{margin:4px 0 0;font-weight:500;line-height:1.45}
+.ci-rec-list.compact li{padding:8px 10px;font-size:13px}
+.ci-rec-list.is-same li{background:var(--accent-soft)}
+.ci-actions{display:flex;flex-wrap:wrap;gap:8px}
+.ci-select{display:grid;gap:4px;font-size:13px;font-weight:700;max-width:360px}
+.ci-guidance{padding:12px 14px;border-radius:var(--radius-sm);background:var(--accent-soft);border:1px solid var(--line)}
+.ci-guidance ol{margin:8px 0 0;padding-left:18px;display:grid;gap:6px}
+.ci-history{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.ci-history li{padding:10px 12px;border:1px solid var(--line);border-radius:var(--radius-sm)}
+.ci-tip{display:grid;gap:8px;padding:12px 14px;border-radius:var(--radius);border:1px solid var(--line);background:#f7fbfa;margin:0 0 10px}
+.ci-tip ul{margin:0;padding-left:18px;font-size:13.5px;line-height:1.45}
+.ci-sw-panel .ci-sw-chips{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.ci-sw-panel .ci-sw-chips li{padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface);display:grid;gap:2px;font-size:12px;color:var(--muted)}
+.ci-sw-panel .ci-sw-chips strong{color:var(--ink);font-size:13px}
+.ci-compat-sum{margin:0;font-weight:700}
+/* Shared Workspace Communication */
+.ch-layout{display:grid;grid-template-columns:minmax(180px,220px) minmax(0,1fr);gap:14px;align-items:stretch;min-height:520px}
+.ch-rail{display:grid;gap:8px;align-content:start;padding:10px;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface);position:sticky;top:88px}
+.ch-rail-kicker{margin:8px 0 0;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.ch-rail-list{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+.ch-rail-btn{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;text-align:left;border:0;background:transparent;color:var(--ink);padding:8px 10px;border-radius:8px;font:inherit;font-size:13px;font-weight:650;cursor:pointer}
+.ch-rail-btn:hover{background:var(--surface-soft)}
+.ch-rail-btn.is-on{background:var(--accent-soft);color:var(--accent-ink)}
+.ch-unread{min-width:1.4em;padding:1px 6px;border-radius:999px;background:var(--accent);color:#fff;font-size:11px;font-weight:800;text-align:center}
+.ch-main{display:grid;grid-template-rows:auto auto 1fr auto;gap:10px;min-width:0;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface);padding:12px}
+.ch-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;flex-wrap:wrap}
+.ch-head h2{margin:0;font-size:18px}
+.ch-head-actions{display:flex;flex-wrap:wrap;gap:8px}
+.ch-thread{display:grid;gap:12px;align-content:start;max-height:min(52vh,480px);overflow:auto;padding:4px 2px}
+.ch-msg{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:start}
+.ch-msg.is-me .ch-msg-body{background:var(--accent-soft)}
+.ch-msg-body{padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:#fff;display:grid;gap:6px}
+.ch-msg-meta{display:flex;flex-wrap:wrap;gap:8px;align-items:baseline;font-size:12.5px}
+.ch-msg-text{margin:0;font-size:14px;line-height:1.45;white-space:pre-wrap}
+.ch-lang{font-size:10px;font-weight:800;letter-spacing:.04em;padding:2px 6px;border-radius:999px;background:#eef2f4;color:var(--muted)}
+.ch-sim{margin:0;font-size:12px;color:var(--muted);font-style:italic}
+.ch-doc{display:inline-flex;padding:3px 8px;border-radius:999px;background:#e8eef8;font-size:12px;font-weight:700}
+.ch-msg-actions{display:flex;flex-wrap:wrap;gap:6px}
+.ch-compose{display:grid;gap:8px;border-top:1px solid var(--line);padding-top:10px}
+.ch-compose-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:end}
+.ch-doc-pick{display:grid;gap:4px;font-size:12px;font-weight:700}
+.ch-reply-bar,.ch-adapt{padding:8px 10px;border-radius:8px;background:var(--surface-soft);font-size:13px}
+.ch-meet-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.ch-linkish{border:0;background:transparent;color:var(--accent-ink);font:inherit;font-weight:700;cursor:pointer;text-align:left;padding:0}
+.ch-summary{display:grid;gap:12px;align-content:start}
+.ch-ai-actions{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.sw-call-extras{margin-top:12px}
+.sw-call-panel{padding:12px;border-radius:12px;background:rgba(255,255,255,.08);color:#e8eef5;font-size:13px}
+.sw-call-panel ol,.sw-call-transcript{margin:6px 0 10px;padding-left:18px}
+.sw-call-transcript{list-style:none;padding-left:0;display:grid;gap:6px}
+/* Package 5 — Business Operations */
+.ops-docs,.ops-orders,.ops-agreements{display:grid;gap:14px}
+.ops-toolbar{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:flex-start}
+.ops-toolbar h2{margin:0 0 4px;font-size:20px}
+.ops-toolbar-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.ops-quota{margin:4px 0 0;font-size:12.5px;font-weight:700;color:var(--muted)}
+.ops-lib-layout{display:grid;grid-template-columns:minmax(160px,210px) minmax(0,1fr);gap:12px}
+.ops-rail{display:grid;gap:2px;align-content:start;padding:8px;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface)}
+.ops-rail-btn{border:0;background:transparent;text-align:left;padding:8px 10px;border-radius:8px;font:inherit;font-size:13px;font-weight:650;cursor:pointer;color:var(--ink)}
+.ops-rail-btn:hover{background:var(--surface-soft)}
+.ops-rail-btn.is-on{background:var(--accent-soft);color:var(--accent-ink)}
+.ops-lib-main{display:grid;gap:12px;min-width:0}
+.ops-table{width:100%;border-collapse:collapse;font-size:13.5px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
+.ops-table th,.ops-table td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.ops-table th{font-size:11px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);background:var(--surface-soft)}
+.ops-row{cursor:pointer}
+.ops-row:hover{background:var(--surface-soft)}
+.ops-doc-grid{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px}
+.ops-doc-card{display:grid;gap:6px;padding:12px;border:1px solid var(--line);border-radius:12px;background:#fff;cursor:pointer}
+.ops-doc-card:hover{border-color:var(--accent)}
+.ops-pill{display:inline-flex;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:800;background:#eef2f4;color:var(--muted)}
+.ops-pill.is-approved,.ops-pill.is-delivered,.ops-pill.is-active,.ops-pill.is-signed{background:#e7f6ec;color:#1f6b3a}
+.ops-pill.is-under_review,.ops-pill.is-in_preparation,.ops-pill.is-negotiation,.ops-pill.is-management_approval{background:#fff3dc;color:#7a5200}
+.ops-pill.is-awaiting_expert,.ops-pill.is-awaiting_confirmation,.ops-pill.is-expert_consultation{background:#e8eef8;color:#1e3a6e}
+.ops-pill.is-in_transit,.ops-pill.is-draft{background:#f3eef8;color:#4a2d6b}
+.ops-detail{display:grid;gap:10px}
+.ops-meta{display:flex;flex-wrap:wrap;gap:10px;align-items:center;font-size:13px}
+.ops-actions{display:flex;flex-wrap:wrap;gap:8px}
+.ops-compact{margin:0;padding-left:18px;display:grid;gap:4px}
+.ops-stats{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px}
+.ops-stats li{padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--surface);display:grid;gap:4px}
+.ops-stats strong{font-size:22px}
+.ops-stats span{font-size:12px;color:var(--muted);font-weight:650}
+.ops-timeline{list-style:none;margin:0;padding:0;display:grid;gap:0}
+.ops-timeline li{position:relative;padding:8px 0 8px 22px;border-left:2px solid var(--line);margin-left:8px;font-size:13px;color:var(--muted)}
+.ops-timeline li::before{content:'';position:absolute;left:-7px;top:12px;width:10px;height:10px;border-radius:50%;background:#c5d0da}
+.ops-timeline li.is-done{color:var(--ink);border-left-color:var(--accent)}
+.ops-timeline li.is-done::before,.ops-timeline li.is-now::before{background:var(--accent)}
+.ops-timeline li.is-now{color:var(--accent-ink);font-weight:700}
+.ops-agr-flow{display:flex;flex-wrap:wrap;gap:0;border:0}
+.ops-agr-flow li{border-left:0;padding:6px 10px;margin:0;background:var(--surface-soft);border-radius:8px}
+.ops-agr-flow li::before{display:none}
+@media(max-width:900px){
+  .ci-profile-grid{grid-template-columns:1fr}
+  .ci-sw-panel .ci-sw-chips{grid-template-columns:1fr}
+  .ch-layout{grid-template-columns:1fr}
+  .ch-rail{position:static}
+  .ch-meet-grid{grid-template-columns:1fr}
+  .ops-lib-layout{grid-template-columns:1fr}
+}
 @media(max-width:820px){
   .cx-row{grid-template-columns:1fr;gap:12px}
   .cx-headrow{display:none}
@@ -3094,7 +3212,10 @@ button.tp-tl-step.is-sel .tp-tl-text strong{color:var(--navy)}
 .bl-plan{position:relative;display:flex;flex-direction:column;gap:10px;padding:18px 16px 16px;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface)}
 .bl-plan h2{margin:0;font-size:17px}
 .bl-plan.is-annual{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.bl-plan.is-pro{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);background:linear-gradient(180deg,var(--accent-soft),var(--surface))}
 .bl-plan.is-highlight{border-color:#e0a100;box-shadow:inset 0 0 0 2px #e0a100}
+.bl-upgrade{display:grid;gap:12px}
+.bl-plans{grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr))}
 .bl-plan.is-current{background:var(--surface-soft)}
 .bl-flag{position:absolute;top:-11px;left:14px;font-size:11px;font-weight:800;letter-spacing:.02em;padding:3px 9px;border-radius:999px;background:#e0a100;color:#1d1600}
 .bl-flag.is-soft{background:var(--accent);color:#fff}
@@ -3256,6 +3377,161 @@ button.tp-tl-step.is-sel .tp-tl-text strong{color:var(--navy)}
 .prun-seat-code code{padding:4px 10px;border-radius:var(--radius-sm);background:var(--surface-soft);border:1px solid var(--line);font-size:15px;letter-spacing:.06em}
 .prun-seat-demo{margin:8px 0 0;font-size:12.5px;color:var(--muted);line-height:1.45}
 .prun-seat-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+/* Shared Workspace shell */
+.sw-layout{display:grid;grid-template-columns:minmax(180px,220px) minmax(0,1fr);gap:20px;align-items:start;margin-top:14px}
+.sw-nav{display:flex;flex-direction:column;gap:4px;padding:8px;border-radius:var(--radius);background:var(--surface);border:1px solid var(--line);position:sticky;top:88px}
+.sw-nav-btn{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;text-align:left;border:0;background:transparent;color:var(--ink);padding:10px 12px;border-radius:var(--radius-sm);font:inherit;font-weight:650;font-size:13.5px;cursor:pointer}
+.sw-nav-btn:hover{background:var(--surface-soft)}
+.sw-nav-btn.is-on{background:var(--accent-soft);color:var(--accent-ink);box-shadow:inset 3px 0 var(--accent)}
+.sw-nav-btn.is-later{color:var(--muted);font-weight:600}
+.sw-later-tag{font-size:11px;font-weight:700;letter-spacing:.02em;padding:2px 7px;border-radius:999px;background:#eef2f4;color:var(--muted);flex-shrink:0}
+.sw-actor{display:grid;gap:8px;padding:14px 16px;border-radius:var(--radius);background:var(--surface);border:1px solid var(--line);margin-top:12px}
+.sw-actor-now{display:flex;align-items:center;gap:12px}
+.sw-actor-now strong{display:block}
+.sw-actor-label{display:block;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.sw-actor-switch{display:block;max-width:420px}
+.sw-demo-note{margin:0;font-size:12.5px;color:var(--muted);line-height:1.45}
+.sw-mono{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:50%;background:var(--navy);color:#fff;font-weight:800;font-size:13px;flex-shrink:0}
+.sw-mono.small{width:28px;height:28px;font-size:11px}
+.sw-overview{display:grid;gap:16px}
+.sw-overview-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.sw-identity h2{margin:4px 0 6px;font-size:22px;letter-spacing:-.03em}
+.sw-kicker{margin:0;font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--accent-ink)}
+.sw-status-badge{display:inline-flex;margin-top:10px;padding:5px 12px;border-radius:999px;background:var(--accent-soft);color:var(--accent-ink);font-size:13px;font-weight:700}
+.sw-progress-val{margin:8px 0 4px;font-size:28px;letter-spacing:-.04em}
+.sw-ms-mini{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:6px}
+.sw-ms-mini li{display:flex;justify-content:space-between;gap:10px;font-size:13px;padding:6px 0;border-bottom:1px solid var(--line)}
+.sw-ms-mini li.is-done{color:var(--accent-ink)}
+.sw-avatar-row{list-style:none;margin:10px 0 12px;padding:0;display:flex;flex-wrap:wrap;gap:10px}
+.sw-avatar-row li{display:grid;justify-items:center;gap:4px;width:56px;font-size:11px;text-align:center;color:var(--muted)}
+.sw-avatar-row li.is-acting .sw-mono{box-shadow:0 0 0 3px var(--accent)}
+.sw-avatar-name{overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.sw-activity-list{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:10px}
+.sw-activity-list li{display:flex;gap:10px;align-items:flex-start;font-size:13.5px;line-height:1.45}
+.sw-activity-list .muted{display:block;font-size:12px;margin-top:2px}
+.sw-quick{display:flex;flex-wrap:wrap;gap:8px}
+.sw-member-list{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:10px}
+.sw-member{display:flex;align-items:center;gap:12px;padding:12px;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface)}
+.sw-member.is-acting{border-color:var(--accent);background:var(--selected-bg)}
+.sw-member-body{flex:1;min-width:0;display:grid;gap:2px}
+.sw-badges{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.sw-role-badge,.sw-dept-badge,.sw-vis-badge{display:inline-flex;padding:3px 9px;border-radius:999px;font-size:12px;font-weight:700}
+.sw-role-badge{background:var(--accent-soft);color:var(--accent-ink)}
+.sw-dept-badge{background:#eef2f4;color:var(--muted)}
+.sw-vis-badge.is-shared{background:var(--accent-soft);color:var(--accent-ink)}
+.sw-vis-badge.is-private{background:var(--warn-bg);color:var(--warn)}
+.sw-role-edit{margin-left:auto}
+.sw-invite-back{z-index:80}
+.sw-invite-modal{width:min(480px,100%);display:grid;gap:10px}
+.sw-invite-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:8px}
+.fu-open-workspace{margin-top:14px;padding:14px;border-radius:var(--radius);background:var(--accent-soft);border:1px solid var(--line)}
+/* Shared Workspace Task Board */
+.sw-board{display:grid;gap:14px}
+.sw-board-head{display:grid;gap:12px}
+.sw-board-titles h2{margin:4px 0 6px;font-size:22px;letter-spacing:-.03em}
+.sw-board-people{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
+.sw-board-actions{display:flex;flex-wrap:wrap;gap:8px}
+.sw-board-toolbar{display:grid;gap:10px}
+.sw-board-views{display:inline-flex;flex-wrap:wrap;gap:4px;padding:4px;border-radius:var(--radius-sm);background:var(--surface-soft);border:1px solid var(--line)}
+.sw-board-view{border:0;background:transparent;color:var(--muted);font:inherit;font-size:13px;font-weight:700;padding:7px 12px;border-radius:6px;cursor:pointer}
+.sw-board-view.is-on{background:var(--surface);color:var(--ink);box-shadow:0 1px 2px rgba(15,23,42,.08)}
+.sw-board-filters{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.sw-board-filters .field,.sw-board-search .field{min-width:140px;max-width:220px}
+.sw-board-stats{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.sw-board-stats li{display:grid;gap:2px;padding:12px 14px;border-radius:var(--radius);border:1px solid var(--line);background:var(--surface)}
+.sw-board-stats strong{font-size:22px;letter-spacing:-.04em;line-height:1}
+.sw-board-stats span{font-size:12px;color:var(--muted);font-weight:650}
+.sw-board-stats .is-overdue strong{color:var(--danger)}
+.sw-board-stats .is-completed strong{color:var(--accent-ink)}
+.sw-board-stats-card .sw-board-stats{margin-top:10px}
+.sw-kanban{display:grid;grid-template-columns:repeat(5,minmax(200px,1fr));gap:10px;overflow-x:auto;padding-bottom:6px;align-items:start}
+.sw-kanban.is-guided{gap:14px}
+.sw-kanban-col{min-width:200px;background:var(--surface-soft);border:1px solid var(--line);border-radius:var(--radius);padding:8px;display:grid;gap:8px;min-height:180px}
+.sw-kanban-col-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.sw-kanban-col-head h3{margin:0;font-size:13px;font-weight:800;letter-spacing:.02em;text-transform:uppercase;color:var(--muted)}
+.sw-kanban-count{display:inline-flex;min-width:1.4em;justify-content:center;padding:1px 6px;border-radius:999px;background:#e8eef3;color:var(--ink);font-size:11px}
+.sw-kanban-cards{display:grid;gap:8px;min-height:40px}
+.sw-kanban-empty{margin:0;padding:10px;font-size:12.5px;color:var(--muted)}
+.sw-task-card{display:grid;gap:8px;padding:12px;border-radius:var(--radius-sm);border:1px solid var(--line);background:var(--surface);cursor:grab;text-align:left;box-shadow:0 1px 0 rgba(15,23,42,.04)}
+.sw-task-card:hover{border-color:var(--accent)}
+.sw-task-card.is-dragging{opacity:.55}
+.sw-task-card.is-overdue{border-color:#f0b4a8;box-shadow:inset 3px 0 var(--danger)}
+.sw-task-card.is-awaiting{background:#fffaf0}
+.sw-task-card-top{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.sw-task-cat{font-size:11px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.sw-task-prio{display:inline-flex;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:800}
+.sw-task-prio.is-low{background:#eef2f4;color:var(--muted)}
+.sw-task-prio.is-medium{background:#e8eef8;color:#234}
+.sw-task-prio.is-high{background:#fde8e0;color:#9a3412}
+.sw-task-prio.is-urgent{background:#fee2e2;color:#991b1b}
+.sw-task-title{margin:0;font-size:14px;line-height:1.35}
+.sw-task-co{margin:0;font-size:12px;color:var(--muted)}
+.sw-task-meta{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.sw-board-avatars{display:inline-flex;gap:4px}
+.sw-board-unassigned{font-size:12px;color:var(--muted)}
+.sw-task-due{font-size:12px;font-weight:700;color:var(--muted)}
+.sw-task-due.is-late,.sw-task-await.is-late{color:var(--danger)}
+.sw-task-check{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted)}
+.sw-task-bar{flex:1;height:6px;border-radius:999px;background:#e8eef3;overflow:hidden}
+.sw-task-bar>span{display:block;height:100%;background:var(--accent)}
+.sw-task-foot{display:flex;flex-wrap:wrap;gap:6px}
+.sw-task-chip{font-size:11px;font-weight:700;color:var(--muted);padding:2px 7px;border-radius:999px;background:#eef2f4}
+.sw-task-chip.is-approval{background:var(--warn-bg);color:var(--warn)}
+.sw-task-await{margin:0;font-size:12px;font-weight:700;color:#9a3412}
+.sw-board-list-wrap{overflow:auto}
+.sw-board-table{width:100%;border-collapse:collapse;font-size:13.5px}
+.sw-board-table th,.sw-board-table td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.sw-board-table th{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+.sw-board-table tbody tr{cursor:pointer}
+.sw-board-table tbody tr:hover{background:var(--surface-soft)}
+.sw-board-table tr.is-overdue td:first-child{box-shadow:inset 3px 0 var(--danger)}
+.sw-board-cal{display:grid;gap:12px}
+.sw-board-cal-month{margin:0;font-size:16px}
+.sw-board-month{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.sw-board-month-head{font-size:11px;font-weight:800;color:var(--muted);text-align:center;padding:4px}
+.sw-board-month-cell{min-height:84px;padding:6px;border:1px solid var(--line);border-radius:8px;background:var(--surface);display:grid;gap:4px;align-content:start}
+.sw-board-month-cell.is-pad{background:transparent;border-color:transparent}
+.sw-board-month-cell.is-today{border-color:var(--accent);background:var(--accent-soft)}
+.sw-board-month-num{font-size:12px;font-weight:800}
+.sw-board-week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}
+.sw-board-week-day{padding:10px;border:1px solid var(--line);border-radius:var(--radius-sm);background:var(--surface);display:grid;gap:6px;align-content:start}
+.sw-board-week-day.is-today{border-color:var(--accent)}
+.sw-board-week-day h3{margin:0;font-size:12px}
+.sw-board-cal-chip{display:block;width:100%;text-align:left;border:0;background:#e8eef8;color:var(--ink);border-radius:6px;padding:4px 6px;font:inherit;font-size:11px;font-weight:650;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sw-board-cal-chip.is-overdue{background:#fde8e6;color:var(--danger)}
+.sw-board-cal-list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.sw-board-cal-list li.is-overdue .sw-board-cal-date{color:var(--danger)}
+.sw-board-cal-item{display:grid;gap:2px;width:100%;text-align:left;border:1px solid var(--line);border-radius:var(--radius-sm);background:var(--surface);padding:10px 12px;font:inherit;cursor:pointer}
+.sw-board-cal-date{font-size:12px;font-weight:800;color:var(--muted)}
+.sw-board-holidays{padding-top:8px;border-top:1px solid var(--line)}
+.sw-board-holidays h4{margin:0 0 6px;font-size:13px}
+.sw-board-holidays ul{list-style:none;margin:0;padding:0;display:grid;gap:4px;font-size:13px}
+.sw-board-detail-back{position:fixed;inset:0;background:rgba(15,23,42,.45);z-index:90;display:flex;justify-content:flex-end;padding:12px}
+.sw-board-detail,.sw-board-create{width:min(520px,100%);max-height:calc(100vh - 24px);overflow:auto;display:grid;gap:12px;align-content:start}
+.sw-board-detail-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+.sw-board-detail-head h2{margin:4px 0 0;font-size:20px}
+.sw-board-detail-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.sw-board-detail-grid label,.sw-board-assignees{display:grid;gap:4px;font-size:13px;font-weight:700}
+.sw-board-check-grid{display:grid;gap:6px;font-weight:600}
+.sw-board-guide{margin:0;padding:10px 12px;border-radius:var(--radius-sm);background:var(--accent-soft);font-size:13px;line-height:1.45}
+.sw-board-await-box{padding:12px;border-radius:var(--radius-sm);background:#fff7e6;border:1px solid #f3d9a4;display:grid;gap:8px}
+.sw-board-subtasks ul,.sw-board-comments ul,.sw-board-attach ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.sw-board-comments li p{margin:4px 0 0;font-weight:500}
+.sw-board-approve-toggle{align-self:end}
+html[data-culture="id"] .sw-kanban.is-guided .sw-task-card{padding:14px}
+html[data-culture="de"] .sw-kanban.is-compact .sw-task-foot{gap:4px}
+@media(max-width:1100px){
+  .sw-board-stats{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .sw-board-week{grid-template-columns:1fr 1fr}
+}
+@media(max-width:900px){
+  .sw-layout{grid-template-columns:1fr}
+  .sw-nav{position:static;flex-direction:row;flex-wrap:wrap;overflow-x:auto}
+  .sw-nav-btn{width:auto}
+  .sw-overview-grid{grid-template-columns:1fr}
+  .sw-board-detail-grid{grid-template-columns:1fr}
+  .sw-board-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
 .prun-preview-banner{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 16px;border-radius:var(--radius);background:#fff7e6;border:1px solid #f3d9a4}
 .prun-preview-banner p{margin:0;font-size:13.5px;line-height:1.5;flex:1 1 260px}
 .prun-preview{display:grid;gap:14px;margin-top:14px}
@@ -3542,7 +3818,7 @@ button.tp-tl-step.is-sel .tp-tl-text strong{color:var(--navy)}
 .case-card-products{display:flex;flex-wrap:wrap;gap:6px}
 .case-card-meta{margin:0;display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;font-size:12.5px;color:var(--obx-sub)}
 .case-card-meta strong{color:var(--obx-ink)}
-@media(max-width:768px){.case-card>.btn{width:100%}.case-card .case-select{flex:1 1 100%}}
+@media(max-width:768px){.case-card .case-select{flex:1 1 100%}}
 #caseBar .case-card-meta{color:var(--obx-sub);max-width:none;font-size:12.5px}
 #caseBar .case-card .btn.outline{background:#fff;color:var(--obx-ink);border:1px solid var(--obx-line)}
 #caseBar .case-card .btn.outline:hover{border-color:#9dc9c3}
@@ -3558,9 +3834,9 @@ button.tp-tl-step.is-sel .tp-tl-text strong{color:var(--navy)}
 .jx-steps{list-style:none;margin:0;padding:0 4px;position:relative}
 .jx-steps li{position:relative}
 /* connecting line between the dots */
-.jx-steps li:not(:last-child):after{content:'';position:absolute;left:21px;top:34px;bottom:-6px;width:2px;border-radius:2px;background:#ffffff1c}
+.jx-steps li:not(:last-child):after{content:'';position:absolute;left:20px;top:32px;bottom:-4px;width:2px;border-radius:2px;background:#ffffff1c}
 .jx-steps li.done-link:not(:last-child):after{background:#5fd3c399}
-.jx-step{all:unset;box-sizing:border-box;cursor:pointer;width:100%;display:grid;grid-template-columns:28px 1fr;gap:10px;align-items:start;padding:7px 8px;border-radius:var(--radius-sm);color:#e8f2f6;transition:background .2s}
+.jx-step{all:unset;box-sizing:border-box;cursor:pointer;width:100%;display:grid;grid-template-columns:26px 1fr;gap:10px;align-items:center;padding:3px 8px;border-radius:var(--radius-sm);color:#e8f2f6;transition:background .2s}
 .jx-step:hover{background:#ffffff0f}
 .jx-step:focus-visible{outline:2px solid #5fd3c3;outline-offset:1px}
 .jx-step.is-viewing{background:#ffffff14;box-shadow:inset 3px 0 0 #5fd3c3}
@@ -3570,13 +3846,11 @@ button.tp-tl-step.is-sel .tp-tl-text strong{color:var(--navy)}
 .jx-step.is-recommended .jx-dot{border-color:#5fd3c3;color:#e8fbf7}
 .jx-step.status-optional .jx-dot{color:#cfe1e8;border-style:dashed}
 .jx-dot svg{display:block}
-.jx-dot{width:28px;height:28px}
-.jx-text{display:grid;gap:3px;min-width:0;padding-top:3px}
+.jx-text{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 8px;min-width:0}
 .jx-title{font-size:13.5px;font-weight:700;line-height:1.3;color:#f3f8fa}
 .jx-step.status-pending:not(.is-viewing):not(.is-recommended) .jx-title,.jx-step.status-optional .jx-title{color:#d3e2e9;font-weight:600}
-.jx-desc{font-size:13px;line-height:1.45;color:#d0e1e8}
-.jx-action{font-size:12.5px;line-height:1.4;font-weight:700;color:#9ef0e2}
-/* sticky footer: the only place the next action appears */
+.jx-desc{flex:1 1 100%;font-size:12.5px;line-height:1.4;color:#d0e1e8}
+/* sticky footer: the next action */
 .sidebar-next{position:sticky;bottom:0}
 .jx-next{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;padding:12px 10px 4px}
 .jx-next-ctx{margin:0;font-size:12.5px;line-height:1.45;color:#d0e1e8;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
@@ -3591,8 +3865,8 @@ button.tp-tl-step.is-sel .tp-tl-text strong{color:var(--navy)}
 .sidebar-scroll::-webkit-scrollbar-button{display:none}
 
 /* ---------- Journey sidebar: icons (Lucide) and the 72 px icon rail (desktop, collapsed) ---------- */
-.nav .nav-ic,.setup-link .nav-ic{display:inline-grid;place-items:center;width:20px;height:20px;margin-right:10px;flex:none;vertical-align:-4px}
-.nav .nav-ic svg,.setup-link .nav-ic svg{display:block}
+.nav .nav-ic{display:inline-grid;place-items:center;width:20px;height:20px;margin-right:10px;flex:none;vertical-align:-4px}
+.nav .nav-ic svg{display:block}
 .jx-ic{display:none}
 .sidebar-collapse-btn{display:inline-grid;place-items:center}
 .jx-next-arrow{display:inline-grid;place-items:center}
@@ -3615,7 +3889,6 @@ button.tp-tl-step.is-sel .tp-tl-text strong{color:var(--navy)}
   body.sidebar-collapsed .jx-next-ctx,body.sidebar-collapsed .jx-next-label{display:none}
   /* group labels become thin dividers */
   body.sidebar-collapsed .nav-label{display:block;height:1px;margin:12px 6px;padding:0;font-size:0;line-height:0;background:#ffffff1f;overflow:hidden}
-  body.sidebar-collapsed #journeyNavLabel{display:none}
   body.sidebar-collapsed .jx-head{padding:0 0 12px;display:grid;place-items:center}
   body.sidebar-collapsed .jx-ring{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;
     background:conic-gradient(#5fd3c3 calc(var(--p) * 1%),#ffffff24 0);}
@@ -3633,18 +3906,42 @@ button.tp-tl-step.is-sel .tp-tl-text strong{color:var(--navy)}
   body.sidebar-collapsed .jx-ic-badge{position:absolute;right:-7px;bottom:-5px;display:grid;place-items:center;width:15px;height:15px;border-radius:50%;background:#2bb3a2;color:#06231f;box-shadow:0 0 0 2px #10283a}
   body.sidebar-collapsed .jx-ic-badge svg{width:9px;height:9px}
   body.sidebar-collapsed .jx-step.is-viewing .jx-ic-badge{background:#06231f;color:#5fd3c3;box-shadow:0 0 0 2px #5fd3c3}
-  body.sidebar-collapsed .nav,body.sidebar-collapsed .setup-link{display:grid;place-items:center;width:48px;height:44px;min-height:0;margin:2px auto;padding:0;border-radius:var(--radius-sm);border:0;background:transparent;color:#9fb6c3}
-  body.sidebar-collapsed .nav:hover,body.sidebar-collapsed .setup-link:hover{background:#ffffff12;color:#fff}
+  body.sidebar-collapsed .nav{display:grid;place-items:center;width:48px;height:44px;min-height:0;margin:2px auto;padding:0;border-radius:var(--radius-sm);border:0;background:transparent;color:#9fb6c3}
+  body.sidebar-collapsed .nav:hover{background:#ffffff12;color:#fff}
   body.sidebar-collapsed .nav.active{background:#ffffff1f;color:#fff;box-shadow:inset 3px 0 0 #5fd3c3}
-  body.sidebar-collapsed .nav .nav-ic,body.sidebar-collapsed .setup-link .nav-ic{margin:0;width:22px;height:22px}
-  body.sidebar-collapsed .nav .nav-ic svg,body.sidebar-collapsed .setup-link .nav-ic svg{width:21px;height:21px}
+  body.sidebar-collapsed .nav .nav-ic{margin:0;width:22px;height:22px}
+  body.sidebar-collapsed .nav .nav-ic svg{width:21px;height:21px}
   body.sidebar-collapsed .jx-next{padding:10px 0 4px;display:grid;place-items:center}
   body.sidebar-collapsed .jx-next-btn{display:grid;place-items:center;width:48px;height:44px;padding:0;border-radius:var(--radius-sm)}
 }
 
 /* ---------- Journey sidebar: header shows the active case; readable small text ---------- */
 .sidebar-brand small#sidebarCase{display:block;max-width:170px;margin-top:2px;font-size:12px;font-weight:600;letter-spacing:0;text-transform:none;color:#cfe1e8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.sidebar .nav-label{color:#b8ccd7}
+
+/* ---------- Journey sidebar: four phases and a compact general menu ---------- */
+.jx-phase,.sidebar-scroll .nav-label#navMoreLabel{margin:0;padding:7px 12px 3px;font-size:11.5px;font-weight:700;letter-spacing:.9px;line-height:1.3;text-transform:uppercase;color:#9fbccb;opacity:1}
+.jx-head + .jx-phase{padding-top:0}
+.jx-note{font-size:11.5px;font-weight:600;color:#b8ccd7;white-space:nowrap}
+.jx-step.status-locked .jx-title{color:#b8ccd7;font-weight:600}
+.jx-step.status-locked:not(.is-viewing) .jx-dot{border-color:#ffffff38;color:#b8ccd7}
+.sidebar-scroll .nav-label#navMoreLabel{margin-top:7px;border-top:1px solid #ffffff1c}
+.nav-grid{display:grid;grid-template-columns:1fr 1fr;gap:2px 4px;padding:0 4px}
+.nav-grid .nav{display:flex;align-items:center;width:100%;min-width:0;min-height:32px;margin:0;padding:4px 8px;border-radius:var(--radius-sm);font-size:13px}
+.nav-grid .nav:hover{transform:none}
+.nav-grid .nav .nav-ic{margin-right:8px}
+body:not(.sidebar-collapsed) .jx-step:has(.jx-desc){align-items:start}
+/* Full touch targets on touch screens and in the mobile menu; denser rows only for a mouse */
+@media(max-width:980px),(pointer:coarse){.jx-step{min-height:44px}.nav-grid .nav{min-height:44px}}
+@media(min-width:981px){
+  body.sidebar-collapsed .jx-phase{height:1px;margin:6px 10px;padding:0;font-size:0;background:#ffffff1f;overflow:hidden}
+  body.sidebar-collapsed .jx-head + .jx-phase{display:none}
+  body.sidebar-collapsed .sidebar-scroll .nav-label#navMoreLabel{height:1px;margin:8px 10px;padding:0;border:0;font-size:0;background:#ffffff1f}
+  body.sidebar-collapsed .nav-grid{display:block;padding:0}
+  body.sidebar-collapsed .jx-step,body.sidebar-collapsed .nav-grid .nav{height:36px}
+  body.sidebar-collapsed .nav-grid .nav{display:grid;width:48px;margin:2px auto;padding:0}
+  body.sidebar-collapsed .nav-grid .nav .nav-ic{margin:0}
+  body.sidebar-collapsed .jx-ic-badge.is-lock{background:#35566b;color:#e8f2f6}
+}
 
 /* Market Intelligence: product group coverage */
 .mx-compare td small{display:block;font-size:12px;color:var(--obx-sub)}
@@ -4069,7 +4366,7 @@ html[data-culture="id"] .page .btn:not(.small):not(.outline):not(.secondary){min
 /* Sidebar: coloured outline = not done. Done and current steps stay as they are. */
 html[data-culture="id"] .jx-step[data-journey="market"]:not(.status-completed):not(.is-viewing) .jx-dot{border-color:#5fd3c3;color:#5fd3c3}
 html[data-culture="id"] .jx-step:is([data-journey="trade"],[data-journey="partners"],[data-journey="readiness"]):not(.status-completed):not(.is-viewing) .jx-dot{border-color:#8db8f5;color:#8db8f5}
-html[data-culture="id"] .jx-step:is([data-journey="meetings"],[data-journey="itinerary"],[data-journey="followup"],[data-journey="partnership"]):not(.status-completed):not(.is-viewing) .jx-dot{border-color:#f5b27a;color:#f5b27a}
+html[data-culture="id"] .jx-step:is([data-journey="meetings"],[data-journey="itinerary"],[data-journey="followup"],[data-journey="partnership"]):not(.status-completed):not(.status-locked):not(.is-viewing) .jx-dot{border-color:#f5b27a;color:#f5b27a}
 
 /* Status means the same on every page: positive stays teal */
 html[data-culture="id"] .page :is(.tp-pill.required,.tp-seg-btn.is-done,.cp-checks li.ok,.trip-hotel-status.is-confirmed,.prun-health.is-ok,.prun-ms-item.is-done,.prun-doc.is-valid,.dv-status.is-shared,.dv-steps-list .is-done,.bl-steps li.is-done){
@@ -4083,7 +4380,7 @@ html[data-culture="id"] .page :is(.tp-pill.required,.tp-seg-btn.is-done,.cp-chec
 </style>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
 <script>/* Lucide icons (ISC licence): one source for sidebar and journey icons */
-window.TB_ICONS={"plans": "<path d=\"M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z\"/><circle cx=\"7.5\" cy=\"7.5\" r=\"1.5\"/>", "learn": "<rect x=\"3\" y=\"4\" width=\"18\" height=\"13\" rx=\"2\"/><path d=\"m10 8 5 2.5-5 2.5z\"/><path d=\"M8 21h8\"/><path d=\"M12 17v4\"/>", "experts": "<path d=\"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2\"/><circle cx=\"9\" cy=\"7\" r=\"4\"/><path d=\"m16 11 2 2 4-4\"/>", "partnership": "<path d=\"m17 2 4 4-4 4\"/><path d=\"M3 11v-1a4 4 0 0 1 4-4h14\"/><path d=\"m7 22-4-4 4-4\"/><path d=\"M21 13v1a4 4 0 0 1-4 4H3\"/>", "setup": "<path d=\"M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z\"/><path d=\"M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2\"/><path d=\"M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2\"/><path d=\"M10 6h4\"/><path d=\"M10 10h4\"/><path d=\"M10 14h4\"/><path d=\"M10 18h4\"/>", "market": "<path d=\"M3 3v16a2 2 0 0 0 2 2h16\"/><path d=\"M18 17V9\"/><path d=\"M13 17V5\"/><path d=\"M8 17v-3\"/>", "trade": "<path d=\"M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z\"/><path d=\"M14 2v4a2 2 0 0 0 2 2h4\"/><path d=\"m9 15 2 2 4-4\"/>", "partners": "<path d=\"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2\"/><circle cx=\"9\" cy=\"7\" r=\"4\"/><path d=\"M22 21v-2a4 4 0 0 0-3-3.87\"/><path d=\"M16 3.13a4 4 0 0 1 0 7.75\"/>", "readiness": "<path d=\"M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z\"/><path d=\"m9 12 2 2 4-4\"/>", "meetings": "<path d=\"M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z\"/>", "itinerary": "<path d=\"M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z\"/>", "followup": "<path d=\"M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8\"/><path d=\"M3 3v5h5\"/><path d=\"M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16\"/><path d=\"M16 16h5v5\"/>", "dashboard": "<rect width=\"7\" height=\"9\" x=\"3\" y=\"3\" rx=\"1\"/><rect width=\"7\" height=\"5\" x=\"14\" y=\"3\" rx=\"1\"/><rect width=\"7\" height=\"9\" x=\"14\" y=\"12\" rx=\"1\"/><rect width=\"7\" height=\"5\" x=\"3\" y=\"16\" rx=\"1\"/>", "resources": "<path d=\"m16 6 4 14\"/><path d=\"M12 6v14\"/><path d=\"M8 8v12\"/><path d=\"M4 4v16\"/>", "culture": "<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20\"/><path d=\"M2 12h20\"/>", "settings": "<path d=\"M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/>", "chevrons-left": "<path d=\"m11 17-5-5 5-5\"/><path d=\"m18 17-5-5 5-5\"/>", "chevrons-right": "<path d=\"m6 17 5-5-5-5\"/><path d=\"m13 17 5-5-5-5\"/>", "arrow-right": "<path d=\"M5 12h14\"/><path d=\"m12 5 7 7-7 7\"/>", "lock": "<rect width=\"18\" height=\"11\" x=\"3\" y=\"11\" rx=\"2\" ry=\"2\"/><path d=\"M7 11V7a5 5 0 0 1 10 0v4\"/>", "lightbulb": "<path d=\"M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5\"/><path d=\"M9 18h6\"/><path d=\"M10 22h4\"/>", "check": "<path d=\"M20 6 9 17l-5-5\"/>", "shield-check": "<path d=\"M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z\"/><path d=\"m9 12 2 2 4-4\"/>", "clipboard-list": "<rect width=\"8\" height=\"4\" x=\"8\" y=\"2\" rx=\"1\" ry=\"1\"/><path d=\"M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2\"/><path d=\"M12 11h4\"/><path d=\"M12 16h4\"/><path d=\"M8 11h.01\"/><path d=\"M8 16h.01\"/>", "video": "<path d=\"m16 13 5.223 3.482a.5.5 0 0 0 .777-.416V7.87a.5.5 0 0 0-.752-.432L16 10.5\"/><rect x=\"2\" y=\"6\" width=\"14\" height=\"12\" rx=\"2\"/>", "calendar": "<path d=\"M8 2v4\"/><path d=\"M16 2v4\"/><rect width=\"18\" height=\"18\" x=\"3\" y=\"4\" rx=\"2\"/><path d=\"M3 10h18\"/>", "star": "<path d=\"M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z\"/>", "map-pin": "<path d=\"M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0\"/><circle cx=\"12\" cy=\"10\" r=\"3\"/>", "bookmark": "<path d=\"m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z\"/>", "bookmark-check": "<path d=\"m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2Z\"/><path d=\"m9 10 2 2 4-4\"/>", "x": "<path d=\"M18 6 6 18\"/><path d=\"m6 6 12 12\"/>", "minus": "<path d=\"M5 12h14\"/>", "circle-dashed": "<path d=\"M10.1 2.182a10 10 0 0 1 3.8 0\"/><path d=\"M13.9 21.818a10 10 0 0 1-3.8 0\"/><path d=\"M17.609 3.721a10 10 0 0 1 2.69 2.7\"/><path d=\"M2.182 13.9a10 10 0 0 1 0-3.8\"/><path d=\"M20.279 17.609a10 10 0 0 1-2.7 2.69\"/><path d=\"M21.818 10.1a10 10 0 0 1 0 3.8\"/><path d=\"M3.721 6.391a10 10 0 0 1 2.7-2.69\"/><path d=\"M6.391 20.279a10 10 0 0 1-2.69-2.7\"/>"};
+window.TB_ICONS={"plans": "<path d=\"M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z\"/><circle cx=\"7.5\" cy=\"7.5\" r=\"1.5\"/>", "learn": "<rect x=\"3\" y=\"4\" width=\"18\" height=\"13\" rx=\"2\"/><path d=\"m10 8 5 2.5-5 2.5z\"/><path d=\"M8 21h8\"/><path d=\"M12 17v4\"/>", "experts": "<path d=\"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2\"/><circle cx=\"9\" cy=\"7\" r=\"4\"/><path d=\"m16 11 2 2 4-4\"/>", "partnership": "<path d=\"m17 2 4 4-4 4\"/><path d=\"M3 11v-1a4 4 0 0 1 4-4h14\"/><path d=\"m7 22-4-4 4-4\"/><path d=\"M21 13v1a4 4 0 0 1-4 4H3\"/>", "setup": "<path d=\"M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z\"/><path d=\"M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2\"/><path d=\"M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2\"/><path d=\"M10 6h4\"/><path d=\"M10 10h4\"/><path d=\"M10 14h4\"/><path d=\"M10 18h4\"/>", "market": "<path d=\"M3 3v16a2 2 0 0 0 2 2h16\"/><path d=\"M18 17V9\"/><path d=\"M13 17V5\"/><path d=\"M8 17v-3\"/>", "trade": "<path d=\"M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z\"/><path d=\"M14 2v4a2 2 0 0 0 2 2h4\"/><path d=\"m9 15 2 2 4-4\"/>", "partners": "<path d=\"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2\"/><circle cx=\"9\" cy=\"7\" r=\"4\"/><path d=\"M22 21v-2a4 4 0 0 0-3-3.87\"/><path d=\"M16 3.13a4 4 0 0 1 0 7.75\"/>", "readiness": "<path d=\"M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z\"/><path d=\"m9 12 2 2 4-4\"/>", "meetings": "<path d=\"M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z\"/>", "itinerary": "<path d=\"M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z\"/>", "followup": "<path d=\"M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8\"/><path d=\"M3 3v5h5\"/><path d=\"M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16\"/><path d=\"M16 16h5v5\"/>", "dashboard": "<rect width=\"7\" height=\"9\" x=\"3\" y=\"3\" rx=\"1\"/><rect width=\"7\" height=\"5\" x=\"14\" y=\"3\" rx=\"1\"/><rect width=\"7\" height=\"9\" x=\"14\" y=\"12\" rx=\"1\"/><rect width=\"7\" height=\"5\" x=\"3\" y=\"16\" rx=\"1\"/>", "resources": "<path d=\"m16 6 4 14\"/><path d=\"M12 6v14\"/><path d=\"M8 8v12\"/><path d=\"M4 4v16\"/>", "culture": "<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20\"/><path d=\"M2 12h20\"/>", "chevrons-left": "<path d=\"m11 17-5-5 5-5\"/><path d=\"m18 17-5-5 5-5\"/>", "chevrons-right": "<path d=\"m6 17 5-5-5-5\"/><path d=\"m13 17 5-5-5-5\"/>", "arrow-right": "<path d=\"M5 12h14\"/><path d=\"m12 5 7 7-7 7\"/>", "lock": "<rect width=\"18\" height=\"11\" x=\"3\" y=\"11\" rx=\"2\" ry=\"2\"/><path d=\"M7 11V7a5 5 0 0 1 10 0v4\"/>", "lightbulb": "<path d=\"M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5\"/><path d=\"M9 18h6\"/><path d=\"M10 22h4\"/>", "check": "<path d=\"M20 6 9 17l-5-5\"/>", "shield-check": "<path d=\"M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z\"/><path d=\"m9 12 2 2 4-4\"/>", "clipboard-list": "<rect width=\"8\" height=\"4\" x=\"8\" y=\"2\" rx=\"1\" ry=\"1\"/><path d=\"M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2\"/><path d=\"M12 11h4\"/><path d=\"M12 16h4\"/><path d=\"M8 11h.01\"/><path d=\"M8 16h.01\"/>", "video": "<path d=\"m16 13 5.223 3.482a.5.5 0 0 0 .777-.416V7.87a.5.5 0 0 0-.752-.432L16 10.5\"/><rect x=\"2\" y=\"6\" width=\"14\" height=\"12\" rx=\"2\"/>", "calendar": "<path d=\"M8 2v4\"/><path d=\"M16 2v4\"/><rect width=\"18\" height=\"18\" x=\"3\" y=\"4\" rx=\"2\"/><path d=\"M3 10h18\"/>", "star": "<path d=\"M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z\"/>", "map-pin": "<path d=\"M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0\"/><circle cx=\"12\" cy=\"10\" r=\"3\"/>", "bookmark": "<path d=\"m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z\"/>", "bookmark-check": "<path d=\"m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2Z\"/><path d=\"m9 10 2 2 4-4\"/>", "x": "<path d=\"M18 6 6 18\"/><path d=\"m6 6 12 12\"/>", "minus": "<path d=\"M5 12h14\"/>", "circle-dashed": "<path d=\"M10.1 2.182a10 10 0 0 1 3.8 0\"/><path d=\"M13.9 21.818a10 10 0 0 1-3.8 0\"/><path d=\"M17.609 3.721a10 10 0 0 1 2.69 2.7\"/><path d=\"M2.182 13.9a10 10 0 0 1 0-3.8\"/><path d=\"M20.279 17.609a10 10 0 0 1-2.7 2.69\"/><path d=\"M21.818 10.1a10 10 0 0 1 0 3.8\"/><path d=\"M3.721 6.391a10 10 0 0 1 2.7-2.69\"/><path d=\"M6.391 20.279a10 10 0 0 1-2.69-2.7\"/>"};
 window.tbIcon=function(name,size){size=size||18;return '<svg class="tb-ic" viewBox="0 0 24 24" width="'+size+'" height="'+size+'" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(window.TB_ICONS[name]||"")+'</svg>'};</script>
 </head><body><div class="app"><button type="button" class="sidebar-scrim" id="sidebarScrim" aria-label="Close menu"></button><aside class="sidebar" id="sidebar" aria-label="Primary navigation">
   <div class="sidebar-brand brand">
@@ -4092,14 +4389,16 @@ window.tbIcon=function(name,size){size=size||18;return '<svg class="tb-ic" viewB
     <button type="button" class="sidebar-collapse-btn" id="sidebarCollapseBtn" onclick="toggleSidebar()" aria-label="Close sidebar" title="Close sidebar"></button>
   </div>
   <div class="sidebar-scroll">
-    <div class="nav-label" id="journeyNavLabel">PARTNERSHIP JOURNEY</div>
-    <div id="journeyGuide" class="journey-guide" aria-label="Partnership journey guide"></div>
-    <div class="nav-label">WORKSPACE</div>
-    <button class="nav active" data-page="dashboard">◫ &nbsp; Overview</button>
-    <button class="nav" data-page="resources">⧉ &nbsp; Resource library</button>
-    <button class="nav" data-page="learn">▷ &nbsp; Learn</button>
-    <button class="nav" data-page="experts">◇ &nbsp; Experts</button>
-    <button class="nav" data-page="plans">◆ &nbsp; Plans</button>
+    <div id="journeyGuide" class="journey-guide" role="group" aria-label="Partnership journey"></div>
+    <div class="nav-label" id="navMoreLabel">GENERAL</div>
+    <div class="nav-grid" role="group" aria-labelledby="navMoreLabel">
+      <button class="nav active" data-page="dashboard">Overview</button>
+      <button class="nav" data-page="learn">Learn</button>
+      <button class="nav" data-page="experts">Experts</button>
+      <button class="nav" data-page="resources">Resources</button>
+      <button class="nav" data-page="culture">Culture</button>
+      <button class="nav" data-page="plans">Plans</button>
+    </div>
     <div class="nav-modules" aria-hidden="true">
       <button class="nav" data-page="market">◈ &nbsp; Market intelligence</button>
       <button class="nav" data-page="trade">▤ &nbsp; Trade preparation</button>
@@ -4108,17 +4407,14 @@ window.tbIcon=function(name,size){size=size||18;return '<svg class="tb-ic" viewB
       <button class="nav" data-page="meetings">▦ &nbsp; Communication</button>
       <button class="nav" data-page="itinerary">⌁ &nbsp; Business trip</button>
       <button class="nav" data-page="followup">↺ &nbsp; Follow-up</button>
-      <button class="nav" data-page="partnership">⟳ &nbsp; Run the partnership</button>
+      <button class="nav" data-page="partnership">⟳ &nbsp; Shared Workspace</button>
     </div>
-    <div class="nav-label">PREPARATION</div>
-    <button class="nav" data-page="culture">◇ &nbsp; Cultural intelligence</button>
-    <button class="setup-link" onclick="openOnboarding(true)" aria-label="Edit onboarding preferences">⚙ &nbsp; Edit my setup ↗</button>
   </div>
   <div class="sidebar-foot">
     <div class="sidebar-next" id="sidebarNext"></div>
   </div>
-</aside><div class="main"><header class="topbar"><div style="display:flex;align-items:center;gap:12px"><button type="button" class="pill mobilemenu" id="mobilemenu" aria-label="Open or close sidebar" aria-controls="sidebar" aria-expanded="true" title="Open / close sidebar">☰</button><div><div class="crumb">Workspace / <span id="crumb">Overview</span></div><strong id="topTitle">Automotive dashboard</strong></div></div><div class="topright"><div class="lang-switch" role="group" aria-label="Language"><button type="button" class="lang-btn active" data-lang="en" onclick="setLang('en')">EN</button><button type="button" class="lang-btn" data-lang="id" onclick="setLang('id')">ID</button><button type="button" class="lang-btn" data-lang="de" onclick="setLang('de')">DE</button></div><div class="view-switch" role="group" id="viewSwitch" aria-label="View"><span class="view-switch-label" id="viewSwitchLabel">View</span><button type="button" class="view-btn" data-pres-option="id_guided" aria-pressed="false" onclick="setViewOverride('id_guided')">ID</button><button type="button" class="view-btn" data-pres-option="de_compact" aria-pressed="false" onclick="setViewOverride('de_compact')">DE</button></div><button type="button" class="pill plan-badge" id="planBadge" onclick="typeof openPlans==='function'?openPlans():openPlanSwitcher()">Free · Demo</button><div id="casePersona" class="pill case-persona" aria-live="polite">Complete company setup</div><select id="role" class="pill" hidden aria-hidden="true" tabindex="-1"><option value="german">🇩🇪 German automotive SME</option><option value="indonesian">🇮🇩 Indonesian automotive SME</option></select><button class="pill edit-setup" onclick="openOnboarding(true)" title="Edit workspace preferences">Edit setup</button><div class="avatar">PP</div></div></header><main class="content">
-<section class="page active" id="dashboard"><div class="hero"><div><div class="eyebrow">AUTOMOTIVE COMPONENTS WORKSPACE</div><h1 id="heroTitle">Find Indonesian distributors before you fly.</h1><p id="heroDesc">Prepare market, trade and partner readiness for automotive components — then plan factory visits with fewer unknowns.</p><button class="btn cta-mint" onclick="go('partners')">Find automotive distributors →</button></div></div><section id="valueProp" class="vp" aria-labelledby="vpTitle"></section><div id="setupContext" class="setup-context" style="display:none"></div><div id="caseBar" class="case-bar" style="display:none"></div><div class="stats"><div class="card"><div class="stat-label">Demo partner profiles</div><div class="stat-value" id="countProfiles">6</div><div class="stat-note">Sample directory</div></div><div class="card"><div class="stat-label">Saved partners</div><div class="stat-value" id="countSaved">0</div><div class="stat-note">Your shortlist</div></div><div class="card"><div class="stat-label">Meeting requests</div><div class="stat-value" id="countMeetings">0</div><div class="stat-note">Your requests</div></div><div class="card"><div class="stat-label">Preparation completed</div><div class="stat-value" id="countReady">0%</div><div class="stat-note">Readiness checklist</div></div></div><div class="sectiontitle dash-journey-title"><h2>Your automotive journey</h2><span class="section-sub">Use the sidebar steps — one Partnership Case from setup to follow-up</span></div><div class="steps dash-journey-steps" aria-hidden="true"><div class="step" onclick="goJourneyStep('setup')"><div class="circle">1</div><strong>Setup</strong><small>Company & objective</small></div><div class="step" onclick="go('market')"><div class="circle">2</div><strong>Market</strong><small>Research demand</small></div><div class="step" onclick="go('trade')"><div class="circle">3</div><strong>Trade</strong><small>CEPA & requirements</small></div><div class="step" onclick="go('partners')"><div class="circle">4</div><strong>Partners</strong><small>Find & shortlist</small></div><div class="step" onclick="go('readiness')"><div class="circle">5</div><strong>Readiness</strong><small>Assess gaps</small></div><div class="step" onclick="go('meetings')"><div class="circle">6</div><strong>Communicate</strong><small>Docs & meetings</small></div><div class="step" onclick="go('itinerary')"><div class="circle">7</div><strong>Trip</strong><small>Optional visits</small></div><div class="step" onclick="go('followup')"><div class="circle">8</div><strong>Follow-up</strong><small>Negotiate</small></div></div><div class="grid2" style="margin-top:20px"><div class="card"><div class="split"><h3 style="margin:0">Suggested business partners</h3><button class="btn small outline" onclick="go('partners')">View all</button></div><div id="suggested"></div></div><div class="card"><h3 style="margin:0 0 10px">Preparation checklist</h3><p class="muted" style="font-size:12px">Get ready for a meaningful first meeting.</p><div id="dashchecks"></div><button class="btn small outline" style="margin-top:15px" onclick="go('readiness')">Open full checklist →</button></div></div></section>
+</aside><div class="main"><header class="topbar"><div style="display:flex;align-items:center;gap:12px"><button type="button" class="pill mobilemenu" id="mobilemenu" aria-label="Open or close sidebar" aria-controls="sidebar" aria-expanded="true" title="Open / close sidebar">☰</button><div><div class="crumb">PartPakt / <span id="crumb">Overview</span></div><strong id="topTitle">Automotive dashboard</strong></div></div><div class="topright"><div class="lang-switch" role="group" aria-label="Language"><button type="button" class="lang-btn active" data-lang="en" onclick="setLang('en')">EN</button><button type="button" class="lang-btn" data-lang="id" onclick="setLang('id')">ID</button><button type="button" class="lang-btn" data-lang="de" onclick="setLang('de')">DE</button></div><div class="view-switch" role="group" id="viewSwitch" aria-label="View"><span class="view-switch-label" id="viewSwitchLabel">View</span><button type="button" class="view-btn" data-pres-option="id_guided" aria-pressed="false" onclick="setViewOverride('id_guided')">ID</button><button type="button" class="view-btn" data-pres-option="de_compact" aria-pressed="false" onclick="setViewOverride('de_compact')">DE</button></div><button type="button" class="pill plan-badge" id="planBadge" onclick="typeof openPlans==='function'?openPlans():openPlanSwitcher()">Free · Demo</button><div id="casePersona" class="pill case-persona" aria-live="polite">Complete company setup</div><select id="role" class="pill" hidden aria-hidden="true" tabindex="-1"><option value="german">🇩🇪 German automotive SME</option><option value="indonesian">🇮🇩 Indonesian automotive SME</option></select><button class="pill edit-setup" onclick="openOnboarding(true)" title="Edit workspace preferences">Edit setup</button><div class="avatar">PP</div></div></header><main class="content">
+<section class="page active" id="dashboard"><div class="hero"><div><div class="eyebrow">AUTOMOTIVE COMPONENTS WORKSPACE</div><h1 id="heroTitle">Find Indonesian distributors before you fly.</h1><p id="heroDesc">Prepare market, trade and partner readiness for automotive components — then plan factory visits with fewer unknowns.</p><button class="btn cta-mint" id="heroNext" onclick="goJourneyStep('setup')">Go to Company Setup →</button></div></div><section id="valueProp" class="vp" aria-labelledby="vpTitle"></section><div id="setupContext" class="setup-context" style="display:none"></div><div id="caseBar" class="case-bar" style="display:none"></div><div class="stats"><div class="card"><div class="stat-label">Demo partner profiles</div><div class="stat-value" id="countProfiles">6</div><div class="stat-note">Sample directory</div></div><div class="card"><div class="stat-label">Saved partners</div><div class="stat-value" id="countSaved">0</div><div class="stat-note">Your shortlist</div></div><div class="card"><div class="stat-label">Meeting requests</div><div class="stat-value" id="countMeetings">0</div><div class="stat-note">Your requests</div></div><div class="card"><div class="stat-label">Preparation completed</div><div class="stat-value" id="countReady">0%</div><div class="stat-note">Readiness checklist</div></div></div><div class="sectiontitle dash-journey-title"><h2>Your automotive journey</h2><span class="section-sub">Use the sidebar steps — one Partnership Case from setup to follow-up</span></div><div class="steps dash-journey-steps" aria-hidden="true"><div class="step" onclick="goJourneyStep('setup')"><div class="circle">1</div><strong>Setup</strong><small>Company & objective</small></div><div class="step" onclick="go('market')"><div class="circle">2</div><strong>Market</strong><small>Research demand</small></div><div class="step" onclick="go('trade')"><div class="circle">3</div><strong>Trade</strong><small>CEPA & requirements</small></div><div class="step" onclick="go('partners')"><div class="circle">4</div><strong>Partners</strong><small>Find & shortlist</small></div><div class="step" onclick="go('readiness')"><div class="circle">5</div><strong>Readiness</strong><small>Assess gaps</small></div><div class="step" onclick="go('meetings')"><div class="circle">6</div><strong>Communicate</strong><small>Docs & meetings</small></div><div class="step" onclick="go('itinerary')"><div class="circle">7</div><strong>Trip</strong><small>Optional visits</small></div><div class="step" onclick="go('followup')"><div class="circle">8</div><strong>Follow-up</strong><small>Negotiate</small></div></div><div class="grid2" style="margin-top:20px"><div class="card"><div class="split"><h3 style="margin:0">Suggested business partners</h3><button class="btn small outline" onclick="go('partners')">View all</button></div><div id="suggested"></div></div><div class="card"><h3 style="margin:0 0 10px">Preparation checklist</h3><p class="muted" style="font-size:12px">Get ready for a meaningful first meeting.</p><div id="dashchecks"></div><button class="btn small outline" style="margin-top:15px" onclick="go('readiness')">Open full checklist →</button></div></div></section>
 <section class="page" id="market"><div id="marketCaseStrip" style="display:none"></div><div class="pagehead"><h1 id="marketPageTitle">Market intelligence</h1><div id="marketPageLead" class="pagehead-lead"></div></div><div class="mi-toolbar" style="display:none" aria-hidden="true"><div><label for="marketSector">Sector</label><select class="field" id="marketSector" aria-label="Sector"><option value="Automotive components" selected>Automotive components</option></select></div><div><label for="marketDirection">Corridor</label><select class="field" id="marketDirection" aria-label="Trade corridor"><option>Germany → Indonesia</option><option>Indonesia → Germany</option></select></div></div><div id="marketWorkspace" class="mi-stack"></div></section>
 <section class="page" id="trade"><div id="tradeCaseStrip" style="display:none"></div><div class="pagehead"><h1 id="tradePageTitle">Trade Preparation</h1><div id="tradePageLead" class="pagehead-lead"></div></div><div id="tradeWorkspace" class="mi-stack"></div><div style="display:none" aria-hidden="true"><div id="tradeFrame"></div><div id="tradeNotice"></div><div id="cepaStatusBoard"></div><div id="classificationBox" class="cls-box"></div><div id="tradechecks" class="tcheck-list"></div><div id="tradeSummary"></div><span id="tradeChecksTitle"></span><span id="tradeCheckBadge"></span><span id="tradeCheckLead"></span><div id="tradeResources"></div><input id="productName"><input id="productUse"><input id="hsCodeInput"><select id="tradeDirection"><option>Export Germany → Indonesia</option><option>Export Indonesia → Germany</option></select><div id="tradeResult"></div></div></section>
 <section class="page" id="partners"><div class="pagehead"><h1 id="partnersPageTitle">Partner Discovery</h1><div id="partnersPageLead" class="pagehead-lead"></div></div><div class="toolbar partner-filters" id="partnerFilters" hidden><div hidden><label for="partnerCategory">Product category</label><select id="partnerCategory" class="field" aria-label="Product category"><option value="all">All categories</option></select></div><div><label for="partnerProduct">Specific product</label><select id="partnerProduct" class="field" aria-label="Specific product"><option value="all">All products</option></select></div><div hidden><label for="partnerType">Partner type</label><select id="partnerType" class="field" aria-label="Partner role"><option value="all">All roles</option><option value="Distribution partner">Distributor / Importer</option><option value="Manufacturing partner">Manufacturer / Supplier</option><option value="Buyer">Buyer</option><option value="Technology supplier">Technology supplier</option><option value="Commercial agent">Agent</option><option value="Service partner">Service</option></select></div><div hidden><label for="partnerCountry">Country</label><select id="partnerCountry" class="field" aria-label="Partner country"><option value="Indonesia">Indonesia</option><option value="Germany">Germany</option></select></div><div hidden><label for="partnerCity">City / region</label><select id="partnerCity" class="field" aria-label="Partner city"><option value="all">Whole target country</option><option>Jakarta</option><option>Bekasi</option><option>Bandung</option><option>Karawang</option><option>Surabaya</option><option>Berlin</option><option>Frankfurt</option><option>Stuttgart</option><option>Munich</option><option>Hamburg</option></select></div><div class="partner-filter-note" id="partnerFilterHint"></div></div><div id="partnerDirectoryToggle" style="margin-bottom:12px"></div><div class="pd-layout"><div class="pd-main"><div id="pdListHead" class="pd-list-head"></div><div id="partnerRoleBanner" class="pd-role-banner"></div><div id="companyGrid" class="companies mi-partner-grid"></div></div><aside id="partnerShortlistBar" class="pd-side" aria-label="Shortlist"></aside></div><select id="partnerSector" class="field" style="display:none" aria-hidden="true"><option value="Automotive" selected>Automotive components</option></select></section>
@@ -4127,7 +4423,7 @@ window.tbIcon=function(name,size){size=size||18;return '<svg class="tb-ic" viewB
 <section class="page" id="itinerary"><div id="tripCaseStrip"></div><div class="pagehead"><h1 id="tripPageTitle">Business Trip</h1><p id="tripPageLead">Plan the confirmed in-person visit — agenda first, then travel prep.</p></div><div id="tripWorkspace" class="mi-stack"></div><div style="display:none" aria-hidden="true"><select id="tripCity"><option>Jakarta</option><option>Bekasi</option><option>Bandung</option><option>Surabaya</option><option>Stuttgart</option><option>Berlin</option><option>Frankfurt</option><option>Hamburg</option><option>Munich</option></select><input type="date" id="tripDate"><select id="tripDays"><option value="2">2</option><option value="3">3</option><option value="4">4</option></select><select id="tripStart"><option value="hotel">hotel</option><option value="airport">airport</option></select><div id="tripOutput"></div></div></section>
 <section class="page" id="readiness"><div id="readyCaseStrip"></div><div class="pagehead"><h1 id="readinessTitle">Partnership readiness</h1><p id="readinessDesc">Select a potential partner from Partner Discovery to start an assessment.</p></div><div id="readinessNotice" class="notice" style="display:none" aria-hidden="true"></div><div id="partnerReadyWorkspace"></div><div style="display:none" aria-hidden="true"><strong id="readyPercent">0%</strong><div class="progress"><div id="readyBar" style="width:0%"></div></div><div id="readychecks"></div></div></section>
 <section class="page" id="followup"><div id="fuCaseStrip"></div><div class="pagehead"><h1 id="fuPageTitle">Partnership Follow-up</h1><p id="fuPageLead">Track meeting outcomes, actions, negotiations and partnership status after discussions with a potential partner.</p></div><div id="followupWorkspace" class="mi-stack"></div></section>
-<section class="page" id="partnership"><div id="prunCaseStrip"></div><div class="pagehead"><h1 id="prunPageTitle">Run the partnership</h1><p id="prunPageLead"></p></div><div id="partnershipWorkspace" class="mi-stack"></div></section>
+<section class="page" id="partnership"><div id="prunCaseStrip"></div><div class="pagehead"><h1 id="prunPageTitle">Shared Workspace</h1><p id="prunPageLead"></p></div><div id="partnershipWorkspace" class="mi-stack"></div></section>
 <section class="page" id="learn"><div class="pagehead"><h1 id="learnPageTitle">Learn</h1><p id="learnPageLead"></p></div><div id="learnWorkspace" class="lx"></div></section>
 <section class="page" id="experts"><div class="pagehead"><h1 id="expertsPageTitle">Experts</h1><p id="expertsPageLead"></p></div><div id="expertsWorkspace" class="bl ex"></div></section>
 <section class="page" id="plans"><div class="pagehead"><h1 id="plansPageTitle">Plans</h1><p id="plansPageLead"></p></div><div id="plansWorkspace" class="bl"></div></section>
@@ -4349,13 +4645,9 @@ function applyStaticI18n(){
  if(typeof syncSidebarToggleUi==='function') syncSidebarToggleUi();
  const navIcon=p=>tbIcon(window.TB_ICONS[p]?p:'dashboard',18);
  document.querySelectorAll('.nav').forEach(btn=>{const p=btn.dataset.page;const label=t('nav_'+p);btn.innerHTML=`<span class="nav-ic" aria-hidden="true">${navIcon(p)}</span><span class="nav-tx">${label}</span>`;btn.title=label;btn.setAttribute('aria-label',label)});
- const journeyLabel=document.getElementById('journeyNavLabel');
- if(journeyLabel)journeyLabel.textContent=t('jg_nav_label');
- const navLabels=[...document.querySelectorAll('.nav-label')].filter(el=>el.id!=='journeyNavLabel');
- if(navLabels[0])navLabels[0].textContent=t('nav_workspace');
- if(navLabels[1])navLabels[1].textContent=t('nav_prep');
+ byId('journeyGuide').setAttribute('aria-label',t('jg_nav_label'));
+ byId('navMoreLabel').textContent=t('nav_general');
  if(typeof window.renderJourneyGuide==='function')window.renderJourneyGuide();
- {const sl=document.querySelector('.setup-link');sl.innerHTML='<span class="nav-ic" aria-hidden="true">'+tbIcon('settings',18)+'</span><span class="nav-tx">'+t('edit_setup')+'</span>';sl.title=t('edit_setup');sl.setAttribute('aria-label',t('edit_setup'))}
 
  document.querySelector('.edit-setup').textContent=t('edit_setup_short');
  const role=byId('role');const rv=role.value;role.innerHTML=`<option value="german">${t('role_german')}</option><option value="indonesian">${t('role_indonesian')}</option>`;role.value=rv;
@@ -4371,7 +4663,6 @@ function applyStaticI18n(){
  if(typeof window.syncCasePersona==='function')window.syncCasePersona();
  else if(typeof window.updatePresentationHint==='function')window.updatePresentationHint();
  document.querySelector('#dashboard .eyebrow').textContent=t('eyebrow');
- document.querySelector('#dashboard .hero .btn').textContent=t('cta_partners');
  const dashStats=document.querySelectorAll('#dashboard .stats .card');
  dashStats[0].querySelector('.stat-label').textContent=t('stat_profiles');dashStats[0].querySelector('.stat-note').textContent=t('stat_profiles_note');
  dashStats[1].querySelector('.stat-label').textContent=t('stat_saved');dashStats[1].querySelector('.stat-note').textContent=t('stat_saved_note');
@@ -4453,7 +4744,7 @@ function applyStaticI18n(){
  document.querySelector('.onboard-back').textContent=t('ob_back');
  if(currentPage==='company'){byId('crumb').textContent=t('crumb_profile');byId('topTitle').textContent=companies.find(c=>c.id===activeCompanyId)?.name||t('title_company')}
  else{byId('crumb').textContent=pageTitle(currentPage);byId('topTitle').textContent=pageTitle(currentPage)}
- document.querySelector('.crumb').childNodes[0].textContent=t('crumb_workspace');
+ document.querySelector('.crumb').childNodes[0].textContent='PartPakt / ';
 }
 function go(p){if(p!=='company')activeCompanyId=null;currentPage=p;window.currentPage=p;document.querySelectorAll('.page').forEach(x=>x.classList.toggle('active',x.id===p));document.querySelectorAll('.nav').forEach(x=>x.classList.toggle('active',x.dataset.page===(p==='company'?'partners':p)));byId('crumb').textContent=p==='company'?t('crumb_profile'):pageTitle(p);byId('topTitle').textContent=p==='company'?(companies.find(c=>c.id===activeCompanyId)?.name||t('title_company')):pageTitle(p);closeMobileNav();window.scrollTo({top:0,behavior:'smooth'});if(p==='trade'){ensureCase();syncCaseToTradeForm();render();} if(p==='company'){renderCompanyProfile();if(typeof window.renderJourneyGuide==='function')window.renderJourneyGuide();}else if(p!=='trade')render(); if(p==='trade'){renderTradeCaseStrip();renderChecks();} if(p==='meetings'&&typeof renderComms==='function')renderComms(); if(p==='readiness'&&typeof renderPartnerReadiness==='function')renderPartnerReadiness(); if(p==='followup'&&typeof renderFollowUp==='function')renderFollowUp(); if(p==='itinerary'){if(typeof renderTripPlanning==='function')renderTripPlanning();else if(typeof renderTripMap==='function')renderTripMap();if(typeof window.renderJourneyGuide==='function')window.renderJourneyGuide();}ensureActiveNavVisible();};
 function updateSidebarOverflowHint(){
@@ -4467,7 +4758,7 @@ function ensureActiveNavVisible(){
   if(!scroll)return;
   const page=(typeof currentPage==='string'&&currentPage)||document.querySelector('.page.active')?.id||'dashboard';
   const journeyPage=page==='company'?'partners':page;
-  const target=scroll.querySelector(`.journey-step.is-viewing,.journey-step[data-journey="${journeyPage}"],.nav.active[data-page="${journeyPage}"],.nav[data-page="${journeyPage}"]`);
+  const target=scroll.querySelector(`.jx-step.is-viewing,.nav-grid .nav[data-page="${journeyPage}"]`);
   if(target){
     const tr=target.getBoundingClientRect();
     const sr=scroll.getBoundingClientRect();
@@ -4883,8 +5174,11 @@ window.go=go;window.companies=companies;window.state=state;window.byId=byId;wind
 <script src="trip-maps.js"></script>
 <script src="followup.js"></script>
 <script src="documents.js"></script>
-<script src="partnership.js"></script>
 <script src="culture.js"></script>
+<script src="board.js"></script>
+<script src="channels.js"></script>
+<script src="ops.js"></script>
+<script src="partnership.js"></script>
 <script src="resources.js"></script>
 <script src="learning-data.js"></script>
 <script src="learning.js"></script>
@@ -4909,8 +5203,6 @@ window.go=go;window.companies=companies;window.state=state;window.byId=byId;wind
   if (typeof _setLang === 'function') {
     window.setLang = function (lang) {
       const result = _setLang.apply(this, arguments);
-      const label = document.getElementById('journeyNavLabel');
-      if (label && typeof t === 'function') label.textContent = t('jg_nav_label');
       refreshJourney();
       return result;
     };

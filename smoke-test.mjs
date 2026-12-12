@@ -1245,6 +1245,7 @@ assert(jEmpty.currentStepId === 'setup', 'Without a case, journey starts at Comp
 assert(jEmpty.steps.every(s => s.status === 'pending' || s.status === 'current' || s.status === 'locked'), 'Empty journey has no completed steps from page visits');
 assert(jEmpty.steps[8].status === 'locked' && jEmpty.totalCount === 8, 'Run the partnership is locked and not counted before an agreement');
 assert(jEmpty.steps[0].status === 'current', 'Setup is current before case exists');
+assert(jEmpty.viewingStepId === null && !jEmpty.steps.some(s => s.isViewing), 'Overview is not shown as viewing a journey step');
 
 const jPads = TB.normalizeProductEntry({ id: 'brake_pads' });
 const jCase = TB.createCase({
@@ -1946,7 +1947,7 @@ assert(/Vertrag unterzeichnet/.test(I18N.de.rx_later_hidden_one), 'DE later-stag
 
 // ——— Run the partnership (step 9) ———
 {
-  assert(TB.normalizeDemoPlan('nonsense') === 'free' && TB.planIncludesRun('annual') && !TB.planIncludesRun('pass'), 'Run: demo plan defaults to free; only Annual includes it');
+  assert(TB.normalizeDemoPlan('nonsense') === 'free' && TB.planIncludesRun('annual') && TB.planIncludesRun('pro') && !TB.planIncludesRun('pass'), 'Run: demo plan defaults to free; Annual and Pro include Shared Workspace');
   const pads = TB.normalizeProductEntry({ id: 'brake_pads' });
   const deId = TB.createCase({ companyName: 'Run DE', objective: 'find_distributor', originCountry: 'Germany', targetCountry: 'Indonesia', caseProducts: [pads], products: [pads] });
   TB.ensureCaseShape(deId);
@@ -2173,8 +2174,12 @@ assert(/Vertrag unterzeichnet/.test(I18N.de.rx_later_hidden_one), 'DE later-stag
   assert(BL && BL.providerForCountry('Germany') === 'stripe' && BL.providerForCountry('Indonesia') === 'midtrans', 'Billing: Stripe for companies in Germany, Midtrans for Indonesia');
   assert(BL.currencyForProvider('stripe') === 'EUR' && BL.currencyForProvider('midtrans') === 'IDR', 'Billing: Stripe charges in EUR, Midtrans in IDR');
   assert(BL.planPrice('pass', 'EUR') === 149 && BL.planPrice('pass', 'IDR') === 1490000 && BL.planPrice('annual', 'EUR') === 590 && BL.planPrice('annual', 'IDR') === 5900000, 'Billing: Pass and Annual prices');
+  assert(BL.planPrice('pro', 'EUR') === 990 && BL.planPrice('pro', 'IDR') === 9900000 && BL.PLANS.pro.teamSeats === 15 && BL.PLANS.pro.storageGb === 25, 'Billing: Partnership Pro price, 15 seats and 25 GB');
+  assert(BL.PLAN_ORDER.includes('pro') && BL.planFeature('pass', 'workspace') === 'preview' && BL.planFeature('annual', 'orders') === true && !BL.planFeature('pass', 'orders'), 'Billing: Pro is listed; Pass previews workspace; orders need Annual/Pro');
+  assert(BL.planTeamSeats('free') === 1 && BL.planTeamSeats('pass') === 2 && BL.planTeamSeats('annual') === 5 && BL.planStorageBytes('annual') === 5 * 1024 * 1024 * 1024, 'Billing: team and storage limits match the Shared Workspace matrix');
   assert(BL.planPrice('intel', 'EUR', 'monthly') === 99 && BL.planPrice('intel', 'EUR', 'yearly') === 990 && BL.planPrice('intel', 'IDR', 'yearly') === 9900000, 'Billing: Trade Intelligence monthly and yearly');
-  assert(['pass', 'annual'].every(p => BL.PLANS[p].idr === BL.PLANS[p].eur * 10000) && BL.EXPERT_PACKAGES.every(p => p.idr === p.eur * 10000), 'Billing: Rp = € × 10,000 for plans and Expert Support');
+  assert(['pass', 'annual', 'pro'].every(p => BL.PLANS[p].idr === BL.PLANS[p].eur * 10000) && BL.EXPERT_PACKAGES.every(p => p.idr === p.eur * 10000), 'Billing: Rp = € × 10,000 for plans and Expert Support');
+  assert(BL.EXPERT_SERVICES.length === 6 && BL.expertPackage('contract_review').eur === 390, 'Billing: six expert marketplace services including contract review from €390');
   assert(BL.WORKSHOPS.every(w => w.eur === 79 && w.idr === 290000 && w.status === 'to_confirm'), 'Billing: workshops €79 / Rp 290,000, dates to confirm');
   const pass = BL.activate('pass', '', 'stripe', 'card', '2026-12-12', 1, null);
   assert(pass.expiresAt === '2027-03-12' && pass.amount === 149 && pass.receiptId === 'DEMO-2026-0001', 'Billing: Pass runs 90 days with a demo receipt');
@@ -2225,6 +2230,94 @@ assert(/Vertrag unterzeichnet/.test(I18N.de.rx_later_hidden_one), 'DE later-stag
   const nvAll = TB.sharedRunView(dc, 1, '2026-12-12').notes;
   const nv = nvAll.filter(n => n.agreed === 'Agreed: samples by January');
   assert(nvAll.length === TB.partnerRunFor(dc, 1).notes.length && nv.length === 1 && nv[0].owner === 'partner' && nvAll.every(n => Object.keys(n).sort().join() === 'agreed,date,done,due,id,next,owner'), 'Partner view: meeting notes are shared, and "us" reads as the partner from the other side');
+  const beforePriv = TB.sharedRunView(dc, 1, '2026-12-12').notes.length;
+  const priv = TB.addMeetingNote(dc, 1, { date: '2026-12-02', agreed: 'Internal pricing talk', owner: 'us', visibility: 'private' });
+  assert(priv.visibility === 'private' && TB.sharedRunView(dc, 1, '2026-12-12').notes.length === beforePriv && !JSON.stringify(TB.sharedRunView(dc, 1, '2026-12-12')).includes('Internal pricing talk'), 'Partner view: a private meeting note is omitted');
+  const team = TB.partnerRunFor(dc, 1).members;
+  assert(team.length === 6 && ['Markus Weber', 'Anna Fischer', 'Thomas Müller', 'Budi Santoso', 'Siti Rahma', 'Andi Pratama'].every(n => team.some(m => m.name === n)) && team.filter(m => m.companySide === 'us').length === 3 && team.filter(m => m.companySide === 'partner').length === 3, 'Shared workspace: demo seeds six fictional colleagues, three per side');
+  assert(team.some(m => m.name === 'Andi Pratama' && m.presentation === 'de_compact' && m.lang === 'en'), 'Shared workspace: an Indonesian-side colleague may use Compact presentation');
+  assert(TB.memberCanInvite(team.find(m => m.role === 'manager')) && !TB.memberCanInvite(team.find(m => m.role === 'member')), 'Shared workspace: only a Partnership Manager may invite');
+  const nBefore = team.length;
+  const added = TB.addRunMember(dc, 1, { name: 'Clara Vogel', companySide: 'us', department: 'Sales', role: 'member', lang: 'de', presentation: 'de_compact' });
+  assert(added && TB.partnerRunFor(dc, 1).members.length === nBefore + 1, 'Shared workspace: inviting a colleague adds them to the team');
+  TB.setRunMemberRole(dc, 1, added.id, 'manager');
+  assert(TB.partnerRunFor(dc, 1).members.find(m => m.id === added.id).role === 'manager', 'Shared workspace: changing a role updates the badge data');
+  const empty = TB.createCase({ companyName: 'Fresh GmbH', objective: 'find_distributor', originCountry: 'Germany', targetCountry: 'Indonesia', caseProducts: [pads], products: [pads] });
+  TB.setPartnershipStatus(empty, 1, 'agreement_signed');
+  TB.ensureWorkspaceTeam(empty, 1, { companyName: 'Fresh GmbH', partnerName: 'PT Demo', originCountry: 'Germany', partnerCountry: 'Indonesia' });
+  assert(TB.partnerRunFor(empty, 1).members.length === 2 && TB.partnerRunFor(empty, 1).members.every(m => m.role === 'manager'), 'Shared workspace: a new partnership starts with two managers, not the six demo names');
+  const legacyRun = { milestones: { samples: { status: 'done' } } };
+  const healed = TB.partnerRunFor({ partnerRun: { 9: legacyRun } }, 9);
+  assert(Array.isArray(healed.members) && healed.members.length === 0 && Array.isArray(healed.activityLog) && Array.isArray(healed.boardTasks), 'Shared workspace: older runs load with empty team and board fields');
+  const board = TB.boardTasksFor(dc, 1);
+  assert(board.length >= 15 && board.every(t => TB.BOARD_STATUSES.includes(t.status) && TB.BOARD_PRIORITIES.includes(t.priority)), 'Task board: demo seeds partnership tasks with known statuses');
+  assert(board.some(t => t.assigneeIds.includes('tm-siti') && t.approvalRequired && t.approverId === 'tm-budi'), 'Task board: import verification is assigned to Siti with Budi as approver');
+  const created = TB.addBoardTask(dc, 1, { title: 'Verify brake-pad import documentation', category: 'compliance', status: 'todo', priority: 'high', assigneeIds: ['tm-siti'], deadline: '2026-12-19', approvalRequired: true, approverId: 'tm-budi', createdBy: 'tm-markus' });
+  assert(created && created.id && TB.findBoardTask(dc, 1, created.id).deadline === '2026-12-19', 'Task board: creating a task stores a deadline for the calendar');
+  TB.setBoardTaskStatus(dc, 1, created.id, 'review');
+  assert(TB.findBoardTask(dc, 1, created.id).status === 'review' && !TB.approveBoardTask(dc, 1, created.id, 'tm-siti'), 'Task board: only the designated approver can approve');
+  assert(TB.approveBoardTask(dc, 1, created.id, 'tm-budi') && TB.findBoardTask(dc, 1, created.id).status === 'done', 'Task board: Budi approving moves the task to Done');
+  const stats = TB.boardTaskStats(dc, 1, '2026-12-12');
+  assert(stats.total === TB.boardTasksVisible(dc, 1, TB.actingMember(dc, 1)).length && typeof stats.overdue === 'number', 'Task board: progress stats are calculated from visible tasks');
+  const deadlines = TB.boardDeadlines(dc, 1, TB.actingMember(dc, 1), '2026-12-12');
+  assert(deadlines.some(d => d.id === created.id) === false && deadlines.every(d => d.deadline), 'Task board: Done tasks leave the deadline list; open deadlines remain');
+  const claraTask = TB.addBoardTask(dc, 1, { title: 'Clara follow-up', assigneeIds: [added.id], status: 'todo', priority: 'medium' });
+  assert(claraTask && claraTask.assigneeIds.includes(added.id), 'Task board: invited colleagues are available as assignees');
+  assert(['en', 'de', 'id'].every(l => I18N[l].sw_board_name && I18N[l].sw_board_status_review && I18N[l].sw_board_awaiting), 'Task board: EN, DE and ID carry board strings');
+  const markus = team.find(m => m.id === 'tm-markus');
+  const budi = team.find(m => m.id === 'tm-budi');
+  assert(TB.culturalProfileComplete(markus.culturalProfile) && TB.culturalProfileComplete(budi.culturalProfile), 'Culture: Markus and Budi have complete working-style profiles');
+  assert(markus.culturalProfile.communication === 'direct' && budi.culturalProfile.communication === 'diplomatic', 'Culture: Markus is direct and Budi is diplomatic');
+  const cmp = TB.compareCulturalProfiles(markus.culturalProfile, budi.culturalProfile);
+  assert(cmp.filter(r => r.same === false).length >= 5 && cmp.every(r => r.same === false ? r.recKey === 'ci_rec_' + r.dim : true), 'Culture: Markus vs Budi differs on most dimensions with recommendation keys');
+  const tips = TB.cultureTipKeys(markus.culturalProfile, budi.culturalProfile, 2);
+  assert(tips.length === 2 && tips[0] === 'ci_rec_communication', 'Culture: tip keys prefer communication first');
+  const cc = TB.addCultureConflict(dc, 1, { template: 'deadline', note: 'Samples late', createdBy: 'tm-markus', status: 'guided' });
+  assert(cc && TB.cultureConflictsFor(dc, 1).some(x => x.id === cc.id) && TB.cultureConflictGuidance('deadline').steps.length === 3, 'Culture: conflict cases store and return simulated steps');
+  assert(['en', 'de', 'id'].every(l => I18N[l].ci_tab_profile && I18N[l].ci_rec_planning && I18N[l].ex_need_intercultural && I18N[l].ex_ag_intercultural_both_1), 'Culture: EN, DE and ID carry profile, recommendations and intercultural expert strings');
+  const chMsgs = TB.channelMessagesFor(dc, 1, 'technical');
+  assert(chMsgs.length >= 3 && chMsgs.some(m => m.id === 'cm-demo-t2' && m.lang === 'id' && m.translation && m.translation.en), 'Channels: demo seeds Technical with bilingual Siti message');
+  assert(TB.CHANNEL_IDS.every(id => TB.channelMessagesFor(dc, 1, id).length >= 1), 'Channels: General/Technical/Commercial/Logistics/Compliance each have seed messages');
+  const sitiMsg = TB.findChannelMessage(dc, 1, 'cm-demo-t2');
+  assert(sitiMsg && TB.simulateChannelTranslation(sitiMsg.text, 'id', 'en').toLowerCase().includes('friday'), 'Channels: simulated translation maps Siti ID text to EN with Friday');
+  const adapted = TB.adaptMessageForProfile('Send us the certificates before Friday.', budi.culturalProfile);
+  assert(adapted.text.length > 'Send us the certificates before Friday.'.length && /please|thank|consult|partnership/i.test(adapted.text) && adapted.reasonKeys.length >= 1, 'Channels: adapt softens tone for diplomatic Budi while keeping the deadline');
+  const beforeTasks = TB.boardTasksFor(dc, 1).length;
+  const friday = TB.nextFridayIso('2026-12-12');
+  assert(/^\d{4}-\d{2}-\d{2}$/.test(friday) && new Date(friday + 'T12:00:00Z').getUTCDay() === 5, 'Channels: nextFridayIso lands on a Friday');
+  const fromMsg = TB.addBoardTask(dc, 1, {
+    title: 'Send the technical specifications before Friday',
+    description: sitiMsg.text,
+    category: TB.channelCategory(sitiMsg.channelId),
+    status: 'todo',
+    priority: 'high',
+    assigneeIds: ['tm-anna'],
+    deadline: friday,
+    createdBy: 'tm-markus'
+  });
+  assert(fromMsg && TB.linkChannelMessageTask(dc, 1, sitiMsg.id, fromMsg.id) && TB.findChannelMessage(dc, 1, sitiMsg.id).taskId === fromMsg.id, 'Channels: message→task links taskId on the channel message');
+  assert(TB.boardTasksFor(dc, 1).length === beforeTasks + 1 && TB.findBoardTask(dc, 1, fromMsg.id).deadline === friday, 'Channels: message→task creates a board row with Friday deadline');
+  const report = TB.demoMeetingSummary();
+  assert(report.title && report.actions.length >= 3 && report.transcript.length >= 3, 'Channels: demo meeting summary carries actions and transcript');
+  const notesBefore = TB.partnerRunFor(dc, 1).notes.length;
+  const sumTask = TB.addBoardTask(dc, 1, { title: report.actions[0].title, category: report.actions[0].category, status: 'todo', priority: 'high', assigneeIds: [report.actions[0].assigneeId], deadline: friday, createdBy: 'tm-markus' });
+  TB.addMeetingNote(dc, 1, { date: '2026-12-12', agreed: report.summary, next: report.actions[0].title, owner: 'us', due: friday, visibility: 'shared' });
+  assert(sumTask && TB.partnerRunFor(dc, 1).notes.length === notesBefore + 1, 'Channels: approving summary creates a board task and a meeting note');
+  assert(['en', 'de', 'id'].every(l => I18N[l].ch_channel_technical && I18N[l].ch_ai_title && I18N[l].ch_adapt && I18N[l].sw_act_channel_message), 'Channels: EN, DE and ID carry communication strings');
+  const lib = TB.libraryDocsFor(dc, 1);
+  assert(lib.length >= 6 && lib.some(d => /Brake Pad Technical/i.test(d.title) && d.status === 'approved') && lib.some(d => d.visibility === 'private'), 'Ops: library seeds six demo documents including private pricing');
+  assert(TB.orderStats(dc, 1).delivered === 7 && TB.orderStats(dc, 1).outstanding_issues === 2 && TB.orderStats(dc, 1).active >= 3, 'Ops: order dashboard counts match demo purchases and issues');
+  const po1 = TB.findPurchaseOrder(dc, 1, 'po-demo-1');
+  assert(po1 && po1.stage === 2 && TB.advancePurchaseOrder(dc, 1, po1.id, 'tm-thomas').stage === 3, 'Ops: simulate next milestone advances PO-001 timeline');
+  const createdPo = TB.addPurchaseOrder(dc, 1, { productId: 'brake_pads', quantity: 500, unitPrice: 15, ownerId: 'tm-thomas', status: 'awaiting_confirmation', stage: 0, notes: 'Demo PO' });
+  assert(createdPo && createdPo.ref && TB.purchaseOrdersFor(dc, 1).some(o => o.id === createdPo.id), 'Ops: creating a purchase order stores it locally');
+  const agr = TB.findOpsAgreement(dc, 1, 'oa-demo-1');
+  assert(agr && agr.status === 'expert_consultation' && agr.expertFindings.length >= 3, 'Ops: distribution agreement awaits expert review with findings');
+  TB.setActingMember(dc, 1, 'tm-markus');
+  assert(TB.approveOpsAgreement(dc, 1, agr.id, TB.actingMember(dc, 1)) && TB.findOpsAgreement(dc, 1, agr.id).approvals.us, 'Ops: Markus can approve as manager');
+  TB.setActingMember(dc, 1, 'tm-budi');
+  assert(TB.approveOpsAgreement(dc, 1, agr.id, TB.actingMember(dc, 1)) && TB.signOpsAgreement(dc, 1, agr.id).status === 'active', 'Ops: after both managers approve, demo signature activates the agreement');
+  assert(['en', 'de', 'id'].every(l => I18N[l].ops_lib_title && I18N[l].ops_orders_title && I18N[l].ops_agr_sign && I18N[l].ex_need_contract_review), 'Ops: EN, DE and ID carry business operations and contract-review strings');
   const okVals = [...TB.SHIPMENT_ITEM_STATUSES, ...TB.SHIPMENT_QUESTION_ANSWERS];
   assert(view.shipments.length === run.shipments.length && view.shipments.every(s => typeof s.open === 'number' && s.defs.length > 0 && s.defs.every(d => Object.keys(d).sort().join() === 'key,kind,labelKey,noteKey') && Object.values(s.items).every(v => okVals.includes(v))), 'Partner view: every shipment checklist is shared, labels and statuses only');
   assert(Object.values(view.milestones).every(m => TB.RUN_MILESTONE_STATUSES.includes(m.status)), 'Partner view: milestone statuses are known statuses');
@@ -2253,7 +2346,9 @@ assert(/Vertrag unterzeichnet/.test(I18N.de.rx_later_hidden_one), 'DE later-stag
   const BL = ectx.window.TBBilling;
   const X = ectx.window.TBExperts;
   const I = ctx.window.I18N;
-  assert(X && X.EXPERTS.length === 7 && X.NEEDS.length === 8, 'Experts: seven fictional experts and eight needs');
+  assert(X && X.EXPERTS.length === 7 && X.NEEDS.length === 10, 'Experts: seven fictional experts and ten needs');
+  assert(X.DIRECTIONS.every(d => ['en', 'de', 'id'].every(l => X.matchExperts('contract_review', d, l)[0].id === 'tb')), 'Experts: contract review goes to Thomas Berger first');
+  assert(X.DIRECTIONS.every(d => ['en', 'de', 'id'].every(l => X.matchExperts('intercultural', d, l)[0].id === 'da')) && X.agendaKeys('intercultural', 'de_id').length === 4, 'Experts: intercultural mediation goes to Dewi first, four topics');
   assert(X.DIRECTIONS.every(d => ['en', 'de', 'id'].every(l => X.matchExperts('sales_route', d, l)[0].id === 'da')) && X.agendaKeys('sales_route', 'id_de').length === 4, 'Experts: the sales or sourcing route goes to Dewi first, four topics');
   assert(X.DIRECTIONS.every(d => ['en', 'de', 'id'].every(l => X.matchExperts('quality', d, l)[0].id === 'ah')) && X.agendaKeys('quality', 'de_id').length === 4 && X.need('quality').formats[0] === 'partner_call', 'Experts: IATF / PPAP / 8D questions go to the quality specialist, four topics, call first');
   assert(X.NEEDS.every(n => X.DIRECTIONS.every(d => X.matchExperts(n.id, d, 'en').length >= 2)), 'Experts: every need has at least two experts on both routes');
@@ -2290,6 +2385,9 @@ assert(/Vertrag unterzeichnet/.test(I18N.de.rx_later_hidden_one), 'DE later-stag
   assert(X.bookingProgress('partner_call', bk.slot, start - 1, false) === 2 && X.bookingProgress('partner_call', bk.slot, start + 61 * 60000, false) === 4 && X.bookingProgress('partner_call', bk.slot, start - 1, true) === 4, 'Experts: status moves to "summary ready" after the session (or when the demo skips ahead)');
   const ann = BL.activate('annual', '', 'stripe', 'card', '2026-12-01', 4, null);
   assert(BL.freeExpertLeft('annual', ann, [], '2026-12-12') === 1 && BL.freeExpertLeft('annual', ann, [{ kind: 'expert', free: true, date: '2026-12-05' }], '2026-12-12') === 0 && BL.freeExpertLeft('pass', null, [], '2026-12-12') === 0, 'Experts: Annual includes one free session a year, other plans none');
+  const proSub = BL.activate('pro', '', 'stripe', 'card', '2026-12-01', 5, null);
+  const passForPro = BL.activate('pass', '', 'stripe', 'card', '2026-12-01', 6, null);
+  assert(BL.freeExpertLeft('pro', proSub, [], '2026-12-12') === 2 && BL.checkoutAmount('pro', '', 'EUR', passForPro, '2027-01-10').total === 841, 'Experts: Pro includes two free sessions; Pass credit applies toward Pro');
   assert(BL.freeExpertLeft('annual', ann, [{ kind: 'expert', free: true, date: '2026-11-20' }, { kind: 'expert', free: false, date: '2026-12-05' }], '2026-12-12') === 1, 'Experts: a free session from the previous subscription year or a paid one does not count');
   const portraits = X.EXPERTS.map(e => readFileSync('./assets/experts/' + e.id + '.svg', 'utf8'));
   assert(portraits.every(s => s.startsWith('<svg') && s.includes('creativecommons.org/publicdomain/zero/1.0') && !/<script|<image|on[a-z]+=|href="http/i.test(s)), 'Experts: every portrait is a local CC0 illustration with no scripts, images or external links');

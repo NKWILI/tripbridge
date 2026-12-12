@@ -558,6 +558,9 @@
       mode: activeCall.mode
     });
     touchCase(c); persist();
+    if (window.__swCallExtras && window.__swCallExtras.fromWorkspace && typeof go === 'function') {
+      go('meetings');
+    }
     showCommsTab('call');
     callTimerHandle = setInterval(() => {
       const el = byId('callTimer');
@@ -609,6 +612,7 @@
     const c = ac();
     const pid = activeCall.partnerId;
     const duration = callElapsedLabel();
+    const fromWorkspace = !!(window.__swCallExtras && window.__swCallExtras.fromWorkspace);
     stopLocalMedia();
     clearCallTimer();
     const live = (c.videoCalls || []).filter(v => v.partnerId === pid && v.status === 'In progress');
@@ -627,6 +631,20 @@
     });
     activeCall = null;
     touchCase(c); persist();
+    if (fromWorkspace) {
+      window.__swCallExtras = null;
+      toast(t('cm_call_ended_toast'));
+      if (typeof window.openMeetingSummary === 'function') {
+        if (typeof go === 'function') go('partnership');
+        setTimeout(() => {
+          if (typeof setRunTab === 'function') setRunTab('comms');
+          window.openMeetingSummary();
+        }, 50);
+      } else {
+        renderCommsCall();
+      }
+      return;
+    }
     renderCommsCall();
     toast(t('cm_call_ended_toast'));
   };
@@ -693,6 +711,7 @@
         <button type="button" class="meet-ctrl ${activeCall.sharing ? '' : 'off'}" onclick="toggleCallShare()" title="${t('cm_call_share')}" aria-pressed="${!!activeCall.sharing}">🖥️</button>
         <button type="button" class="meet-ctrl end" onclick="endCommsCall()">${t('cm_call_leave')}</button>
       </div>
+      <div id="swCallExtras" class="sw-call-extras" hidden></div>
     </div>`;
     if (activeCall.camOn && activeCall.mode === 'video') {
       if (activeCall.localStream) {
@@ -705,6 +724,46 @@
         attachSelfPreview();
       }
     }
+    if (typeof window.enhanceWorkspaceCall === 'function') window.enhanceWorkspaceCall();
+  };
+
+  /** Package 4: agenda, transcript and culture tip for Shared Workspace calls. */
+  window.enhanceWorkspaceCall = function () {
+    const extras = window.__swCallExtras;
+    const host = byId('swCallExtras');
+    if (!extras || !extras.fromWorkspace || !host || !activeCall) {
+      if (host) host.hidden = true;
+      return;
+    }
+    host.hidden = false;
+    const lines = (extras.transcript || []).slice(0, Math.max(1, extras._shown || 1));
+    extras._shown = Math.min((extras.transcript || []).length, (extras._shown || 1));
+    const tip = (typeof window.TBCultureTips !== 'undefined' && window.TBCultureTips.tipHtml && ac())
+      ? window.TBCultureTips.tipHtml(ac(), extras.partnerId, { limit: 1, titleKey: 'ci_tip_meetings' })
+      : '';
+    host.innerHTML = `
+      <div class="sw-call-panel">
+        <strong>${t('ch_agenda')}</strong>
+        <ol>${(extras.agenda || []).map(a => `<li>${safe(a)}</li>`).join('')}</ol>
+        <strong>${t('ch_live_transcript')}</strong>
+        <ul class="sw-call-transcript">${lines.map(l =>
+          `<li><span class="ch-lang">${safe((l.lang || 'en').toUpperCase())}</span> ${safe(l.text)}
+            ${l.lang && l.lang !== ((window.state && state.lang) || 'en')
+              ? `<span class="ch-sim">${safe(typeof TBCase !== 'undefined' && TBCase.simulateChannelTranslation
+                ? TBCase.simulateChannelTranslation(l.text, l.lang, (state && state.lang) || 'en')
+                : l.text)}</span>` : ''}</li>`
+        ).join('')}</ul>
+        <p class="sw-demo-note">${t('ch_transcript_demo')}</p>
+        ${tip || ''}
+        <button type="button" class="btn small outline" onclick="advanceCallTranscript()">${t('ch_transcript_next')}</button>
+      </div>`;
+  };
+
+  window.advanceCallTranscript = function () {
+    const extras = window.__swCallExtras;
+    if (!extras || !extras.transcript) return;
+    extras._shown = Math.min(extras.transcript.length, (extras._shown || 1) + 1);
+    if (typeof window.enhanceWorkspaceCall === 'function') window.enhanceWorkspaceCall();
   };
 
   /* —— Document requests (from readiness gaps / actions) —— */

@@ -7,18 +7,32 @@
  */
 (function (global) {
   const PLANS = {
-    free: { eur: 0, idr: 0, days: 0, seats: 0, status: 'decided' },
-    pass: { eur: 149, idr: 1490000, days: 90, seats: 1, status: 'decided' },
-    annual: { eur: 590, idr: 5900000, days: 365, seats: 2, status: 'decided' },
+    free: { eur: 0, idr: 0, days: 0, seats: 0, teamSeats: 1, storageGb: 0, freeExperts: 0, status: 'decided' },
+    pass: { eur: 149, idr: 1490000, days: 90, seats: 1, teamSeats: 2, storageGb: 1, freeExperts: 0, status: 'decided' },
+    annual: { eur: 590, idr: 5900000, days: 365, seats: 2, teamSeats: 5, storageGb: 5, freeExperts: 1, status: 'decided' },
+    pro: { eur: 990, idr: 9900000, days: 365, seats: 3, teamSeats: 15, storageGb: 25, freeExperts: 2, status: 'decided' },
     intel: {
       monthly: { eur: 99, idr: 990000, days: 30 },
       yearly: { eur: 990, idr: 9900000, days: 365 },
-      seats: 0, status: 'decided'
+      seats: 0, teamSeats: 0, storageGb: 0, freeExperts: 0, status: 'decided'
     }
   };
-  const PLAN_ORDER = ['free', 'pass', 'annual', 'intel'];
+  /** Partnership plans first; Trade Intelligence stays a separate offering at the end. */
+  const PLAN_ORDER = ['free', 'pass', 'annual', 'pro', 'intel'];
 
-  /** Pass price counts toward Annual during the Pass and up to this many days after it ends. */
+  /**
+   * Shared Workspace entitlements for the demo (soft gates + indicators).
+   * Values: false | 'preview' | true | 'limited' | number (GB / seats already on PLANS).
+   */
+  const PLAN_FEATURES = {
+    free: { workspace: false, tasks: false, comms: false, docs: false, orders: false, agreements: false },
+    pass: { workspace: 'preview', tasks: false, comms: true, docs: 'limited', orders: false, agreements: false },
+    annual: { workspace: true, tasks: true, comms: true, docs: true, orders: true, agreements: true },
+    pro: { workspace: true, tasks: true, comms: true, docs: true, orders: true, agreements: true },
+    intel: { workspace: false, tasks: false, comms: false, docs: false, orders: false, agreements: false }
+  };
+
+  /** Pass price counts toward Annual or Pro during the Pass and up to this many days after it ends. */
   const PASS_CREDIT_GRACE_DAYS = 30;
   /** Banner before the Pass ends. */
   const PASS_ENDING_DAYS = 14;
@@ -47,11 +61,22 @@
   const EXPERT_PACKAGES = [
     { id: 'doc_check', eur: 190, idr: 1900000, minutes: 0, replyDays: 3, status: 'decided' },
     { id: 'partner_call', eur: 290, idr: 2900000, minutes: 60, replyDays: 0, status: 'decided' },
-    { id: 'customs_session', eur: 390, idr: 3900000, minutes: 90, replyDays: 0, status: 'decided' }
+    { id: 'customs_session', eur: 390, idr: 3900000, minutes: 90, replyDays: 0, status: 'decided' },
+    { id: 'contract_review', eur: 390, idr: 3900000, minutes: 0, replyDays: 5, status: 'decided' }
+  ];
+  /** Marketplace rows on the Plans page (Packages 3 and 5 services). formatId → EXPERT_PACKAGES. */
+  const EXPERT_SERVICES = [
+    { id: 'document_review', formatId: 'doc_check', eur: 190, idr: 1900000 },
+    { id: 'partner_evaluation', formatId: 'partner_call', eur: 290, idr: 2900000 },
+    { id: 'cultural_consult', formatId: 'partner_call', eur: 290, idr: 2900000 },
+    { id: 'conflict_mediation', formatId: 'partner_call', eur: 290, idr: 2900000 },
+    { id: 'customs_consult', formatId: 'customs_session', eur: 390, idr: 3900000 },
+    { id: 'contract_review', formatId: 'contract_review', eur: 390, idr: 3900000 }
   ];
   const EXPERT_LANGS = ['en', 'de', 'id'];
-  /** Partnership Annual includes one free written answer or 60-minute call per subscription year. Proposal [A]. */
+  /** Free expert sessions per year on Annual (1) and Pro (2). Formats: written answer or 60-minute call. Proposal [A]. */
   const ANNUAL_FREE_EXPERT = { per: 1, formats: ['doc_check', 'partner_call'], status: 'proposal' };
+  const PRO_FREE_EXPERT = { per: 2, formats: ['doc_check', 'partner_call', 'contract_review'], status: 'proposal' };
 
   /** Live online workshops. Dates are planned (to_confirm), placed around calendar-data.js. */
   const WORKSHOPS = [
@@ -154,11 +179,45 @@
     return currency === 'IDR' ? PLANS.pass.idr : PLANS.pass.eur;
   }
 
-  /** What the checkout charges for a plan, after any Pass credit. */
+  /** What the checkout charges for a plan, after any Pass credit (Annual or Pro). */
   function checkoutAmount(plan, period, currency, sub, today) {
     const base = planPrice(plan, currency, period);
-    const credit = plan === 'annual' ? passCredit(sub, currency, today) : 0;
+    const credit = (plan === 'annual' || plan === 'pro') ? passCredit(sub, currency, today) : 0;
     return { base, credit, total: Math.max(0, base - credit) };
+  }
+
+  function planTeamSeats(plan) {
+    const p = PLANS[plan];
+    return p && typeof p.teamSeats === 'number' ? p.teamSeats : 0;
+  }
+
+  function planStorageBytes(plan) {
+    const p = PLANS[plan];
+    const gb = p && typeof p.storageGb === 'number' ? p.storageGb : 0;
+    return Math.round(gb * 1024 * 1024 * 1024);
+  }
+
+  function planFeature(plan, feature) {
+    const row = PLAN_FEATURES[plan] || PLAN_FEATURES.free;
+    return row[feature];
+  }
+
+  function planIncludesWorkspace(plan) {
+    const v = planFeature(plan, 'workspace');
+    return v === true || v === 'preview';
+  }
+
+  function planIncludesOps(plan) {
+    return !!planFeature(plan, 'orders');
+  }
+
+  function suggestedUpgrade(plan, feature) {
+    if (feature === 'orders' || feature === 'agreements' || feature === 'tasks' || feature === 'storage') {
+      return plan === 'pro' ? null : 'annual';
+    }
+    if (feature === 'team' || feature === 'experts') return 'pro';
+    if (feature === 'comms' || feature === 'workspace') return plan === 'free' ? 'pass' : 'annual';
+    return 'annual';
   }
 
   /** New subscription after a successful demo payment. */
@@ -221,13 +280,14 @@
     return Math.max(0, p.seats - used);
   }
 
-  /** Free expert sessions left on Partnership Annual, counted within the current subscription year. */
+  /** Free expert sessions left on Annual or Pro, counted within the current subscription year. */
   function freeExpertLeft(plan, sub, purchases, today) {
-    if (plan !== 'annual') return 0;
+    const allowance = plan === 'pro' ? PRO_FREE_EXPERT.per : plan === 'annual' ? ANNUAL_FREE_EXPERT.per : 0;
+    if (!allowance) return 0;
     const s = normalizeSubscription(sub);
-    const from = s && s.plan === 'annual' && subscriptionActive(s, today) ? s.startedAt : '';
+    const from = s && s.plan === plan && subscriptionActive(s, today) ? s.startedAt : '';
     const used = (purchases || []).filter(x => x && x.kind === 'expert' && x.free && (!from || x.date >= from)).length;
-    return Math.max(0, ANNUAL_FREE_EXPERT.per - used);
+    return Math.max(0, allowance - used);
   }
 
   function workshopsFor(series) {
@@ -238,7 +298,7 @@
 
   /** 'first_order' after the trial order or first shipment; 'pass_ending' 14 days before the Pass ends. */
   function upsellReason(plan, c, sub, today) {
-    if (plan === 'annual') return null;
+    if (plan === 'annual' || plan === 'pro') return null;
     const runs = c && c.partnerRun && typeof c.partnerRun === 'object' ? Object.values(c.partnerRun) : [];
     const ordered = runs.some(r => r && r.milestones && ['trial_order', 'first_shipment'].some(k => r.milestones[k] && r.milestones[k].status === 'done'));
     if (ordered && (plan === 'free' || plan === 'pass')) return 'first_order';
@@ -251,11 +311,13 @@
   }
 
   global.TBBilling = {
-    PLANS, PLAN_ORDER, PROVIDERS, EXPERT_PACKAGES, EXPERT_LANGS, ANNUAL_FREE_EXPERT, WORKSHOPS,
+    PLANS, PLAN_ORDER, PLAN_FEATURES, PROVIDERS, EXPERT_PACKAGES, EXPERT_SERVICES, EXPERT_LANGS,
+    ANNUAL_FREE_EXPERT, PRO_FREE_EXPERT, WORKSHOPS,
     PASS_CREDIT_GRACE_DAYS, PASS_ENDING_DAYS, EXPERT_SHARE,
     CHAMBER, DEMO_MEMBER_CODES, CHAMBER_SAMPLE, HOTEL_REFERRAL, chamberPerMember, normalizeMemberCode, redeemMemberCode,
     isoDay, addDays, daysBetween, providerForCountry, currencyForProvider, planPrice, planDays, itemPrice,
     expertPackage, workshop, normalizeSubscription, receiptId, passCredit, checkoutAmount, activate,
+    planTeamSeats, planStorageBytes, planFeature, planIncludesWorkspace, planIncludesOps, suggestedUpgrade,
     subscriptionActive, freeSeatsLeft, freeExpertLeft, workshopsFor, upsellReason
   };
 })(typeof window !== 'undefined' ? window : globalThis);

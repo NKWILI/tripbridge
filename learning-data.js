@@ -978,7 +978,7 @@
   function planIncludesCourse(plan, courseId) {
     const co = course(courseId);
     if (!co) return false;
-    if (co.series === 'free' || plan === 'annual') return true;
+    if (co.series === 'free' || plan === 'annual' || plan === 'pro') return true;
     if (co.kind === 'doc') return FREE_DOCS.includes(co.id) || plan === 'pass';
     if (co.kind === 'risk') return plan === 'pass';
     if (co.kind === 'case') return FREE_CASES.includes(co.id) || plan === 'pass';

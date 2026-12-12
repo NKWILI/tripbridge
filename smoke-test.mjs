@@ -2003,9 +2003,12 @@ assert(/Vertrag unterzeichnet/.test(I18N.de.rx_later_hidden_one), 'DE later-stag
   runInContext(readFileSync('./learning-data.js', 'utf8'), lctx);
   const LD = lctx.window.TBLearnData;
   const OFF = lctx.window.TBTradeData.OFFICIAL;
-  assert(LD && LD.COURSES.length === 13, 'Learn: 13 videos');
-  assert(LD.SERIES_ORDER.every(sr => sr === 'free' ? LD.COURSES.filter(co => co.series === sr).length === 1 : LD.COURSES.filter(co => co.series === sr).length === 4), 'Learn: one free video and four per series');
-  assert(LD.COURSES.every(co => co.chapters.length === 4 && co.chapters.every(ch => ['en', 'de', 'id'].every(l => ch[l] && ch[l].t && ch[l].b))), 'Learn: every chapter has a title and text in en, de and id');
+  const ROUTE = LD.COURSES.filter(co => !['doc', 'risk'].includes(co.kind));
+  const DOCS = LD.COURSES.filter(co => co.kind === 'doc');
+  const RISKS = LD.COURSES.filter(co => co.kind === 'risk');
+  assert(LD && ROUTE.length === 13 && DOCS.length === 10 && RISKS.length === 6, 'Learn: 13 route videos, 10 document explainers, 6 risk videos');
+  assert(LD.SERIES_ORDER.every(sr => sr === 'free' ? ROUTE.filter(co => co.series === sr).length === 1 : ROUTE.filter(co => co.series === sr).length === 4), 'Learn: one free video and four per series');
+  assert(LD.COURSES.every(co => co.chapters.length === (co.kind === 'doc' ? 3 : 4) && co.chapters.every(ch => ['en', 'de', 'id'].every(l => ch[l] && ch[l].t && ch[l].b))), 'Learn: every chapter has a title and text in en, de and id (3 chapters for explainers, 4 otherwise)');
   assert(LD.COURSES.every(co => ['en', 'de', 'id'].every(l => co.title[l] && co.desc[l])), 'Learn: every video has a title and description in en, de and id');
   assert(LD.COURSES.every(co => co.sources.length && co.sources.every(k => OFF[k] || LD.LOCAL_SOURCES[k])), 'Learn: every source key resolves to an official or listed source');
   assert(new Set(LD.COURSES.map(co => co.id)).size === LD.COURSES.length, 'Learn: video ids are unique');
@@ -2015,8 +2018,11 @@ assert(/Vertrag unterzeichnet/.test(I18N.de.rx_later_hidden_one), 'DE later-stag
     (pr.items || []).forEach(i => catalogIds.add(i.id));
   }
   assert(Object.keys(LD.READINESS_LESSONS).every(id => catalogIds.has(id)), 'Learn: every readiness id with a video exists in a readiness catalogue');
-  assert(Object.keys(LD.READINESS_LESSONS).every(id => ['Indonesia', 'Germany'].every(d => LD.course(LD.lessonForReadiness(id, d)))), 'Learn: every readiness link opens an existing video');
-  assert(LD.lessonForReadiness('import_customs', 'Indonesia') === 'd1' && LD.lessonForReadiness('import_customs', 'Germany') === 'i1', 'Learn: customs video follows the import destination');
+  assert(Object.keys(LD.READINESS_LESSONS).every(id => ['Indonesia', 'Germany'].some(d => LD.course(LD.lessonForReadiness(id, d))) && ['Indonesia', 'Germany'].every(d => { const v = LD.lessonForReadiness(id, d); return v === null || LD.course(v); })), 'Learn: every readiness link opens an existing video');
+  assert(LD.lessonForReadiness('import_customs', 'Indonesia') === 'r1' && LD.lessonForReadiness('import_customs', 'Germany') === 'i1', 'Learn: customs readiness item follows the import destination');
+  assert(['company_identity', 'nib_kbli', 'api_u', 'import_customs'].every(id => LD.lessonForReadiness(id, 'Indonesia', 'indonesian_distributor') === 'r1') && LD.lessonForReadiness('company_identity', 'Indonesia', 'german_supplier') === null && LD.lessonForReadiness('nib_kbli', 'Germany', 'indonesian_supplier') === null, 'Learn: the registration risk video only for an Indonesian distributor');
+  assert(LD.lessonForReadiness('order_quantities', 'Germany', 'german_partner') === null && LD.lessonForReadiness('order_quantities', 'Indonesia', 'indonesian_distributor') === null && LD.lessonForReadiness('order_quantities', 'Germany', 'indonesian_supplier') === 'r4' && LD.lessonForReadiness('lead_times', 'Indonesia', 'german_supplier') === 'r4', 'Learn: the delivery risk video only for a supplier');
+  assert(LD.lessonForReadiness('import_customs', 'Germany', 'german_partner') === 'i1', 'Learn: customs readiness into Germany opens the EU route video');
   assert(LD.planIncludesCourse('free', 'l0') && LD.planIncludesCourse('free', 'd1') && LD.planIncludesCourse('free', 'i1') && LD.planIncludesCourse('free', 'p1') && !LD.planIncludesCourse('free', 'd2'), 'Learn: free plan has the free video and the first of each series');
   assert(LD.planIncludesCourse('intel', 'p1') && !LD.planIncludesCourse('intel', 'i3'), 'Learn: Trade Intelligence has the same videos as free');
   assert(LD.planIncludesCourse('pass', 'd4') && LD.planIncludesCourse('pass', 'i4') && !LD.planIncludesCourse('pass', 'p2'), 'Learn: Partnership Pass adds the route series, not the after-partner series');
@@ -2035,7 +2041,19 @@ assert(/Vertrag unterzeichnet/.test(I18N.de.rx_later_hidden_one), 'DE later-stag
   assert(rec[0] === 'p2' && !rec.includes('l0') && !rec.includes('d1') && rec.length === 4, 'Learn: Up next puts open readiness topics first and skips the current and learned videos');
   assert(LD.recommend({ series: 'id_de', step: 'trade', learned: {}, limit: 2 })[0] === 'i1', 'Learn: Up next follows the journey step and the series');
   assert(JSON.stringify(LD.continueWatching({ d2: 1, i1: 0, l0: 3 }, { l0: '2026-12-12' })) === JSON.stringify(['d2', 'i1']), 'Learn: Continue watching lists started videos that are not finished');
-  assert(LD.COURSES.every(co => LD.chapterStarts(co)[0] === 0 && LD.totalSeconds(co) >= 28), 'Learn: chapter times start at 0:00 and every video has a duration');
+  assert(LD.COURSES.every(co => LD.chapterStarts(co)[0] === 0 && LD.totalSeconds(co) >= (co.kind === 'doc' ? 21 : 28)), 'Learn: chapter times start at 0:00 and every video has a duration');
+  // Step 2: document explainers and partner risk videos
+  assert(DOCS.every(co => REQ.some(r => r.id === co.req) && LD.requirementLesson(co.req).id === co.id && co.badge && ['de_id', 'id_de'].includes(co.series)), 'Learn: every explainer belongs to one trade-data requirement, which links back to it');
+  assert(DOCS.every(co => REQ.find(r => r.id === co.req).destinations.includes(co.series === 'de_id' ? 'Indonesia' : 'Germany')), 'Learn: explainers sit in the direction of their document');
+  assert(DOCS.every(co => co.sources.every(k => OFF[k] || (LD.LOCAL_SOURCES[k] && LD.LOCAL_SOURCES[k].url))), 'Learn: explainer sources resolve to a URL');
+  assert(RISKS.every(co => co.series === 'both' && Object.keys(LD.READINESS_LESSONS).some(id => ['indonesian_distributor', 'indonesian_supplier', 'german_partner', 'german_supplier'].some(sd => ['Indonesia', 'Germany'].some(d => LD.lessonForReadiness(id, d, sd) === co.id)))), 'Learn: every risk video is reachable from a readiness item');
+  assert(RISKS.every(co => ['en', 'de', 'id'].every(l => /fictional|fiktiv|fiktif/.test(co.chapters[1][l].t))), 'Learn: risk examples are labelled fictional in every language');
+  const docText = l => DOCS.map(co => co.chapters.map(c2 => c2[l].b).join(' ')).join(' ');
+  assert(/not automatic/.test(docText('en')) && /nicht automatisch/.test(docText('de')) && /tidak otomatis/.test(docText('id')), 'Learn: the SNI explainer says SNI is not automatic, in every language');
+  const gsp = LD.course('u4');
+  assert(['en', 'de', 'id'].every(l => /31/.test(gsp.chapters[1][l].b) && /2026/.test(gsp.chapters[1][l].b) && /2025\/1951/.test(gsp.chapters[1][l].b)) && /not yet in force/.test(gsp.chapters[2].en.b) && /noch nicht in Kraft/.test(gsp.chapters[2].de.b) && /belum berlaku/.test(gsp.chapters[2].id.b), 'Learn: GSP explainer names the 31 Dec 2026 end and CEPA as not in force');
+  assert(LD.planIncludesCourse('free', 'e1') && LD.planIncludesCourse('free', 'u1') && !LD.planIncludesCourse('free', 'e6') && !LD.planIncludesCourse('intel', 'u4') && LD.planIncludesCourse('pass', 'u4') && !LD.planIncludesCourse('free', 'r1') && LD.planIncludesCourse('pass', 'r6') && LD.planIncludesCourse('annual', 'r6'), 'Learn: NIB/KBLI and CN/TARIC free, other explainers and risk videos from the Pass');
+  assert(JSON.stringify(LD.requirementsForCourse('d1')) === JSON.stringify(LD.OVERVIEW_DOCS.d1) && LD.requirementsForCourse('e3')[0] === 'id_btki', 'Learn: route videos list their documents, explainers their own');
 }
 
 // ——— Group C: plans, demo checkout, Expert Support, workshops ———

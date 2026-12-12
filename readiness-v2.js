@@ -535,7 +535,7 @@
             <span class="rx-muted">${safe(sec)}</span>
           </div>
           ${note ? `<p class="rx-muted" style="margin:6px 0 0">${safe(note)}</p>` : ''}
-          ${typeof window.tbReadinessLessonChip === 'function' ? window.tbReadinessLessonChip(i.id) : ''}
+          ${typeof window.tbReadinessLessonChip === 'function' ? window.tbReadinessLessonChip(i.id, partnerId, pr.side) : ''}
         </div>
         <button type="button" class="rx-toggle ${on ? 'on' : ''}" onclick="toggleReadyRequestSelect(${partnerId},'${i.id}')">${on ? t('rx_in_request') : t('rx_add_request')}</button>
       </div>`;
@@ -1066,6 +1066,20 @@
     TB.syncActionPlan(c, partnerId, partnerCountry(partnerId), partnerOpts(partnerId));
     touchCase(c); persist();
     renderPartnerReadiness();
+  };
+
+  /** Learn risk videos: add one open item to the document request (never removes it). */
+  window.tbReadyRequestAdd = function (partnerId, itemId) {
+    if (!companies.some(x => String(x.id) === String(partnerId))) return false;
+    const set = selectedSet(partnerId);
+    if (!set._userToggled) set._userToggled = new Set();
+    set._userToggled.add(itemId);
+    set.add(itemId);
+    return true;
+  };
+
+  window.tbReadyRequestHas = function (partnerId, itemId) {
+    return selectedSet(partnerId).has(itemId);
   };
 
   window.toggleReadyRequestSelect = function (partnerId, itemId) {

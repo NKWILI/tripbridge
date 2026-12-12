@@ -4,6 +4,8 @@
  * Demo content: not yet reviewed by an expert (shown on every video). Last checked: 2026-12-12.
  *
  * series: 'free' | 'de_id' (German company, goods to Indonesia) | 'id_de' (Indonesian company, goods to Germany) | 'after'
+ *         | 'both' (partner risk videos, either direction)
+ * kind 'doc': a document explainer for one trade-data.js requirement (`req`); kind 'risk': a partner-readiness risk.
  * sources: keys of TBTradeData.OFFICIAL, or of LOCAL_SOURCES below.
  */
 (function (global) {
@@ -12,13 +14,21 @@
     const ev = global.TBCalendarData && global.TBCalendarData.EVENTS.find(e => e.id === id);
     return ev ? ev.source : null;
   };
+  /** Official source of one trade-data.js requirement (name and URL read, not copied). */
+  const reqSource = id => {
+    const r = global.TBTradeData && global.TBTradeData.REQUIREMENTS.find(x => x.id === id);
+    return r ? { name: r.verificationSource, url: r.sourceUrl } : null;
+  };
   const LOCAL_SOURCES = {
     culture: { name: 'TripBridge Cultural intelligence (Hofstede, Trompenaars & Hampden-Turner)', page: 'culture' },
     skb2027: calSource('idul_fitri'),
     automechanika: calSource('automechanika'),
     bafa: { name: 'BAFA — German Federal Office for Economic Affairs and Export Control (Supply Chain Act)', url: 'https://www.bafa.de' },
     kemendag: { name: 'Kementerian Perdagangan RI', url: 'https://www.kemendag.go.id' },
-    runPage: { name: 'TripBridge — Run the partnership', page: 'partnership' }
+    runPage: { name: 'TripBridge — Run the partnership', page: 'partnership' },
+    readiness: { name: 'TripBridge — Partnership readiness (questions to the partner)', page: 'readiness' },
+    eoriEu: reqSource('de_eori'),
+    gspExit: reqSource('de_gsp_rex')
   };
 
   const ch = (icon, en, de, id) => ({ icon, en: { t: en[0], b: en[1] }, de: { t: de[0], b: de[1] }, id: { t: id[0], b: id[1] } });
@@ -325,8 +335,354 @@
     }
   ];
 
+  /* ——— Step 2: document explainers (3 chapters; facts only from the trade-data.js record named in `req`) ——— */
+  const docDesc = (en, de, id) => ({ en: en + ' In 3 chapters.', de: de + ' In 3 Kapiteln.', id: id + ' Dalam 3 bab.' });
+  const DOC_COURSES = [
+    {
+      id: 'e1', req: 'id_nib_api', badge: 'NIB', thumb: 'port_id', kind: 'doc', series: 'de_id', minutes: 2, sources: ['oss', 'beacukai'],
+      title: { en: 'NIB and KBLI: can your partner import at all?', de: 'NIB und KBLI: Darf Ihr Partner überhaupt einführen?', id: 'NIB dan KBLI: bisakah mitra Anda mengimpor?' },
+      desc: docDesc('The Indonesian business ID and its activity codes.', 'Die indonesische Unternehmenskennung und ihre Tätigkeitscodes.', 'Nomor induk berusaha dan kode kegiatannya.'),
+      chapters: [
+        ch('clipboard-list',
+          ['What it is', 'NIB is Indonesia’s single business ID, issued through the OSS system. The KBLI activities registered with it show which business the company may carry out.'],
+          ['Was es ist', 'Die NIB ist die einheitliche indonesische Unternehmenskennung aus dem OSS-System. Die dazu registrierten KBLI-Tätigkeiten zeigen, welches Geschäft das Unternehmen betreiben darf.'],
+          ['Apa itu', 'NIB adalah nomor induk berusaha tunggal di Indonesia yang diterbitkan lewat sistem OSS. Kegiatan KBLI yang terdaftar menunjukkan usaha apa yang boleh dijalankan perusahaan.']),
+        ch('partners',
+          ['Who needs it', 'The Indonesian importer of record, before the first commercial import. The German exporter does not apply for it, but should see it.'],
+          ['Wer sie braucht', 'Der indonesische Importeur (importer of record), vor der ersten kommerziellen Einfuhr. Der deutsche Exporteur beantragt sie nicht, sollte sie aber sehen.'],
+          ['Siapa yang memerlukannya', 'Importir Indonesia yang tercatat (importer of record), sebelum impor komersial pertama. Eksportir Jerman tidak mengurusnya, tetapi sebaiknya melihat buktinya.']),
+        ch('lightbulb',
+          ['If it is missing', 'Without a valid NIB and matching KBLI activities, the partner cannot normally act as importer of record. Still to check: does the NIB/KBLI cover importing these parts for resale or own use?'],
+          ['Wenn sie fehlt', 'Ohne gültige NIB und passende KBLI-Tätigkeiten kann der Partner in der Regel nicht als Importeur auftreten. Noch zu prüfen: Deckt die NIB/KBLI die Einfuhr dieser Teile zum Weiterverkauf oder Eigenbedarf ab?'],
+          ['Jika tidak ada', 'Tanpa NIB yang sah dan kegiatan KBLI yang sesuai, mitra biasanya tidak dapat bertindak sebagai importir tercatat. Masih perlu dicek: apakah NIB/KBLI mencakup impor suku cadang ini untuk dijual kembali atau dipakai sendiri?'])
+      ]
+    },
+    {
+      id: 'e2', req: 'id_api', badge: 'API', thumb: 'jakarta', kind: 'doc', series: 'de_id', minutes: 2, sources: ['oss', 'beacukai'],
+      title: { en: 'API-U or API-P: the importer ID', de: 'API-U oder API-P: die Importeurkennung', id: 'API-U atau API-P: angka pengenal importir' },
+      desc: docDesc('Which importer ID fits resale or production.', 'Welche Importeurkennung zu Weiterverkauf oder Produktion passt.', 'Angka pengenal importir mana yang cocok untuk dijual kembali atau produksi.'),
+      chapters: [
+        ch('clipboard-list',
+          ['What it is', 'API identifies the Indonesian party allowed to import. API-U typically covers general trading and resale; API-P is tied to imports for own production.'],
+          ['Was es ist', 'Die API kennzeichnet die indonesische Partei, die einführen darf. API-U deckt in der Regel Handel und Weiterverkauf ab, API-P die Einfuhr für die eigene Produktion.'],
+          ['Apa itu', 'API menandai pihak Indonesia yang berwenang mengimpor. API-U biasanya untuk perdagangan umum dan dijual kembali; API-P untuk impor bagi produksi sendiri.']),
+        ch('partners',
+          ['Who needs it', 'The Indonesian importer of record. The type must match the business model: a distributor reselling the parts, or a factory using them. TripBridge does not choose the type for you.'],
+          ['Wer sie braucht', 'Der indonesische Importeur. Die Art muss zum Geschäftsmodell passen: ein Händler, der die Teile weiterverkauft, oder ein Werk, das sie verbaut. TripBridge wählt die Art nicht für Sie aus.'],
+          ['Siapa yang memerlukannya', 'Importir Indonesia yang tercatat. Jenisnya harus sesuai model bisnis: distributor yang menjual kembali suku cadang, atau pabrik yang memakainya. TripBridge tidak memilihkan jenisnya.']),
+        ch('lightbulb',
+          ['If it is wrong or missing', 'A wrong or missing importer ID blocks clearance, even when the goods themselves are not restricted. Still to check: is API-U or API-P needed for this flow, and is it active?'],
+          ['Wenn sie falsch ist oder fehlt', 'Eine falsche oder fehlende Importeurkennung blockiert die Abfertigung, auch wenn die Ware selbst nicht beschränkt ist. Noch zu prüfen: Wird API-U oder API-P gebraucht, und ist sie aktiv?'],
+          ['Jika salah atau tidak ada', 'API yang salah atau tidak ada menghambat pengurusan bea cukai, meskipun barangnya sendiri tidak dibatasi. Masih perlu dicek: perlu API-U atau API-P untuk alur ini, dan apakah masih aktif?'])
+      ]
+    },
+    {
+      id: 'e3', req: 'id_btki', badge: 'BTKI', thumb: 'port_id', kind: 'doc', series: 'de_id', minutes: 2, sources: ['insw', 'beacukai'],
+      title: { en: 'BTKI: the 8-digit code that decides the rest', de: 'BTKI: der 8-stellige Code, der den Rest bestimmt', id: 'BTKI: kode 8 digit yang menentukan semuanya' },
+      desc: docDesc('Why six digits are not enough for Indonesia.', 'Warum sechs Stellen für Indonesien nicht reichen.', 'Mengapa enam digit tidak cukup untuk Indonesia.'),
+      chapters: [
+        ch('clipboard-list',
+          ['What it is', 'BTKI is Indonesia’s goods classification. It is used to look up duties, Lartas (import restrictions) and other import measures for a product.'],
+          ['Was es ist', 'BTKI ist die indonesische Warenklassifikation. Mit ihr werden Zölle, Lartas (Einfuhrbeschränkungen) und andere Einfuhrmaßnahmen für ein Produkt ermittelt.'],
+          ['Apa itu', 'BTKI adalah klasifikasi barang Indonesia. Dipakai untuk mencari bea masuk, Lartas (larangan dan pembatasan), dan ketentuan impor lain untuk suatu produk.']),
+        ch('partners',
+          ['Who sets it', 'The Indonesian importer and their customs broker, during classification research and before anyone quotes a landed cost or books the shipment.'],
+          ['Wer ihn festlegt', 'Der indonesische Importeur mit seinem Zollagenten, bei der Klassifizierung und bevor jemand Einstandskosten nennt oder die Sendung bucht.'],
+          ['Siapa yang menentukannya', 'Importir Indonesia bersama PPJK-nya, saat riset klasifikasi dan sebelum ada yang memberi harga sampai tujuan atau memesan pengiriman.']),
+        ch('lightbulb',
+          ['If you only have 6 digits', 'A 6-digit HS code from research is not enough: PI, LS, SNI and duty depend on the verified 8-digit BTKI line. Still to check: which 8-digit line will the broker use for this exact part? Look it up in INSW/INTR.'],
+          ['Wenn Sie nur 6 Stellen haben', 'Ein 6-stelliger HS-Code aus der Recherche reicht nicht: PI, LS, SNI und Zoll hängen von der geprüften 8-stelligen BTKI-Position ab. Noch zu prüfen: Welche 8-stellige Position nutzt der Zollagent für genau dieses Teil? Nachschlagen in INSW/INTR.'],
+          ['Jika baru punya 6 digit', 'Kode HS 6 digit dari riset tidak cukup: PI, LS, SNI, dan bea masuk bergantung pada pos BTKI 8 digit yang sudah diverifikasi. Masih perlu dicek: pos 8 digit mana yang dipakai PPJK untuk suku cadang ini? Cari di INSW/INTR.'])
+      ]
+    },
+    {
+      id: 'e4', req: 'id_pi', badge: 'PI', thumb: 'port_id', kind: 'doc', series: 'de_id', minutes: 2, sources: ['insw'],
+      title: { en: 'PI import approval: only for some codes', de: 'PI-Einfuhrgenehmigung: nur für manche Codes', id: 'Persetujuan Impor (PI): hanya untuk kode tertentu' },
+      desc: docDesc('When an import approval is needed, and when not.', 'Wann eine Einfuhrgenehmigung nötig ist und wann nicht.', 'Kapan persetujuan impor diperlukan dan kapan tidak.'),
+      chapters: [
+        ch('clipboard-list',
+          ['What it is', 'PI (Persetujuan Impor) is an import approval for certain regulated products entering Indonesia, when their BTKI line is restricted. It is not needed for every automotive part.'],
+          ['Was es ist', 'PI (Persetujuan Impor) ist eine Einfuhrgenehmigung für bestimmte regulierte Produkte, wenn ihre BTKI-Position beschränkt ist. Sie wird nicht für jedes Kfz-Teil gebraucht.'],
+          ['Apa itu', 'PI (Persetujuan Impor) adalah izin impor untuk produk tertentu yang diatur, jika pos BTKI-nya dibatasi. Tidak diperlukan untuk semua suku cadang otomotif.']),
+        ch('partners',
+          ['Who gets it', 'The Indonesian importer, and only when the verified BTKI is listed as needing PI under the current Lartas rules.'],
+          ['Wer sie beantragt', 'Der indonesische Importeur, und nur wenn die geprüfte BTKI-Position nach den aktuellen Lartas-Regeln eine PI verlangt.'],
+          ['Siapa yang mengurusnya', 'Importir Indonesia, dan hanya jika pos BTKI yang diverifikasi tercantum wajib PI menurut aturan Lartas yang berlaku.']),
+        ch('lightbulb',
+          ['If it is needed and missing', 'Goods can be held or refused at the border. Still to check: does the verified BTKI for this part currently require PI? Check the code in INSW before you ship.'],
+          ['Wenn sie nötig ist und fehlt', 'Die Ware kann an der Grenze festgehalten oder zurückgewiesen werden. Noch zu prüfen: Verlangt die geprüfte BTKI-Position für dieses Teil derzeit eine PI? Den Code vor dem Versand in INSW prüfen.'],
+          ['Jika diperlukan tetapi tidak ada', 'Barang bisa ditahan atau ditolak di perbatasan. Masih perlu dicek: apakah pos BTKI untuk suku cadang ini saat ini wajib PI? Cek kodenya di INSW sebelum pengiriman.'])
+      ]
+    },
+    {
+      id: 'e5', req: 'id_ls', badge: 'LS', thumb: 'warehouse', kind: 'doc', series: 'de_id', minutes: 2, sources: ['insw'],
+      title: { en: 'LS surveyor report: when it applies', de: 'LS-Surveyor-Bericht: wann er gilt', id: 'Laporan Surveyor (LS): kapan berlaku' },
+      desc: docDesc('The inspection report some restricted goods need.', 'Der Prüfbericht, den manche beschränkte Waren brauchen.', 'Laporan pemeriksaan yang diperlukan sebagian barang yang dibatasi.'),
+      chapters: [
+        ch('clipboard-list',
+          ['What it is', 'LS (Laporan Surveyor) is a surveyor report that may be required before or for the clearance of restricted goods into Indonesia.'],
+          ['Was es ist', 'LS (Laporan Surveyor) ist ein Surveyor-Bericht, der vor oder für die Abfertigung beschränkter Waren in Indonesien verlangt werden kann.'],
+          ['Apa itu', 'LS (Laporan Surveyor) adalah laporan surveyor yang dapat diwajibkan sebelum atau untuk pengurusan barang yang dibatasi masuk ke Indonesia.']),
+        ch('partners',
+          ['Who arranges it', 'The Indonesian importer with an appointed surveyor, only when the Lartas rules for the verified BTKI demand it. It is never universal for filters, brakes or shock absorbers.'],
+          ['Wer ihn veranlasst', 'Der indonesische Importeur mit einem beauftragten Surveyor, und nur wenn die Lartas-Regeln für die geprüfte BTKI-Position es verlangen. Er gilt nie pauschal für Filter, Bremsen oder Stoßdämpfer.'],
+          ['Siapa yang mengurusnya', 'Importir Indonesia bersama surveyor yang ditunjuk, hanya jika aturan Lartas untuk pos BTKI yang diverifikasi mewajibkannya. Tidak pernah berlaku umum untuk filter, rem, atau peredam kejut.']),
+        ch('lightbulb',
+          ['If it is needed and missing', 'Where LS is required, shipping without it creates a clearance risk. Still to check: is LS required for this exact BTKI before dispatch?'],
+          ['Wenn er nötig ist und fehlt', 'Wo LS verlangt wird, ist ein Versand ohne ihn ein Abfertigungsrisiko. Noch zu prüfen: Ist LS für genau diese BTKI-Position vor dem Versand nötig?'],
+          ['Jika diperlukan tetapi tidak ada', 'Jika LS diwajibkan, mengirim tanpa LS berisiko saat pengurusan bea cukai. Masih perlu dicek: apakah LS wajib untuk pos BTKI ini sebelum pengiriman?'])
+      ]
+    },
+    {
+      id: 'e6', req: 'id_sni', badge: 'SNI', thumb: 'brake', kind: 'doc', series: 'de_id', minutes: 2, sources: ['insw'],
+      title: { en: 'SNI: never automatic', de: 'SNI: nie automatisch', id: 'SNI: tidak pernah otomatis' },
+      desc: docDesc('Indonesia’s national standard and when certification is mandatory.', 'Die indonesische Norm und wann eine Zertifizierung Pflicht ist.', 'Standar Nasional Indonesia dan kapan sertifikasi wajib.'),
+      chapters: [
+        ch('clipboard-list',
+          ['What it is', 'SNI is Indonesia’s national standards system. Some products need mandatory certification (SNI Wajib); many do not.'],
+          ['Was es ist', 'SNI ist das indonesische Normensystem. Manche Produkte brauchen eine verpflichtende Zertifizierung (SNI Wajib), viele nicht.'],
+          ['Apa itu', 'SNI adalah sistem standar nasional Indonesia. Sebagian produk wajib bersertifikat (SNI Wajib); banyak yang tidak.']),
+        ch('partners',
+          ['Who is responsible', 'The manufacturer or the importer, as applicable, and only when the product or its BTKI is listed under mandatory SNI. SNI is not automatic: do not assume it for brake pads or filters.'],
+          ['Wer verantwortlich ist', 'Hersteller oder Importeur, je nach Fall, und nur wenn das Produkt oder seine BTKI-Position unter verpflichtender SNI gelistet ist. SNI ist nicht automatisch: nicht pauschal für Bremsbeläge oder Filter annehmen.'],
+          ['Siapa yang bertanggung jawab', 'Produsen atau importir, sesuai kasusnya, dan hanya jika produk atau pos BTKI-nya tercantum dalam SNI wajib. SNI tidak otomatis: jangan anggap berlaku untuk kampas rem atau filter.']),
+        ch('lightbulb',
+          ['If it applies and is missing', 'If mandatory SNI applies, uncertified goods face market or clearance barriers. Still to check: is this part under mandatory SNI for its intended use in Indonesia?'],
+          ['Wenn sie gilt und fehlt', 'Gilt eine SNI-Pflicht, stoßen unzertifizierte Waren auf Markt- oder Abfertigungshürden. Noch zu prüfen: Fällt dieses Teil für den geplanten Einsatz in Indonesien unter die SNI-Pflicht?'],
+          ['Jika berlaku tetapi tidak ada', 'Jika SNI wajib berlaku, barang tanpa sertifikat menghadapi hambatan pasar atau bea cukai. Masih perlu dicek: apakah suku cadang ini termasuk SNI wajib untuk penggunaannya di Indonesia?'])
+      ]
+    },
+    {
+      id: 'u1', req: 'de_cn_taric', badge: 'CN', thumb: 'port_de', kind: 'doc', series: 'id_de', minutes: 2, sources: ['a2m', 'zoll'],
+      title: { en: 'CN and TARIC: the EU goods code', de: 'KN und TARIC: der EU-Warencode', id: 'CN dan TARIC: kode barang UE' },
+      desc: docDesc('Why the 6-digit heading is not enough for the EU.', 'Warum die 6-stellige Position für die EU nicht reicht.', 'Mengapa pos 6 digit tidak cukup untuk UE.'),
+      chapters: [
+        ch('clipboard-list',
+          ['What it is', 'CN is the EU’s goods code. TARIC adds the EU measures for that code, which can add duties, restrictions or document codes. In Germany the full 11-digit customs tariff number (Zolltarifnummer) is verified before clearance.'],
+          ['Was es ist', 'Die KN ist der Warencode der EU. TARIC ergänzt die EU-Maßnahmen zu diesem Code, die Zölle, Beschränkungen oder Unterlagencodes hinzufügen können. In Deutschland wird vor der Abfertigung die vollständige 11-stellige Zolltarifnummer geprüft.'],
+          ['Apa itu', 'CN adalah kode barang UE. TARIC menambahkan ketentuan UE untuk kode itu, yang bisa menambah bea masuk, pembatasan, atau kode dokumen. Di Jerman, nomor tarif bea cukai lengkap 11 digit (Zolltarifnummer) diverifikasi sebelum pengurusan.']),
+        ch('partners',
+          ['Who sets it', 'The EU importer and their customs broker, during classification research and before anyone quotes a duty.'],
+          ['Wer ihn festlegt', 'Der EU-Importeur mit seinem Zollagenten, bei der Klassifizierung und bevor jemand einen Zollsatz nennt.'],
+          ['Siapa yang menentukannya', 'Importir UE bersama agen bea cukainya, saat riset klasifikasi dan sebelum ada yang menyebut bea masuk.']),
+        ch('lightbulb',
+          ['If you only have 6 digits', 'Duty, VAT treatment and product measures depend on the verified CN/TARIC line, not on the 6-digit research heading. Still to check: what is the verified code for this exact part? Look it up on Access2Markets.'],
+          ['Wenn Sie nur 6 Stellen haben', 'Zoll, Umsatzsteuerbehandlung und Produktmaßnahmen hängen von der geprüften KN/TARIC-Position ab, nicht von der 6-stelligen Rechercheposition. Noch zu prüfen: Wie lautet der geprüfte Code für genau dieses Teil? Nachschlagen in Access2Markets.'],
+          ['Jika baru punya 6 digit', 'Bea masuk, perlakuan PPN, dan ketentuan produk bergantung pada pos CN/TARIC yang diverifikasi, bukan pos riset 6 digit. Masih perlu dicek: apa kode terverifikasi untuk suku cadang ini? Cari di Access2Markets.'])
+      ]
+    },
+    {
+      id: 'u2', req: 'de_eori', badge: 'EORI', thumb: 'port_de', kind: 'doc', series: 'id_de', minutes: 2, sources: ['zoll', 'eoriEu'],
+      title: { en: 'EORI: the EU customs number', de: 'EORI: die EU-Zollnummer', id: 'EORI: nomor bea cukai UE' },
+      desc: docDesc('Which EU party needs it for your shipment.', 'Welche EU-Partei sie für Ihre Sendung braucht.', 'Pihak UE mana yang memerlukannya untuk pengiriman Anda.'),
+      chapters: [
+        ch('clipboard-list',
+          ['What it is', 'EORI is a unique EU identification number for economic operators that deal with customs.'],
+          ['Was es ist', 'Die EORI-Nummer ist eine eindeutige EU-Kennung für Wirtschaftsbeteiligte, die mit dem Zoll zu tun haben.'],
+          ['Apa itu', 'EORI adalah nomor identitas unik UE untuk pelaku usaha yang berurusan dengan bea cukai.']),
+        ch('partners',
+          ['Who needs it', 'The EU party acting in customs, before it acts as importer or exporter of record. Ask your partner which EU party holds it.'],
+          ['Wer sie braucht', 'Die EU-Partei, die gegenüber dem Zoll handelt, bevor sie als Importeur oder Exporteur auftritt. Fragen Sie Ihren Partner, welche EU-Partei sie hat.'],
+          ['Siapa yang memerlukannya', 'Pihak UE yang berurusan dengan bea cukai, sebelum bertindak sebagai importir atau eksportir tercatat. Tanyakan kepada mitra pihak UE mana yang memegangnya.']),
+        ch('lightbulb',
+          ['If it is missing', 'EU import and export filings generally need an EORI for the responsible operator. Still to check: which EU party holds the EORI for this import?'],
+          ['Wenn sie fehlt', 'EU-Zollanmeldungen für Ein- und Ausfuhr brauchen in der Regel eine EORI des verantwortlichen Beteiligten. Noch zu prüfen: Welche EU-Partei hat die EORI für diese Einfuhr?'],
+          ['Jika tidak ada', 'Pemberitahuan impor dan ekspor di UE umumnya memerlukan EORI pihak yang bertanggung jawab. Masih perlu dicek: pihak UE mana yang memegang EORI untuk impor ini?'])
+      ]
+    },
+    {
+      id: 'u3', req: 'de_customs_declaration', badge: 'ATLAS', thumb: 'port_de', kind: 'doc', series: 'id_de', minutes: 2, sources: ['zoll'],
+      title: { en: 'The EU import declaration: who files it', de: 'Die EU-Einfuhranmeldung: wer sie abgibt', id: 'Pemberitahuan impor UE: siapa yang mengajukan' },
+      desc: docDesc('How goods are released into the EU.', 'Wie Ware in der EU freigegeben wird.', 'Bagaimana barang dilepas masuk ke UE.'),
+      chapters: [
+        ch('clipboard-list',
+          ['What it is', 'The electronic import declaration clears goods into the EU and Germany. In Germany this is done through the customs system ATLAS.'],
+          ['Was es ist', 'Die elektronische Einfuhranmeldung fertigt Ware in die EU und nach Deutschland ab. In Deutschland läuft sie über das Zollsystem ATLAS.'],
+          ['Apa itu', 'Pemberitahuan impor elektronik mengurus masuknya barang ke UE dan Jerman. Di Jerman, ini dilakukan lewat sistem bea cukai ATLAS.']),
+        ch('partners',
+          ['Who files it', 'The EU importer of record or their customs representative, when the shipment is cleared. It is not “missing” while the shipment is still being planned.'],
+          ['Wer sie abgibt', 'Der EU-Importeur oder sein Zollvertreter, bei der Abfertigung der Sendung. Solange die Sendung noch geplant wird, „fehlt“ sie nicht.'],
+          ['Siapa yang mengajukannya', 'Importir UE atau perwakilan bea cukainya, saat pengiriman diurus. Selama pengiriman masih direncanakan, dokumen ini belum dianggap kurang.']),
+        ch('lightbulb',
+          ['If it is not filed', 'Without a valid import declaration, goods are not released into free circulation. Still to check: who files the declaration, and under which procedure?'],
+          ['Wenn sie nicht abgegeben wird', 'Ohne gültige Einfuhranmeldung wird die Ware nicht in den freien Verkehr überführt. Noch zu prüfen: Wer gibt die Anmeldung ab, und in welchem Verfahren?'],
+          ['Jika tidak diajukan', 'Tanpa pemberitahuan impor yang sah, barang tidak dilepas ke peredaran bebas. Masih perlu dicek: siapa yang mengajukan, dan dengan prosedur apa?'])
+      ]
+    },
+    {
+      id: 'u4', req: 'de_gsp_rex', badge: 'GSP', thumb: 'frankfurt', kind: 'doc', series: 'id_de', minutes: 2, sources: ['gsp', 'gspExit', 'ecCepa'],
+      title: { en: 'GSP and REX: until 31 December 2026', de: 'APS und REX: bis 31. Dezember 2026', id: 'GSP dan REX: sampai 31 Desember 2026' },
+      desc: docDesc('Preferential origin for Indonesian goods, and what changes on 1 January 2027.', 'Präferenzursprung für indonesische Ware und was sich am 1. Januar 2027 ändert.', 'Asal barang preferensial untuk barang Indonesia dan apa yang berubah pada 1 Januari 2027.'),
+      chapters: [
+        ch('clipboard-list',
+          ['What it is', 'Under the EU GSP, eligible Indonesian goods can claim preferential origin with a statement made through the REX system. It only works if the product qualifies under the origin rules.'],
+          ['Was es ist', 'Im EU-APS können berechtigte indonesische Waren Präferenzursprung beanspruchen, mit einer Erklärung über das REX-System. Das gilt nur, wenn das Produkt die Ursprungsregeln erfüllt.'],
+          ['Apa itu', 'Dalam GSP UE, barang Indonesia yang memenuhi syarat dapat mengklaim asal preferensial dengan pernyataan melalui sistem REX. Hanya berlaku jika produk memenuhi aturan asal barang.']),
+        ch('calendar',
+          ['Who is involved, and until when', 'The Indonesian exporter and the EU importer. Only for goods clearing EU customs up to 31 December 2026: from 1 January 2027 Indonesia is no longer in the EU GSP (Regulation (EU) 2025/1951).'],
+          ['Wer beteiligt ist und bis wann', 'Der indonesische Exporteur und der EU-Importeur. Nur für Ware, die bis zum 31. Dezember 2026 in der EU abgefertigt wird: Ab dem 1. Januar 2027 ist Indonesien nicht mehr im EU-APS (Verordnung (EU) 2025/1951).'],
+          ['Siapa yang terlibat dan sampai kapan', 'Eksportir Indonesia dan importir UE. Hanya untuk barang yang diurus bea cukai UE sampai 31 Desember 2026: mulai 1 Januari 2027 Indonesia tidak lagi termasuk GSP UE (Regulasi (UE) 2025/1951).']),
+        ch('lightbulb',
+          ['After 31 December 2026', 'A wrong preference claim creates a duty risk, and after the GSP exit no GSP claim is possible. CEPA is signed but not yet in force, and a REX registration does not carry over to CEPA automatically. Still to check: does the product qualify, and will clearance happen before 1 January 2027?'],
+          ['Nach dem 31. Dezember 2026', 'Ein falscher Präferenzantrag ist ein Zollrisiko, und nach dem APS-Austritt ist kein APS-Antrag mehr möglich. CEPA ist unterzeichnet, aber noch nicht in Kraft, und eine REX-Registrierung gilt nicht automatisch für CEPA weiter. Noch zu prüfen: Erfüllt das Produkt die Regeln, und erfolgt die Abfertigung vor dem 1. Januar 2027?'],
+          ['Setelah 31 Desember 2026', 'Klaim preferensi yang salah berisiko bea masuk, dan setelah keluar dari GSP tidak ada lagi klaim GSP. CEPA sudah ditandatangani tetapi belum berlaku, dan registrasi REX tidak otomatis berlaku untuk CEPA. Masih perlu dicek: apakah produk memenuhi syarat, dan apakah pengurusan terjadi sebelum 1 Januari 2027?'])
+      ]
+    }
+  ];
+
+  /* ——— Step 2: partner risk videos (4 chapters; the example in chapter 2 is fictional) ——— */
+  const RISK_DESC = {
+    en: 'What can go wrong, how it shows up and what to ask your partner. With a fictional example case.',
+    de: 'Was schiefgehen kann, wie es sich zeigt und was Sie den Partner fragen. Mit einem fiktiven Beispielfall.',
+    id: 'Apa yang bisa salah, bagaimana tandanya, dan apa yang perlu ditanyakan ke mitra. Dengan contoh kasus fiktif.'
+  };
+  const RISK_COURSES = [
+    {
+      id: 'r1', thumb: 'port_id', kind: 'risk', series: 'both', minutes: 2, sources: ['readiness', 'oss', 'culture'],
+      title: { en: 'Risk: the partner is not registered for this business', de: 'Risiko: Der Partner ist für dieses Geschäft nicht registriert', id: 'Risiko: mitra tidak terdaftar untuk bisnis ini' },
+      desc: RISK_DESC,
+      chapters: [
+        ch('shield-check',
+          ['The risk', 'A partner can be a real, friendly company and still not be registered for this business. If its registration does not cover importing or distributing the parts, it cannot normally act as importer of record for them.'],
+          ['Das Risiko', 'Ein Partner kann ein echtes, freundliches Unternehmen sein und trotzdem nicht für dieses Geschäft registriert sein. Deckt seine Registrierung die Einfuhr oder den Vertrieb der Teile nicht ab, kann er in der Regel nicht als Importeur der Ware auftreten.'],
+          ['Risikonya', 'Mitra bisa saja perusahaan nyata yang ramah, tetapi tidak terdaftar untuk bisnis ini. Jika registrasinya tidak mencakup impor atau distribusi suku cadang, mitra biasanya tidak dapat bertindak sebagai importir tercatat untuk barang tersebut.']),
+        ch('partners',
+          ['Example case (fictional)', 'The first pallet of brake parts reaches Tanjung Priok. Only then does the broker see that the distributor’s KBLI covers retail, not importing parts for resale. The goods wait while the importer of record is changed.'],
+          ['Beispielfall (fiktiv)', 'Die erste Palette Bremsteile erreicht Tanjung Priok. Erst jetzt sieht der Zollagent, dass die KBLI des Händlers den Einzelhandel abdeckt, nicht die Einfuhr von Teilen zum Weiterverkauf. Die Ware wartet, während der Importeur gewechselt wird.'],
+          ['Contoh kasus (fiktif)', 'Palet pertama suku cadang rem tiba di Tanjung Priok. Baru saat itu PPJK melihat bahwa KBLI distributor mencakup ritel, bukan impor suku cadang untuk dijual kembali. Barang menunggu sementara importir tercatat diganti.']),
+        ch('readiness',
+          ['What to ask your partner', 'Ask for the NIB and the KBLI activities that cover this business, and who will be importer of record. If they will import for resale, ask for evidence of the importer status (API-U).'],
+          ['Was Sie den Partner fragen', 'Bitten Sie um die NIB und die KBLI-Tätigkeiten für dieses Geschäft und klären Sie, wer Importeur wird. Führt der Partner zum Weiterverkauf ein, bitten Sie um den Nachweis des Importeurstatus (API-U).'],
+          ['Yang perlu ditanyakan ke mitra', 'Minta NIB dan kegiatan KBLI yang mencakup bisnis ini, serta siapa yang akan menjadi importir tercatat. Jika mitra mengimpor untuk dijual kembali, minta bukti status importir (API-U).']),
+        ch('lightbulb',
+          ['If the answer is weak', 'Do not ship yet. Agree in writing who is importer of record, or work with a registered importer. A friendly “yes, no problem” is not evidence; it can also mean “I heard you”. Ask for the document politely and in private.'],
+          ['Wenn die Antwort schwach ist', 'Noch nicht versenden. Schriftlich vereinbaren, wer Importeur ist, oder mit einem registrierten Importeur arbeiten. Ein freundliches „Ja, kein Problem“ ist kein Nachweis; es kann auch „Ich habe Sie gehört“ bedeuten. Bitten Sie höflich und unter vier Augen um das Dokument.'],
+          ['Jika jawabannya lemah', 'Jangan kirim dulu. Sepakati secara tertulis siapa importir tercatat, atau bekerja dengan importir yang terdaftar. Jawaban ramah "ya, tidak masalah" bukan bukti; bisa juga berarti "saya dengar". Mintalah dokumennya dengan sopan dan secara pribadi.'])
+      ]
+    },
+    {
+      id: 'r2', thumb: 'brake', kind: 'risk', series: 'both', minutes: 2, sources: ['readiness'],
+      title: { en: 'Risk: the certificate is only on paper', de: 'Risiko: Das Zertifikat gibt es nur auf Papier', id: 'Risiko: sertifikat hanya di atas kertas' },
+      desc: RISK_DESC,
+      chapters: [
+        ch('shield-check',
+          ['The risk', 'A certificate on a website is not proof for your product. It can be expired, issued for another site, or cover a different product scope than the parts in question.'],
+          ['Das Risiko', 'Ein Zertifikat auf einer Website ist kein Nachweis für Ihr Produkt. Es kann abgelaufen sein, für einen anderen Standort gelten oder einen anderen Produktumfang abdecken als die Teile, um die es geht.'],
+          ['Risikonya', 'Sertifikat di situs web bukan bukti untuk produk Anda. Bisa saja sudah kedaluwarsa, untuk lokasi lain, atau mencakup lingkup produk yang berbeda dari suku cadang yang dibahas.']),
+        ch('partners',
+          ['Example case (fictional)', 'A German buyer asks for IATF 16949. The supplier sends an ISO 9001 certificate that expired last year and says the renewal is “in process”. The buyer’s quality team stops the approval.'],
+          ['Beispielfall (fiktiv)', 'Ein deutscher Einkäufer fragt nach IATF 16949. Der Lieferant schickt ein ISO-9001-Zertifikat, das letztes Jahr abgelaufen ist, und sagt, die Verlängerung sei „in Bearbeitung“. Das Qualitätsteam des Einkäufers stoppt die Freigabe.'],
+          ['Contoh kasus (fiktif)', 'Pembeli Jerman meminta IATF 16949. Pemasok mengirim sertifikat ISO 9001 yang sudah kedaluwarsa tahun lalu dan mengatakan perpanjangan "sedang diproses". Tim mutu pembeli menghentikan persetujuan.']),
+        ch('readiness',
+          ['What to ask your partner', 'Ask for the current certificate with its number, scope, site and expiry date, and for test or inspection reports for the exact product. Check the certificate with the body that issued it.'],
+          ['Was Sie den Partner fragen', 'Bitten Sie um das aktuelle Zertifikat mit Nummer, Geltungsbereich, Standort und Ablaufdatum sowie um Prüf- oder Inspektionsberichte für genau das Produkt. Das Zertifikat bei der ausstellenden Stelle prüfen.'],
+          ['Yang perlu ditanyakan ke mitra', 'Minta sertifikat yang berlaku beserta nomor, lingkup, lokasi, dan tanggal kedaluwarsanya, serta laporan uji atau inspeksi untuk produk yang dimaksud. Cek sertifikat ke lembaga yang menerbitkannya.']),
+        ch('lightbulb',
+          ['If the answer is weak', 'Treat it as open, not as a no. Agree a date for the renewed certificate, or start with a small trial order and your own incoming inspection. Keep the item open until you have the document.'],
+          ['Wenn die Antwort schwach ist', 'Als offen behandeln, nicht als Absage. Einen Termin für das erneuerte Zertifikat vereinbaren oder mit einem kleinen Probeauftrag und eigener Wareneingangsprüfung beginnen. Den Punkt offen lassen, bis das Dokument vorliegt.'],
+          ['Jika jawabannya lemah', 'Anggap masih terbuka, bukan penolakan. Sepakati tanggal sertifikat baru, atau mulai dengan pesanan percobaan kecil dan pemeriksaan barang masuk sendiri. Biarkan poin ini terbuka sampai dokumennya ada.'])
+      ]
+    },
+    {
+      id: 'r3', thumb: 'warehouse', kind: 'risk', series: 'both', minutes: 2, sources: ['readiness', 'culture'],
+      title: { en: 'Risk: the reach is smaller than promised', de: 'Risiko: Die Reichweite ist kleiner als versprochen', id: 'Risiko: jangkauan lebih kecil dari yang dijanjikan' },
+      desc: RISK_DESC,
+      chapters: [
+        ch('shield-check',
+          ['The risk', 'A distributor’s network decides how many workshops and dealers your parts reach. Big promises in the first meeting are common; what matters is who actually buys from them today.'],
+          ['Das Risiko', 'Das Netz eines Händlers entscheidet, wie viele Werkstätten und Händler Ihre Teile erreichen. Große Versprechen im ersten Gespräch sind üblich; entscheidend ist, wer heute tatsächlich bei ihm kauft.'],
+          ['Risikonya', 'Jaringan distributor menentukan berapa banyak bengkel dan dealer yang dijangkau suku cadang Anda. Janji besar di pertemuan pertama itu biasa; yang penting adalah siapa yang benar-benar membeli dari mereka saat ini.']),
+        ch('partners',
+          ['Example case (fictional)', '“We cover all of Java,” the distributor says. After six months, the sales report shows two workshops in Bekasi and one warehouse that also stores other brands.'],
+          ['Beispielfall (fiktiv)', '„Wir decken ganz Java ab“, sagt der Händler. Nach sechs Monaten zeigt der Verkaufsbericht zwei Werkstätten in Bekasi und ein Lager, in dem auch andere Marken liegen.'],
+          ['Contoh kasus (fiktif)', '"Kami menjangkau seluruh Jawa," kata distributor. Setelah enam bulan, laporan penjualan hanya menunjukkan dua bengkel di Bekasi dan satu gudang yang juga menyimpan merek lain.']),
+        ch('readiness',
+          ['What to ask your partner', 'Ask for the regions and customer types they serve today, their warehouse locations, and which automotive brands they already distribute. Ask for one or two customer references you may contact.'],
+          ['Was Sie den Partner fragen', 'Fragen Sie nach den Regionen und Kundengruppen, die er heute beliefert, nach Lagerstandorten und den Kfz-Marken, die er schon vertreibt. Bitten Sie um ein bis zwei Kundenreferenzen, die Sie kontaktieren dürfen.'],
+          ['Yang perlu ditanyakan ke mitra', 'Tanyakan wilayah dan jenis pelanggan yang dilayani saat ini, lokasi gudang, dan merek otomotif yang sudah didistribusikan. Minta satu atau dua referensi pelanggan yang boleh Anda hubungi.']),
+        ch('lightbulb',
+          ['If the answer is weak', 'Start with one region instead of exclusivity for the whole country, and agree a review after the first year. Ask open questions in the meeting: a “yes” to “can you cover Java?” says little.'],
+          ['Wenn die Antwort schwach ist', 'Mit einer Region beginnen statt mit Exklusivität für das ganze Land, und eine Überprüfung nach dem ersten Jahr vereinbaren. Im Gespräch offene Fragen stellen: Ein „Ja“ auf „Schaffen Sie ganz Java?“ sagt wenig.'],
+          ['Jika jawabannya lemah', 'Mulai dengan satu wilayah, bukan eksklusivitas untuk seluruh negeri, dan sepakati peninjauan setelah tahun pertama. Gunakan pertanyaan terbuka dalam pertemuan: jawaban "ya" atas "bisa menjangkau seluruh Jawa?" tidak banyak artinya.'])
+      ]
+    },
+    {
+      id: 'r4', thumb: 'ketupat', kind: 'risk', series: 'both', minutes: 2, sources: ['readiness', 'skb2027', 'runPage'],
+      title: { en: 'Risk: the supplier cannot deliver on time', de: 'Risiko: Der Lieferant liefert nicht pünktlich', id: 'Risiko: pemasok tidak dapat mengirim tepat waktu' },
+      desc: RISK_DESC,
+      chapters: [
+        ch('shield-check',
+          ['The risk', 'A good sample does not prove steady supply. Capacity, lead times, minimum order quantities and export experience decide whether the second and third orders also arrive on time.'],
+          ['Das Risiko', 'Ein gutes Muster beweist keine stabile Lieferung. Kapazität, Lieferzeiten, Mindestmengen und Exporterfahrung entscheiden, ob auch der zweite und dritte Auftrag pünktlich ankommen.'],
+          ['Risikonya', 'Sampel yang bagus tidak membuktikan pasokan yang stabil. Kapasitas, waktu tunggu, jumlah pesanan minimum, dan pengalaman ekspor menentukan apakah pesanan kedua dan ketiga juga tiba tepat waktu.']),
+        ch('partners',
+          ['Example case (fictional)', 'The first order arrives on time. The second is planned for March and arrives three weeks late: the factory was closed for the Lebaran holidays, which nobody had put into the plan.'],
+          ['Beispielfall (fiktiv)', 'Der erste Auftrag kommt pünktlich. Der zweite ist für März geplant und kommt drei Wochen zu spät: Das Werk war über die Lebaran-Feiertage geschlossen, und niemand hatte das eingeplant.'],
+          ['Contoh kasus (fiktif)', 'Pesanan pertama tiba tepat waktu. Pesanan kedua dijadwalkan bulan Maret dan terlambat tiga minggu: pabrik tutup selama libur Lebaran, dan tidak ada yang memasukkannya ke rencana.']),
+        ch('readiness',
+          ['What to ask your partner', 'Ask for the monthly capacity for this part, the normal lead time from order to shipment, the minimum order quantity, and which customers abroad they already supply. Ask how holidays such as Lebaran affect production.'],
+          ['Was Sie den Partner fragen', 'Fragen Sie nach der Monatskapazität für dieses Teil, der üblichen Lieferzeit von Bestellung bis Versand, der Mindestbestellmenge und den Auslandskunden, die schon beliefert werden. Fragen Sie, wie Feiertage wie Lebaran die Produktion beeinflussen.'],
+          ['Yang perlu ditanyakan ke mitra', 'Tanyakan kapasitas bulanan untuk suku cadang ini, waktu tunggu normal dari pesanan sampai pengiriman, jumlah pesanan minimum, dan pelanggan luar negeri yang sudah dilayani. Tanyakan bagaimana libur seperti Lebaran memengaruhi produksi.']),
+        ch('lightbulb',
+          ['If the answer is weak', 'Plan a buffer: order earlier before Lebaran and other holidays, keep a small safety stock, and write the agreed lead times into the purchase order. The calendar in Run the partnership shows the holiday dates.'],
+          ['Wenn die Antwort schwach ist', 'Puffer einplanen: vor Lebaran und anderen Feiertagen früher bestellen, einen kleinen Sicherheitsbestand halten und vereinbarte Lieferzeiten in die Bestellung schreiben. Der Kalender unter „Partnerschaft führen“ zeigt die Feiertage.'],
+          ['Jika jawabannya lemah', 'Siapkan cadangan: pesan lebih awal sebelum Lebaran dan libur lain, simpan sedikit stok pengaman, dan tulis waktu tunggu yang disepakati di pesanan pembelian. Kalender di "Jalankan kemitraan" menunjukkan tanggal libur.'])
+      ]
+    },
+    {
+      id: 'r5', thumb: 'frankfurt', kind: 'risk', series: 'both', minutes: 2, sources: ['readiness', 'culture'],
+      title: { en: 'Risk: payment and delivery terms nobody wrote down', de: 'Risiko: Zahlungs- und Lieferbedingungen, die niemand aufgeschrieben hat', id: 'Risiko: syarat pembayaran dan pengiriman yang tidak tertulis' },
+      desc: RISK_DESC,
+      chapters: [
+        ch('shield-check',
+          ['The risk', 'Price, payment and delivery terms are often agreed in a friendly talk and never written down. Afterwards each side remembers a different deal: who pays the freight, when payment is due, where the risk passes.'],
+          ['Das Risiko', 'Preis-, Zahlungs- und Lieferbedingungen werden oft im freundlichen Gespräch vereinbart und nie aufgeschrieben. Danach erinnert sich jede Seite an etwas anderes: wer die Fracht zahlt, wann gezahlt wird, wo das Risiko übergeht.'],
+          ['Risikonya', 'Harga, syarat pembayaran, dan pengiriman sering disepakati dalam obrolan ramah dan tidak pernah ditulis. Lalu setiap pihak mengingat kesepakatan yang berbeda: siapa yang membayar ongkos kirim, kapan pembayaran jatuh tempo, di mana risiko berpindah.']),
+        ch('partners',
+          ['Example case (fictional)', 'The German side thought the first offer was final. The Indonesian side saw it as the start of a negotiation and expected a discount on the second order. Neither had written down the payment date.'],
+          ['Beispielfall (fiktiv)', 'Die deutsche Seite hielt das erste Angebot für endgültig. Die indonesische Seite sah es als Beginn einer Verhandlung und erwartete beim zweiten Auftrag einen Nachlass. Den Zahlungstermin hatte keiner aufgeschrieben.'],
+          ['Contoh kasus (fiktif)', 'Pihak Jerman mengira penawaran pertama sudah final. Pihak Indonesia melihatnya sebagai awal negosiasi dan mengharapkan potongan harga untuk pesanan kedua. Tidak ada yang mencatat tanggal pembayaran.']),
+        ch('readiness',
+          ['What to ask your partner', 'Ask which payment terms and currency they expect, which delivery term (Incoterm) they work with, and who pays for freight, insurance and customs. Agree each point separately.'],
+          ['Was Sie den Partner fragen', 'Fragen Sie, welche Zahlungsbedingungen und Währung er erwartet, mit welcher Lieferbedingung (Incoterm) er arbeitet und wer Fracht, Versicherung und Zoll bezahlt. Jeden Punkt einzeln vereinbaren.'],
+          ['Yang perlu ditanyakan ke mitra', 'Tanyakan syarat pembayaran dan mata uang yang diharapkan, syarat pengiriman (Incoterm) yang biasa dipakai, dan siapa yang membayar ongkos kirim, asuransi, dan bea masuk. Sepakati setiap poin secara terpisah.']),
+        ch('lightbulb',
+          ['If the answer is weak', 'Write a one-page summary after the meeting and ask the partner to confirm it. Track each term on its own in Follow-up. Expect more than one meeting: negotiating is part of building the relationship.'],
+          ['Wenn die Antwort schwach ist', 'Nach dem Gespräch eine einseitige Zusammenfassung schreiben und vom Partner bestätigen lassen. Jede Bedingung einzeln in der Nachverfolgung festhalten. Rechnen Sie mit mehr als einem Gespräch: Verhandeln gehört zum Beziehungsaufbau.'],
+          ['Jika jawabannya lemah', 'Tulis ringkasan satu halaman setelah pertemuan dan minta mitra mengonfirmasinya. Pantau setiap syarat secara terpisah di Tindak lanjut. Siapkan lebih dari satu pertemuan: negosiasi adalah bagian dari membangun hubungan.'])
+      ]
+    },
+    {
+      id: 'r6', thumb: 'brake', kind: 'risk', series: 'both', minutes: 2, sources: ['readiness', 'culture'],
+      title: { en: 'Risk: no plan for defects and returns', de: 'Risiko: kein Plan für Mängel und Rücksendungen', id: 'Risiko: tidak ada rencana untuk cacat dan retur' },
+      desc: RISK_DESC,
+      chapters: [
+        ch('shield-check',
+          ['The risk', 'Sooner or later a batch has a problem. Without agreed warranty, returns and batch traceability, a small defect becomes a long argument about who pays and which parts are affected.'],
+          ['Das Risiko', 'Früher oder später hat eine Charge ein Problem. Ohne vereinbarte Gewährleistung, Rücksendungen und Chargenrückverfolgung wird aus einem kleinen Mangel ein langer Streit darüber, wer zahlt und welche Teile betroffen sind.'],
+          ['Risikonya', 'Cepat atau lambat ada batch yang bermasalah. Tanpa kesepakatan garansi, retur, dan ketertelusuran batch, cacat kecil menjadi perdebatan panjang tentang siapa yang membayar dan suku cadang mana yang terdampak.']),
+        ch('partners',
+          ['Example case (fictional)', 'A workshop reports noisy brake pads. The parts carry no batch numbers, so no one can say which shipment is affected. The German side sends a formal complaint to the whole team; the Indonesian manager feels publicly blamed, and the reply takes weeks.'],
+          ['Beispielfall (fiktiv)', 'Eine Werkstatt meldet quietschende Bremsbeläge. Die Teile haben keine Chargennummern, also kann niemand sagen, welche Sendung betroffen ist. Die deutsche Seite schickt eine formelle Reklamation an das ganze Team; der indonesische Manager fühlt sich öffentlich bloßgestellt, und die Antwort dauert Wochen.'],
+          ['Contoh kasus (fiktif)', 'Sebuah bengkel melaporkan kampas rem yang berbunyi. Suku cadang tidak punya nomor batch, jadi tidak ada yang tahu pengiriman mana yang terdampak. Pihak Jerman mengirim keluhan resmi ke seluruh tim; manajer Indonesia merasa dipermalukan di depan umum, dan balasannya butuh berminggu-minggu.']),
+        ch('readiness',
+          ['What to ask your partner', 'Ask how they handle warranty claims and returns, how fast they replace defective parts, and whether each part or box carries a batch or lot number you can trace.'],
+          ['Was Sie den Partner fragen', 'Fragen Sie, wie er Gewährleistungsfälle und Rücksendungen bearbeitet, wie schnell defekte Teile ersetzt werden und ob jedes Teil oder jeder Karton eine Chargen- oder Losnummer trägt, die sich zurückverfolgen lässt.'],
+          ['Yang perlu ditanyakan ke mitra', 'Tanyakan cara mereka menangani klaim garansi dan retur, seberapa cepat suku cadang cacat diganti, dan apakah setiap suku cadang atau kardus punya nomor batch atau lot yang dapat ditelusuri.']),
+        ch('lightbulb',
+          ['If the answer is weak', 'Write a short defect process into the agreement before the first order. When a problem comes, raise it in private with the responsible person first, then send the written report (for example an 8D report).'],
+          ['Wenn die Antwort schwach ist', 'Vor dem ersten Auftrag einen kurzen Mängelprozess in die Vereinbarung schreiben. Tritt ein Problem auf, es zuerst unter vier Augen mit der verantwortlichen Person ansprechen, dann den schriftlichen Bericht schicken (zum Beispiel einen 8D-Report).'],
+          ['Jika jawabannya lemah', 'Tulis proses penanganan cacat singkat dalam perjanjian sebelum pesanan pertama. Jika ada masalah, sampaikan dulu secara pribadi kepada orang yang bertanggung jawab, lalu kirim laporan tertulis (misalnya laporan 8D).'])
+      ]
+    }
+  ];
+
+  COURSES.push(...DOC_COURSES, ...RISK_COURSES);
+
   const SERIES_ORDER = ['free', 'de_id', 'id_de', 'after'];
-  const KINDS = ['start', 'explainer', 'culture', 'partnership'];
+  const KINDS = ['start', 'explainer', 'culture', 'partnership', 'doc', 'risk'];
+  /** Document explainers that are free in full; the other explainers and the risk videos need the Pass. */
+  const FREE_DOCS = ['e1', 'u1'];
 
   /**
    * Thumbnails: photos from Wikimedia Commons (free licences), stored in assets/learn/.
@@ -345,10 +701,15 @@
 
   /** Trade-data requirement id → [video, chapter index] that explains it (Trade preparation cards). */
   const REQUIREMENT_LESSONS = {
-    id_nib_api: ['d1', 0], id_api: ['d1', 0],
-    id_btki: ['d1', 1], id_pi: ['d1', 2], id_ls: ['d1', 2], id_sni: ['d1', 3],
-    de_cn_taric: ['i1', 0], de_eori: ['i1', 1], de_customs_declaration: ['i1', 1], de_gsp_rex: ['i1', 2],
+    id_nib_api: ['e1', 0], id_api: ['e2', 0], id_btki: ['e3', 0], id_pi: ['e4', 0], id_ls: ['e5', 0], id_sni: ['e6', 0],
+    de_cn_taric: ['u1', 0], de_eori: ['u2', 0], de_customs_declaration: ['u3', 0], de_gsp_rex: ['u4', 0],
     de_iatf_iso: ['i2', 0]
+  };
+
+  /** The long route videos list the documents they cover; each opens its explainer. */
+  const OVERVIEW_DOCS = {
+    d1: ['id_nib_api', 'id_api', 'id_btki', 'id_pi', 'id_ls', 'id_sni'],
+    i1: ['de_cn_taric', 'de_eori', 'de_customs_declaration', 'de_gsp_rex']
   };
 
   /** Official portal (TBTradeData.OFFICIAL key) → [video, chapter index] (Resource library). */
@@ -372,15 +733,21 @@
   };
 
   /**
-   * Readiness item id → the video that explains it (shown on open items).
-   * 'customs' means: D1 when goods go into Indonesia, I1 when they go into Germany.
+   * Readiness item id → the video for that risk (shown on open items). Chosen by the partner side
+   * (pr.side: 'indonesian_distributor' | 'indonesian_supplier' | 'german_partner' | 'german_supplier');
+   * without a side, the import destination decides.
+   * 'legal': R1 (registration / importer of record) only for an Indonesian distributor.
+   * 'customs': R1 for an Indonesian distributor, the EU route video (I1) when goods go into Germany.
+   * 'supply': R4 only for a supplier.
    */
   const READINESS_LESSONS = {
-    import_customs: 'customs', api_u: 'd1',
-    dist_network: 'd2', dist_experience: 'd2',
-    eori: 'i1',
-    iso_iatf: 'i2', buyer_specs: 'i2', quality_expectation: 'i2',
-    defect_handling: 'p2'
+    company_identity: 'legal', nib_kbli: 'legal', api_u: 'legal', import_customs: 'customs',
+    product_certs: 'r2', iso_iatf: 'r2', inspection_reports: 'r2', product_specs: 'r2',
+    dist_network: 'r3', coverage: 'r3', warehouse: 'r3', dist_experience: 'r3',
+    mfg_experience: 'supply', lead_times: 'supply', export_experience: 'supply', order_quantities: 'supply',
+    pricing_terms: 'r5', payment_delivery: 'r5',
+    aftersales: 'r6', returns: 'r6', defect_handling: 'r6', traceability: 'r6',
+    eori: 'u2', buyer_specs: 'i2', quality_expectation: 'i2'
   };
 
   function course(id) {
@@ -398,11 +765,14 @@
    * Demo access (soft paywall, never blocks):
    * Free and Trade Intelligence: the free video and the first video of each series.
    * Partnership Pass: every video of both route series. Partnership Annual: everything.
+   * Document explainers: NIB/KBLI and CN/TARIC are free, the rest from the Pass. Risk videos: from the Pass.
    */
   function planIncludesCourse(plan, courseId) {
     const co = course(courseId);
     if (!co) return false;
     if (co.series === 'free' || plan === 'annual') return true;
+    if (co.kind === 'doc') return FREE_DOCS.includes(co.id) || plan === 'pass';
+    if (co.kind === 'risk') return plan === 'pass';
     const first = COURSES.find(x => x.series === co.series);
     if (first && first.id === co.id) return true;
     return plan === 'pass' && co.series !== 'after';
@@ -437,8 +807,9 @@
     return v ? { id: v[0], chapter: v[1] } : null;
   }
 
-  /** Requirement ids a video explains (Documents covered). */
+  /** Requirement ids a video covers (Documents covered): its own document, or the list of a route video. */
   function requirementsForCourse(courseId) {
+    if (OVERVIEW_DOCS[courseId]) return OVERVIEW_DOCS[courseId].slice();
     return Object.keys(REQUIREMENT_LESSONS).filter(k => REQUIREMENT_LESSONS[k][0] === courseId);
   }
 
@@ -465,7 +836,7 @@
     const learned = o.learned || {};
     const exclude = new Set(o.exclude || []);
     const score = co => (open.has(co.id) ? 8 : 0) + (step.has(co.id) ? 4 : 0)
-      + (co.series === series || co.series === 'free' ? 2 : co.series === 'after' ? 1 : 0)
+      + (co.series === series || co.series === 'free' || co.series === 'both' ? 2 : co.series === 'after' ? 1 : 0)
       - (learned[co.id] ? 20 : 0);
     return COURSES.filter(co => !exclude.has(co.id))
       .map((co, i) => ({ id: co.id, s: score(co), i }))
@@ -481,15 +852,22 @@
     return COURSES.filter(co => Number.isInteger(p[co.id]) && !l[co.id]).map(co => co.id);
   }
 
-  /** importDestination: 'Indonesia' | 'Germany' (from TBCase.importDestinationForCase). */
-  function lessonForReadiness(itemId, importDestination) {
+  /**
+   * importDestination: 'Indonesia' | 'Germany' (from TBCase.importDestinationForCase).
+   * side: the partner side of the readiness record (pr.side), when known.
+   */
+  function lessonForReadiness(itemId, importDestination, side) {
     const v = READINESS_LESSONS[itemId];
-    if (v === 'customs') return importDestination === 'Indonesia' ? 'd1' : importDestination === 'Germany' ? 'i1' : null;
+    const idDistributor = side ? side === 'indonesian_distributor' : importDestination === 'Indonesia';
+    const supplier = side ? /_supplier$/.test(side) : importDestination === 'Germany';
+    if (v === 'legal') return idDistributor ? 'r1' : null;
+    if (v === 'customs') return idDistributor ? 'r1' : importDestination === 'Germany' ? 'i1' : null;
+    if (v === 'supply') return supplier ? 'r4' : null;
     return v || null;
   }
 
   global.TBLearnData = {
-    COURSES, SERIES_ORDER, KINDS, PHOTOS, LOCAL_SOURCES, READINESS_LESSONS, REQUIREMENT_LESSONS, RESOURCE_LESSONS, STEP_LESSONS,
+    COURSES, SERIES_ORDER, KINDS, FREE_DOCS, OVERVIEW_DOCS, PHOTOS, LOCAL_SOURCES, READINESS_LESSONS, REQUIREMENT_LESSONS, RESOURCE_LESSONS, STEP_LESSONS,
     course, seriesForCase, planIncludesCourse, previewOnly, lessonForReadiness, requirementLesson, requirementsForCourse,
     resourceLesson, stepLessons, recommend, continueWatching, chapterSeconds, chapterStarts, totalSeconds
   };

@@ -2195,6 +2195,8 @@ assert(/Vertrag unterzeichnet/.test(I18N.de.rx_later_hidden_one), 'DE later-stag
   const ann = BL.activate('annual', '', 'stripe', 'card', '2026-12-01', 4, null);
   assert(BL.freeExpertLeft('annual', ann, [], '2026-12-12') === 1 && BL.freeExpertLeft('annual', ann, [{ kind: 'expert', free: true, date: '2026-12-05' }], '2026-12-12') === 0 && BL.freeExpertLeft('pass', null, [], '2026-12-12') === 0, 'Experts: Annual includes one free session a year, other plans none');
   assert(BL.freeExpertLeft('annual', ann, [{ kind: 'expert', free: true, date: '2026-11-20' }, { kind: 'expert', free: false, date: '2026-12-05' }], '2026-12-12') === 1, 'Experts: a free session from the previous subscription year or a paid one does not count');
+  const portraits = X.EXPERTS.map(e => readFileSync('./assets/experts/' + e.id + '.svg', 'utf8'));
+  assert(portraits.every(s => s.startsWith('<svg') && s.includes('creativecommons.org/publicdomain/zero/1.0') && !/<script|<image|on[a-z]+=|href="http/i.test(s)), 'Experts: every portrait is a local CC0 illustration with no scripts, images or external links');
   assert(BL.ANNUAL_FREE_EXPERT.formats.includes('doc_check') && BL.ANNUAL_FREE_EXPERT.formats.includes('partner_call') && !BL.ANNUAL_FREE_EXPERT.formats.includes('customs_session') && BL.ANNUAL_FREE_EXPERT.status === 'proposal', 'Experts: the free session is a written answer or 60-minute call, never the 90-minute session ([A])');
 }
 

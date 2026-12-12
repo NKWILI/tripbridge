@@ -87,8 +87,10 @@
     return `${dayLabel(slot)}, ${bothZones(slot)}`;
   }
 
+  /** Illustrated portrait (Notionists by Zoish, CC0 1.0) of a fictional person. Decorative: the name is next to it. */
   function avatar(e, size) {
-    return `<span class="ex-av tone-${e.tone}${size === 'lg' ? ' is-lg' : ''}" aria-hidden="true">${safe(e.initials)}</span>`;
+    const px = size === 'lg' ? 64 : 48;
+    return `<img class="ex-av tone-${e.tone}${size === 'lg' ? ' is-lg' : ''}" src="assets/experts/${e.id}.svg" alt="" width="${px}" height="${px}" loading="lazy" decoding="async">`;
   }
 
   function freeFor(format) {
@@ -522,6 +524,7 @@
           <span class="bl-meta">${safe(t('bill_ex_' + p.id + '_desc'))}</span></div><span class="bl-ex-price">${safe(money(B.itemPrice(p, u ? u.currency() : 'EUR')))}</span></li>`).join('')}</ul>
         <p class="bl-meta">${safe(t('bill_ex_annual_free'))} ${safe(t('ex_held_note'))}</p>
         <p class="bl-note">${safe(t('bill_ex_not_legal'))}</p>
+        <p class="bl-meta ex-credit">${safe(t('ex_portrait_credit'))} <a href="https://www.dicebear.com/styles/notionists/" target="_blank" rel="noopener noreferrer">DiceBear ↗</a></p>
       </section>`;
   };
 

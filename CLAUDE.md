@@ -61,7 +61,7 @@ code read**.
 - Commit or push only when the user asks.
 - Open a PR with `gh`; **never merge it**. Merging to `main` is a production
   deploy — Vercel's Git integration publishes `main` to
-  https://tripbridge.vercel.app.
+  https://partpakt.vercel.app.
 - Pushing a branch creates a Vercel **preview** deployment. That preview is
   the staging environment.
 - No secrets in commits; `.vercel/` and `node_modules/` stay ignored.

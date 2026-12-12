@@ -6,7 +6,7 @@ import { chromium } from 'playwright';
 import { mkdirSync, writeFileSync } from 'fs';
 import { join } from 'path';
 
-const BASE = process.argv[2] || process.env.TB_URL || 'https://tripbridge.vercel.app';
+const BASE = process.argv[2] || process.env.TB_URL || 'https://partpakt.vercel.app';
 const OUT = 'docs/ai-usability-screenshots';
 mkdirSync(OUT, { recursive: true });
 

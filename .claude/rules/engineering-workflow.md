@@ -55,7 +55,7 @@ Nothing past these happens on an agent's own judgement:
 1. **Design** — before any code is written.
 2. **Plan** — for standard and high-risk work.
 3. **Merge** — a PR is opened, never merged, without a human.
-4. **Production** — merging to `main` deploys to https://tripbridge.vercel.app.
+4. **Production** — merging to `main` deploys to https://partpakt.vercel.app.
    Always asked, never assumed. "Push it to prod" is that approval for the
    change in front of it only, and it still goes through a PR the human merges.
 
@@ -131,7 +131,7 @@ Pick what the screen actually has:
 ### Safety
 
 - Confirm the base URL before running anything: `http://127.0.0.1:8080` is
-  local, `https://tripbridge.vercel.app` is production. Never run a script that
+  local, `https://partpakt.vercel.app` is production. Never run a script that
   writes test data against production without asking — production has no
   server-side data today, but the habit matters.
 - If the local server or Chrome is not available, report the browser tests

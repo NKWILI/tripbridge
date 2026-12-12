@@ -232,7 +232,10 @@
     host.innerHTML = `
       <div class="lx-top">
         <p class="lx-demo" role="note">${tbIcon('shield-check', 15)} ${safe(t('learn_demo_note'))}</p>
-        <span class="lx-progress">${safe(t('learn_progress', { done, total }))}</span>
+        <div class="lx-top-end">
+          <span class="lx-progress">${safe(t('learn_progress', { done, total }))}</span>
+          <button type="button" class="btn small" onclick="go('trade')">${safe(t('learn_continue_trade'))} →</button>
+        </div>
       </div>
       ${guided() ? `<p class="lx-guided-note">${tbIcon('lightbulb', 15)} ${safe(t('learn_kemendag_note'))} <a href="https://www.kemendag.go.id" target="_blank" rel="noopener noreferrer">kemendag.go.id</a></p>` : ''}
       ${order.map(series => `<section class="lx-series" aria-labelledby="lxSeries_${series}">

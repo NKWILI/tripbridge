@@ -1,4 +1,4 @@
-# TripBridge — university presentationnstration Script
+# PartPakt — university presentationnstration Script
 
 **Duration:** 8–10 minutes  
 **Primary scenario:** Berlin BrakeTech (German manufacturer) → Indonesia → find a distributor for brake pads  
@@ -24,12 +24,12 @@
 **Navigate:** Landing Overview (`dashboard`).
 
 **Show**
-- TripBridge branding + Germany ↔ Indonesia automotive scope.
+- PartPakt branding + Germany ↔ Indonesia automotive scope.
 - Eight-step Partnership Journey in the left rail.
 - Footer / notices: professional product framing.
 
 **Say**
-> German and Indonesian SMEs preparing cross-border automotive partnerships lose time on fragmented research, unclear trade requirements, and unprepared first meetings. TripBridge is a static preparation workspace that walks one Partnership Case from setup through follow-up — with researched market and partner evidence, cautious Trade/CEPA guidance, and in-app Communication.
+> German and Indonesian SMEs preparing cross-border automotive partnerships lose time on fragmented research, unclear trade requirements, and unprepared first meetings. PartPakt is a static preparation workspace that walks one Partnership Case from setup through follow-up — with researched market and partner evidence, cautious Trade/CEPA guidance, and in-app Communication.
 
 **Expected**
 - Journey steps visible; Overview hero for DE→ID framing after setup will refine.
@@ -172,7 +172,7 @@
 > Presentation style is a UX preference, not nationality. Same facts — different guidance density. Language and presentation are independent.
 
 **Close**
-> TripBridge demonstrates a coherent Germany–Indonesia automotive preparation journey suitable for SME presentations — with cautious legal framing and transparent research limits.
+> PartPakt demonstrates a coherent Germany–Indonesia automotive preparation journey suitable for SME presentations — with cautious legal framing and transparent research limits.
 
 ---
 

@@ -4143,6 +4143,9 @@ function applyStaticI18n(){
  document.querySelectorAll('#modalback .btn')[1].textContent=t('send_request');
  const onboardBrand=byId('onboardBrandName'); if(onboardBrand)onboardBrand.textContent=t('brand_name');
  const onboardSlogan=byId('onboardSlogan'); if(onboardSlogan)onboardSlogan.textContent=t('brand_slogan');
+ const sidebarBrand=document.querySelector('.sidebar-brand.brand > div:not(.logo)');
+ if(sidebarBrand){const caseEl=byId('sidebarCase'); const caseHtml=caseEl?caseEl.outerHTML:''; sidebarBrand.innerHTML=t('brand_name')+caseHtml;}
+ document.title=t('brand_name')+' — Automotive partnerships · Germany ↔ Indonesia';
  document.querySelector('.onboard-label').textContent=t('ob_label');
  document.querySelector('.onboard-aside h2').textContent=t('ob_aside_h2');
  document.querySelector('.onboard-aside > p:not(.onboard-slogan)').textContent=t('ob_aside_p');

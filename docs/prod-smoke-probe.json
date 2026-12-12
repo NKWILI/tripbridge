@@ -6,7 +6,7 @@
   "consoleErrors": [],
   "networkFails": [],
   "checks": {
-    "title": "TripBridge — Automotive partnerships · Germany ↔ Indonesia",
+    "title": "PartPakt — Automotive partnerships · Germany ↔ Indonesia",
     "hasOnboarding": 1,
     "scripts": [
       "i18n.js",

@@ -457,7 +457,7 @@
     const product = productName(p.productId);
     const lines = [
       'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//PartPakt//Expert session demo//EN', 'BEGIN:VEVENT',
-      `UID:${p.receiptId}@tripbridge.demo`, `DTSTAMP:${icsTime(Date.now())}`, `DTSTART:${icsTime(start)}`, `DTEND:${icsTime(end)}`,
+      `UID:${p.receiptId}@partpakt.demo`, `DTSTAMP:${icsTime(Date.now())}`, `DTSTART:${icsTime(start)}`, `DTEND:${icsTime(end)}`,
       `SUMMARY:${icsText(t('ex_ics_summary', { name: e.name }))}`,
       `DESCRIPTION:${icsText(X.agendaKeys(p.need, bookingDir(p)).map(k => '- ' + t(k, { product })).join('\n') + '\n' + t('ex_fictional'))}`,
       'END:VEVENT', 'END:VCALENDAR'
@@ -465,7 +465,7 @@
     const url = URL.createObjectURL(new Blob([lines.map(icsFold).join('\r\n')], { type: 'text/calendar' }));
     const a = document.createElement('a');
     a.href = url;
-    a.download = 'tripbridge-expert-session.ics';
+    a.download = 'partpakt-expert-session.ics';
     document.body.appendChild(a);
     a.click();
     a.remove();

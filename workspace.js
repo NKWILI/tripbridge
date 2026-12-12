@@ -1250,6 +1250,7 @@
             </button>`;
           }).join('')}
         </div>
+        ${typeof window.tbExpertLine === 'function' ? window.tbExpertLine('sales_route', 'ex_lead_route') : ''}
       </section>
 
       <div class="mx-next brief-box mi-footer-actions">

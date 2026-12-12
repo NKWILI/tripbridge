@@ -24,6 +24,16 @@
     return typeof window.activeCase === 'function' ? window.activeCase() : null;
   }
 
+  /** The sales or sourcing route already picked in Market Intelligence, as its card title; '' when none. */
+  function pickedRoute() {
+    const c = ac();
+    const id = c && c.entryStrategy;
+    if (!id || !/^[a-z_]{2,40}$/.test(id)) return '';
+    const key = 'mi_strat_' + id + '_title';
+    const label = t(key);
+    return label && label !== key ? label : '';
+  }
+
   function lang() {
     return ['en', 'de', 'id'].includes(state.lang) ? state.lang : 'en';
   }
@@ -227,6 +237,7 @@
         <ul class="ex-agenda">${X.agendaKeys(flow.need, dir()).map(k => `<li>${safe(t(k, { product }))}</li>`).join('')}</ul>
         <p class="ex-small"><strong>${safe(t('ex_you_get'))}</strong> ${safe(t(X.isWritten(flow.format) ? 'ex_you_get_written' : 'ex_you_get_body'))}</p>
         <p class="ex-small"><strong>${safe(t('ex_prepare'))}</strong> ${safe(t('ex_prep_' + flow.need))}</p>
+        ${flow.need === 'sales_route' && pickedRoute() ? `<p class="ex-small"><strong>${safe(t('ex_route_picked'))}</strong> ${safe(pickedRoute())}</p>` : ''}
         <fieldset class="ex-formats"><legend>${safe(t('ex_format'))}</legend>
           ${n.formats.map(f => `<label class="bl-method"><input type="radio" name="exFormat" value="${f}"${f === flow.format ? ' checked' : ''} onchange="exSet('format',this.value)">
             <span>${safe(t('bill_ex_' + f))} · ${freeFor(f) ? safe(t('ex_free_annual', { price: money(0) })) : safe(money(price(f)))}</span></label>`).join('')}

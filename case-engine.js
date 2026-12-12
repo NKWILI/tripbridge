@@ -3322,7 +3322,9 @@
  documents,
  quality: Array.isArray(seed.quality) ? seed.quality.slice(0, 100).map(normalizeQualityEntry) : [],
  notes: Array.isArray(seed.notes) ? seed.notes.slice(0, 100).map(normalizeMeetingNote) : [],
- reminderChannel: REMINDER_CHANNELS.includes(seed.reminderChannel) ? seed.reminderChannel : ''
+ reminderChannel: REMINDER_CHANNELS.includes(seed.reminderChannel) ? seed.reminderChannel : '',
+ files: Array.isArray(seed.files) ? seed.files.map(normalizeRunFile).filter(Boolean).slice(0, RUN_FILES_MAX) : [],
+ fileLog: Array.isArray(seed.fileLog) ? seed.fileLog.map(normalizeFileLogEntry).filter(Boolean).slice(-RUN_FILE_LOG_MAX) : []
  };
  }
 
@@ -3332,6 +3334,175 @@
  const id = Number(partnerId);
  c.partnerRun[id] = emptyPartnerRun(c.partnerRun[id] || {});
  return c.partnerRun[id];
+ }
+
+ /* ——— Protected documents (step 9): status, sharing and activity log ———
+ * Only facts about a file are kept here: type, format, size, sharing. The file itself, its name and its
+ * key never reach the case (documents.js keeps them in memory). Identity, travel and bank documents have
+ * no type on purpose, so they cannot be added.
+ */
+ const RUN_FILE_GROUPS = [
+ { id: 'company', types: ['nib', 'pi', 'eori', 'rex'] },
+ { id: 'quality', types: ['iatf', 'sni_cert', 'test_report', 'supplier_decl'] },
+ { id: 'shipment', types: ['invoice', 'packing_list', 'transport_doc', 'customs_decl', 'origin_proof'] },
+ { id: 'confidential', types: ['price_list', 'nda', 'contract_draft'] }
+ ];
+ const RUN_FILE_TYPES = RUN_FILE_GROUPS.flatMap(g => g.types);
+ const RUN_FILE_FORMATS = ['pdf', 'jpg', 'png'];
+ const RUN_FILE_PURPOSES = ['supplier_check', 'quality', 'shipment', 'contract'];
+ const RUN_FILE_ACTORS = ['us', 'partner', 'system'];
+ const RUN_FILE_ACTIONS = ['added', 'requested', 'opened', 'shared', 'withdrawn', 'expired', 'deleted', 'session_ended'];
+ const RUN_FILE_MAX_BYTES = 5 * 1024 * 1024;
+ const RUN_FILE_SHARE_MAX_DAYS = 365;
+ const RUN_FILES_MAX = 50;
+ const RUN_FILE_LOG_MAX = 300;
+
+ function isoMoment(v) {
+ const d = new Date(v || '');
+ return Number.isNaN(d.getTime()) ? '' : d.toISOString();
+ }
+
+ function normalizeRunFile(seed) {
+ if (!seed || typeof seed !== 'object' || !RUN_FILE_TYPES.includes(seed.type)) return null;
+ // Ids are written into onclick attributes: accept only the generated format.
+ const validId = typeof seed.id === 'string' && /^df-[a-z0-9]{3,20}$/.test(seed.id);
+ const sh = seed.share && typeof seed.share === 'object' ? seed.share : null;
+ const share = sh && RUN_FILE_PURPOSES.includes(sh.purpose) && isoDay(sh.until) && isoMoment(sh.consentAt)
+ ? { purpose: sh.purpose, until: isoDay(sh.until), consentAt: isoMoment(sh.consentAt), withdrawnAt: isoMoment(sh.withdrawnAt), expiryLogged: !!sh.expiryLogged }
+ : null;
+ return {
+ id: validId ? seed.id : ('df-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6)),
+ type: seed.type,
+ sample: seed.sample === true,
+ format: RUN_FILE_FORMATS.includes(seed.format) ? seed.format : 'png',
+ size: Math.max(0, Math.min(RUN_FILE_MAX_BYTES, Math.round(Number(seed.size) || 0))),
+ addedAt: isoMoment(seed.addedAt) || new Date().toISOString(),
+ requested: seed.requested === true,
+ share
+ };
+ }
+
+ function normalizeFileLogEntry(seed) {
+ if (!seed || !RUN_FILE_ACTIONS.includes(seed.action) || !RUN_FILE_TYPES.includes(seed.type) || !isoMoment(seed.at)) return null;
+ return {
+ at: isoMoment(seed.at),
+ actor: RUN_FILE_ACTORS.includes(seed.actor) ? seed.actor : 'system',
+ action: seed.action,
+ type: seed.type,
+ purpose: RUN_FILE_PURPOSES.includes(seed.purpose) ? seed.purpose : '',
+ until: isoDay(seed.until)
+ };
+ }
+
+ /** Groups with the types that fit the trade direction (no EORI for imports into Indonesia, no NIB for imports into Germany). */
+ function runFileGroups(c, today) {
+ const catalog = runDocumentCatalog(c, today).map(d => d.id);
+ const directional = ['nib', 'pi', 'eori', 'rex', 'sni_cert'];
+ return RUN_FILE_GROUPS.map(g => ({ id: g.id, types: g.types.filter(ty => !directional.includes(ty) || catalog.includes(ty)) }))
+ .filter(g => g.types.length);
+ }
+
+ /** private | shared | withdrawn | expired. The end date itself is still included. */
+ function runFileStatus(file, today) {
+ const sh = file && file.share;
+ if (!sh) return 'private';
+ if (sh.withdrawnAt) return 'withdrawn';
+ return sh.until < (isoDay(today) || localDay()) ? 'expired' : 'shared';
+ }
+
+ function findRunFile(c, partnerId, fileId) {
+ return partnerRunFor(c, partnerId).files.find(f => f.id === fileId) || null;
+ }
+
+ function logRunFile(c, partnerId, file, action, extra = {}) {
+ const entry = normalizeFileLogEntry({ at: new Date().toISOString(), actor: 'us', ...extra, action, type: file.type });
+ const run = partnerRunFor(c, partnerId);
+ if (entry) run.fileLog = [...run.fileLog, entry].slice(-RUN_FILE_LOG_MAX);
+ return entry;
+ }
+
+ /** Every new file starts private, whatever the seed says. */
+ function addRunFile(c, partnerId, seed, at) {
+ const run = partnerRunFor(c, partnerId);
+ const file = normalizeRunFile({ ...seed, addedAt: at || seed.addedAt, share: null });
+ if (!file || run.files.length >= RUN_FILES_MAX) return null;
+ run.files.unshift(file);
+ logRunFile(c, partnerId, file, 'added', at ? { at } : {});
+ return file;
+ }
+
+ /** Sharing needs a purpose, an end date of today or later (at most one year) and explicit consent. Returns an error code or ''. */
+ function shareRunFile(c, partnerId, fileId, input = {}, today, at) {
+ const file = findRunFile(c, partnerId, fileId);
+ if (!file) return 'missing';
+ const day = isoDay(today) || localDay();
+ const until = isoDay(input.until);
+ if (!RUN_FILE_PURPOSES.includes(input.purpose)) return 'purpose';
+ if (!until || until < day || daysBetweenIsoDays(day, until) > RUN_FILE_SHARE_MAX_DAYS) return 'until';
+ if (input.consent !== true) return 'consent';
+ file.share = { purpose: input.purpose, until, consentAt: at || new Date().toISOString(), withdrawnAt: '', expiryLogged: false };
+ logRunFile(c, partnerId, file, 'shared', { purpose: input.purpose, until, ...(at ? { at } : {}) });
+ return '';
+ }
+
+ function withdrawRunFile(c, partnerId, fileId, today) {
+ const file = findRunFile(c, partnerId, fileId);
+ if (!file || runFileStatus(file, today) !== 'shared') return false;
+ file.share.withdrawnAt = new Date().toISOString();
+ logRunFile(c, partnerId, file, 'withdrawn');
+ return true;
+ }
+
+ function removeRunFile(c, partnerId, fileId) {
+ const file = findRunFile(c, partnerId, fileId);
+ if (!file) return false;
+ logRunFile(c, partnerId, file, 'deleted');
+ const run = partnerRunFor(c, partnerId);
+ run.files = run.files.filter(f => f.id !== fileId);
+ return true;
+ }
+
+ /**
+ * Brings the list in line with time and memory: logs access that ended, and drops the user's own files whose
+ * content is gone after a reload (hasContent answers per id). Returns true when something changed.
+ */
+ function syncRunFiles(c, partnerId, hasContent, today) {
+ const run = partnerRunFor(c, partnerId);
+ let changed = false;
+ run.files.forEach(f => {
+ if (runFileStatus(f, today) !== 'expired' || f.share.expiryLogged) return;
+ f.share.expiryLogged = true;
+ const next = new Date(Date.parse(f.share.until + 'T00:00:00Z') + 86400000).toISOString();
+ logRunFile(c, partnerId, f, 'expired', { actor: 'system', at: next });
+ changed = true;
+ });
+ const gone = partnerRunFor(c, partnerId).files.filter(f => !f.sample && !hasContent(f.id));
+ gone.forEach(f => logRunFile(c, partnerId, f, 'session_ended', { actor: 'system' }));
+ if (gone.length) {
+ const cur = partnerRunFor(c, partnerId);
+ cur.files = cur.files.filter(f => !gone.some(g => g.id === f.id));
+ changed = true;
+ }
+ return changed;
+ }
+
+ /** Newest first. */
+ function runFileLog(c, partnerId) {
+ return partnerRunFor(c, partnerId).fileLog.map((e, i) => ({ e, i }))
+ .sort((a, b) => (a.e.at < b.e.at ? 1 : a.e.at > b.e.at ? -1 : b.i - a.i)).map(x => x.e);
+ }
+
+ /** Example company: three sample files, so the whole path (shared, requested, private) is visible. */
+ function seedDemoFiles(c, partnerId, today) {
+ const day = isoDay(today) || localDay();
+ const at = (n, time) => new Date(Date.parse(day + 'T' + time + ':00Z') + n * 86400000).toISOString();
+ const until = new Date(Date.parse(day + 'T00:00:00Z') + 78 * 86400000).toISOString().slice(0, 10);
+ const cert = addRunFile(c, partnerId, { type: 'iatf', sample: true, format: 'png' }, at(-12, '08:40'));
+ shareRunFile(c, partnerId, cert.id, { purpose: 'supplier_check', until, consent: true }, day, at(-12, '08:45'));
+ logRunFile(c, partnerId, cert, 'opened', { actor: 'partner', at: at(-9, '03:20') });
+ addRunFile(c, partnerId, { type: 'price_list', sample: true, format: 'png' }, at(-5, '09:15'));
+ const report = addRunFile(c, partnerId, { type: 'test_report', sample: true, format: 'png', requested: true }, at(-2, '10:05'));
+ logRunFile(c, partnerId, report, 'requested', { actor: 'partner', at: at(-3, '04:30') });
  }
 
  /** True once Follow-up records a signed agreement or an active partnership with this partner. */
@@ -3822,7 +3993,8 @@
 
  /**
  * What the partner sees with their seat: milestone status and date, shipment checklists, document dates,
- * open quality items (problem only) and the calendar. Never milestone notes, the contact log, the reminder
+ * open quality items (problem only), the calendar and the files shared with them (until the end date, unless
+ * withdrawn). Never private files, milestone notes, the contact log, the reminder
  * channel, quality causes and fixes, readiness answers or prices. Built from a whitelist, not by deleting fields.
  */
  function sharedRunView(c, partnerId, today) {
@@ -3852,7 +4024,9 @@
  const notes = run.notes.filter(n => n.agreed || n.next).map(n => ({ id: n.id, date: n.date, agreed: n.agreed, next: n.next, owner: flip[n.owner] || 'both', due: n.due, done: n.done }));
  const quality = run.quality.filter(q => q.status === 'open')
  .map(q => ({ id: q.id, date: q.date, shipmentRef: q.shipmentRef, problem: q.problem, status: q.status }));
- return { milestones, shipments, documents, quality, notes, calendar: upcomingCalendar(day).map(e => e.id) };
+ const files = run.files.filter(f => runFileStatus(f, day) === 'shared')
+ .map(f => ({ id: f.id, type: f.type, sample: f.sample, format: f.format, purpose: f.share.purpose, until: f.share.until }));
+ return { milestones, shipments, documents, quality, notes, files, calendar: upcomingCalendar(day).map(e => e.id) };
  }
 
  /**
@@ -3922,6 +4096,7 @@
  .forEach((item, i) => applyAssessmentResponse(item, pattern[i % pattern.length]));
  syncDocumentRequestsFromGaps(c, id, country, opts);
  seedDemoPartnership(c, id, today);
+ seedDemoFiles(c, id, today);
  return c;
  }
 
@@ -4365,6 +4540,9 @@
  partnerInvite,
  partnerInviteFor,
  sharedRunView,
+ RUN_FILE_GROUPS, RUN_FILE_PURPOSES, RUN_FILE_ACTIONS, RUN_FILE_MAX_BYTES, RUN_FILE_SHARE_MAX_DAYS,
+ runFileGroups, runFileStatus, findRunFile, logRunFile, addRunFile, shareRunFile, withdrawRunFile, removeRunFile,
+ syncRunFiles, runFileLog,
  journeyProgressForCase,
  isSetupComplete,
  isBerlinBrakeTechDemoCase,

@@ -315,7 +315,7 @@
 
   /* ——— Group A: tabs, alerts, reminders, documents, quality, calendar ——— */
 
-  const RUN_TABS = ['overview', 'shipments', 'documents', 'quality', 'notes', 'calendar'];
+  const RUN_TABS = ['overview', 'shipments', 'documents', 'log', 'quality', 'notes', 'calendar'];
   let runTab = 'overview';
   let reminderPreviewOpen = false;
 
@@ -532,12 +532,14 @@
     if (runPartnerId == null || !ids.includes(Number(runPartnerId))) runPartnerId = ids[0];
     const partner = resolveCompany(runPartnerId);
     if (strip) strip.innerHTML = headHtml(c, ids, partner);
+    if (window.TBDocuments.sync(c, runPartnerId, partner)) save(c);
     if (partnerPreview) {
       node.innerHTML = previewHtml(c, runPartnerId, partner);
       return;
     }
     const body = runTab === 'shipments' ? shipmentsHtml(c, runPartnerId) + glossaryHtml(c)
-      : runTab === 'documents' ? documentsHtml(c, runPartnerId) + glossaryHtml(c)
+      : runTab === 'documents' ? window.TBDocuments.storageHtml(c, runPartnerId, guided()) + documentsHtml(c, runPartnerId) + glossaryHtml(c)
+        : runTab === 'log' ? window.TBDocuments.logHtml(c, runPartnerId, guided())
         : runTab === 'quality' ? qualityHtml(c, runPartnerId)
           : runTab === 'notes' ? notesHtml(c, runPartnerId, partner)
           : runTab === 'calendar' ? calendarHtml()
@@ -737,6 +739,7 @@
       </section>
       <section class="card"><h2>${safe(t('prun_ms_title'))}</h2><ol class="prun-ms-list">${ms}</ol></section>
       <section class="card"><h2>${safe(t('prun_sh_title'))}</h2>${sh ? `<ul class="prun-pv-list">${sh}</ul>` : `<p class="muted">${safe(t('prun_pv_sh_none'))}</p>`}</section>
+      ${window.TBDocuments.sharedHtml(view.files)}
       ${docs ? `<section class="card"><h2>${safe(t('prun_docs_title'))}</h2><ul class="prun-pv-list">${docs}</ul></section>` : ''}
       <section class="card"><h2>${safe(t('prun_pv_quality_title'))}</h2>${q ? `<ul class="prun-pv-list">${q}</ul>` : `<p class="muted">${safe(t('prun_pv_quality_none'))}</p>`}</section>
       <section class="card"><h2>${safe(t('prun_mn_title'))}</h2>${notes ? `<ul class="prun-pv-list">${notes}</ul>` : `<p class="muted">${safe(t('prun_mn_empty'))}</p>`}</section>

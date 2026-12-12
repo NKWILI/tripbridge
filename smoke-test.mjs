@@ -1890,6 +1890,44 @@ assert(/Vertrag unterzeichnet/.test(I18N.de.rx_later_hidden_one), 'DE later-stag
   assert(TB.seedDemoCase(null, null) === null, 'Example: no case or partner gives null');
 }
 
+// ——— Protected documents: status, sharing rules, partner filter, log ———
+{
+  const day = '2026-12-12';
+  const mk = () => TB.createCase({ companyName: 'X', objective: 'find_distributor', originCountry: 'Germany', targetCountry: 'Indonesia' });
+  const c = mk();
+  const ok = { purpose: 'quality', until: '2027-01-11', consent: true };
+  const seen = d => TB.sharedRunView(c, 1, d || day).files.length;
+  const f = TB.addRunFile(c, 1, { type: 'iatf', format: 'pdf', size: 10, share: { purpose: 'quality', until: '2027-01-01', consentAt: '2026-12-12' }, name: 'secret.pdf' });
+  assert(f && TB.runFileStatus(f, day) === 'private' && seen() === 0, 'Files: a new file starts private, even if the seed says shared');
+  assert(!JSON.stringify(c).includes('secret.pdf'), 'Files: the file name never reaches the case');
+  ['passport', 'visa', 'id_card', 'bank'].forEach(ty => assert(TB.addRunFile(c, 1, { type: ty }) === null, `Files: ${ty} cannot be added`));
+  assert(TB.shareRunFile(c, 1, f.id, { ...ok, purpose: '' }, day) === 'purpose', 'Files: sharing needs a purpose');
+  assert(TB.shareRunFile(c, 1, f.id, { ...ok, until: '' }, day) === 'until', 'Files: sharing needs an end date');
+  assert(TB.shareRunFile(c, 1, f.id, { ...ok, until: '2026-12-11' }, day) === 'until', 'Files: the end date cannot be in the past');
+  assert(TB.shareRunFile(c, 1, f.id, { ...ok, until: '2028-12-11' }, day) === 'until', 'Files: access lasts one year at most');
+  assert(TB.shareRunFile(c, 1, f.id, { ...ok, consent: false }, day) === 'consent' && seen() === 0, 'Files: no consent, no sharing');
+  assert(TB.shareRunFile(c, 1, f.id, ok, day) === '' && seen() === 1, 'Files: shared with all four answers');
+  assert(TB.sharedRunView(c, 2, day).files.length === 0, 'Files: another partner sees nothing');
+  assert(seen('2027-01-11') === 1 && seen('2027-01-12') === 0, 'Files: access includes the end date and stops after it');
+  assert(TB.withdrawRunFile(c, 1, f.id, day) && seen() === 0 && TB.runFileStatus(TB.findRunFile(c, 1, f.id), day) === 'withdrawn', 'Files: withdrawing works at once');
+  assert(!TB.withdrawRunFile(c, 1, f.id, day), 'Files: nothing to withdraw twice');
+  assert(TB.shareRunFile(c, 1, f.id, ok, day) === '' && seen() === 1, 'Files: can be shared again');
+  assert(TB.syncRunFiles(c, 1, () => true, '2027-02-01') && !TB.syncRunFiles(c, 1, () => true, '2027-02-01'), 'Files: the end of access is logged once');
+  assert(TB.syncRunFiles(c, 1, () => false, day) && c.partnerRun[1].files.length === 0, 'Files: an own file without content is dropped after a reload');
+  const s = TB.addRunFile(c, 1, { type: 'nda', sample: true });
+  assert(!TB.syncRunFiles(c, 1, () => false, day), 'Files: sample files stay');
+  assert(TB.removeRunFile(c, 1, s.id) && !TB.findRunFile(c, 1, s.id), 'Files: delete removes the file');
+  const actions = TB.runFileLog(c, 1).map(e => e.action);
+  ['added', 'shared', 'withdrawn', 'expired', 'session_ended', 'deleted'].forEach(a => assert(actions.includes(a), `Files: ${a} is logged`));
+  const types = cc => TB.runFileGroups(cc, day).flatMap(g => g.types);
+  assert(types(c).includes('nib') && !types(c).includes('eori'), 'Files: import into Indonesia offers NIB, not EORI');
+  const ex = mk();
+  TB.seedDemoCase(ex, { id: 1, country: 'Indonesia', name: 'P (FICTIONAL)' }, day);
+  const st = Object.fromEntries(ex.partnerRun[1].files.map(x => [x.type, TB.runFileStatus(x, day)]));
+  assert(st.iatf === 'shared' && st.test_report === 'private' && st.price_list === 'private' && ex.partnerRun[1].files.every(x => x.sample), 'Files: the example has one shared and two private sample files');
+  assert(TB.sharedRunView(ex, 1, day).files.map(x => x.type).join() === 'iatf', 'Files: the example partner sees the certificate only');
+}
+
 // ——— Readiness role follows the case goal for dual-role companies ———
 {
   const all = ctx.window.companies || [];
@@ -2175,9 +2213,10 @@ assert(/Vertrag unterzeichnet/.test(I18N.de.rx_later_hidden_one), 'DE later-stag
   TB.logRunContact(dc, 1, '2019-03-07');
   dc.partnerReadiness[1] = { items: [{ id: 'secret_item', response: 'missing', note: 'SECRET-READINESS' }] };
   TB.addQualityEntry(dc, 1, { problem: 'Scratched pads', cause: 'SECRET-CAUSE', fix: 'SECRET-FIX', prevent: 'SECRET-PREVENT', status: 'open' });
+  TB.addRunFile(dc, 1, { type: 'price_list', sample: true });
   const view = TB.sharedRunView(dc, 1, '2026-12-12');
   const json = JSON.stringify(view);
-  assert(Object.keys(view).sort().join() === 'calendar,documents,milestones,notes,quality,shipments', 'Partner view: only milestones, shipments, documents, quality, meeting notes and calendar are shared');
+  assert(Object.keys(view).sort().join() === 'calendar,documents,files,milestones,notes,quality,shipments', 'Partner view: only milestones, shipments, documents, shared files, quality, meeting notes and calendar are shared');
   assert(!('passport' in view.documents) && !('visa' in view.documents) && 'supplier_decl' in view.documents, 'Partner view: travel documents of the own team are never shared');
   assert(!/SECRET|lastContact|reminder|whatsapp|2019-03-07|readiness|secret_item|price|note"/i.test(json), 'Partner view: no notes, contact log, reminder channel, readiness answers or prices');
   assert(Object.values(view.milestones).every(m => Object.keys(m).sort().join() === 'date,status'), 'Partner view: milestones carry status and date only');

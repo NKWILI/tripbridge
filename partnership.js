@@ -315,7 +315,7 @@
 
   /* ——— Group A: tabs, alerts, reminders, documents, quality, calendar ——— */
 
-  const RUN_TABS = ['overview', 'shipments', 'documents', 'quality', 'calendar'];
+  const RUN_TABS = ['overview', 'shipments', 'documents', 'quality', 'notes', 'calendar'];
   let runTab = 'overview';
   let reminderPreviewOpen = false;
 
@@ -324,7 +324,8 @@
     const counts = {
       shipments: run.shipments.reduce((n, sh) => n + TB.shipmentOpenItems(c, sh).length, 0),
       documents: TB.runDocumentCatalog(c, todayIso()).filter(d => TB.runDocumentNeedsAttention(run.documents[d.id] || {}, todayIso())).length,
-      quality: run.quality.filter(q => q.status === 'open').length
+      quality: run.quality.filter(q => q.status === 'open').length,
+      notes: TB.meetingNotesOverdue(run, todayIso()).length
     };
     return `<div class="prun-tabs" role="tablist" aria-label="${safe(t('title_partnership'))}">${RUN_TABS.map(id => {
       const n = counts[id] || 0;
@@ -393,7 +394,9 @@
       <p class="muted">${safe(t(g ? 'prun_docs_lead_guided' : 'prun_docs_lead'))}</p>
       <ul class="prun-items">${docs.map(d => {
         const doc = run.documents[d.id] || {};
-        const status = TB.runDocumentStatus(doc, todayIso());
+        const raw = TB.runDocumentStatus(doc, todayIso());
+        // Travel documents never read "valid": entry rules ask for a minimum remaining validity per trip.
+        const status = d.personal && raw === 'valid' ? 'check' : raw;
         const note = t(d.noteKey);
         const noteHtml = g ? `<p class="prun-item-note">${safe(note)}</p>`
           : `<details class="prun-item-more"><summary>${safe(t('prun_why'))}</summary><p class="prun-item-note">${safe(note)}</p></details>`;
@@ -426,6 +429,7 @@
         <button type="button" class="btn small" onclick="addQualityEntryUi()">${safe(t('prun_q_add'))}</button>
       </div>
       <p class="muted">${safe(t(g ? 'prun_q_lead_guided' : 'prun_q_lead'))}</p> ${typeof window.tbLessonChip === 'function' ? `<div class="lx-chip-row">${window.tbLessonChip('p2')}</div>` : ''}
+      ${typeof window.tbExpertLine === 'function' ? window.tbExpertLine('quality', 'ex_lead_quality') : ''}
       ${run.quality.length ? `<ul class="prun-q-list">${run.quality.map(q => `<li class="prun-q is-${q.status}">
         <div class="prun-q-head">
           <label class="prun-inline"><span>${safe(t('prun_q_date'))}</span>
@@ -441,6 +445,45 @@
       </li>`).join('')}</ul>
       <datalist id="prunShipRefs">${shipRefs.map(r => `<option value="${safe(r)}"></option>`).join('')}</datalist>`
         : `<p class="prun-sh-empty">${safe(t('prun_q_empty'))}</p>`}
+    </section>`;
+  }
+
+  function notesHtml(c, partnerId, partner) {
+    const run = TB.partnerRunFor(c, partnerId);
+    const g = guided();
+    const today = todayIso();
+    const ownerOpts = TB.MEETING_NOTE_OWNERS.map(v => ({ value: v, label: t('prun_mn_owner_' + v, { partner: partnerName(partner) }) }));
+    return `<section class="card prun-notes" aria-labelledby="prunMnTitle">
+      <div class="prun-sec-head">
+        <h2 id="prunMnTitle">${safe(t('prun_mn_title'))}</h2>
+        <button type="button" class="btn small" onclick="addMeetingNoteUi()">${safe(t('prun_mn_add'))}</button>
+      </div>
+      <p class="muted">${safe(t(g ? 'prun_mn_lead_guided' : 'prun_mn_lead', { partner: partnerName(partner) }))}</p>
+      ${run.notes.length ? `<ul class="prun-q-list">${run.notes.map(n => {
+        const late = n.next && !n.done && n.due && n.due < today;
+        return `<li class="prun-q prun-note${n.done ? ' is-closed' : ''}">
+        <div class="prun-q-head">
+          <label class="prun-inline"><span>${safe(t('prun_mn_date'))}</span>
+            <input type="date" class="field" value="${safe(n.date)}" onchange="updateMeetingNoteField('${n.id}','date',this.value)"></label>
+          ${late ? `<span class="prun-note-late">${safe(t('prun_mn_late'))}</span>` : ''}
+        </div>
+        <label class="prun-q-field"><span>${safe(t('prun_mn_agreed'))}</span>
+          <small class="prun-item-note">${safe(t('prun_mn_agreed_help'))}</small>
+          <textarea class="field" rows="2" maxlength="1000" onchange="updateMeetingNoteField('${n.id}','agreed',this.value)">${safe(n.agreed)}</textarea></label>
+        <label class="prun-q-field"><span>${safe(t('prun_mn_next'))}</span>
+          ${g ? `<small class="prun-item-note">${safe(t('prun_mn_next_help'))}</small>` : ''}
+          <textarea class="field" rows="2" maxlength="500" onchange="updateMeetingNoteField('${n.id}','next',this.value)">${safe(n.next)}</textarea></label>
+        <div class="prun-q-head">
+          <div class="prun-inline"><span>${safe(t('prun_mn_owner'))}</span>
+            ${segHtml(ownerOpts, n.owner, v => `updateMeetingNoteField('${n.id}','owner','${v}')`, t('prun_mn_owner'))}</div>
+          <label class="prun-inline"><span>${safe(t('prun_mn_due'))}</span>
+            <input type="date" class="field" value="${safe(n.due)}" onchange="updateMeetingNoteField('${n.id}','due',this.value)"></label>
+          <label class="prun-check"><input type="checkbox" ${n.done ? 'checked' : ''} onchange="updateMeetingNoteField('${n.id}','done',this.checked)"> ${safe(t('prun_mn_done'))}</label>
+        </div>
+        <button type="button" class="btn small outline prun-remove" onclick="removeMeetingNoteUi('${n.id}')">${safe(t('prun_mn_remove'))}</button>
+      </li>`;
+      }).join('')}</ul>`
+        : `<p class="prun-sh-empty">${safe(t('prun_mn_empty'))}</p>`}
     </section>`;
   }
 
@@ -496,6 +539,7 @@
     const body = runTab === 'shipments' ? shipmentsHtml(c, runPartnerId) + glossaryHtml(c)
       : runTab === 'documents' ? documentsHtml(c, runPartnerId) + glossaryHtml(c)
         : runTab === 'quality' ? qualityHtml(c, runPartnerId)
+          : runTab === 'notes' ? notesHtml(c, runPartnerId, partner)
           : runTab === 'calendar' ? calendarHtml()
             : alertsHtml(c, runPartnerId) + healthHtml(c, runPartnerId) + seatHtml(c, runPartnerId, partner) + milestonesHtml(c, runPartnerId);
     node.innerHTML = planBannerHtml() + tabsHtml(c, runPartnerId) + `<div class="prun-panel" role="tabpanel">${body}</div>`;
@@ -578,6 +622,22 @@
   window.removeQualityEntryUi = function (id) {
     if (!confirm(t('prun_q_remove_confirm'))) return;
     withRun(c => { TB.removeQualityEntry(c, runPartnerId, id); });
+  };
+
+  window.addMeetingNoteUi = function () {
+    withRun(c => {
+      TB.addMeetingNote(c, runPartnerId, { date: todayIso() });
+      toast(t('toast_prun_mn_added'));
+    });
+  };
+
+  window.updateMeetingNoteField = function (id, field, value) {
+    withRun(c => !!TB.updateMeetingNote(c, runPartnerId, id, field, value));
+  };
+
+  window.removeMeetingNoteUi = function (id) {
+    if (!confirm(t('prun_mn_remove_confirm'))) return;
+    withRun(c => { TB.removeMeetingNote(c, runPartnerId, id); });
   };
 
   window.removeShipment = function (id) {
@@ -667,6 +727,8 @@
         ${g ? `<p class="prun-item-note">${safe(t(d.noteKey))}</p>` : ''}</li>`;
     }).join('');
     const q = view.quality.map(x => `<li><span>${safe(x.problem || dash)}</span> <span class="prun-pv-meta">${safe(x.date ? fmtDay(x.date) : t('prun_pv_no_date'))}${x.shipmentRef ? ' · ' + safe(x.shipmentRef) : ''}</span></li>`).join('');
+    const notes = view.notes.map(n => `<li><span>${safe(n.agreed || dash)}</span> <span class="prun-pv-meta">${safe(n.date ? fmtDay(n.date) : t('prun_pv_no_date'))}</span>
+      ${n.next ? `<p class="prun-item-note">${safe(t('prun_mn_next'))}: ${safe(n.next)} · ${safe(t('prun_mn_owner_' + n.owner, { partner: c.companyName || t('mi_your_company') }))}${n.due ? ' · ' + safe(fmtDay(n.due)) : ''}${n.done ? ' · ' + safe(t('prun_mn_done')) : ''}</p>` : ''}</li>`).join('');
     const events = TB.upcomingCalendar(todayIso()).filter(e => view.calendar.includes(e.id)).slice(0, 4);
     const cal = events.map(e => `<li><span>${safe(t('prun_cal_' + e.id))}</span> <span class="prun-pv-meta">${safe(e.start === e.end ? fmtDay(e.start) : `${fmtDay(e.start)} – ${fmtDay(e.end)}`)} · ${safe(t('prun_cal_status_' + e.status))}</span></li>`).join('');
     return `<section class="card prun-pv-head">
@@ -677,6 +739,7 @@
       <section class="card"><h2>${safe(t('prun_sh_title'))}</h2>${sh ? `<ul class="prun-pv-list">${sh}</ul>` : `<p class="muted">${safe(t('prun_pv_sh_none'))}</p>`}</section>
       ${docs ? `<section class="card"><h2>${safe(t('prun_docs_title'))}</h2><ul class="prun-pv-list">${docs}</ul></section>` : ''}
       <section class="card"><h2>${safe(t('prun_pv_quality_title'))}</h2>${q ? `<ul class="prun-pv-list">${q}</ul>` : `<p class="muted">${safe(t('prun_pv_quality_none'))}</p>`}</section>
+      <section class="card"><h2>${safe(t('prun_mn_title'))}</h2>${notes ? `<ul class="prun-pv-list">${notes}</ul>` : `<p class="muted">${safe(t('prun_mn_empty'))}</p>`}</section>
       ${cal ? `<section class="card"><h2>${safe(t('prun_cal_title'))}</h2><ul class="prun-pv-list">${cal}</ul></section>` : ''}`;
   }
 

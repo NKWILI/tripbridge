@@ -16,7 +16,8 @@
     { id: 'doc_list', formats: ['doc_check'] },
     { id: 'partner_check', formats: ['partner_call'] },
     { id: 'meetings', formats: ['partner_call'] },
-    { id: 'first_shipment', formats: ['partner_call', 'doc_check'] }
+    { id: 'first_shipment', formats: ['partner_call', 'doc_check'] },
+    { id: 'quality', formats: ['partner_call', 'doc_check'] }
   ];
   const SITUATIONS = ['first_meeting', 'partner_docs', 'shipment_soon', 'exploring'];
   const LANGS = ['en', 'de', 'id'];
@@ -28,9 +29,10 @@
     { id: 'kv', name: 'Katrin Vogel', initials: 'KV', tone: 1, langs: ['de', 'en'], needs: ['customs_code', 'import_rules', 'first_shipment'], lead: ['customs_code', 'import_rules'], dirs: ['id_de'], years: 14, rating: 4.9 },
     { id: 'rp', name: 'Rizky Pratama', initials: 'RP', tone: 2, langs: ['id', 'en'], needs: ['customs_code', 'import_rules', 'first_shipment'], lead: ['customs_code', 'import_rules'], dirs: ['de_id'], years: 12, rating: 4.8 },
     { id: 'sw', name: 'Sari Wulandari', initials: 'SW', tone: 3, langs: ['id', 'en', 'de'], needs: ['import_rules', 'doc_list'], lead: ['doc_list'], dirs: ['de_id', 'id_de'], years: 10, rating: 4.7 },
-    { id: 'tb', name: 'Thomas Berger', initials: 'TB', tone: 4, langs: ['de', 'en'], needs: ['partner_check', 'doc_list'], lead: ['partner_check'], dirs: ['de_id', 'id_de'], years: 18, rating: 4.8 },
+    { id: 'tb', name: 'Thomas Berger', initials: 'TB', tone: 4, langs: ['de', 'en'], needs: ['partner_check', 'doc_list', 'quality'], lead: ['partner_check'], dirs: ['de_id', 'id_de'], years: 18, rating: 4.8 },
     { id: 'da', name: 'Dewi Anggraini', initials: 'DA', tone: 5, langs: ['id', 'en'], needs: ['meetings', 'partner_check'], lead: ['meetings'], dirs: ['de_id', 'id_de'], years: 15, rating: 4.9 },
-    { id: 'jw', name: 'Jonas Weber', initials: 'JW', tone: 6, langs: ['de', 'en', 'id'], needs: ['first_shipment', 'meetings', 'customs_code'], lead: ['first_shipment'], dirs: ['de_id', 'id_de'], years: 11, rating: 4.6 }
+    { id: 'jw', name: 'Jonas Weber', initials: 'JW', tone: 6, langs: ['de', 'en', 'id'], needs: ['first_shipment', 'meetings', 'customs_code'], lead: ['first_shipment'], dirs: ['de_id', 'id_de'], years: 11, rating: 4.6 },
+    { id: 'ah', name: 'Andreas Hartono', initials: 'AH', tone: 1, langs: ['id', 'en', 'de'], needs: ['quality', 'partner_check'], lead: ['quality'], dirs: ['de_id', 'id_de'], years: 16, rating: 4.8 }
   ];
 
   /** Agenda bullets per need: count per direction ('both' when the same for both). Keys: ex_ag_<need>_<dir>_<n>. */
@@ -40,7 +42,8 @@
     doc_list: { de_id: 3, id_de: 3 },
     partner_check: { both: 4 },
     meetings: { de_id: 3, id_de: 3 },
-    first_shipment: { both: 4 }
+    first_shipment: { both: 4 },
+    quality: { both: 4 }
   };
 
   /**

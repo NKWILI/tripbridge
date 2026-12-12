@@ -1978,6 +1978,25 @@ assert(/Vertrag unterzeichnet/.test(I18N.de.rx_later_hidden_one), 'DE later-stag
   assert(run.documents.nib.expiry === '2027-01-20' && run.quality.length === 1 && run.quality[0].status === 'closed', 'Group A: documents and quality log survive refresh');
   const bad = JSON.parse(JSON.stringify(de)); bad.partnerRun[5].quality[0].id = '"><script>';
   assert(/^qe-/.test(TB.partnerRunFor(bad, 5).quality[0].id), 'Group A: tampered quality ids are replaced');
+  const idDocs = TB.runDocumentCatalog(id, '2026-12-12');
+  assert([deDocs, impDocsDec, idDocs].every(list => list.some(d => d.id === 'supplier_decl' && d.conditional && !d.personal) && ['passport', 'visa'].every(k => { const x = list.find(d => d.id === k); return x && x.personal && x.conditional && x.owner === 'us'; })), 'Gaps: supplier declaration, passport and visa are tracked in both directions; travel documents belong to the own team');
+  assert(/imigrasi\.go\.id/.test(deDocs.find(d => d.id === 'visa').source.url) && /jakarta\.diplo\.de/.test(idDocs.find(d => d.id === 'visa').source.url), 'Gaps: visa rules link to the official source of the country the team travels to');
+  assert(TB.setRunDocument(de, 5, 'passport', 'expiry', '2027-03-01') && Object.keys(TB.partnerRunFor(de, 5).documents.passport).sort().join() === 'expiry,notNeeded', 'Gaps: a passport is stored as an end date only, nothing about the person');
+  assert(TB.citiesForCountry('Germany').includes('Frankfurt') && TB.citiesForCountry('Germany').includes('Munich'), 'Gaps: Frankfurt and Munich are German target cities');
+  const mn = TB.addMeetingNote(de, 5, { date: '2026-11-30', agreed: 'Trial order agreed', next: 'Send artwork', owner: 'us', due: '2027-01-05' });
+  assert(/^mn-/.test(mn.id) && TB.partnershipHealth(de, 5, [], '2027-01-10').reasons.some(r => r.key === 'prun_reason_note_due' && r.vars.count === 1), 'Gaps: an overdue next step from a meeting note needs attention');
+  TB.updateMeetingNote(de, 5, mn.id, 'done', true);
+  assert(!TB.partnershipHealth(de, 5, [], '2027-01-10').reasons.some(r => r.key === 'prun_reason_note_due'), 'Gaps: a next step marked done no longer needs attention');
+  assert(TB.updateMeetingNote(de, 5, mn.id, 'owner', 'boss') === null && TB.updateMeetingNote(de, 5, mn.id, 'colour', 'x') === null && TB.updateMeetingNote(de, 5, mn.id, 'agreed', 'x'.repeat(2000)).agreed.length === 1000, 'Gaps: meeting notes accept known fields and owners only, text is capped');
+  const noteContact = TB.createCase({ companyName: 'GA notes', objective: 'find_distributor', originCountry: 'Germany', targetCountry: 'Indonesia', caseProducts: [pads], products: [pads] });
+  TB.ensureCaseShape(noteContact);
+  TB.addMeetingNote(noteContact, 7, { date: '2026-11-20' });
+  assert(TB.lastRunContact(noteContact, 7, []) === '' && TB.sharedRunView(noteContact, 7, '2026-12-12').notes.length === 0, 'Gaps: an empty meeting note is neither a contact nor shared');
+  TB.addMeetingNote(noteContact, 7, { date: '2026-11-30', agreed: 'Call held' });
+  assert(TB.lastRunContact(noteContact, 7, []) === '2026-11-30', 'Gaps: a meeting note with content counts as the last contact');
+  const badNote = JSON.parse(JSON.stringify(de)); badNote.partnerRun[5].notes[0].id = '"><img>'; badNote.partnerRun[5].notes[0].owner = 'x';
+  const healed = TB.partnerRunFor(badNote, 5).notes[0];
+  assert(/^mn-/.test(healed.id) && healed.owner === 'us' && TB.removeMeetingNote(de, 5, mn.id) && TB.partnerRunFor(de, 5).notes.length === 0, 'Gaps: tampered note ids and owners are replaced; notes can be removed');
 }
 
 // ——— Local demo partnership data ———
@@ -1991,6 +2010,7 @@ assert(/Vertrag unterzeichnet/.test(I18N.de.rx_later_hidden_one), 'DE later-stag
     assert(TB.isRunUnlocked(dc, pid) && h.status === 'attention', 'Demo data (' + origin + '): partnership unlocked and needs attention');
     assert(keys.includes('prun_reason_milestone_late') && keys.includes('prun_reason_shipment_open') && keys.includes('prun_reason_quality_open') && keys.some(k => /_soon$|_expired$/.test(k) && /doc|reg/.test(k)), 'Demo data (' + origin + '): every kind of warning is shown');
     assert(TB.partnerRunFor(dc, pid).shipments.length === 2 && TB.runAlerts(dc, pid, [], '2026-12-12').length > 0, 'Demo data (' + origin + '): shipments and alerts present');
+    assert(keys.includes('prun_reason_note_due') && TB.partnerRunFor(dc, pid).notes.length === 1, 'Demo data (' + origin + '): a meeting note with an overdue next step');
   }
 }
 
@@ -2136,10 +2156,15 @@ assert(/Vertrag unterzeichnet/.test(I18N.de.rx_later_hidden_one), 'DE later-stag
   TB.addQualityEntry(dc, 1, { problem: 'Scratched pads', cause: 'SECRET-CAUSE', fix: 'SECRET-FIX', prevent: 'SECRET-PREVENT', status: 'open' });
   const view = TB.sharedRunView(dc, 1, '2026-12-12');
   const json = JSON.stringify(view);
-  assert(Object.keys(view).sort().join() === 'calendar,documents,milestones,quality,shipments', 'Partner view: only milestones, shipments, documents, quality and calendar are shared');
+  assert(Object.keys(view).sort().join() === 'calendar,documents,milestones,notes,quality,shipments', 'Partner view: only milestones, shipments, documents, quality, meeting notes and calendar are shared');
+  assert(!('passport' in view.documents) && !('visa' in view.documents) && 'supplier_decl' in view.documents, 'Partner view: travel documents of the own team are never shared');
   assert(!/SECRET|lastContact|reminder|whatsapp|2019-03-07|readiness|secret_item|price|note"/i.test(json), 'Partner view: no notes, contact log, reminder channel, readiness answers or prices');
   assert(Object.values(view.milestones).every(m => Object.keys(m).sort().join() === 'date,status'), 'Partner view: milestones carry status and date only');
   assert(view.quality.length > 0 && view.quality.every(q => q.status === 'open' && Object.keys(q).sort().join() === 'date,id,problem,shipmentRef,status') && json.includes('Scratched pads'), 'Partner view: open quality items show the problem, not the cause or fix');
+  TB.addMeetingNote(dc, 1, { date: '2026-12-01', agreed: 'Agreed: samples by January', next: 'Ship samples', owner: 'us', due: '2027-01-15' });
+  const nvAll = TB.sharedRunView(dc, 1, '2026-12-12').notes;
+  const nv = nvAll.filter(n => n.agreed === 'Agreed: samples by January');
+  assert(nvAll.length === TB.partnerRunFor(dc, 1).notes.length && nv.length === 1 && nv[0].owner === 'partner' && nvAll.every(n => Object.keys(n).sort().join() === 'agreed,date,done,due,id,next,owner'), 'Partner view: meeting notes are shared, and "us" reads as the partner from the other side');
   const okVals = [...TB.SHIPMENT_ITEM_STATUSES, ...TB.SHIPMENT_QUESTION_ANSWERS];
   assert(view.shipments.length === run.shipments.length && view.shipments.every(s => typeof s.open === 'number' && s.defs.length > 0 && s.defs.every(d => Object.keys(d).sort().join() === 'key,kind,labelKey,noteKey') && Object.values(s.items).every(v => okVals.includes(v))), 'Partner view: every shipment checklist is shared, labels and statuses only');
   assert(Object.values(view.milestones).every(m => TB.RUN_MILESTONE_STATUSES.includes(m.status)), 'Partner view: milestone statuses are known statuses');
@@ -2168,7 +2193,8 @@ assert(/Vertrag unterzeichnet/.test(I18N.de.rx_later_hidden_one), 'DE later-stag
   const BL = ectx.window.TBBilling;
   const X = ectx.window.TBExperts;
   const I = ctx.window.I18N;
-  assert(X && X.EXPERTS.length === 6 && X.NEEDS.length === 6, 'Experts: six fictional experts and six needs');
+  assert(X && X.EXPERTS.length === 7 && X.NEEDS.length === 7, 'Experts: seven fictional experts and seven needs');
+  assert(X.DIRECTIONS.every(d => ['en', 'de', 'id'].every(l => X.matchExperts('quality', d, l)[0].id === 'ah')) && X.agendaKeys('quality', 'de_id').length === 4 && X.need('quality').formats[0] === 'partner_call', 'Experts: IATF / PPAP / 8D questions go to the quality specialist, four topics, call first');
   assert(X.NEEDS.every(n => X.DIRECTIONS.every(d => X.matchExperts(n.id, d, 'en').length >= 2)), 'Experts: every need has at least two experts on both routes');
   assert(['en', 'de', 'id'].every(l => X.matchExperts('customs_code', 'de_id', l)[0].id === 'rp' && X.matchExperts('customs_code', 'id_de', l)[0].id === 'kv'), 'Experts: the customs specialist for the route is matched first, whatever the language');
   assert(X.NEEDS.every(n => X.DIRECTIONS.every(d => ['en', 'de', 'id'].every(l => X.matchExperts(n.id, d, l)[0].lead.includes(n.id)))), 'Experts: every need is matched to a specialist first');

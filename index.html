@@ -4052,6 +4052,14 @@ html[data-culture="id"] .page .pagehead .btn.secondary{color:#fff}
 html[data-culture="id"] .page .pagehead .btn.outline{border-color:#ffffffaa}
 html[data-culture="id"] .page .pagehead .card,
 html[data-culture="id"] .page .pagehead .card *{color:var(--ink)}
+html[data-culture="id"] .page .pagehead .ci-card .ci-name{color:var(--navy)}
+html[data-culture="id"] .page .pagehead .ci-card .ci-country{color:var(--obx-ink)}
+html[data-culture="id"] .page .pagehead .ci-card .ci-goal,
+html[data-culture="id"] .page .pagehead .ci-card .ci-goal b{color:var(--accent-ink)}
+/* Company names, product lines and links set their own navy, grey or page colour.
+   Those beat the white rule above and disappear on the banner. Light buttons keep dark text. */
+html[data-culture="id"] :is(#market,#trade,#partners,#company,#readiness,#meetings,#itinerary,#followup,#partnership,#learn,#experts,#plans,#resources,#culture) .pagehead :not(.btn):not(.btn *):not(.bl-ask):not(.bl-ask *):not(.card):not(.card *):not(.ci-card):not(.ci-card *){color:#fff}
+html[data-culture="id"] :is(#market,#trade,#partners,#company,#readiness,#meetings,#itinerary,#followup,#partnership,#learn,#experts,#plans,#resources,#culture) .pagehead :is(.linklike,.cm-lead-link,a:not(.btn)):hover{color:#fff}
 
 /* Next step, cards, main buttons */
 html[data-culture="id"] .page .pres-next-action{background:var(--accent-soft);border:2px solid var(--accent)}

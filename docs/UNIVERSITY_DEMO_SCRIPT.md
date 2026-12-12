@@ -2,7 +2,7 @@
 
 **Duration:** 8–10 minutes  
 **Primary scenario:** Berlin BrakeTech (German manufacturer) → Indonesia → find a distributor for brake pads  
-**Production URL (after release):** https://tripbridge.vercel.app/  
+**Production URL (after release):** https://partpakt.vercel.app/  
 **Fallback:** local `http://127.0.0.1:4173` if production is stale  
 
 **Release freeze reminder:** Do not invent signed agreements, verified HS codes, in-force CEPA tariffs, or real meetings. Chat/meetings are simulated.

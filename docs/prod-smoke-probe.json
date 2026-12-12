@@ -1,5 +1,5 @@
 {
-  "url": "https://tripbridge.vercel.app",
+  "url": "https://partpakt.vercel.app",
   "startedAt": "2026-12-01T12:16:20.281Z",
   "ok": true,
   "errors": [],
@@ -28,7 +28,7 @@
     "missingScripts": [],
     "persona": "Germany · Manufacturer",
     "presLabel": "Compact",
-    "afterSetupUrl": "https://tripbridge.vercel.app/"
+    "afterSetupUrl": "https://partpakt.vercel.app/"
   },
   "finishedAt": "2026-12-01T12:16:26.570Z"
 }

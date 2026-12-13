@@ -853,6 +853,7 @@
       const c = ac();
       const jp = c && TB && TB.journeyProgressForCase ? TB.journeyProgressForCase(c, state.meetings || []) : null;
       if (jp && jp.nextPage) step = jp.nextPage;
+      if (step === 'partnership' && jp.workspace && jp.workspace.stage !== 'run') step = jp.workspace.tab === 'chat' ? 'meetings' : 'followup';
     } catch (e) { /* journey not ready */ }
     let rec = LD.recommend({ series: caseSeries(), openLessons: openReadinessLessons(), step, learned, exclude: cont, limit: 4 });
     if (!learned.l0 && !cont.includes('l0')) rec = ['l0', ...rec.filter(x => x !== 'l0')].slice(0, 4);

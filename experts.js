@@ -575,9 +575,9 @@
   function meetingsLine() {
     const head = document.querySelector('#meetings .pagehead');
     if (!head) return;
-    const old = head.querySelector('.ex-step-line');
+    const old = head.parentNode.querySelector(':scope > .ex-step-line');
     if (old) old.remove();
-    head.insertAdjacentHTML('beforeend', `<div class="ex-step-line">${window.tbExpertLine('meetings', 'ex_lead_meetings')}</div>`);
+    head.insertAdjacentHTML('afterend', `<div class="ex-step-line">${window.tbExpertLine('meetings', 'ex_lead_meetings')}</div>`);
   }
 
   const prevRender = window.render;

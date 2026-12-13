@@ -404,7 +404,7 @@
     return `<p class="bl-warn" role="note">${tbIcon('lightbulb', 15)} ${safe(t('bill_co_replace', { plan: t('plan_' + now) }))}</p>`;
   }
 
-  /** Soft upgrade modal when a Shared Workspace feature needs a higher plan. */
+  /** Soft upgrade modal when a Partner Workspace feature needs a higher plan. */
   window.openUpgradeModal = function (feature, suggested) {
     const plan = currentPlan();
     const target = B.PLANS[suggested] ? suggested : (B.suggestedUpgrade ? B.suggestedUpgrade(plan, feature) : 'annual');
@@ -659,6 +659,14 @@
     if (html) host.insertAdjacentHTML(where, html);
   }
 
+  /** One plan message in the Partner Workspace, on Overview only: the other tabs are for work. */
+  function placeRunUpsell(ws) {
+    if (!ws || window.getRunTab() !== 'overview') return;
+    placeUpsell(ws, 'afterbegin');
+    const banner = ws.querySelector('[data-bl-upsell] ~ .prun-plan-banner');
+    if (banner) banner.remove();
+  }
+
   function maybeToastUpsell() {
     const reason = B.upsellReason(currentPlan(), ac(), state.subscription, todayIso());
     if (reason !== 'first_order') return;
@@ -679,7 +687,7 @@
       if (html) stats.insertAdjacentHTML('afterend', html);
     }
     const ws = byId('partnershipWorkspace');
-    if (currentPage === 'partnership' && !(ws && ws.querySelector('.prun-preview'))) placeUpsell(ws, 'afterbegin');
+    if (currentPage === 'partnership' && !(ws && ws.querySelector('.prun-preview'))) placeRunUpsell(ws);
   }
 
   /* ——— Demo plan end ——— */
@@ -711,7 +719,7 @@
       const out = prevRun.apply(this, arguments);
       const ws = byId('partnershipWorkspace');
       if (ws && ws.querySelector('.prun-preview')) return out;
-      placeUpsell(ws, 'afterbegin');
+      placeRunUpsell(ws);
       maybeToastUpsell();
       return out;
     };

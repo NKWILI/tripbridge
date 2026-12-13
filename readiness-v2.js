@@ -386,6 +386,11 @@
     return v === 'Self-reported / Not independently verified' ? t('rx_self_reported_default') : v;
   }
 
+  /** Status of the paper behind this question in the document list. */
+  function docChip(c, partnerId, itemId) {
+    return window.TBDocList ? window.TBDocList.chipHtml(c, partnerId, 'ready', itemId) : '';
+  }
+
   function noteBlock(partnerId, item, guided) {
     const cur = TB.assessmentResponseFromItem(item);
     if (cur !== 'missing' && cur !== 'needs_verification' && cur !== 'confirmed') return '';
@@ -471,6 +476,7 @@
         <p class="rx-row-q">${safe(question)}</p>
         ${extras}
         ${askInline(partner, item, meta, pr, src)}
+        ${docChip(c, partner.id, item.id)}
         ${noteBlock(partner.id, item, false)}
       </div>
       ${answerButtonsCompact(partner.id, item, pr)}
@@ -538,7 +544,10 @@
           ${note ? `<p class="rx-muted" style="margin:6px 0 0">${safe(note)}</p>` : ''}
           ${typeof window.tbReadinessLessonChip === 'function' ? window.tbReadinessLessonChip(i.id, partnerId, pr.side) : ''}
         </div>
-        <button type="button" class="rx-toggle ${on ? 'on' : ''}" onclick="toggleReadyRequestSelect(${partnerId},'${i.id}')">${on ? t('rx_in_request') : t('rx_add_request')}</button>
+        <div class="rx-open-acts">
+          <button type="button" class="rx-toggle ${on ? 'on' : ''}" onclick="toggleReadyRequestSelect(${partnerId},'${i.id}')">${on ? t('rx_in_request') : t('rx_add_request')}</button>
+          ${window.TBPartnerSpace ? window.TBPartnerSpace.questionTaskHtml(partnerId, i.id) : ''}
+        </div>
       </div>`;
     }).join('')}</div>`;
   }
@@ -764,6 +773,7 @@
           ${extras}
           ${answerButtonsGuided(partner.id, item, pr)}
           ${askInline(partner, item, meta, pr, src)}
+          ${docChip(c, partner.id, item.id)}
           ${noteBlock(partner.id, item, true)}
           <p class="rx-saved">${t('rx_saved_auto')}</p>
           <div class="rx-foot">

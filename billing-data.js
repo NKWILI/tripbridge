@@ -21,7 +21,7 @@
   const PLAN_ORDER = ['free', 'pass', 'annual', 'pro', 'intel'];
 
   /**
-   * Shared Workspace entitlements for the demo (soft gates + indicators).
+   * Partner Workspace entitlements for the demo (soft gates + indicators).
    * Values: false | 'preview' | true | 'limited' | number (GB / seats already on PLANS).
    */
   const PLAN_FEATURES = {

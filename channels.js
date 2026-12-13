@@ -1,16 +1,17 @@
 /* PartPakt — Shared Workspace Communication (Package 4).
  * Slack-style channels and DMs over partnerRun.channelMessages.
- * Simulated translation, cultural adapt, message→task, meeting prep / AI summary.
+ * The first-contact chat moves into the channel "general" when the agreement is signed (syncWorkspaceLists).
+ * Simulated translation, cultural adapt, message→task, AI summary. Meetings are planned under Meetings & Trips.
  */
 (function () {
   if (!window.TBCase) return;
   const TB = window.TBCase;
 
-  let activeChannel = 'technical';
+  let activeChannel = 'general';
   let showTranslated = {};
   let replyToId = '';
   let adaptPreview = null;
-  let viewMode = 'channel'; // channel | meetings | summary
+  let viewMode = 'channel'; // channel | summary
   let summarySelected = {};
   let callExtras = null;
   let transcriptIdx = 0;
@@ -72,14 +73,6 @@
     return Number.isNaN(d.getTime()) ? iso : d.toLocaleString(loc, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
   }
 
-  function berlinJakartaNow() {
-    const now = new Date();
-    const opts = { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' };
-    const berlin = new Intl.DateTimeFormat('en-GB', { ...opts, timeZone: 'Europe/Berlin' }).format(now);
-    const jakarta = new Intl.DateTimeFormat('en-GB', { ...opts, timeZone: 'Asia/Jakarta' }).format(now);
-    return { berlin, jakarta };
-  }
-
   function sidebarHtml(c, partnerId, partner) {
     const run = TB.partnerRunFor(c, partnerId);
     const actor = TB.actingMember(c, partnerId);
@@ -101,8 +94,6 @@
           <span>${safe(m.name)}</span>${n ? `<span class="ch-unread">${n}</span>` : ''}
         </button></li>`;
       }).join('')}</ul>
-      <p class="ch-rail-kicker">${safe(t('ch_meetings'))}</p>
-      <button type="button" class="ch-rail-btn${viewMode === 'meetings' ? ' is-on' : ''}" onclick="openChannelMeetings()">${safe(t('ch_meeting_prep'))}</button>
     </aside>`;
   }
 
@@ -138,19 +129,20 @@
       </header>
       <p class="sw-demo-note">${safe(t('ch_demo_banner'))}</p>
       <div class="ch-thread" id="chThread">${msgs.map(msg => {
-        const who = memberById(run, msg.memberId);
+        const who = memberById(run, msg.memberId) || (msg.side && { name: msg.side === 'us' ? c.companyName || t('mi_your_company') : partnerName(partner) });
+        const mine = msg.side ? msg.side === (actor && actor.companySide === 'partner' ? 'partner' : 'us') : actor && msg.memberId === actor.id;
         const body = messageBody(msg);
-        const canTranslate = msg.lang !== uiLang() || (msg.translation && Object.keys(msg.translation).length);
-        return `<article class="ch-msg${actor && msg.memberId === actor.id ? ' is-me' : ''}" id="ch-msg-${safe(msg.id)}">
+        const canTranslate = (msg.lang && msg.lang !== uiLang()) || (msg.translation && Object.keys(msg.translation).length);
+        return `<article class="ch-msg${mine ? ' is-me' : ''}" id="ch-msg-${safe(msg.id)}">
           <span class="sw-mono small">${safe(monogram(who ? who.name : '?'))}</span>
           <div class="ch-msg-body">
             <div class="ch-msg-meta"><strong>${safe(who ? who.name : t('sw_someone'))}</strong>
-              <span class="ch-lang">${safe((msg.lang || 'en').toUpperCase())}</span>
+              ${msg.lang ? `<span class="ch-lang">${safe(msg.lang.toUpperCase())}</span>` : ''}
               <span class="muted">${safe(fmtTime(msg.at))}</span></div>
             <p class="ch-msg-text">${safe(body.text)}</p>
             ${body.note && body.show ? `<p class="ch-sim">${safe(body.note)}</p>` : ''}
             ${msg.docRef ? `<span class="ch-doc">${safe(msg.docRef)}</span>` : ''}
-            ${msg.taskId ? `<button type="button" class="btn small outline" onclick="setRunTab('tasks')">${safe(t('ch_task_linked'))}</button>` : ''}
+            ${msg.taskId ? `<button type="button" class="btn small outline" onclick="openPartnerTab('tasks')">${safe(t('ch_task_linked'))}</button>` : ''}
             <div class="ch-msg-actions">
               ${canTranslate ? `<button type="button" class="btn small outline" onclick="toggleChannelTranslate('${msg.id}')">${safe(body.show ? t('ch_show_original') : t('ch_translate'))}</button>` : ''}
               <button type="button" class="btn small outline" onclick="replyChannelMessage('${msg.id}')">${safe(t('ch_reply'))}</button>
@@ -203,56 +195,6 @@
     </footer>`;
   }
 
-  function meetingsHtml(c, partnerId, partner) {
-    const run = TB.partnerRunFor(c, partnerId);
-    const tip = window.TBCultureTips && window.TBCultureTips.tipHtml
-      ? window.TBCultureTips.tipHtml(c, partnerId, { limit: 2, titleKey: 'ci_tip_meetings' })
-      : '';
-    const times = berlinJakartaNow();
-    const openTasks = TB.boardDeadlines(c, partnerId, TB.actingMember(c, partnerId), new Date().toISOString().slice(0, 10)).slice(0, 5);
-    const summary = TB.demoMeetingSummary();
-    return `<section class="ch-main ch-meetings">
-      <header class="ch-head">
-        <div>
-          <h2>${safe(t('ch_meeting_prep'))}</h2>
-          <p class="muted">${safe(t('ch_meeting_obj'))}</p>
-        </div>
-        <button type="button" class="btn" onclick="startWorkspaceCall()">${safe(t('ch_start_meeting'))}</button>
-      </header>
-      <p class="sw-demo-note">${safe(t('ch_meeting_demo'))}</p>
-      <div class="ch-meet-grid">
-        <section class="card">
-          <h3>${safe(t('ch_participants'))}</h3>
-          <ul class="sw-avatar-row">${summary.participants.map(id => {
-            const m = memberById(run, id);
-            return m ? `<li><span class="sw-mono">${safe(monogram(m.name))}</span><span class="sw-avatar-name">${safe(m.name.split(' ')[0])}</span></li>` : '';
-          }).join('')}</ul>
-        </section>
-        <section class="card">
-          <h3>${safe(t('ch_agenda'))}</h3>
-          <ol>${summary.agenda.map(a => `<li>${safe(a)}</li>`).join('')}</ol>
-          <p class="muted">${safe(t('ch_local_times', { berlin: times.berlin, jakarta: times.jakarta }))}</p>
-        </section>
-        <section class="card">
-          <h3>${safe(t('ch_related_docs'))}</h3>
-          <ul class="ci-rec-list compact">
-            <li>Brake-pad specifications.pdf</li>
-            <li>Product certificate.pdf</li>
-            <li>Import checklist.pdf</li>
-          </ul>
-        </section>
-        <section class="card">
-          <h3>${safe(t('ch_open_tasks'))}</h3>
-          ${openTasks.length
-            ? `<ul class="ci-rec-list compact">${openTasks.map(d => `<li><button type="button" class="ch-linkish" onclick="setRunTab('tasks');openBoardTask('${d.id}')">${safe(d.title)}</button></li>`).join('')}</ul>`
-            : `<p class="muted">${safe(t('ch_no_open_tasks'))}</p>`}
-        </section>
-      </div>
-      ${tip}
-      <button type="button" class="btn outline" onclick="openChannel('technical')">${safe(t('ch_back_channels'))}</button>
-    </section>`;
-  }
-
   function summaryHtml(c, partnerId, partner) {
     const run = TB.partnerRunFor(c, partnerId);
     const report = TB.demoMeetingSummary();
@@ -283,16 +225,15 @@
         <button type="button" class="btn outline" onclick="downloadMeetingSummary()">${safe(t('ch_ai_download'))}</button>
         <button type="button" class="btn outline" onclick="scheduleSummaryFollowup()">${safe(t('ch_ai_followup'))}</button>
       </div>
-      <button type="button" class="btn small outline" onclick="openChannel('technical')">${safe(t('ch_back_channels'))}</button>
+      <button type="button" class="btn small outline" onclick="openChannel('general')">${safe(t('ch_back_channels'))}</button>
     </section>`;
   }
 
   function render(c, partnerId, partner) {
     TB.ensureDemoChannels(c, partnerId);
-    if (!TB.isChannelId(activeChannel) && viewMode === 'channel') activeChannel = 'technical';
+    if (!TB.isChannelId(activeChannel) && viewMode === 'channel') activeChannel = 'general';
     let main = '';
     if (viewMode === 'summary') main = summaryHtml(c, partnerId, partner);
-    else if (viewMode === 'meetings') main = meetingsHtml(c, partnerId, partner);
     else main = threadHtml(c, partnerId, partner);
     return `<div class="ch-layout">
       ${sidebarHtml(c, partnerId, partner)}
@@ -322,9 +263,15 @@
     });
   };
 
+  /** The sample call and its summary belong to the example; a real company plans under Meetings & Trips. */
+  function realRun() {
+    const c = typeof ensureCase === 'function' ? ensureCase() : null;
+    const id = window.getRunPartnerId();
+    return !(c && id != null && TB.isDemoRun(c, id));
+  }
+
   window.openChannelMeetings = function () {
-    viewMode = 'meetings';
-    if (typeof window.renderPartnership === 'function') window.renderPartnership();
+    window.openPartnerTab('meetings', 'prep');
   };
 
   window.toggleChannelTranslate = function (id) {
@@ -404,8 +351,8 @@
       TB.markChannelRead(c, partnerId, activeChannel);
       replyToId = '';
       adaptPreview = null;
-      // Simulated partner reply on technical for demo feel
-      if (activeChannel === 'technical' && actor && actor.companySide === 'us') {
+      // Simulated partner reply, only in the example
+      if (TB.isDemoRun(c, partnerId) && activeChannel === 'technical' && actor && actor.companySide === 'us') {
         TB.addChannelMessage(c, partnerId, {
           channelId: 'technical',
           memberId: 'tm-siti',
@@ -436,7 +383,7 @@
       else if (cat === 'commercial') assigneeIds = ['tm-budi'];
       else assigneeIds = actor ? [actor.id] : [];
       assigneeIds = assigneeIds.filter(id => run.members.some(m => m.id === id));
-      const enText = (msg.translation && msg.translation.en) || (msg.lang === 'en' ? msg.text : TB.simulateChannelTranslation(msg.text, msg.lang, 'en'));
+      const enText = (msg.translation && msg.translation.en) || (!msg.lang || msg.lang === 'en' ? msg.text : TB.simulateChannelTranslation(msg.text, msg.lang, 'en'));
       const friday = /friday|jumat|freitag/i.test(msg.text + ' ' + enText);
       const title = String(enText).replace(/^please\s+/i, '').slice(0, 120) || t('ch_task_fallback');
       const task = TB.addBoardTask(c, partnerId, {
@@ -471,6 +418,7 @@
   };
 
   window.startWorkspaceCall = function () {
+    if (realRun()) { window.openPartnerTab('meetings', 'call'); return; }
     withChannels((c, partnerId) => {
       const actor = TB.actingMember(c, partnerId);
       callExtras = {

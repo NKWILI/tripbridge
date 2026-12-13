@@ -1,4 +1,4 @@
-/* PartPakt — Shared Workspace (journey step 9) and the demo plan badge.
+/* PartPakt — Partner Workspace after the agreement (journey step 6, see partner-space.js) and the demo plan badge.
  * Opens once Follow-up records a signed agreement or an active partnership.
  * Team, overview, shipments, documents and meeting notes. Payments are demo only.
  */
@@ -15,7 +15,6 @@
   let ownerLang = null;   // language before a member's was applied
   let memberLang = null;  // the member language the workspace applied
   let inviteModalOpen = false;
-  let lastAppliedActorId = null;
 
   const PLAN_KEYS = { free: 'plan_free', pass: 'plan_pass', annual: 'plan_annual', pro: 'plan_pro', intel: 'plan_intel' };
 
@@ -126,14 +125,16 @@
 
   const DEMO_LOCAL = ['127.0.0.1', 'localhost'].includes(location.hostname);
 
-  function emptyHtml(c) {
-    return `<div class="empty pr-empty">
-      <strong class="prun-empty-title">${safe(t('prun_locked_title'))}</strong>
-      ${safe(t('prun_locked_body'))}<br>
-      <button class="btn" style="margin-top:14px" onclick="go('followup')">${safe(t('prun_go_followup'))}</button>
-      ${DEMO_LOCAL ? `<p class="prun-demo-note">${safe(t('prun_demo_note'))}</p>
-        <button type="button" class="btn small outline" onclick="loadDemoPartnership()">${safe(t('prun_demo_load'))}</button>` : ''}
-    </div>`;
+  /** The current partner of the Partner Workspace, once the agreement with them is signed. */
+  function runnablePartnerId(c) {
+    const id = c && c.selectedPartners[0] != null ? Number(c.selectedPartners[0]) : null;
+    return id != null && TB.isRunUnlocked(c, id) ? id : null;
+  }
+
+  function demoLoadHtml() {
+    // Sample data never lands on a real company, so the button needs the fictional directory.
+    return DEMO_LOCAL && (window.companies || []).some(co => /FICTIONAL/.test(co.name)) ? `<div class="prun-demo-load"><p class="prun-demo-note">${safe(t('prun_demo_note'))}</p>
+        <button type="button" class="btn small outline" onclick="loadDemoPartnership()">${safe(t('prun_demo_load'))}</button></div>` : '';
   }
 
   /** Local demo only: a fictional partner in the target country with filled-in partnership data. */
@@ -145,6 +146,7 @@
     const partner = (window.companies || []).find(co => /FICTIONAL/.test(co.name) && co.country === target && Number(co.id) !== Number(c.selectedPartners[0] || -1))
       || (window.companies || []).find(co => /FICTIONAL/.test(co.name) && co.country === target);
     if (!partner) return;
+    c.selectedPartners = [partner.id, ...c.selectedPartners.filter(x => Number(x) !== Number(partner.id))];
     TB.seedDemoPartnership(c, partner.id, todayIso());
     runPartnerId = Number(partner.id);
     runTab = 'overview';
@@ -153,20 +155,6 @@
     window.renderPartnership();
     if (typeof renderJourneyGuide === 'function') renderJourneyGuide();
   };
-
-  function headHtml(c, ids, partner) {
-    const switcher = ids.length > 1
-      ? `<label class="prun-switch"><span>${safe(t('prun_partner'))}</span>
-          <select class="field" onchange="setRunPartner(this.value)">${ids.map(id => {
-            const co = resolveCompany(id);
-            return `<option value="${id}"${Number(id) === Number(runPartnerId) ? ' selected' : ''}>${safe(partnerName(co) || String(id))}</option>`;
-          }).join('')}</select></label>`
-      : '';
-    return `<div class="case-strip"><div>
-        <strong>${safe(c.companyName || t('mi_your_company'))} → ${safe(partnerName(partner))}</strong>
-        <div class="muted">${safe(partner ? partner.country : '')} · ${safe(t('fu_status'))}: ${safe(t('fu_pipe_' + ((c.partnerFollowUp[runPartnerId] || {}).partnershipStatus || 'agreement_signed')))}</div>
-      </div>${switcher}</div>`;
-  }
 
   function reasonText(r) {
     const vars = { ...r.vars };
@@ -290,20 +278,13 @@
     </li>`;
   }
 
-  function shipmentsHtml(c, partnerId) {
-    const run = TB.partnerRunFor(c, partnerId);
-    const dest = TB.importDestinationForCase ? TB.importDestinationForCase(c) : null;
-    const leadKey = dest === 'Indonesia' ? 'prun_sh_lead_to_id' : dest === 'Germany' ? 'prun_sh_lead_to_de' : 'prun_sh_lead';
+  /** Checklists from before orders had their own shipment papers. New ones belong to an order (orders.js). */
+  function looseShipmentsHtml(c, partnerId) {
+    const loose = TB.partnerRunFor(c, partnerId).shipments.filter(sh => !sh.orderId);
+    if (!loose.length) return '';
     return `<section class="card prun-shipments" aria-labelledby="prunShTitle">
-      <div class="prun-sec-head">
-        <h2 id="prunShTitle">${safe(t('prun_sh_title'))}</h2>
-        <button type="button" class="btn small" onclick="addShipment()">${safe(t('prun_sh_add'))}</button>
-      </div>
-      <p class="muted">${safe(t(leadKey))}</p> ${typeof window.tbLessonChip === 'function' ? `<div class="lx-chip-row">${window.tbLessonChip('p1')}</div>` : ''}
-      ${typeof window.tbExpertLine === 'function' ? window.tbExpertLine('first_shipment', 'ex_lead_shipment') : ''}
-      ${run.shipments.length
-        ? `<ul class="prun-sh-list">${run.shipments.map(sh => shipmentHtml(c, partnerId, sh)).join('')}</ul>`
-        : `<p class="prun-sh-empty">${safe(t('prun_sh_empty'))}</p>`}
+      <h2 id="prunShTitle">${safe(t('od_loose'))}</h2>
+      <ul class="prun-sh-list">${loose.map(sh => shipmentHtml(c, partnerId, sh)).join('')}</ul>
     </section>`;
   }
 
@@ -321,11 +302,7 @@
 
   /* ——— Shared Workspace navigation ——— */
 
-  const WORKSPACE_NAV = [
-    'overview', 'tasks', 'team', 'shipments', 'documents', 'meetings', 'agreements',
-    'culture', 'comms', 'knowledge', 'reports', 'log', 'quality'
-  ];
-  const LATER_NAV = ['knowledge', 'reports'];
+  const RUN_TABS = ['overview', 'tasks', 'team', 'shipments', 'documents', 'doclist', 'meetings', 'agreements', 'comms', 'log', 'quality'];
   let runTab = 'overview';
   let reminderPreviewOpen = false;
 
@@ -340,7 +317,7 @@
     return TB.actingMember(c, partnerId);
   }
 
-  /** Landing example companies and seeded demo runs get the six fictional colleagues. */
+  /** Only the example companies get the six fictional colleagues; seedDemoPartnership adds them itself. */
   function isExampleDemoCase(c) {
     if (!c) return false;
     if (typeof TB.isBerlinBrakeTechDemoCase === 'function' && TB.isBerlinBrakeTechDemoCase(c)) return true;
@@ -357,10 +334,10 @@
   }
 
   function prepareWorkspaceTeam(c, partnerId, partner) {
+    if (TB.syncWorkspaceLists(c)) save(c); // a case signed before the lists were joined
     const run = TB.partnerRunFor(c, partnerId);
     const hasDemoPeople = run.members.some(m => m.id === 'tm-markus');
-    const seededRun = (run.shipments || []).some(s => s.ref === 'SH-001');
-    if (!hasDemoPeople && (isExampleDemoCase(c) || seededRun)) {
+    if (!hasDemoPeople && isExampleDemoCase(c)) {
       TB.seedDemoTeam(c, partnerId, dayOffsetFn());
       save(c);
       return;
@@ -376,52 +353,24 @@
       save(c);
     }
     if (hasDemoPeople && TB.ensureDemoCulturalProfiles(c, partnerId)) save(c);
-    if (hasDemoPeople && TB.ensureDemoChannels && TB.ensureDemoChannels(c, partnerId, dayOffsetFn())) save(c);
-    if (hasDemoPeople && TB.ensureDemoOps && TB.ensureDemoOps(c, partnerId, dayOffsetFn())) save(c);
-  }
-
-  function workspaceNavHtml(c, partnerId) {
-    const run = TB.partnerRunFor(c, partnerId);
-    const boardStats = TB.boardTaskStats(c, partnerId, todayIso());
-    const counts = {
-      tasks: boardStats.overdue || boardStats.inProgress + boardStats.review,
-      shipments: run.shipments.reduce((n, sh) => n + TB.shipmentOpenItems(c, sh).length, 0),
-      documents: TB.runDocumentCatalog(c, todayIso()).filter(d => TB.runDocumentNeedsAttention(run.documents[d.id] || {}, todayIso())).length,
-      quality: run.quality.filter(q => q.status === 'open').length,
-      meetings: TB.meetingNotesOverdue(run, todayIso()).length + TB.boardDeadlines(c, partnerId, currentActor(c, partnerId), todayIso()).filter(d => d.overdue).length
-    };
-    return `<nav class="sw-nav" aria-label="${safe(t('title_partnership'))}">${WORKSPACE_NAV.map(id => {
-      const later = LATER_NAV.includes(id);
-      const n = counts[id] || 0;
-      return `<button type="button" class="sw-nav-btn${id === runTab ? ' is-on' : ''}${later ? ' is-later' : ''}" aria-current="${id === runTab ? 'page' : 'false'}" onclick="setRunTab('${id}')">
-        <span>${safe(t('sw_nav_' + id))}</span>${n ? `<span class="prun-tab-count">${n}</span>` : ''}${later ? `<span class="sw-later-tag">${safe(t('sw_later'))}</span>` : ''}
-      </button>`;
-    }).join('')}</nav>`;
+    if (TB.ensureDemoChannels && TB.ensureDemoChannels(c, partnerId, dayOffsetFn())) save(c);
+    if (TB.ensureDemoOps && TB.ensureDemoOps(c, partnerId, dayOffsetFn())) save(c);
   }
 
   function actorBarHtml(c, partnerId, partner) {
     const run = TB.partnerRunFor(c, partnerId);
     const actor = currentActor(c, partnerId);
     if (!actor) return '';
-    const companyLabel = actor.companySide === 'partner'
-      ? partnerName(partner)
-      : (c.companyName || t('mi_your_company'));
     return `<div class="sw-actor" role="group" aria-label="${safe(t('sw_acting_as'))}">
-      <div class="sw-actor-now">
-        <span class="sw-mono" aria-hidden="true">${safe(monogram(actor.name))}</span>
-        <div>
-          <span class="sw-actor-label">${safe(t('sw_acting_as'))}</span>
-          <strong>${safe(actor.name)}</strong>
-          <span class="muted">${safe(companyLabel)} · ${safe(t('sw_role_' + actor.role))}</span>
-        </div>
-      </div>
+      <span class="sw-mono small" aria-hidden="true">${safe(monogram(actor.name))}</span>
       <label class="sw-actor-switch">
-        <span class="sr-only">${safe(t('sw_switch_user'))}</span>
+        <span class="sw-actor-label">${safe(t('sw_acting_as'))}</span>
         <select class="field" onchange="setWorkspaceActor(this.value)">${run.members.map(m =>
           `<option value="${safe(m.id)}"${m.id === actor.id ? ' selected' : ''}>${safe(m.name)} — ${safe(m.companySide === 'partner' ? partnerName(partner) : (c.companyName || t('mi_your_company')))}</option>`
         ).join('')}</select>
       </label>
-      <p class="sw-demo-note">${safe(t('sw_switch_demo'))}</p>
+      <span class="muted">${safe(t('sw_role_' + actor.role))}</span>
+      ${runTab === 'team' ? `<p class="sw-demo-note">${safe(t('sw_switch_demo'))}</p>` : ''}
     </div>`;
   }
 
@@ -444,18 +393,29 @@
     if (entry.action === 'library_uploaded') return t('sw_act_library_uploaded', { name });
     if (entry.action === 'library_reviewed') return t('sw_act_library_reviewed', { name });
     if (entry.action === 'order_created') return t('sw_act_order_created', { name });
-    if (entry.action === 'order_advanced') return t('sw_act_order_advanced', { name });
+    if (entry.action === 'order_advanced' || entry.action === 'order_anyway') {
+      // "PO-001|transit|2": order, step reached, papers missing. Older entries: "PO-001 → transit".
+      const [ref, stage, n] = name.split(/ → |\|/);
+      return t('sw_act_' + entry.action, { name: ref, stage: TB.PO_STAGES.includes(stage) ? t('ops_stage_' + stage) : stage || '', n });
+    }
     if (entry.action === 'order_issue') return t('sw_act_order_issue', { name });
     if (entry.action === 'agreement_approved') return t('sw_act_agreement_approved', { name });
     if (entry.action === 'agreement_signed') return t('sw_act_agreement_signed', { name });
     return entry.action;
   }
 
-  function laterPanelHtml(id) {
-    return `<section class="card sw-later" aria-labelledby="swLaterTitle">
-      <h2 id="swLaterTitle">${safe(t('sw_nav_' + id))}</h2>
-      <p class="muted">${safe(t('sw_later_body'))}</p>
-      <p class="sw-demo-note">${safe(t('sw_later_demo'))}</p>
+  function activityHtml(run, actor, max) {
+    const activity = TB.activityForMember(run, actor).slice(0, max);
+    return `<section class="card sw-activity" aria-labelledby="swActTitle">
+      <h2 id="swActTitle">${safe(t('sw_activity_title'))}</h2>
+      ${activity.length
+        ? `<ul class="sw-activity-list">${activity.map(e => {
+          const who = run.members.find(m => m.id === e.memberId);
+          return `<li><span class="sw-mono small">${safe(monogram(who ? who.name : '?'))}</span>
+            <div><strong>${safe(who ? who.name : t('sw_someone'))}</strong> ${safe(activityText(e))}
+            <span class="muted">${safe(fmtDay(String(e.at).slice(0, 10)))}</span></div></li>`;
+        }).join('')}</ul>`
+        : `<p class="muted">${safe(t('sw_activity_empty'))}</p>`}
     </section>`;
   }
 
@@ -465,7 +425,6 @@
     const status = (c.partnerFollowUp[partnerId] || {}).partnershipStatus || 'agreement_signed';
     const doneMs = TB.RUN_MILESTONES.filter(id => run.milestones[id].status === 'done').length;
     const alerts = TB.runAlerts(c, partnerId, state.meetings || [], todayIso()).slice(0, 4);
-    const activity = TB.activityForMember(run, actor).slice(0, 6);
     const products = (c.caseProducts || []).map(p => p.label || p.id).filter(Boolean).join(', ') || (c.products || []).join(', ');
     const canInvite = TB.memberCanInvite(actor);
     return `<div class="sw-overview">
@@ -509,7 +468,6 @@
           : ''}
         ${(() => {
           if (!TB.ensureDemoOps || !TB.orderStats) return '';
-          TB.ensureDemoOps(c, partnerId, dayOffsetFn());
           const s = TB.orderStats(c, partnerId);
           return `<section class="card" aria-labelledby="swOpsTitle">
             <h2 id="swOpsTitle">${safe(t('ops_orders_title'))}</h2>
@@ -524,23 +482,7 @@
           </section>`;
         })()}
       </div>
-      <section class="card sw-activity" aria-labelledby="swActTitle">
-        <h2 id="swActTitle">${safe(t('sw_activity_title'))}</h2>
-        ${activity.length
-          ? `<ul class="sw-activity-list">${activity.map(e => {
-            const who = run.members.find(m => m.id === e.memberId);
-            return `<li><span class="sw-mono small">${safe(monogram(who ? who.name : '?'))}</span>
-              <div><strong>${safe(who ? who.name : t('sw_someone'))}</strong> ${safe(activityText(e))}
-              <span class="muted">${safe(fmtDay(String(e.at).slice(0, 10)))}</span></div></li>`;
-          }).join('')}</ul>`
-          : `<p class="muted">${safe(t('sw_activity_empty'))}</p>`}
-      </section>
-      <div class="sw-quick">
-        ${canInvite ? `<button type="button" class="btn" onclick="openInviteColleague()">${safe(t('sw_invite'))}</button>` : ''}
-        <button type="button" class="btn outline" onclick="setRunTab('tasks')">${safe(t('sw_nav_tasks'))}</button>
-        <button type="button" class="btn outline" onclick="setRunTab('meetings')">${safe(t('sw_nav_meetings'))}</button>
-        <button type="button" class="btn outline" onclick="setRunTab('team')">${safe(t('sw_nav_team'))}</button>
-      </div>
+      ${activityHtml(run, actor, 6)}
     </div>`;
   }
 
@@ -554,17 +496,6 @@
       <p class="muted">${safe(t('sw_agreements_lead'))}</p>
       <p><span class="sw-status-badge">${safe(t('fu_pipe_' + status))}</span></p>
     </section>${milestonesHtml(c, partnerId)}`;
-  }
-
-  function cultureLinkHtml(c, partnerId, partner) {
-    if (window.TBCultureTips && window.TBCultureTips.workspacePanelHtml) {
-      return window.TBCultureTips.workspacePanelHtml(c, partnerId, partner);
-    }
-    return `<section class="card" aria-labelledby="swCulTitle">
-      <h2 id="swCulTitle">${safe(t('sw_nav_culture'))}</h2>
-      <p class="muted">${safe(t('sw_culture_lead'))}</p>
-      <button type="button" class="btn" onclick="go('culture')">${safe(t('sw_open_culture'))}</button>
-    </section>`;
   }
 
   function teamLimitInfo() {
@@ -698,45 +629,17 @@
     </div>`;
   }
 
-  function documentsHtml(c, partnerId) {
-    const run = TB.partnerRunFor(c, partnerId);
-    const g = guided();
-    const docs = TB.runDocumentCatalog(c, todayIso());
-    if (!docs.length) return `<section class="card"><p class="muted">${safe(t('prun_sh_no_direction'))}</p></section>`;
-    return `<section class="card prun-docs" aria-labelledby="prunDocsTitle">
-      <h2 id="prunDocsTitle">${safe(t('prun_docs_title'))}</h2>
-      <p class="muted">${safe(t(g ? 'prun_docs_lead_guided' : 'prun_docs_lead'))}</p>
-      <ul class="prun-items">${docs.map(d => {
-        const doc = run.documents[d.id] || {};
-        const raw = TB.runDocumentStatus(doc, todayIso());
-        // Travel documents never read "valid": entry rules ask for a minimum remaining validity per trip.
-        const status = d.personal && raw === 'valid' ? 'check' : raw;
-        const note = t(d.noteKey);
-        const noteHtml = g ? `<p class="prun-item-note">${safe(note)}</p>`
-          : `<details class="prun-item-more"><summary>${safe(t('prun_why'))}</summary><p class="prun-item-note">${safe(note)}</p></details>`;
-        return `<li class="prun-item prun-doc is-${status}">
-          <div class="prun-item-text">
-            <strong>${safe(t(d.labelKey))}</strong>
-            <span class="prun-doc-owner">${safe(t('prun_doc_owner_' + d.owner))}</span>
-            ${noteHtml}
-            ${d.source ? `<span class="prun-item-src">${safe(t('prun_source'))}: ${sourceLink(d.source)}</span>` : ''}
-          </div>
-          <div class="prun-doc-controls">
-            <span class="prun-doc-status">${safe(t((d.registration ? 'prun_reg_status_' : 'prun_doc_status_') + status))}</span>
-            <label class="prun-inline"><span>${safe(t(d.registration ? 'prun_doc_recheck' : 'prun_doc_expiry'))}</span>
-              <input type="date" class="field" value="${safe(doc.expiry || '')}" ${doc.notNeeded ? 'disabled' : ''} onchange="setRunDocumentField('${d.id}','expiry',this.value)"></label>
-            ${d.conditional ? `<label class="prun-check"><input type="checkbox" ${doc.notNeeded ? 'checked' : ''} onchange="setRunDocumentField('${d.id}','notNeeded',this.checked)"> ${safe(t('prun_doc_not_needed'))}</label>` : ''}
-          </div>
-        </li>`;
-      }).join('')}</ul>
-    </section>`;
-  }
-
   function qualityHtml(c, partnerId) {
     const run = TB.partnerRunFor(c, partnerId);
     const g = guided();
     const fields = ['problem', 'cause', 'fix', 'prevent'];
     const shipRefs = run.shipments.map(sh => sh.ref);
+    // Reported on an order: the way back to it.
+    const orderLine = q => {
+      const o = q.orderId && run.purchaseOrders.find(x => x.id === q.orderId);
+      const facts = [q.type ? t('ops_issue_type_' + q.type) : '', q.quantity ? `${t('ops_issue_qty')}: ${q.quantity}` : ''].filter(Boolean).join(' · ');
+      return o || facts ? `<p class="prun-item-note">${o ? `<button type="button" class="linklike" onclick="openPartnerTab('orders','orders');openOrder('${safe(o.id)}')">${safe(o.ref)}</button> ` : ''}${safe(facts)}</p>` : '';
+    };
     return `<section class="card prun-quality" aria-labelledby="prunQTitle">
       <div class="prun-sec-head">
         <h2 id="prunQTitle">${safe(t('prun_q_title'))}</h2>
@@ -752,6 +655,7 @@
             <input type="text" class="field" maxlength="60" list="prunShipRefs" value="${safe(q.shipmentRef)}" onchange="updateQualityField('${q.id}','shipmentRef',this.value)"></label>
           ${segHtml(TB.QUALITY_STATUSES.map(v => ({ value: v, label: t('prun_q_status_' + v) })), q.status, v => `updateQualityField('${q.id}','status','${v}')`, t('prun_q_title'))}
         </div>
+        ${orderLine(q)}
         ${fields.map(f => `<label class="prun-q-field"><span>${safe(t('prun_q_' + f))}</span>
           ${g ? `<small class="prun-item-note">${safe(t('prun_q_' + f + '_help'))}</small>` : ''}
           <textarea class="field" rows="2" maxlength="1000" onchange="updateQualityField('${q.id}','${f}',this.value)">${safe(q[f])}</textarea></label>`).join('')}
@@ -768,6 +672,10 @@
     const notes = TB.notesForMember(run, actor);
     const g = guided();
     const today = todayIso();
+    // One list: a completed meeting without a note is offered here, its note keeps the link to the meeting.
+    const meetings = (state.meetings || []).filter(m => TB.meetingBelongsToCase(m, c.id) && Number(m.companyId) === Number(partnerId));
+    const meetingName = n => { const m = n.meetingId != null && meetings.find(x => String(x.id) === String(n.meetingId)); return m ? m.title || m.objective || '' : ''; };
+    const unwritten = meetings.filter(m => m.status === 'Completed' && !run.notes.some(n => String(n.meetingId) === String(m.id)));
     const ownerOpts = TB.MEETING_NOTE_OWNERS.map(v => ({ value: v, label: t('prun_mn_owner_' + v, { partner: partnerName(partner) }) }));
     return `<section class="card prun-notes" aria-labelledby="prunMnTitle">
       <div class="prun-sec-head">
@@ -775,6 +683,8 @@
         <button type="button" class="btn small" onclick="addMeetingNoteUi()">${safe(t('prun_mn_add'))}</button>
       </div>
       <p class="muted">${safe(t(g ? 'prun_mn_lead_guided' : 'prun_mn_lead', { partner: partnerName(partner) }))}</p>
+      ${unwritten.length ? `<ul class="prun-mn-open">${unwritten.map(m => `<li><span>${safe([fmtDay(m.date), m.title || m.objective].filter(Boolean).join(' · '))}</span>
+        <button type="button" class="btn small outline" onclick="createOutcomeFromMeeting('${safe(m.id)}')">${safe(t('fu_record_outcome'))}</button></li>`).join('')}</ul>` : ''}
       ${notes.length ? `<ul class="prun-q-list">${notes.map(n => {
         const late = n.next && !n.done && n.due && n.due < today;
         const vis = n.visibility === 'private' ? 'private' : 'shared';
@@ -783,14 +693,15 @@
           <label class="prun-inline"><span>${safe(t('prun_mn_date'))}</span>
             <input type="date" class="field" value="${safe(n.date)}" onchange="updateMeetingNoteField('${n.id}','date',this.value)"></label>
           <span class="sw-vis-badge is-${vis}">${safe(t('sw_vis_' + vis))}</span>
+          ${meetingName(n) ? `<strong>${safe(meetingName(n))}</strong>` : ''}
           ${late ? `<span class="prun-note-late">${safe(t('prun_mn_late'))}</span>` : ''}
         </div>
         <label class="prun-q-field"><span>${safe(t('prun_mn_agreed'))}</span>
-          <small class="prun-item-note">${safe(t('prun_mn_agreed_help'))}</small>
-          <textarea class="field" rows="2" maxlength="1000" onchange="updateMeetingNoteField('${n.id}','agreed',this.value)">${safe(n.agreed)}</textarea></label>
+          ${vis === 'shared' ? `<small class="prun-item-note">${safe(t('prun_mn_agreed_help'))}</small>` : ''}
+          <textarea class="field" rows="2" maxlength="6000" onchange="updateMeetingNoteField('${n.id}','agreed',this.value)">${safe(n.agreed)}</textarea></label>
         <label class="prun-q-field"><span>${safe(t('prun_mn_next'))}</span>
           ${g ? `<small class="prun-item-note">${safe(t('prun_mn_next_help'))}</small>` : ''}
-          <textarea class="field" rows="2" maxlength="500" onchange="updateMeetingNoteField('${n.id}','next',this.value)">${safe(n.next)}</textarea></label>
+          <textarea class="field" rows="2" maxlength="1000" onchange="updateMeetingNoteField('${n.id}','next',this.value)">${safe(n.next)}</textarea></label>
         <div class="prun-q-head">
           <div class="prun-inline"><span>${safe(t('prun_mn_owner'))}</span>
             ${segHtml(ownerOpts, n.owner, v => `updateMeetingNoteField('${n.id}','owner','${v}')`, t('prun_mn_owner'))}</div>
@@ -825,11 +736,13 @@
   }
 
   window.setRunTab = function (id) {
-    if (!WORKSPACE_NAV.includes(id)) return;
+    if (!RUN_TABS.includes(id)) return;
     runTab = id;
     inviteModalOpen = false;
     window.renderPartnership();
   };
+
+  window.getRunTab = () => runTab;
 
   window.toggleReminderPreview = function () {
     reminderPreviewOpen = !reminderPreviewOpen;
@@ -843,35 +756,35 @@
     if (byId('prunPageTitle')) byId('prunPageTitle').textContent = t('title_partnership');
     if (byId('prunPageLead')) byId('prunPageLead').textContent = t('prun_lead');
     const strip = byId('prunCaseStrip');
-    const ids = c ? TB.runPartnerIds(c) : [];
-    if (!ids.length) {
-      if (strip) strip.innerHTML = '';
-      node.innerHTML = emptyHtml(c);
+    if (strip) strip.innerHTML = '';
+    runPartnerId = runnablePartnerId(c);
+    if (runPartnerId == null) {
+      const space = window.TBPartnerSpace;
+      node.innerHTML = !space || space.partnerId(c) == null ? '' : runTab === 'overview' ? space.overviewHtml(c) + demoLoadHtml()
+        : runTab === 'doclist' ? window.TBDocList.html(c, space.partnerId(c)) : space.lockedHtml();
       return;
     }
-    if (runPartnerId == null || !ids.includes(Number(runPartnerId))) runPartnerId = ids[0];
     const partner = resolveCompany(runPartnerId);
     prepareWorkspaceTeam(c, runPartnerId, partner);
     if (window.TBBoard && window.TBBoard.setPartnerId) window.TBBoard.setPartnerId(runPartnerId);
-    if (strip) strip.innerHTML = headHtml(c, ids, partner);
     if (window.TBDocuments && window.TBDocuments.sync && window.TBDocuments.sync(c, runPartnerId, partner)) save(c);
     if (partnerPreview) {
       node.innerHTML = previewHtml(c, runPartnerId, partner);
       return;
     }
     let body;
-    if (LATER_NAV.includes(runTab)) body = laterPanelHtml(runTab);
-    else if (runTab === 'shipments') {
-      body = (window.TBOps && window.TBOps.ordersHtml
-        ? window.TBOps.ordersHtml(c, runPartnerId, partner, shipmentsHtml(c, runPartnerId))
-        : shipmentsHtml(c, runPartnerId)) + glossaryHtml(c);
+    if (runTab === 'shipments') {
+      body = window.TBOrders.html(c, runPartnerId, looseShipmentsHtml(c, runPartnerId)) + glossaryHtml(c);
     }
     else if (runTab === 'documents') {
       body = (window.TBOps && window.TBOps.documentsHtml ? window.TBOps.documentsHtml(c, runPartnerId, partner) : '')
-        + (window.TBDocuments ? window.TBDocuments.storageHtml(c, runPartnerId, guided()) : '')
-        + documentsHtml(c, runPartnerId) + glossaryHtml(c);
+        + (window.TBDocuments ? window.TBDocuments.storageHtml(c, runPartnerId, guided()) : '') + glossaryHtml(c);
     }
-    else if (runTab === 'log') body = window.TBDocuments.logHtml(c, runPartnerId, guided());
+    else if (runTab === 'doclist') body = window.TBDocList.html(c, runPartnerId);
+    else if (runTab === 'log') {
+      body = activityHtml(TB.partnerRunFor(c, runPartnerId), currentActor(c, runPartnerId), Infinity)
+        + window.TBDocuments.logHtml(c, runPartnerId, guided());
+    }
     else if (runTab === 'quality') body = qualityHtml(c, runPartnerId);
     else if (runTab === 'meetings') {
       body = (window.TBCultureTips && window.TBCultureTips.tipHtml
@@ -882,14 +795,15 @@
         + calendarHtml();
     }
     else if (runTab === 'agreements') body = agreementsHtml(c, runPartnerId, partner);
-    else if (runTab === 'culture') body = cultureLinkHtml(c, runPartnerId, partner);
     else if (runTab === 'team') body = teamHtml(c, runPartnerId, partner);
-    else if (runTab === 'tasks') body = window.TBBoard && window.TBBoard.render ? window.TBBoard.render(c, runPartnerId, partner) : laterPanelHtml('tasks');
-    else if (runTab === 'comms') body = window.TBChannels && window.TBChannels.render ? window.TBChannels.render(c, runPartnerId, partner) : laterPanelHtml('comms');
-    else body = overviewHtml(c, runPartnerId, partner);
-    node.innerHTML = planBannerHtml()
-      + actorBarHtml(c, runPartnerId, partner)
-      + `<div class="sw-layout">${workspaceNavHtml(c, runPartnerId)}<div class="prun-panel sw-panel" role="tabpanel">${body}</div></div>`;
+    else if (runTab === 'tasks') body = window.TBBoard && window.TBBoard.render ? window.TBBoard.render(c, runPartnerId, partner) : '';
+    else if (runTab === 'comms') body = window.TBChannels && window.TBChannels.render ? window.TBChannels.render(c, runPartnerId, partner) : '';
+    else body = (window.TBPartnerSpace ? window.TBPartnerSpace.overviewHtml(c) : '') + overviewHtml(c, runPartnerId, partner);
+    // Acting as another member is a demo feature: everywhere in an example, otherwise only on Team.
+    const people = runTab === 'team' || TB.isDemoRun(c, runPartnerId);
+    node.innerHTML = (runTab === 'overview' ? planBannerHtml() : '')
+      + (people ? actorBarHtml(c, runPartnerId, partner) : '')
+      + `<div class="prun-panel sw-panel">${body}</div>`;
   };
 
   /* ——— Actions ——— */
@@ -908,6 +822,8 @@
   };
 
   window.setRunPartner = function (id) {
+    const c = ac();
+    if (c) c.selectedPartners = [Number(id), ...c.selectedPartners.filter(x => Number(x) !== Number(id))];
     runPartnerId = Number(id);
     openShipmentId = null;
     reminderPreviewOpen = false;
@@ -930,14 +846,6 @@
     });
   };
 
-  window.addShipment = function () {
-    withRun(c => {
-      const sh = TB.addRunShipment(c, runPartnerId, {});
-      openShipmentId = sh.id;
-      toast(t('toast_prun_sh_added', { ref: sh.ref }));
-    });
-  };
-
   window.toggleShipment = function (id) {
     openShipmentId = openShipmentId === id ? null : id;
     window.renderPartnership();
@@ -953,10 +861,6 @@
 
   window.setRunReminderChannel = function (channel) {
     withRun(c => !!TB.setReminderChannel(c, runPartnerId, channel));
-  };
-
-  window.setRunDocumentField = function (docId, field, value) {
-    withRun(c => !!TB.setRunDocument(c, runPartnerId, docId, field, value));
   };
 
   window.addQualityEntryUi = function () {
@@ -1077,7 +981,7 @@
     const docs = TB.runDocumentCatalog(c, todayIso()).map(d => {
       const doc = view.documents[d.id];
       if (!doc) return '';
-      const status = t((d.registration ? 'prun_reg_status_' : 'prun_doc_status_') + doc.status);
+      const status = doc.available && doc.status === 'missing' ? t('dl_pv_available') : t((d.registration ? 'prun_reg_status_' : 'prun_doc_status_') + doc.status);
       return `<li><span>${safe(t(d.labelKey))}</span> <span class="prun-pv-meta">${safe(status)}${doc.expiry ? ' · ' + safe(fmtDay(doc.expiry)) : ''}</span>
         ${g ? `<p class="prun-item-note">${safe(t(d.noteKey))}</p>` : ''}</li>`;
     }).join('');
@@ -1128,7 +1032,6 @@
   function applyMemberPresentation(member) {
     if (!member) return;
     if (ownerLang == null || state.lang !== memberLang) ownerLang = state.lang || 'en';
-    lastAppliedActorId = member.id;
     memberLang = member.lang || 'en';
     if (state.lang !== memberLang) window.setLang(memberLang);
     if (window.TBPresentation) window.TBPresentation.applyProfileToDom(member.presentation || 'de_compact');
@@ -1231,19 +1134,16 @@
     if (currentPage !== 'partnership') {
       partnerPreview = false;
       inviteModalOpen = false;
-      lastAppliedActorId = null;
-      if (ownerLang != null) restoreOwnerPresentation();
+      // A member's language stays on every tab of the workspace and ends when the user leaves it.
+      if (!window.TBPartnerSpace.PAGES.includes(currentPage) && ownerLang != null) restoreOwnerPresentation();
     }
     renderPlanBadge();
     if (currentPage === 'partnership') {
       const c = ac();
-      const ids = c ? TB.runPartnerIds(c) : [];
-      if (ids.length) {
-        if (runPartnerId == null || !ids.includes(Number(runPartnerId))) runPartnerId = ids[0];
+      runPartnerId = runnablePartnerId(c);
+      if (runPartnerId != null) {
         const partner = resolveCompany(runPartnerId);
         prepareWorkspaceTeam(c, runPartnerId, partner);
-        const actor = currentActor(c, runPartnerId);
-        if (actor && actor.id !== lastAppliedActorId) applyMemberPresentation(actor);
       }
       window.renderPartnership();
     }

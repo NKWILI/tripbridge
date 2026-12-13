@@ -1239,11 +1239,11 @@ assert(fuSnap.followUpTasks.some(t => TB.normalizeFollowActionStatus(t.status) =
 assert(fuSnap.partnerFollowUp[1].partnershipStatus !== 'agreement_signed', 'No agreement automatically marked signed');
 
 // ——— Partnership Journey Guide progress ———
-assert(Array.isArray(TB.JOURNEY_STEPS) && TB.JOURNEY_STEPS.length === 9, 'Journey has nine steps (step 9: Run the partnership)');
+assert(Array.isArray(TB.JOURNEY_STEPS) && TB.JOURNEY_STEPS.map(x => x.id).join() === 'setup,market,trade,partners,readiness,partnership', 'Journey has six steps; the last one is the Partner Workspace');
 const jEmpty = TB.journeyProgressForCase(null, [], { onboardingComplete: false, currentPage: 'dashboard' });
 assert(jEmpty.currentStepId === 'setup', 'Without a case, journey starts at Company Setup');
 assert(jEmpty.steps.every(s => s.status === 'pending' || s.status === 'current' || s.status === 'locked'), 'Empty journey has no completed steps from page visits');
-assert(jEmpty.steps[8].status === 'locked' && jEmpty.totalCount === 8, 'Run the partnership is locked and not counted before an agreement');
+assert(jEmpty.steps[5].status === 'locked' && jEmpty.totalCount === 6 && jEmpty.workspace === null, 'Partner Workspace is locked until a partner is shortlisted');
 assert(jEmpty.steps[0].status === 'current', 'Setup is current before case exists');
 assert(jEmpty.viewingStepId === null && !jEmpty.steps.some(s => s.isViewing), 'Overview is not shown as viewing a journey step');
 
@@ -1293,21 +1293,37 @@ assert(jp.steps.find(s => s.id === 'trade').status === 'completed', 'Trade compl
 assert(jp.steps.find(s => s.id === 'partners').status === 'completed', 'Partners complete after shortlist');
 assert(jp.steps.find(s => s.id === 'readiness').status === 'completed', 'Readiness completes after assessment answer (not legal verification)');
 
-const onlineOnly = [
-  { id: 1, caseId: jCase.id, companyId: 1, format: 'online', status: 'Confirmed', date: '2026-07-01' }
-];
-jCase.meetings = [1];
-jp = TB.journeyProgressForCase(jCase, onlineOnly, { onboardingComplete: true, currentPage: 'itinerary' });
-assert(jp.steps.find(s => s.id === 'meetings').status === 'completed', 'Communication completes after meetings exist');
-assert(jp.tripOptional === true, 'Trip is optional for online-only meetings');
-assert(jp.steps.find(s => s.id === 'itinerary').status === 'optional', 'Trip step shows optional/skipped for online-only path');
+assert(jp.currentStepId === 'partnership' && jp.steps[5].status === 'current', 'Partner Workspace is next after the readiness answer');
+assert(jp.workspace.stage === 'contact' && jp.workspace.tab === 'chat', 'Workspace: first contact comes first');
 
 const inPerson = [
   { id: 2, caseId: jCase.id, companyId: 1, format: 'in_person', status: 'Confirmed', date: '2026-08-01', location: 'Jakarta' }
 ];
-jp = TB.journeyProgressForCase(jCase, inPerson, { onboardingComplete: true, currentPage: 'itinerary' });
-assert(jp.tripOptional === false, 'Trip is not optional when in-person meeting exists');
-assert(jp.steps.find(s => s.id === 'itinerary').status === 'completed', 'Trip completes when confirmed in-person meeting exists');
+['meetings', 'itinerary', 'followup', 'partnership'].forEach(page => {
+  jp = TB.journeyProgressForCase(jCase, inPerson, { onboardingComplete: true, currentPage: page });
+  assert(jp.viewingStepId === 'partnership', 'Page ' + page + ' belongs to the Partner Workspace step');
+});
+assert(jp.workspace.tab === 'meetings' && jp.workspace.sub === 'results', 'Workspace: after contact, record a meeting result');
+assert(TB.workspaceNext(jCase, [{ ...inPerson[0], companyId: 7 }]).tab === 'chat', 'Workspace: a meeting with another partner does not count');
+TB.partnerFollowUpFor(jCase, 1).outcomes.push({ id: 'o1', date: '2026-08-01' });
+assert(TB.workspaceNext(jCase, inPerson).stage === 'agree', 'Workspace: after a result, the agreement is next');
+{
+  const run = JSON.parse(JSON.stringify(jCase));
+  TB.setPartnershipStatus(run, 1, 'agreement_signed');
+  assert(TB.workspaceNext(run, inPerson).stage === 'run' && TB.workspaceNext(run, inPerson).tab === 'orders', 'Workspace: after signing, orders are next');
+  assert(TB.journeyProgressForCase(run, inPerson, {}).steps[5].status === 'current', 'Workspace step is not done before the first shipment');
+  TB.setRunMilestone(run, 1, 'first_shipment', 'status', 'done');
+  assert(TB.journeyProgressForCase(run, inPerson, {}).steps[5].status === 'completed', 'Workspace step is done with the first shipment');
+  // A real company never gets sample orders, and samples stored by earlier versions are removed.
+  assert(!TB.isDemoRun(run, 1) && TB.ensureDemoOps(run, 1) === false && TB.purchaseOrdersFor(run, 1).length === 0, 'Real run: no sample orders');
+  const own = TB.addPurchaseOrder(run, 1, { productId: 'brake_pads', quantity: 5 });
+  TB.seedDemoTeam(run, 1);
+  TB.ensureDemoOps(run, 1);
+  assert(TB.purchaseOrdersFor(run, 1).some(o => /^po-demo/.test(o.id)), 'Demo run: sample orders are seeded');
+  run.partnerRun[1].members = run.partnerRun[1].members.filter(m => m.id !== 'tm-markus');
+  run.partnerRun[1].purchaseOrders.push(own);
+  assert(TB.ensureDemoOps(run, 1) === true && TB.purchaseOrdersFor(run, 1).map(o => o.id).join() === own.id, 'Real run: stored samples are removed, own orders stay');
+}
 
 const jCaseB = TB.createCase({
   companyName: 'Bandung Filters',
@@ -1884,7 +1900,7 @@ assert(/Vertrag unterzeichnet/.test(I18N.de.rx_later_hidden_one), 'DE later-stag
     const items = (c.partnerReadiness[id].items || []).filter(i => i.category !== 'post_appointment');
     assert(items.length > 0 && items.every(i => !['verified', 'reviewed'].includes(i.status)), `Example ${dir}: readiness answered, nothing marked verified`);
     assert(TB.documentRequestsForPartner(c, id).length > 0, `Example ${dir}: document requests drafted from the open gaps`);
-    assert(c.partnerRun[id] && c.partnerRun[id].shipments.length === 2, `Example ${dir}: running partnership seeded`);
+    assert(c.partnerRun[id] && c.partnerRun[id].shipments.length === 3, `Example ${dir}: running partnership seeded`);
     assert(!c.tradePreparation.hsCode && !Object.keys(c.tradePreparation.byProduct || {}).some(k => c.tradePreparation.byProduct[k].hsCode), `Example ${dir}: no customs code proposed on the user's behalf`);
     assert(!c.contactName && !c.contactEmail, `Example ${dir}: no personal contact data`);
   }
@@ -1947,15 +1963,13 @@ assert(/Vertrag unterzeichnet/.test(I18N.de.rx_later_hidden_one), 'DE later-stag
 
 // ——— Run the partnership (step 9) ———
 {
-  assert(TB.normalizeDemoPlan('nonsense') === 'free' && TB.planIncludesRun('annual') && TB.planIncludesRun('pro') && !TB.planIncludesRun('pass'), 'Run: demo plan defaults to free; Annual and Pro include Shared Workspace');
+  assert(TB.normalizeDemoPlan('nonsense') === 'free' && TB.planIncludesRun('annual') && TB.planIncludesRun('pro') && !TB.planIncludesRun('pass'), 'Run: demo plan defaults to free; Annual and Pro include the Partner Workspace after signing');
   const pads = TB.normalizeProductEntry({ id: 'brake_pads' });
   const deId = TB.createCase({ companyName: 'Run DE', objective: 'find_distributor', originCountry: 'Germany', targetCountry: 'Indonesia', caseProducts: [pads], products: [pads] });
   TB.ensureCaseShape(deId);
   assert(!TB.isRunUnlocked(deId, 1), 'Run: locked before any agreement');
   TB.setPartnershipStatus(deId, 1, 'agreement_signed');
   assert(TB.isRunUnlocked(deId, 1) && TB.runPartnerIds(deId).includes(1), 'Run: unlocked once the agreement is signed');
-  const jp = TB.journeyProgressForCase(deId, [], { currentPage: 'partnership' });
-  assert(jp.steps[8].status !== 'locked' && jp.totalCount === 9, 'Run: step 9 counts once unlocked');
 
   const sh = TB.addRunShipment(deId, 1, { shipDate: '2027-02-01', clearanceDate: '2027-03-01' });
   const idKeys = TB.shipmentChecklist(deId, sh).map(i => i.key);
@@ -2047,7 +2061,7 @@ assert(/Vertrag unterzeichnet/.test(I18N.de.rx_later_hidden_one), 'DE later-stag
   assert(/^mn-/.test(mn.id) && TB.partnershipHealth(de, 5, [], '2027-01-10').reasons.some(r => r.key === 'prun_reason_note_due' && r.vars.count === 1), 'Gaps: an overdue next step from a meeting note needs attention');
   TB.updateMeetingNote(de, 5, mn.id, 'done', true);
   assert(!TB.partnershipHealth(de, 5, [], '2027-01-10').reasons.some(r => r.key === 'prun_reason_note_due'), 'Gaps: a next step marked done no longer needs attention');
-  assert(TB.updateMeetingNote(de, 5, mn.id, 'owner', 'boss') === null && TB.updateMeetingNote(de, 5, mn.id, 'colour', 'x') === null && TB.updateMeetingNote(de, 5, mn.id, 'agreed', 'x'.repeat(2000)).agreed.length === 1000, 'Gaps: meeting notes accept known fields and owners only, text is capped');
+  assert(TB.updateMeetingNote(de, 5, mn.id, 'owner', 'boss') === null && TB.updateMeetingNote(de, 5, mn.id, 'colour', 'x') === null && TB.updateMeetingNote(de, 5, mn.id, 'agreed', 'x'.repeat(7000)).agreed.length === 6000, 'Gaps: meeting notes accept known fields and owners only, text is capped');
   const noteContact = TB.createCase({ companyName: 'GA notes', objective: 'find_distributor', originCountry: 'Germany', targetCountry: 'Indonesia', caseProducts: [pads], products: [pads] });
   TB.ensureCaseShape(noteContact);
   TB.addMeetingNote(noteContact, 7, { date: '2026-11-20' });
@@ -2069,7 +2083,7 @@ assert(/Vertrag unterzeichnet/.test(I18N.de.rx_later_hidden_one), 'DE later-stag
     const keys = h.reasons.map(r => r.key);
     assert(TB.isRunUnlocked(dc, pid) && h.status === 'attention', 'Demo data (' + origin + '): partnership unlocked and needs attention');
     assert(keys.includes('prun_reason_milestone_late') && keys.includes('prun_reason_shipment_open') && keys.includes('prun_reason_quality_open') && keys.some(k => /_soon$|_expired$/.test(k) && /doc|reg/.test(k)), 'Demo data (' + origin + '): every kind of warning is shown');
-    assert(TB.partnerRunFor(dc, pid).shipments.length === 2 && TB.runAlerts(dc, pid, [], '2026-12-12').length > 0, 'Demo data (' + origin + '): shipments and alerts present');
+    assert(TB.partnerRunFor(dc, pid).shipments.length === 3 && TB.runAlerts(dc, pid, [], '2026-12-12').length > 0, 'Demo data (' + origin + '): shipments and alerts present');
     assert(keys.includes('prun_reason_note_due') && TB.partnerRunFor(dc, pid).notes.length === 1, 'Demo data (' + origin + '): a meeting note with an overdue next step');
   }
 }
@@ -2308,7 +2322,7 @@ assert(/Vertrag unterzeichnet/.test(I18N.de.rx_later_hidden_one), 'DE later-stag
   assert(lib.length >= 6 && lib.some(d => /Brake Pad Technical/i.test(d.title) && d.status === 'approved') && lib.some(d => d.visibility === 'private'), 'Ops: library seeds six demo documents including private pricing');
   assert(TB.orderStats(dc, 1).delivered === 7 && TB.orderStats(dc, 1).outstanding_issues === 2 && TB.orderStats(dc, 1).active >= 3, 'Ops: order dashboard counts match demo purchases and issues');
   const po1 = TB.findPurchaseOrder(dc, 1, 'po-demo-1');
-  assert(po1 && po1.stage === 2 && TB.advancePurchaseOrder(dc, 1, po1.id, 'tm-thomas').stage === 3, 'Ops: simulate next milestone advances PO-001 timeline');
+  assert(po1 && po1.stage === 2 && TB.advancePurchaseOrder(dc, 1, po1.id, 'tm-thomas', { anyway: true }).stage === 3, 'Ops: simulate next milestone advances PO-001 timeline');
   const createdPo = TB.addPurchaseOrder(dc, 1, { productId: 'brake_pads', quantity: 500, unitPrice: 15, ownerId: 'tm-thomas', status: 'awaiting_confirmation', stage: 0, notes: 'Demo PO' });
   assert(createdPo && createdPo.ref && TB.purchaseOrdersFor(dc, 1).some(o => o.id === createdPo.id), 'Ops: creating a purchase order stores it locally');
   const agr = TB.findOpsAgreement(dc, 1, 'oa-demo-1');
@@ -2392,6 +2406,237 @@ assert(/Vertrag unterzeichnet/.test(I18N.de.rx_later_hidden_one), 'DE later-stag
   const portraits = X.EXPERTS.map(e => readFileSync('./assets/experts/' + e.id + '.svg', 'utf8'));
   assert(portraits.every(s => s.startsWith('<svg') && s.includes('creativecommons.org/publicdomain/zero/1.0') && !/<script|<image|on[a-z]+=|href="http/i.test(s)), 'Experts: every portrait is a local CC0 illustration with no scripts, images or external links');
   assert(BL.ANNUAL_FREE_EXPERT.formats.includes('doc_check') && BL.ANNUAL_FREE_EXPERT.formats.includes('partner_call') && !BL.ANNUAL_FREE_EXPERT.formats.includes('customs_session') && BL.ANNUAL_FREE_EXPERT.status === 'proposal', 'Experts: the free session is a written answer or 60-minute call, never the 90-minute session ([A])');
+}
+
+// ——— One document list: a change in one place reaches all others ———
+{
+  // Orders: each step checks its papers, warns, and never blocks.
+  const DAY = '2026-12-13';
+  const pads = { id: 'brake_pads', label: 'Brake pads', family: 'braking', categoryId: 'braking' };
+  const mk = (from, to) => {
+    const c = TB.createCase({ companyName: 'Order ' + from, objective: 'find_distributor', originCountry: from, targetCountry: to, caseProducts: [pads], products: [pads] });
+    TB.setPartnershipStatus(c, 1, 'agreement_signed');
+    TB.ensureWorkspaceTeam(c, 1, { companyName: c.companyName, partnerName: 'Partner', originCountry: from, partnerCountry: to });
+    return c;
+  };
+  const check = (c, o) => TB.orderCheck(c, 1, o.id, DAY);
+  const keys = list => list.map(p => p.key);
+  [['Germany', 'Indonesia'], ['Indonesia', 'Germany']].forEach(([from, to]) => {
+    const tag = 'Orders (' + from + ' to ' + to + '): ';
+    const c = mk(from, to);
+    const o = TB.addPurchaseOrder(c, 1, { productId: 'own_seal', productName: 'Own seal', quantity: 5 });
+    assert(o && o.productName === 'Own seal' && TB.orderShipment(TB.partnerRunFor(c, 1), o.id).ref === 'SH-001', tag + 'own products can be ordered, and the order has its shipment');
+    assert(TB.addPurchaseOrder(c, 1, { productId: 'own_seal' }) === null, tag + 'an order without a product is refused');
+    let k = check(c, o);
+    assert(k.stage === 0 && keys(k.now).includes(to === 'Indonesia' ? 'doc:nib' : 'doc:eori') && k.earlier.length === 0, tag + 'the first step checks the company papers');
+    assert(!keys(k.now).includes('doc:contract'), tag + 'the signed agreement is there');
+    assert(k.papers.every(p => p.kind === 'goods' || (p.def.labelKey && Number.isInteger(p.stage))), tag + 'every paper has a name and a step');
+    assert(new Set(keys(k.papers)).size === k.papers.length && !keys(k.papers).some(x => ['ship:importer_licence', 'ship:eori'].includes(x)), tag + 'no paper is asked for twice');
+    assert(TB.partnershipHealth(c, 1, [], DAY).reasons.every(r => r.key !== 'prun_reason_shipment_open'), tag + 'papers of later steps are not open yet');
+    assert(TB.advancePurchaseOrder(c, 1, o.id, '', { today: DAY }) === null && TB.findPurchaseOrder(c, 1, o.id).stage === 0, tag + 'missing papers are never passed silently');
+    const n = k.now.length;
+    const on = TB.advancePurchaseOrder(c, 1, o.id, '', { today: DAY, anyway: true });
+    assert(on.stage === 1 && on.history[on.history.length - 1].missing === n, tag + '"Continue anyway" moves on and remembers how many were missing');
+    assert(check(c, o).earlier.length === n, tag + 'papers skipped earlier stay visible');
+    k.now.forEach(p => TB.setDocumentStatus(c, 1, p.def.id, 'received'));
+    assert(check(c, o).earlier.length === 0, tag + 'a paper marked in the document list is there in the order');
+    const at = check(c, o);
+    assert(keys(at.now).includes('doc:specs') && keys(at.now).includes(to === 'Indonesia' ? 'ship:btki' : 'ship:cn'), tag + 'preparation needs specifications and the tariff code');
+    if (to === 'Indonesia') {
+      TB.setOrderPaper(c, 1, o.id, 'ship:sni', 'yes');
+      assert(check(c, o).papers.find(p => p.key === 'doc:sni_cert').state === 'missing', tag + 'mandatory SNI makes the SNI certificate a needed paper');
+      TB.setOrderPaper(c, 1, o.id, 'ship:sni', 'no');
+      assert(check(c, o).papers.find(p => p.key === 'doc:sni_cert').state === 'idle', tag + 'without mandatory SNI the certificate is not asked for');
+    }
+    assert(TB.setOrderPaper(c, 1, o.id, 'ship:nonsense', 'done') === null && TB.setOrderPaper(c, 1, o.id, 'ship:invoice', 'legal') === null, tag + 'unknown papers and statuses are refused');
+    // Tasks and requests
+    const ours = check(c, o).papers.find(p => p.kind === 'ship' && p.owner === 'us' && p.state === 'missing');
+    const theirs = check(c, o).papers.find(p => p.kind === 'ship' && p.owner === 'partner' && p.state === 'missing');
+    const task = TB.addOrderTask(c, 1, o.id, ours.key, { title: 'Prepare paper' });
+    assert(task && TB.addOrderTask(c, 1, o.id, ours.key, { title: 'Again' }) === null && TB.findPurchaseOrder(c, 1, o.id).taskIds.includes(task.id), tag + 'one open task per paper, linked to the order');
+    TB.setOrderPaper(c, 1, o.id, ours.key, 'done');
+    TB.syncOrders(c, DAY);
+    assert(TB.findBoardTask(c, 1, task.id).status === 'done', tag + 'the task closes when the paper is there');
+    const sh = TB.orderShipment(TB.partnerRunFor(c, 1), o.id);
+    c.documentRequests[1] = [...(c.documentRequests[1] || []), TB.normalizeDocRequest({ partnerId: 1, itemId: 'ship:' + sh.id + ':' + theirs.key.slice(5), title: 'x', status: 'requested' })];
+    const req = () => c.documentRequests[1].find(r => String(r.itemId).startsWith('ship:'));
+    assert(check(c, o).papers.find(p => p.key === theirs.key).state === 'asked', tag + 'a sent request shows as asked');
+    req().status = 'received';
+    TB.syncOrders(c, DAY);
+    assert(check(c, o).papers.find(p => p.key === theirs.key).state === 'ok', tag + 'a received request ticks the paper');
+    TB.setOrderPaper(c, 1, o.id, theirs.key, 'open');
+    TB.syncOrders(c, DAY);
+    assert(check(c, o).papers.find(p => p.key === theirs.key).state === 'asked', tag + 'taking the tick back does not jump to received again');
+    // Each step to the end
+    const stageOf = key => check(c, o).papers.find(p => p.key === 'ship:' + key).stage;
+    assert([stageOf('invoice'), stageOf('packing'), stageOf('export_decl'), stageOf('transport'), stageOf('import_decl')].join() === '3,3,4,5,6', tag + 'shipment papers belong to their step');
+    for (let i = 1; i < 7; i += 1) assert(TB.advancePurchaseOrder(c, 1, o.id, '', { today: DAY, anyway: true }).stage === i + 1, tag + 'step ' + (i + 1));
+    assert(TB.advancePurchaseOrder(c, 1, o.id, '', { anyway: true }) === null, tag + 'a delivered order has no next step');
+    assert(TB.partnerRunFor(c, 1).milestones.first_shipment.status === 'done', tag + 'the first delivery closes the milestone "first shipment"');
+    assert(keys(check(c, o).now).join() === 'goods', tag + 'after delivery the goods are checked');
+    TB.setOrderPaper(c, 1, o.id, 'goods', 'ok');
+    assert(check(c, o).now.length === 0, tag + 'checked goods finish the order');
+    const back = JSON.parse(JSON.stringify(c));
+    assert(TB.orderCheck(back, 1, o.id, DAY).earlier.length === check(c, o).earlier.length && TB.findPurchaseOrder(back, 1, o.id).goodsCheck === 'ok', tag + 'orders survive a reload');
+  });
+  // Orders saved before shipments belonged to them
+  const old = mk('Germany', 'Indonesia');
+  old.partnerRun[1] = { ...old.partnerRun[1], shipments: [{ id: 'sh-aaa', ref: 'SH-007', items: { invoice: 'done' } }, { id: 'sh-bbb', ref: 'SH-008', items: {} }], purchaseOrders: [{ id: 'po-old1', ref: 'PO-001', productId: 'brake_pads', stage: 3, shipmentRef: 'SH-007' }] };
+  const run = TB.partnerRunFor(old, 1);
+  assert(TB.orderShipment(run, 'po-old1').id === 'sh-aaa' && run.shipments[1].orderId === '', 'Orders: an older order takes over the shipment it named, others stay as they are');
+  assert(TB.orderCheck(old, 1, 'po-old1', DAY).papers.find(p => p.key === 'ship:invoice').state === 'ok', 'Orders: its ticks are kept');
+}
+
+{
+  const mk = (from, to, objective) => {
+    const c = TB.createCase({ companyName: 'X', objective, originCountry: from, targetCountry: to, products: ['brake_pads'], caseProducts: [{ id: 'brake_pads', label: 'Brake pads', family: 'braking' }] });
+    c.selectedPartners = [5];
+    c.partnerReadiness[5] = TB.defaultPartnerReadiness(to, { partnerType: objective === 'find_distributor' ? 'Distribution partner' : 'Manufacturing partner' });
+    return c;
+  };
+  const st = (c, id, pid = 5) => TB.documentList(c, pid, '2026-12-13').find(d => d.id === id).status;
+  const ready = (c, id, pid = 5) => c.partnerReadiness[pid].items.find(i => i.id === id);
+  const prep = (c, id) => (c.tradePreparation.prepItems[id] || {}).status;
+  const c = mk('Germany', 'Indonesia', 'find_distributor');
+
+  assert(TB.documentList(c, 5).every(d => d.status === 'missing') && !Object.keys(c.tradePreparation.prepItems).length && c.partnerReadiness[5].items.every(i => !i.answer), 'Documents: a new case has everything missing and changes nothing elsewhere');
+  TB.applyAssessmentResponse(ready(c, 'nib_kbli'), 'confirmed');
+  assert(st(c, 'nib') === 'stated' && prep(c, 'id_nib_api') === 'ready', 'Documents: a Readiness "yes" is confirmed but not received, and Trade Preparation follows');
+  TB.setDocumentStatus(c, 5, 'nib', 'received');
+  assert(st(c, 'nib') === 'received' && TB.assessmentResponseFromItem(ready(c, 'nib_kbli')) === 'confirmed', 'Documents: received keeps the Readiness answer');
+  TB.applyAssessmentResponse(ready(c, 'nib_kbli'), 'needs_verification');
+  assert(st(c, 'nib') === 'missing' && prep(c, 'id_nib_api') === 'not_started', 'Documents: a doubt in Readiness reopens the paper everywhere');
+
+  const reqs = TB.syncDocumentRequestsFromGaps(c, 5, 'Indonesia', { partnerType: 'Distribution partner' });
+  reqs.find(r => r.itemId === 'nib_kbli').status = 'requested';
+  assert(st(c, 'nib') === 'asked', 'Documents: a sent request shows as asked');
+  reqs.find(r => r.itemId === 'nib_kbli').status = 'received';
+  assert(st(c, 'nib') === 'received' && TB.assessmentResponseFromItem(ready(c, 'nib_kbli')) === 'confirmed' && prep(c, 'id_nib_api') === 'ready', 'Documents: a received request reaches Readiness and Trade Preparation');
+  assert(prep(c, 'b_importer_regs') !== 'ready', 'Documents: importer registrations stay open while the import number is missing');
+  TB.setPrepItemStatus(c, 'id_api', 'ready');
+  assert(st(c, 'api_u') === 'stated' && prep(c, 'b_importer_regs') === 'ready', 'Documents: registrations are complete when NIB and API are there');
+  TB.setDocumentStatus(c, 5, 'api_u', 'missing');
+  assert(prep(c, 'id_api') === 'not_started' && prep(c, 'b_importer_regs') === 'not_started', 'Documents: and open again when one is missing');
+
+  TB.setRunDocument(c, 5, 'pi', 'notNeeded', true);
+  assert(st(c, 'pi') === 'not_needed', 'Documents: "not needed" from the dated record is taken over');
+  TB.setDocumentStatus(c, 5, 'pi', 'received');
+  assert(!TB.partnerRunFor(c, 5).documents.pi.notNeeded, 'Documents: and cleared there when the paper arrives');
+  TB.setRunDocument(c, 5, 'pi', 'expiry', '2026-12-01');
+  const pi = TB.documentList(c, 5, '2026-12-13').find(d => d.id === 'pi');
+  assert(pi.status === 'received' && pi.expiry === 'expired' && TB.documentCounts([pi]).done === 0, 'Documents: an expired paper does not count as done');
+
+  TB.setDocumentStatus(c, 5, 'specs', 'received');
+  c.selectedPartners = [6, 5];
+  c.partnerReadiness[6] = TB.defaultPartnerReadiness('Indonesia', { partnerType: 'Distribution partner' });
+  assert(st(c, 'nib', 6) === 'missing' && st(c, 'specs', 6) === 'received', 'Documents: own papers count for every partner, partner papers do not');
+  assert(prep(c, 'id_nib_api') === 'not_started' && st(c, 'nib', 5) === 'received', 'Documents: Trade Preparation follows the current partner; the other partner keeps its status');
+  c.selectedPartners = [5, 6];
+  assert(st(c, 'nib') === 'received' && prep(c, 'id_nib_api') === 'ready' && st(c, 'nib', 6) === 'missing', 'Documents: switching back restores it');
+
+  assert(st(c, 'contract') === 'missing' && TB.setDocumentStatus(c, 5, 'contract', 'received') === false, 'Documents: the contract cannot be ticked by hand');
+  TB.setPartnershipStatus(c, 5, 'agreement_signed');
+  assert(st(c, 'contract') === 'received', 'Documents: it follows the Agreement status');
+  assert(TB.addRunFile(c, 5, { type: 'iatf', sample: true }) && st(c, 'iatf') === 'received', 'Documents: an added file marks the paper as there');
+  TB.partnerRunFor(c, 5).files = [];
+  assert(st(c, 'iatf') === 'received', 'Documents: a file that ends with the session does not reopen it');
+  assert(TB.sharedRunView(c, 5, '2026-12-13').documents.iatf.available === true, 'Documents: the partner view knows the paper is available');
+  assert(!TB.documentList(c, 5).some(d => ['passport', 'visa'].includes(d.id)), 'Documents: travel papers are not part of the list');
+  const f = mk('Germany', 'Indonesia', 'find_distributor');
+  f.shortlistedPartners = [5];
+  const readinessDone = x => TB.journeyProgressForCase(x, []).steps.find(s => s.id === 'readiness').status === 'completed';
+  TB.setDocumentStatus(f, 5, 'nib', 'received');
+  assert(TB.assessmentResponseFromItem(ready(f, 'nib_kbli')) === 'confirmed' && !readinessDone(f), 'Documents: an answer filled in by the list does not complete Readiness');
+  TB.applyAssessmentResponse(ready(f, 'nib_kbli'), 'missing'); TB.syncDocuments(f);
+  assert(readinessDone(f), 'Documents: an answer by the user does');
+  const again = JSON.stringify(c); TB.syncDocuments(c);
+  assert(JSON.stringify(c) === again, 'Documents: syncing twice changes nothing');
+
+  const ids = (f, to, o) => TB.documentDefs(mk(f, to, o), '2026-12-13').map(d => d.id + ':' + d.owner);
+  const sell = ids('Indonesia', 'Germany', 'find_distributor');
+  assert(sell.includes('eori:partner') && sell.includes('handelsregister:partner') && sell.includes('rex:us') && !sell.some(x => /^(api_u|pi|sni_cert|nib):/.test(x)), 'Documents: Indonesian seller gets the German importer papers');
+  const all = [ids('Germany', 'Indonesia', 'find_distributor'), sell, ids('Germany', 'Indonesia', 'find_manufacturer'), ids('Indonesia', 'Germany', 'find_manufacturer')];
+  assert(all.every(l => l.length >= 12 && new Set(l).size === l.length), 'Documents: every direction has a list without duplicates');
+  const i18n = readFileSync('./i18n.js', 'utf8');
+  const keys = [...new Set([['Germany', 'Indonesia'], ['Indonesia', 'Germany']].flatMap(([f, to]) => ['find_distributor', 'find_manufacturer'].flatMap(o => TB.documentDefs(mk(f, to, o), '2026-12-13').flatMap(d => [d.labelKey, d.noteKey]))))];
+  assert(keys.every(k => i18n.split(k + ':').length === 4), 'Documents: every name and note exists in three languages: ' + keys.filter(k => i18n.split(k + ':').length !== 4).join());
+}
+
+// Open Readiness questions as tasks: one per question, private, closed by the answer.
+{
+  const c = TB.createCase({ companyName: 'X', objective: 'find_distributor', originCountry: 'Germany', targetCountry: 'Indonesia', products: ['brake_pads'], caseProducts: [{ id: 'brake_pads', label: 'Brake pads', family: 'braking' }] });
+  TB.ensureCaseShape(c);
+  [5, 6].forEach(id => { c.partnerReadiness[id] = TB.defaultPartnerReadiness('Indonesia', { partnerType: 'Distribution partner' }); });
+  const item = (id, key) => c.partnerReadiness[id].items.find(i => i.id === key);
+  const [q1, q2] = c.partnerReadiness[5].items.filter(i => i.category !== 'post_appointment').map(i => i.id);
+  TB.applyAssessmentResponse(item(5, q1), 'missing');
+  const made = TB.addReadinessTask(c, 5, q1, { title: 'Clarify' });
+  assert(made.place === 'actions' && TB.addReadinessTask(c, 5, q1, { title: 'Clarify' }) === null, 'Questions: before the agreement one follow-up task per question');
+  assert(TB.readinessTask(c, 6, q1) === null, 'Questions: the task belongs to one partner');
+  TB.syncReadinessTasks(c);
+  assert(TB.readinessTask(c, 5, q1), 'Questions: an open question keeps its task');
+  TB.applyAssessmentResponse(item(5, q1), 'confirmed'); TB.syncReadinessTasks(c);
+  assert(TB.readinessTask(c, 5, q1) === null && c.followUpTasks[0].status === 'completed', 'Questions: the answer closes it');
+  TB.setPartnershipStatus(c, 5, 'agreement_signed');
+  TB.applyAssessmentResponse(item(5, q2), 'needs_verification');
+  const board = TB.addReadinessTask(c, 5, q2, { title: 'Clarify' });
+  assert(board.place === 'board' && board.task.visibility === 'private' && board.task.itemId === q2, 'Questions: after the agreement it goes to the Task Board, not shown to the partner');
+  assert(!TB.boardTasksVisible(c, 5, { companySide: 'partner' }).some(x => x.itemId === q2), 'Questions: the partner does not see it');
+  TB.applyAssessmentResponse(item(5, q2), 'not_applicable'); TB.syncReadinessTasks(c);
+  assert(TB.boardTasksFor(c, 5).find(x => x.itemId === q2).status === 'done', 'Questions: and the answer closes it there too');
+}
+
+// One chat, one task list, one list of meeting results: the older records move over once the agreement is signed.
+{
+  const c = TB.createCase({ companyName: 'X', objective: 'find_distributor', originCountry: 'Germany', targetCountry: 'Indonesia', products: ['brake_pads'], caseProducts: [{ id: 'brake_pads', label: 'Brake pads', family: 'braking' }] });
+  c.selectedPartners = [5];
+  c.conversations[5] = { messages: [{ id: 'seed-5', from: 'them', text: 'Hello', ts: '2026-01-01T08:00:00.000Z' }] };
+  c.conversations[6] = { messages: [{ id: 'm-9', from: 'me', text: 'Other partner', ts: '2026-01-02T08:00:00.000Z' }] };
+  TB.setPartnershipStatus(c, 5, 'agreement_signed');
+  TB.syncWorkspaceLists(c);
+  assert(TB.channelMessagesFor(c, 5, 'general').length === 0, 'One list: the sample greeting alone does not move');
+  TB.setPartnershipStatus(c, 5, 'negotiation');
+  const long = 'A'.repeat(2500);
+  c.conversations[5].messages.push({ id: 'm-2', from: 'me', text: long, ts: '2026-01-03T08:00:00.000Z' });
+  c.followUpTasks = [
+    { id: 'a', title: 'Send samples', partnerId: 5, status: 'in_progress', priority: 'high', deadline: '2027-01-05', notes: 'By air' },
+    { id: 'b', title: 'For all', status: 'open' },
+    { id: 'c', title: 'Dropped', partnerId: 5, status: 'cancelled' },
+    { id: 'd', title: 'Other partner', partnerId: 6, status: 'open' },
+    { id: 'e', title: 'Question', partnerId: 5, itemId: 'nib_kbli', source: 'readiness', status: 'open' },
+    { id: 'f', title: 'Question again', partnerId: 5, itemId: 'nib_kbli', source: 'action_plan', status: 'open' }
+  ].map(x => TB.makeFollowUpTask(x));
+  TB.partnerFollowUpFor(c, 5).outcomes.push(TB.emptyMeetingOutcome({ meetingId: 77, date: '2026-01-04', summary: 'Good talk', decisions: 'Trial order', nextSteps: 'Send quote' }));
+  assert(TB.syncWorkspaceLists(c) === 0 && TB.boardTasksFor(c, 5).length === 0, 'One list: nothing moves before the agreement');
+  TB.setPartnershipStatus(c, 5, 'agreement_signed');
+  assert(TB.syncWorkspaceLists(c) > 0, 'One list: signing moves the older records');
+  const chat = TB.channelMessagesFor(c, 5, 'general');
+  assert(chat.map(m => m.side).join() === 'partner,us' && chat[1].text === long, 'One list: first-contact messages are in the channel "general", in order and complete');
+  const board = TB.boardTasksFor(c, 5);
+  const samples = board.find(x => x.title === 'Send samples');
+  assert(board.length === 3 && board.filter(x => x.itemId === 'nib_kbli').length === 1, 'One list: one task per question, cancelled tasks and other partners stay out');
+  assert(samples.status === 'in_progress' && samples.priority === 'high' && samples.deadline === '2027-01-05' && samples.description === 'By air' && board.every(x => x.visibility === 'private'), 'One list: tasks keep status, priority, date and notes, and stay private');
+  const notes = TB.partnerRunFor(c, 5).notes;
+  assert(notes.length === 1 && notes[0].meetingId === 77 && /Good talk[\s\S]*Trial order/.test(notes[0].agreed) && notes[0].next === 'Send quote' && notes[0].visibility === 'private', 'One list: a meeting result becomes a private note with its meeting');
+  const before = JSON.stringify(c);
+  assert(TB.syncWorkspaceLists(c) === 0 && JSON.stringify(c) === before, 'One list: moving twice changes nothing');
+  const back = JSON.parse(before); TB.ensureCaseShape(back);
+  assert(TB.syncWorkspaceLists(back) === 0 && TB.boardTasksFor(back, 5).length === 3, 'One list: nothing moves again after a reload');
+  TB.updateBoardTask(c, 5, samples.id, { status: 'done' }); TB.syncWorkspaceLists(c);
+  assert(c.followUpTasks.find(x => x.id === 'a').status === 'completed', 'One list: the older record follows the Task Board');
+  assert(c.conversations[5].messages.length === 2 && c.followUpTasks.length === 6 && TB.partnerFollowUpFor(c, 5).outcomes.length === 1, 'One list: the older records are kept');
+  assert(TB.channelMessagesFor(c, 6, 'general').length === 0, 'One list: other partners are not touched');
+  const older = JSON.parse(JSON.stringify(c));
+  older.partnerRun[5].orderIssues = [{ id: 'oi-abc-1', type: 'delay', orderId: 'po-x1', quantity: 3, description: 'Ship is late', status: 'open', createdAt: '2026-02-01T08:00:00.000Z' }];
+  const problems = TB.partnerRunFor(older, 5).quality;
+  assert(problems.length === 1 && problems[0].problem === 'Ship is late' && problems[0].type === 'delay' && problems[0].date === '2026-02-01' && !('orderIssues' in older.partnerRun[5]), 'One list: problems reported on an order are in the quality list');
+  assert(TB.partnerRunFor(older, 5).quality.length === 1 && TB.orderIssuesFor(older, 5, 'po-x1').length === 1, 'One list: they move once and still belong to their order');
+  const fixTask = TB.addBoardTask(older, 5, { title: 'Sort out the delay' });
+  TB.updateQualityEntry(older, 5, problems[0].id, 'taskId', fixTask.id);
+  const solved = TB.updateQualityEntry(older, 5, problems[0].id, 'status', 'closed');
+  assert(solved.status === 'closed' && TB.partnerRunFor(older, 5).quality[0].status === 'closed' && TB.findBoardTask(older, 5, fixTask.id).status === 'done', 'One list: closing a problem closes its task');
+  TB.seedDemoChannels(c, 5); TB.seedDemoBoardTasks(c, 5);
+  assert(TB.channelMessagesFor(c, 5, 'general').some(m => m.text === long) && TB.boardTasksFor(c, 5).some(x => x.title === 'Send samples'), 'One list: sample data does not replace own records');
 }
 
 console.log('\nAll readiness + onboarding + market intelligence + trade preparation + partner discovery + communication + trip planning + follow-up + journey guide + research integration + Phase 3 presentation acceptance checks passed.');

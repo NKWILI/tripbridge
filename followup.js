@@ -2,7 +2,6 @@
 (function () {
  if (!window.TBCase) return;
  const TB = window.TBCase;
- let openFuSections = { outcomes: true, actions: true, negotiation: false, status: false };
  let fuPartnerId = null;
 
  function ac() {
@@ -63,16 +62,21 @@
  return 'fu_pipe_' + st;
  }
 
- window.toggleFuSection = function (id) {
- openFuSections[id] = !openFuSections[id];
+ /** What this page shows inside the Partner Workspace: meeting results, actions, or negotiation and status. */
+ const FU_VIEWS = { outcomes: ['outcomes'], actions: ['actions'], agreement: ['negotiation', 'status'] };
+ let fuView = 'outcomes';
+ window.getFollowUpView = () => fuView;
+ window.setFollowUpView = function (view) {
+ if (!FU_VIEWS[view]) return;
+ fuView = view;
  renderFollowUp();
  };
 
  window.setFollowUpPartner = function (id) {
  fuPartnerId = Number(id);
  const c = ac();
- if (c && !c.selectedPartners.includes(fuPartnerId)) {
- c.selectedPartners = [fuPartnerId, ...c.selectedPartners];
+ if (c && Number(c.selectedPartners[0]) !== fuPartnerId) {
+ c.selectedPartners = [fuPartnerId, ...c.selectedPartners.filter(x => Number(x) !== fuPartnerId)];
  touchCase(c); persist();
  }
  renderFollowUp();
@@ -83,6 +87,7 @@
  if (!node) return;
  const c = ac();
  const partners = eligiblePartners(c);
+ if (c.selectedPartners[0] != null) fuPartnerId = Number(c.selectedPartners[0]);
  if (!fuPartnerId || !partners.some(p => Number(p.id) === Number(fuPartnerId))) {
  fuPartnerId = c.selectedPartners[0] != null
  ? Number(c.selectedPartners[0])
@@ -129,54 +134,24 @@
  negProducts.value = productLabel(c);
  }
 
- const openActions = (c.followUpTasks || []).filter(t =>
- Number(t.partnerId) === Number(partner.id) &&
- !['completed', 'cancelled'].includes(TB.normalizeFollowActionStatus(t.status))
- ).length;
- // Also count tasks without partnerId that belong to this case context (legacy)
- const legacyOpen = (c.followUpTasks || []).filter(t =>
- t.partnerId == null &&
- !['completed', 'cancelled'].includes(TB.normalizeFollowActionStatus(t.status))
- ).length;
- const openCount = openActions + legacyOpen;
-
- const lastMeeting = completed.slice().sort((a, b) => String(b.date).localeCompare(String(a.date)))[0]
- || pf.outcomes.slice().sort((a, b) => String(b.date).localeCompare(String(a.date)))[0];
- const nextAction = (c.followUpTasks || [])
- .filter(t => (t.partnerId == null || Number(t.partnerId) === Number(partner.id)) && TB.normalizeFollowActionStatus(t.status) === 'open')
- .sort((a, b) => String(a.deadline || '9999').localeCompare(String(b.deadline || '9999')))[0];
-
- const sec = (id, title, body) => `<div class="card trip-section">
- <button type="button" class="trip-sec-head" onclick="toggleFuSection('${id}')">
- <strong>${title}</strong><span class="muted">${openFuSections[id] ? '▾' : '▸'}</span>
- </button>
- <div class="trip-sec-body" style="display:${openFuSections[id] ? '' : 'none'}">${body}</div>
- </div>`;
+ const sec = (id, title, body) => (FU_VIEWS[fuView].includes(id) ? `<section class="card trip-section" aria-labelledby="fuSec-${id}">
+ <h2 id="fuSec-${id}" class="fu-sec-title">${title}</h2>
+ <div class="trip-sec-body">${body()}</div>
+ </section>` : '');
 
  node.innerHTML = `
- ${partners.length > 1 ? `<div class="formgroup"><label>${t('fu_partner_switch')}</label>
- <select onchange="setFollowUpPartner(this.value)">
- ${partners.map(p => `<option value="${p.id}" ${Number(p.id) === Number(partner.id) ? 'selected' : ''}>${safe(p.name.replace(' (FICTIONAL)', ''))} · ${safe(p.city)}</option>`).join('')}
- </select></div>` : ''}
- <div class="insight" style="margin-bottom:12px">
- <strong>${safe(c.companyName || t('mi_your_company'))} → ${safe(partner.name.replace(' (FICTIONAL)', ''))}</strong>
- <div class="mi-meta" style="margin-top:6px">${t('fu_sum_product')}: ${safe(productLabel(c) || '—')}</div>
- <div class="mi-meta">${t('fu_status')}: ${t(statusLabelKey(pf.partnershipStatus))} · ${t('fu_sum_open')}: ${openCount}</div>
- <div class="mi-meta">${t('fu_sum_last')}: ${safe(lastMeeting?.date || t('fu_none'))} · ${t('fu_sum_next')}: ${safe(nextAction?.title || nextAction?.text || t('fu_none'))}</div>
- <p class="mi-meta" style="margin:8px 0 0">${t('fu_demo_note')}</p>
- </div>
- ${!completed.length && !pf.outcomes.length ? `<div class="notice" style="margin-bottom:12px">${t('fu_need_completed')}
+ ${fuView === 'outcomes' && !completed.length && !pf.outcomes.length ? `<div class="notice" style="margin-bottom:12px">${t('fu_need_completed')}
  <div style="margin-top:8px;display:flex;flex-wrap:wrap;gap:8px">
- <button class="btn small" onclick="go('meetings')">${t('fu_open_comms')}</button>
+ <button class="btn small" onclick="openPartnerTab('meetings','plan')">${t('fu_open_comms')}</button>
  ${allForPartner.filter(m => m.status === 'Confirmed' || m.status === 'Proposed').map(m =>
  `<button class="btn small outline" onclick="recordMeetingOccurred(${m.id})">${t('fu_mark_occurred')}: ${safe(m.date || m.title || m.id)}</button>`
  ).join('')}
  </div>
  </div>` : ''}
- ${sec('outcomes', t('fu_sec_outcomes'), renderOutcomesHtml(c, partner, completed, pf))}
- ${sec('actions', t('fu_sec_actions'), renderActionsHtml(c, partner))}
- ${sec('negotiation', t('fu_sec_negotiation'), renderNegotiationHtml(c, partner, pf))}
- ${sec('status', t('fu_sec_status'), renderStatusHtml(c, partner, pf))}
+ ${sec('outcomes', t('fu_sec_outcomes'), () => renderOutcomesHtml(c, partner, completed, pf))}
+ ${sec('actions', t('fu_sec_actions'), () => renderActionsHtml(c, partner))}
+ ${sec('status', t('fu_sec_status'), () => renderStatusHtml(c, partner, pf))}
+ ${sec('negotiation', t('fu_sec_negotiation'), () => renderNegotiationHtml(c, partner, pf))}
  `;
  };
 
@@ -233,7 +208,6 @@
  }
 
  function renderActionsHtml(c, partner) {
- TB.syncFollowUpActionsFromSources(c, partner.id, partnerCountry(partner.id), partnerOpts(partner.id));
  const tasks = (c.followUpTasks || []).filter(t =>
  t.partnerId == null || Number(t.partnerId) === Number(partner.id)
  );
@@ -253,7 +227,6 @@
  <div style="flex:1;min-width:0">
  <strong>${safe(task.title || task.text)}</strong>
  ${task.description ? `<p class="muted" style="margin:4px 0 0;font-size:12px">${safe(task.description)}</p>` : ''}
- <div class="mi-meta">${t('fu_source')}: ${safe(task.source)} ${task.itemId ? '· ' + safe(task.itemId) : ''}</div>
  <div class="formrow" style="margin-top:8px">
  <div class="formgroup"><label>${t('fu_owner')}</label>
  <input value="${safe(task.owner || '')}" onchange="updateFollowTask('${task.id}','owner',this.value)"></div>
@@ -377,8 +350,8 @@
  fuPartnerId = partnerId;
  touchCase(c); persist();
  toast(t('toast_fu_outcome_saved'));
- openFuSections.outcomes = true;
  renderFollowUp();
+ if (window.currentPage === 'partnership') window.renderPartnership();
  };
 
  window.createManualOutcome = function () {
@@ -469,16 +442,15 @@
  }));
  touchCase(c); persist();
  toast(t('toast_fu_action_added'));
- openFuSections.actions = true;
  renderFollowUp();
  };
 
  window.refreshFollowActions = function () {
  const c = ac();
  if (fuPartnerId == null) return;
- const res = TB.syncFollowUpActionsFromSources(c, fuPartnerId, partnerCountry(fuPartnerId), partnerOpts(fuPartnerId));
+ const added = window.TBPartnerSpace.addAllQuestionTasks(c, fuPartnerId);
  touchCase(c); persist();
- toast(res.added ? t('toast_fu_actions_synced', { n: res.added }) : t('toast_fu_actions_none'));
+ toast(added ? t('toast_fu_actions_synced', { n: added }) : t('toast_fu_actions_none'));
  renderFollowUp();
  };
 
@@ -631,22 +603,7 @@
  const m = (window.state.meetings || []).find(x => x.id === meetingId);
  const companyId = m?.companyId || c.selectedPartners[0];
  if (!companyId) { toast(t('toast_fu_no_partner')); return; }
- TB.syncFollowUpActionsFromSources(c, companyId, partnerCountry(companyId), partnerOpts(companyId));
- const qs = TB.openDiligenceQuestions(c, companyId, partnerCountry(companyId));
- let added = 0;
- qs.forEach(q => {
- if ((c.followUpTasks || []).some(t => (t.text === q || t.title === q) && TB.normalizeFollowActionStatus(t.status) === 'open')) return;
- c.followUpTasks.push(TB.makeFollowUpTask({
- title: q,
- text: q,
- partnerId: companyId,
- meetingId,
- owner: c.companyName || '',
- source: 'open_question',
- status: 'open'
- }));
- added++;
- });
+ const added = window.TBPartnerSpace.addAllQuestionTasks(c, companyId);
  touchCase(c); persist();
  toast(added ? t('toast_fu_actions_synced', { n: added }) : t('toast_fu_actions_none'));
  if (typeof renderFollowUp === 'function') renderFollowUp();

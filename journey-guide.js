@@ -12,9 +12,6 @@
     trade: { titleKey: 'jg_step_trade', descKey: 'jg_desc_trade', nextKey: 'jg_next_trade' },
     partners: { titleKey: 'jg_step_partners', descKey: 'jg_desc_partners', nextKey: 'jg_next_partners' },
     readiness: { titleKey: 'jg_step_readiness', descKey: 'jg_desc_readiness', nextKey: 'jg_next_readiness' },
-    meetings: { titleKey: 'jg_step_comms', descKey: 'jg_desc_comms', nextKey: 'jg_next_comms' },
-    itinerary: { titleKey: 'jg_step_trip', descKey: 'jg_desc_trip', nextKey: 'jg_next_trip' },
-    followup: { titleKey: 'jg_step_followup', descKey: 'jg_desc_followup', nextKey: 'jg_next_followup' },
     partnership: { titleKey: 'jg_step_partnership', descKey: 'jg_desc_partnership', nextKey: 'jg_next_partnership' }
   };
 
@@ -50,7 +47,6 @@
   function statusLabel(status) {
     if (status === 'completed') return tt('jg_status_done');
     if (status === 'current') return tt('jg_status_current');
-    if (status === 'optional') return tt('jg_status_optional');
     if (status === 'locked') return tt('jg_locked_partnership');
     return tt('jg_status_pending');
   }
@@ -70,6 +66,7 @@
       renderJourneyGuide();
       return;
     }
+    if (stepId === 'partnership' && typeof window.setRunTab === 'function') window.setRunTab('overview');
     if (typeof window.go === 'function') window.go(meta.page);
     else renderJourneyGuide();
   }
@@ -106,7 +103,7 @@
   }
 
   function journeyFullyDone(progress) {
-    return progress.steps.every(s => s.status === 'completed' || s.status === 'optional' || s.status === 'locked');
+    return progress.steps.every(s => s.status === 'completed');
   }
 
   const IN_MODULE_FOCUS = {
@@ -115,10 +112,7 @@
     trade: '#tradeWorkspace .tp-pick, #tpHsCode, #tradeWorkspace',
     partners: '#companyGrid .mi-partner-card, #partnerFilters',
     readiness: '#readiness .rx-g-ans, #readiness .rx-ans, #readiness .rx-root, #readiness',
-    meetings: '#commsChat, #commsTabs',
-    itinerary: '#itinerary',
-    followup: '#followup',
-    partnership: '#partnershipWorkspace'
+    partnership: null
   };
 
   /**
@@ -131,9 +125,13 @@
     const progressStep = steps.find(s => s.isProgressCurrent) || steps[0];
     const viewingStep = steps.find(s => s.id === viewingId) || null;
 
+    /** What to do in a step; the Partner Workspace has its own next action. */
+    const nextKeyOf = step => (step.id === 'partnership' && progress.workspace
+      ? progress.workspace.nextKey : (STEP_META[step.id] || STEP_META.setup).nextKey);
+
     if (journeyFullyDone(progress)) {
-      const follow = steps.find(s => s.id === 'followup') || progressStep;
-      const onFollowup = viewingId === 'followup';
+      const follow = steps.find(s => s.id === 'partnership') || progressStep;
+      const onFollowup = viewingId === 'partnership';
       return {
         mode: 'complete',
         step: onFollowup ? { id: 'dashboard', page: 'dashboard', index: 0 } : follow,
@@ -148,13 +146,12 @@
 
     // Already viewing the recommended incomplete module → in-module action (never "Go to" same page)
     if (viewingId && viewingId === progress.currentStepId && progressStep && progressStep.status !== 'completed') {
-      const meta = STEP_META[progressStep.id] || STEP_META.setup;
-      const action = stepAction(progressStep) || tt(meta.nextKey);
+      const action = stepAction(progressStep) || tt(nextKeyOf(progressStep));
       return {
         mode: 'in-module',
         step: progressStep,
         title: stepTitle(progressStep),
-        nextBlurb: tt(meta.nextKey),
+        nextBlurb: tt(nextKeyOf(progressStep)),
         need: progress.needHintKey ? tt(progress.needHintKey) : '',
         buttonLabel: action,
         targetPage: progressStep.page === 'setup' ? 'setup' : progressStep.page,
@@ -163,12 +160,11 @@
     }
 
     const goToCurrent = () => {
-      const meta = STEP_META[progressStep.id] || STEP_META.setup;
       return {
         mode: 'do-current',
         step: progressStep,
         title: stepTitle(progressStep),
-        nextBlurb: tt(meta.nextKey),
+        nextBlurb: tt(nextKeyOf(progressStep)),
         need: progress.needHintKey ? tt(progress.needHintKey) : '',
         buttonLabel: tt('jg_continue_to', { step: stepTitle(progressStep) }),
         targetPage: progressStep.page === 'setup' ? 'setup' : progressStep.page,
@@ -179,11 +175,10 @@
     // Overview / unknown page: navigate into the recommended incomplete step
     if (!viewingId) return goToCurrent();
 
-    // Sequential next after the viewed step (skip optional trip when applicable)
+    // Sequential next after the viewed step
     const viewIdx = steps.findIndex(s => s.id === viewingId);
     let sequential = null;
     for (let i = viewIdx + 1; i < steps.length; i++) {
-      if (steps[i].id === 'itinerary' && progress.tripOptional) continue;
       if (steps[i].status === 'locked' || steps[i].status === 'completed') continue;
       sequential = steps[i];
       break;
@@ -195,13 +190,11 @@
     const blockers = steps.filter(s =>
       s.index < sequential.index &&
       s.status !== 'completed' &&
-      s.status !== 'optional' &&
       s.status !== 'locked'
     );
 
     if (blockers.length) {
       const block = blockers[0];
-      const blockMeta = STEP_META[block.id] || STEP_META.setup;
       return {
         mode: 'blocked',
         step: block,
@@ -211,7 +204,7 @@
           next: stepTitle(sequential),
           need: stepTitle(block)
         }),
-        need: tt(blockMeta.nextKey),
+        need: tt(nextKeyOf(block)),
         buttonLabel: tt('jg_continue_to', { step: stepTitle(block) }),
         targetPage: block.page === 'setup' ? 'setup' : block.page,
         focusSelector: null,
@@ -219,12 +212,11 @@
       };
     }
 
-    const seqMeta = STEP_META[sequential.id] || STEP_META.setup;
     return {
       mode: 'sequential',
       step: sequential,
       title: stepTitle(sequential),
-      nextBlurb: tt(seqMeta.nextKey),
+      nextBlurb: tt(nextKeyOf(sequential)),
       need: '',
       buttonLabel: tt('jg_continue_to', { step: stepTitle(sequential) }),
       targetPage: sequential.page === 'setup' ? 'setup' : sequential.page,
@@ -267,6 +259,10 @@
       goJourneyStep('setup');
       return;
     }
+    if (stepId === 'partnership') {
+      window.openWorkspaceNext();
+      return;
+    }
     const sel = IN_MODULE_FOCUS[stepId];
     if (!sel) return;
     // Market and Trade preparation show one section at a time: open the section the action is in.
@@ -295,11 +291,10 @@
   const ICON_CHECK = '<svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3.5 8.5 3 3 6-7"/></svg>';
   const ICON_LOCK = '<svg viewBox="0 0 16 16" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="7" width="9" height="6.5" rx="1.5"/><path d="M5.5 7V5.5a2.5 2.5 0 0 1 5 0V7"/></svg>';
 
-  /** The steps in four phases; every step of the engine belongs to exactly one. */
+  /** The steps in three phases; every step of the engine belongs to exactly one. */
   const PHASES = [
     { key: 'jg_phase_prepare', steps: ['setup', 'market', 'trade'] },
     { key: 'jg_phase_find', steps: ['partners', 'readiness'] },
-    { key: 'jg_phase_meet', steps: ['meetings', 'itinerary', 'followup'] },
     { key: 'jg_phase_run', steps: ['partnership'] }
   ];
 
@@ -312,13 +307,11 @@
     const title = stepTitle(step);
     const done = step.status === 'completed';
     const locked = step.status === 'locked';
-    const optional = step.optional && !done;
     const recommended = step.isProgressCurrent && !done;
     const desc = stepDesc(step);
-    const note = locked ? tt('jg_note_locked') : (optional ? tt('jg_note_optional') : '');
+    const note = locked ? tt('jg_note_locked') : '';
     const statusText = locked ? tt('jg_locked_partnership')
-      : (step.status === 'optional' ? tt('jg_locked')
-        : (step.isViewing ? tt('jg_status_active') : (recommended ? tt('jg_status_recommended') : statusLabel(step.status))));
+      : (step.isViewing ? tt('jg_status_active') : (recommended ? tt('jg_status_recommended') : statusLabel(step.status)));
     const cls = ['jx-step', 'status-' + step.status, step.isViewing ? 'is-viewing' : '', recommended && !step.isViewing ? 'is-recommended' : '']
       .filter(Boolean).join(' ');
     const icon = size => (typeof window.tbIcon === 'function' ? window.tbIcon(step.id, size) : '');
@@ -398,7 +391,7 @@
       const page = btn.dataset.page;
       const step = progress.steps.find(s => s.page === page);
       btn.classList.toggle('journey-nav-done', !!(step && step.status === 'completed'));
-      btn.classList.toggle('journey-nav-optional', !!(step && (step.status === 'optional' || step.status === 'locked')));
+      btn.classList.toggle('journey-nav-optional', !!(step && step.status === 'locked'));
     });
   }
 

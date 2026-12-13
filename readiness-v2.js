@@ -563,15 +563,22 @@
     const diligenceLeft = readyAssessmentStage === 'screening'
       ? (pr.items || []).filter(i => i.category !== 'post_appointment' && TB.assessmentStageForItem(i.id) !== 'screening').length
       : 0;
-    const commsBtn = primary => `<button type="button" class="btn${primary ? '' : ' outline'}" onclick="continueToCommunication(${partnerId})">${t('rx_go_comms')}</button>`;
+    const connect = typeof window.partnerConnectStatus === 'function' ? window.partnerConnectStatus(partnerId) : null;
+    const connected = !!(connect && connect.status === 'accepted');
+    const connectBtn = primary => (typeof window.partnerConnectActionHtml === 'function'
+      ? window.partnerConnectActionHtml(partnerId, { className: `btn${primary ? '' : ' outline'}`, acceptedKey: 'rx_go_comms' })
+      : '');
+    const commsBtn = primary => connected
+      ? `<button type="button" class="btn${primary ? '' : ' outline'}" onclick="continueToCommunication(${partnerId})">${t('rx_go_comms')}</button>`
+      : connectBtn(primary);
     const fullBtn = primary => diligenceLeft
       ? `<button type="button" class="btn${primary ? '' : ' outline'}" onclick="readyContinueDiligence(${partnerId})">${t('rx_continue_full', { n: diligenceLeft })}</button>`
       : '';
     if (sent) return `<div class="rx-success">${t('rx_send_ok')}</div>${commsBtn(true)}${fullBtn(false)}`;
-    // Nothing open: say so; the next real step is the full check (if any), else Communication.
+    // Nothing open: say so; next is the full check, else connect / Partner Workspace.
     if (!nOpen) return `<p class="rx-nothing">${t('rx_nothing_to_send')}</p>${fullBtn(true)}${commsBtn(!diligenceLeft)}`;
     const sendLabel = nSel === 1 ? t('rx_send_one') : t('rx_send', { n: nSel });
-    return `<button type="button" class="btn rx-send" ${nSel ? '' : 'disabled'} onclick="sendReadyCombinedRequest(${partnerId})">${nSel ? sendLabel : t('rx_send_disabled')}</button>${fullBtn(false)}`;
+    return `<button type="button" class="btn rx-send" ${nSel ? '' : 'disabled'} onclick="sendReadyCombinedRequest(${partnerId})">${nSel ? sendLabel : t('rx_send_disabled')}</button>${fullBtn(false)}${connected ? '' : connectBtn(false)}`;
   }
 
   function renderReviewPage(partnerId, pr, catalog, prog) {

@@ -1901,6 +1901,12 @@ assert(/Vertrag unterzeichnet/.test(I18N.de.rx_later_hidden_one), 'DE later-stag
     assert(items.length > 0 && items.every(i => !['verified', 'reviewed'].includes(i.status)), `Example ${dir}: readiness answered, nothing marked verified`);
     assert(TB.documentRequestsForPartner(c, id).length > 0, `Example ${dir}: document requests drafted from the open gaps`);
     assert(c.partnerRun[id] && c.partnerRun[id].shipments.length === 3, `Example ${dir}: running partnership seeded`);
+    assert(TB.partnerConnectOf(c, id) === null, `Example ${dir}: connection request is not sent until the user sends it`);
+    assert(TB.beginPartnerConnect(c, id, '2026-12-12T00:00:00.000Z', 'Hello').status === 'pending', `Example ${dir}: sending starts a pending request`);
+    assert(TB.partnerConnectOf(c, id).note === 'Hello', `Example ${dir}: the note is kept`);
+    assert(TB.acceptPartnerConnect(c, id, '2026-12-12T00:00:03.000Z').status === 'accepted', `Example ${dir}: the partner accepts`);
+    assert(TB.beginPartnerConnect(c, id).status === 'accepted', `Example ${dir}: an accepted request stays accepted`);
+    assert(TB.acceptPartnerConnect(c, 999) === null, `Example ${dir}: no request means nothing to accept`);
     assert(!c.tradePreparation.hsCode && !Object.keys(c.tradePreparation.byProduct || {}).some(k => c.tradePreparation.byProduct[k].hsCode), `Example ${dir}: no customs code proposed on the user's behalf`);
     assert(!c.contactName && !c.contactEmail, `Example ${dir}: no personal contact data`);
   }

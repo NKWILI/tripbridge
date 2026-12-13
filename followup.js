@@ -134,12 +134,12 @@
  negProducts.value = productLabel(c);
  }
 
- const sec = (id, title, body) => (FU_VIEWS[fuView].includes(id) ? `<section class="card trip-section" aria-labelledby="fuSec-${id}">
+ const sec = (id, title, body) => (FU_VIEWS[fuView].includes(id) ? `<section class="card trip-section fu-sec" data-fu-sec="${id}" aria-labelledby="fuSec-${id}">
  <h2 id="fuSec-${id}" class="fu-sec-title">${title}</h2>
  <div class="trip-sec-body">${body()}</div>
  </section>` : '');
 
- node.innerHTML = `
+ node.innerHTML = `<div class="fu-stack${fuView === 'agreement' ? ' is-agreement' : ''}">
  ${fuView === 'outcomes' && !completed.length && !pf.outcomes.length ? `<div class="notice" style="margin-bottom:12px">${t('fu_need_completed')}
  <div style="margin-top:8px;display:flex;flex-wrap:wrap;gap:8px">
  <button class="btn small" onclick="openPartnerTab('meetings','plan')">${t('fu_open_comms')}</button>
@@ -152,7 +152,7 @@
  ${sec('actions', t('fu_sec_actions'), () => renderActionsHtml(c, partner))}
  ${sec('status', t('fu_sec_status'), () => renderStatusHtml(c, partner, pf))}
  ${sec('negotiation', t('fu_sec_negotiation'), () => renderNegotiationHtml(c, partner, pf))}
- `;
+ </div>`;
  };
 
  function renderOutcomesHtml(c, partner, completed, pf) {
@@ -274,42 +274,69 @@
  leadTime: t('fu_neg_leadtime'), warranty: t('fu_neg_warranty'),
  exclusivity: t('fu_neg_excl'), notes: t('fu_neg_notes')
  };
- return `<p class="muted" style="font-size:12px;margin:0 0 8px">${t('fu_neg_lead')}</p>
- <p class="mi-meta" style="margin:0 0 12px">${t('fu_neg_legal')}</p>
- ${TB.NEGOTIATION_FIELDS.map(key => {
+ return `<div class="fu-neg">
+ <p class="fu-neg-lead">${t('fu_neg_lead')}</p>
+ <p class="fu-neg-legal">${t('fu_neg_legal')}</p>
+ <div class="fu-neg-list">${TB.NEGOTIATION_FIELDS.map(key => {
  const term = fields[key] || { value: '', status: 'not_discussed', history: [] };
- return `<div class="listrow" style="align-items:flex-start">
- <div style="flex:1;min-width:0">
- <label style="font-weight:700;font-size:13px">${labels[key] || key}</label>
- <input style="margin-top:6px;width:100%" value="${safe(term.value)}" onchange="updateNegotiationField('${key}',this.value)">
- ${term.history?.length ? `<div class="mi-meta" style="margin-top:4px">${t('fu_neg_prev')}: ${safe(term.history[term.history.length - 1].value || '—')} (${t('fu_neg_' + (term.history[term.history.length - 1].status || 'not_discussed'))})</div>` : ''}
+ return `<div class="fu-neg-row">
+ <div class="fu-neg-field">
+ <label for="fuNeg-${key}">${labels[key] || key}</label>
+ <input id="fuNeg-${key}" class="field" value="${safe(term.value)}" onchange="updateNegotiationField('${key}',this.value)">
+ ${term.history?.length ? `<p class="fu-neg-prev">${t('fu_neg_prev')}: ${safe(term.history[term.history.length - 1].value || '—')} (${t('fu_neg_' + (term.history[term.history.length - 1].status || 'not_discussed'))})</p>` : ''}
  </div>
- <select style="min-width:140px" onchange="updateNegotiationStatus('${key}',this.value)">
+ <select class="field fu-neg-status" aria-label="${safe(labels[key] || key)}" onchange="updateNegotiationStatus('${key}',this.value)">
  ${TB.NEGOTIATION_TERM_STATUSES.map(s => `<option value="${s}" ${term.status === s ? 'selected' : ''}>${t('fu_neg_' + s)}</option>`).join('')}
  </select>
  </div>`;
- }).join('')}`;
+ }).join('')}</div>
+ </div>`;
+ }
+
+ function fuDateLocale() {
+ const lang = (window.state && state.lang) || 'en';
+ return lang === 'de' ? 'de-DE' : lang === 'id' ? 'id-ID' : 'en-GB';
+ }
+
+ function fuFmtDay(iso, withTime) {
+ if (!iso) return t('fu_none');
+ try {
+ return new Intl.DateTimeFormat(fuDateLocale(), withTime
+ ? { dateStyle: 'medium', timeStyle: 'short' }
+ : { dateStyle: 'medium' }).format(new Date(iso));
+ } catch (_) {
+ return String(iso).slice(0, withTime ? 16 : 10);
+ }
  }
 
  function renderStatusHtml(c, partner, pf) {
  const unlocked = TB.isRunUnlocked(c, fuPartnerId);
- return `<p class="muted" style="font-size:12px;margin:0 0 12px">${t('fu_pipe_lead')}</p>
- <div class="formgroup"><label>${t('fu_status')}</label>
- <select id="fuPipeStatus" onchange="changePartnershipStatus(this.value)">
+ const openWs = typeof window.openPartnerTab === 'function'
+ ? "openPartnerTab('overview')"
+ : "go('partnership')";
+ return `<div class="fu-status">
+ <p class="fu-status-lead">${t('fu_pipe_lead')}</p>
+ <div class="fu-status-grid">
+ <div class="formgroup"><label for="fuPipeStatus">${t('fu_status')}</label>
+ <select id="fuPipeStatus" class="field" onchange="changePartnershipStatus(this.value)">
  ${TB.PARTNERSHIP_PIPELINE.map(s => `<option value="${s}" ${pf.partnershipStatus === s ? 'selected' : ''}>${t(statusLabelKey(s))}</option>`).join('')}
- </select></div>
- <div class="formgroup"><label>${t('fu_status_note')}</label>
- <textarea rows="2" onchange="updatePartnershipStatusNote(this.value)">${safe(pf.statusNote || '')}</textarea></div>
- <p class="mi-meta">${t('fu_status_changed')}: ${safe(pf.statusChangedAt ? new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(pf.statusChangedAt)) : t('fu_none'))}</p>
- <p class="notice" style="margin-top:10px">${t('fu_pipe_notice')}</p>
+ </select>
+ <p class="fu-status-meta">${t('fu_status_changed')}: ${safe(fuFmtDay(pf.statusChangedAt, true))}</p></div>
+ <div class="formgroup"><label for="fuPipeNote">${t('fu_status_note')}</label>
+ <textarea id="fuPipeNote" class="field" rows="2" onchange="updatePartnershipStatusNote(this.value)">${safe(pf.statusNote || '')}</textarea></div>
+ </div>
+ <p class="fu-status-notice notice">${t('fu_pipe_notice')}</p>
  ${unlocked ? `<div class="fu-open-workspace">
- <p class="muted" style="margin:0 0 10px">${safe(t('fu_open_workspace_lead'))}</p>
- <button type="button" class="btn" onclick="go('partnership')">${safe(t('fu_open_workspace'))}</button>
+ <p>${safe(t('fu_open_workspace_lead'))}</p>
+ <button type="button" class="btn small" onclick="${openWs}">${safe(t('fu_open_workspace'))}</button>
  </div>` : ''}
- ${pf.statusHistory?.length ? `<h4 style="margin:14px 0 8px">${t('fu_status_history')}</h4>
- <ul style="margin:0;padding-left:18px;font-size:12px">${pf.statusHistory.slice().reverse().slice(0, 8).map(h =>
- `<li>${t(statusLabelKey(h.status))} · ${safe(h.at ? new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium' }).format(new Date(h.at)) : '')}${h.note ? ' — ' + safe(h.note) : ''}</li>`
- ).join('')}</ul>` : ''}`;
+ ${pf.statusHistory?.length ? `<div class="fu-status-history">
+ <h3>${t('fu_status_history')}</h3>
+ <ol>${pf.statusHistory.slice().reverse().slice(0, 8).map(h =>
+ `<li><span>${t(statusLabelKey(h.status))}</span><time>${safe(fuFmtDay(h.at, false))}</time>${h.note ? `<em>${safe(h.note)}</em>` : ''}</li>`
+ ).join('')}</ol>
+ </div>` : ''}
+ </div>`;
  }
 
  window.recordMeetingOccurred = function (meetingId) {

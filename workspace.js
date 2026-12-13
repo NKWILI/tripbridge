@@ -2594,7 +2594,7 @@
       return `<li class="pd-side-row${active ? ' assessing' : ''}">
         ${typeof companyLogoHtml === 'function' ? companyLogoHtml(co, { className: 'company-logo company-logo-sm' }) : ''}
         <div class="pd-side-main"><button type="button" class="pd-side-name" onclick="openCompany(${co.id})"><strong>${safe(name)}</strong><span>${safe(co.city)}${active ? ` · ${safe(t('pd_assessing'))}` : ''}</span></button>
-          <button type="button" class="linklike pd-side-work" aria-label="${safe(t('ps_choose_btn') + ': ' + name)}" onclick="workWithPartner(${co.id})">${safe(t('ps_choose_btn'))}</button></div>
+          ${partnerConnectActionHtml(co.id, { className: 'linklike pd-side-work' })}</div>
         <button type="button" class="pd-side-remove" aria-label="${safe(t('pd_side_remove', { name }))}" title="${safe(t('pd_remove_shortlist'))}" onclick="removePartnerShortlist(${co.id})">${icon('x', 18)}</button>
       </li>`;
     }).join('');
@@ -2783,7 +2783,7 @@
         <div class="pd-card-actions">
           <button type="button" class="btn small pd-sl-btn${shortlisted ? ' on' : ''}" aria-pressed="${shortlisted}" onclick="togglePartnerShortlist(${co.id})">${icon(shortlisted ? 'bookmark-check' : 'bookmark', 18)}${safe(shortlisted ? t('pd_card_shortlisted') : t('pd_card_shortlist'))}</button>
           <button type="button" class="linklike pd-view" onclick="openCompany(${co.id})">${safe(t('view_entreprise'))} ${icon('arrow-right', 16)}</button>
-          ${shortlisted ? `<button type="button" class="btn small outline pd-work" onclick="workWithPartner(${co.id})">${icon('partnership', 16)} ${safe(t('ps_choose_btn'))}</button>` : ''}
+          ${shortlisted ? partnerConnectActionHtml(co.id, { className: 'btn small outline pd-work', icon: true }) : ''}
         </div>
       </article>`;
     }).join('') : `<div class="empty">${t('no_profiles')}</div>`;
@@ -3476,6 +3476,174 @@
     persist();
     if (typeof render === 'function') render();
     if (typeof window.renderJourneyGuide === 'function') window.renderJourneyGuide();
+    // Discovery first: open a profile, assess readiness, then send the connection request there.
+    go('partners');
+  };
+
+  const CONNECT_WAIT_MS = 3000;
+  let connectTimer = null;
+
+  function connectPartnerName(partner) {
+    return String((partner && partner.name) || '').replace(/\s*\(FICTIONAL\)\s*$/i, '');
+  }
+
+  function closeConnectModal() {
+    const back = byId('cxback');
+    if (!back) return;
+    back.classList.remove('show');
+    back.setAttribute('aria-hidden', 'true');
+  }
+
+  function showConnectModal(mode, partnerName, partnerId) {
+    const back = byId('cxback');
+    const title = byId('cxTitle');
+    const body = byId('cxBody');
+    const actions = byId('cxActions');
+    const bar = byId('cxWait');
+    const noteWrap = byId('cxNoteWrap');
+    const note = byId('cxNote');
+    if (!back || !title || !body || !actions) return;
+    const compose = mode === 'compose';
+    const accepted = mode === 'accepted';
+    const pending = mode === 'pending';
+    title.textContent = t(compose ? 'cx_send_title' : accepted ? 'cx_accepted_title' : 'cx_wait_title', { partner: partnerName });
+    body.textContent = t(compose ? 'cx_send_body' : accepted ? 'cx_accepted_body' : 'cx_wait_body', { partner: partnerName });
+    if (noteWrap) noteWrap.hidden = !compose;
+    if (compose && note) {
+      note.value = t('cx_send_note', { partner: partnerName });
+      const label = byId('cxNoteLabel');
+      if (label) label.textContent = t('cx_send_note_label');
+    }
+    if (bar) {
+      bar.hidden = !pending;
+      const span = bar.querySelector('span');
+      if (span && pending) {
+        span.style.animation = 'none';
+        void span.offsetWidth;
+        span.style.animation = '';
+      }
+    }
+    actions.replaceChildren();
+    if (compose) {
+      const send = document.createElement('button');
+      send.type = 'button';
+      send.className = 'btn';
+      send.id = 'cxSend';
+      send.textContent = t('cx_send_btn');
+      send.onclick = () => sendPartnerConnect(partnerId, note ? note.value : '');
+      const skip = document.createElement('button');
+      skip.type = 'button';
+      skip.className = 'btn outline';
+      skip.id = 'cxSkip';
+      skip.textContent = t('cx_send_skip');
+      skip.onclick = closeConnectModal;
+      actions.append(send, skip);
+    } else if (accepted) {
+      const open = document.createElement('button');
+      open.type = 'button';
+      open.className = 'btn';
+      open.id = 'cxOpen';
+      open.textContent = t('cx_open_ws');
+      open.onclick = () => {
+        closeConnectModal();
+        if (typeof window.workWithPartner === 'function') window.workWithPartner(partnerId);
+      };
+      const stay = document.createElement('button');
+      stay.type = 'button';
+      stay.className = 'btn outline';
+      stay.id = 'cxClose';
+      stay.textContent = t('cx_close');
+      stay.onclick = closeConnectModal;
+      actions.append(open, stay);
+    }
+    back.classList.add('show');
+    back.setAttribute('aria-hidden', 'false');
+    if (compose) byId('cxSend').focus();
+    else if (accepted) byId('cxOpen').focus();
+    else { title.tabIndex = -1; title.focus(); }
+  }
+
+  /** User clicks Send: store the request, then wait for the fictional partner. */
+  function sendPartnerConnect(partnerId, note) {
+    const c = typeof activeCase === 'function' ? activeCase() : null;
+    const partner = (window.companies || []).find(x => Number(x.id) === Number(partnerId));
+    if (!c || !partner || !TB.beginPartnerConnect) return;
+    TB.beginPartnerConnect(c, partnerId, null, note);
+    touchCase(c);
+    persist();
+    armConnectWait(c, partner);
+  }
+
+  /** Compose screen: the user has not sent the request yet. */
+  function promptPartnerConnect(c, partner) {
+    if (!c || !partner) return;
+    if (connectTimer) { clearTimeout(connectTimer); connectTimer = null; }
+    showConnectModal('compose', connectPartnerName(partner), Number(partner.id));
+  }
+
+  /** Pending connection: show the wait, then accept after 3 seconds. */
+  function armConnectWait(c, partner) {
+    if (!c || !partner || !TB.partnerConnectOf) return;
+    const id = Number(partner.id);
+    const rec = TB.partnerConnectOf(c, id);
+    if (!rec || rec.status !== 'pending') return;
+    if (connectTimer) clearTimeout(connectTimer);
+    const name = connectPartnerName(partner);
+    showConnectModal('pending', name, id);
+    connectTimer = setTimeout(() => {
+      connectTimer = null;
+      const cur = typeof activeCase === 'function' ? activeCase() : null;
+      if (!cur || !TB.partnerConnectOf(cur, id) || TB.partnerConnectOf(cur, id).status !== 'pending') return;
+      TB.acceptPartnerConnect(cur, id);
+      touchCase(cur);
+      persist();
+      if (typeof render === 'function') render();
+      showConnectModal('accepted', name, id);
+    }, CONNECT_WAIT_MS);
+  }
+
+  function resumePartnerConnect() {
+    const c = typeof activeCase === 'function' ? activeCase() : null;
+    if (!c || !c.selectedPartners || !c.selectedPartners.length) return;
+    const id = Number(c.selectedPartners[0]);
+    const partner = (window.companies || []).find(x => Number(x.id) === id);
+    if (!partner || !TB.partnerConnectOf) return;
+    const rec = TB.partnerConnectOf(c, id);
+    if (rec && rec.status === 'pending') armConnectWait(c, partner);
+  }
+
+  /** Button for Discovery, the profile and Readiness: send, wait, or open the workspace. */
+  function partnerConnectActionHtml(partnerId, opts = {}) {
+    const c = typeof activeCase === 'function' ? activeCase() : null;
+    if (!c || partnerId == null || !TB.partnerConnectOf) return '';
+    const id = Number(partnerId);
+    const rec = TB.partnerConnectOf(c, id);
+    const cls = opts.className || 'btn small outline';
+    const icon = typeof tbIcon === 'function' ? tbIcon : () => '';
+    if (rec && rec.status === 'accepted') {
+      return `<button type="button" class="${cls}" onclick="workWithPartner(${id})">${opts.icon ? icon('partnership', 16) + ' ' : ''}${safe(t(opts.acceptedKey || 'ps_choose_btn'))}</button>`;
+    }
+    if (rec && rec.status === 'pending') {
+      return `<button type="button" class="${cls}" onclick="resumePartnerConnectFor(${id})">${safe(t('cx_pending_btn'))}</button>`;
+    }
+    return `<button type="button" class="${cls}" onclick="promptPartnerConnect(${id})">${opts.icon ? icon('partnership', 16) + ' ' : ''}${safe(t('cx_send_btn'))}</button>`;
+  }
+
+  window.partnerConnectActionHtml = partnerConnectActionHtml;
+  window.partnerConnectStatus = function (partnerId) {
+    const c = typeof activeCase === 'function' ? activeCase() : null;
+    return (c && TB.partnerConnectOf) ? TB.partnerConnectOf(c, partnerId) : null;
+  };
+  window.sendPartnerConnect = sendPartnerConnect;
+  window.promptPartnerConnect = function (partnerId) {
+    const c = typeof activeCase === 'function' ? activeCase() : null;
+    const partner = (window.companies || []).find(x => Number(x.id) === Number(partnerId));
+    if (c && partner) promptPartnerConnect(c, partner);
+  };
+  window.resumePartnerConnectFor = function (partnerId) {
+    const c = typeof activeCase === 'function' ? activeCase() : null;
+    const partner = (window.companies || []).find(x => Number(x.id) === Number(partnerId));
+    if (c && partner) armConnectWait(c, partner);
   };
 
   window.openOnboarding = function (edit = false) {
@@ -3873,6 +4041,7 @@
   if (window.state.onboardingComplete) {
     syncOnboardingPreferences();
     render();
+    resumePartnerConnect();
   } else if (byId('onboarding')?.classList.contains('show')) {
     renderOnboarding();
   }

@@ -800,10 +800,11 @@
     else if (runTab === 'comms') body = window.TBChannels && window.TBChannels.render ? window.TBChannels.render(c, runPartnerId, partner) : '';
     else body = (window.TBPartnerSpace ? window.TBPartnerSpace.overviewHtml(c) : '') + overviewHtml(c, runPartnerId, partner);
     // Acting as another member is a demo feature: everywhere in an example, otherwise only on Team.
+    // The switch sits after the work so Partnership Operations and the board lead the page.
     const people = runTab === 'team' || TB.isDemoRun(c, runPartnerId);
     node.innerHTML = (runTab === 'overview' ? planBannerHtml() : '')
-      + (people ? actorBarHtml(c, runPartnerId, partner) : '')
-      + `<div class="prun-panel sw-panel">${body}</div>`;
+      + `<div class="prun-panel sw-panel">${body}</div>`
+      + (people ? actorBarHtml(c, runPartnerId, partner) : '');
   };
 
   /* ——— Actions ——— */

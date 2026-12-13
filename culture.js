@@ -555,6 +555,12 @@
     const keys = tipKeysForRun(c, partnerId, (opts && opts.limit) || 2);
     if (!keys.length) return '';
     const title = (opts && opts.titleKey) ? t(opts.titleKey) : t('ci_tip_title');
+    if (opts && opts.compact) {
+      return `<aside class="ci-tip is-compact" role="note">
+        <p><strong>${esc(title)}</strong> ${esc(t(keys[0]))}</p>
+        <button type="button" class="linklike" onclick="go('culture');setCultureTab('guide')">${esc(t('ci_tip_open'))}</button>
+      </aside>`;
+    }
     return `<aside class="ci-tip" role="note">
       <strong>${esc(title)}</strong>
       <ul>${keys.map(k => `<li>${esc(t(k))}</li>`).join('')}</ul>

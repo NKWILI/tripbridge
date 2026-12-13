@@ -135,8 +135,14 @@
     if (next) open(next.tab, next.sub);
   };
 
-  /** "Work with this partner" on a company card or profile. */
+  /** "Work with this partner" on a company card or profile. Needs an accepted connection first. */
   window.workWithPartner = function (id) {
+    const c = ac();
+    const rec = c && TB.partnerConnectOf ? TB.partnerConnectOf(c, id) : null;
+    if (!rec || rec.status !== 'accepted') {
+      if (typeof window.promptPartnerConnect === 'function') window.promptPartnerConnect(id);
+      return;
+    }
     window.choosePartner(id);
     open('overview');
     const top = document.querySelector('#partnerSpace h1');

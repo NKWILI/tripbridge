@@ -1386,6 +1386,7 @@
  if (!c.factoryVisits) c.factoryVisits = {};
  if (!c.followUpTasks) c.followUpTasks = [];
  if (!c.partnerRun || typeof c.partnerRun !== 'object') c.partnerRun = {};
+ if (!c.partnerConnect || typeof c.partnerConnect !== 'object' || Array.isArray(c.partnerConnect)) c.partnerConnect = {};
  if (c.contactEmail == null) c.contactEmail = '';
  if (c.contactName == null) c.contactName = '';
  if (c.preferredLanguage == null) c.preferredLanguage = 'en';
@@ -5930,8 +5931,10 @@ function ensureDemoChannels(c, partnerId, atDay) {
  * Example company (landing page): fictional data in the earlier journey steps too, so a demo
  * shows a case in progress. Entry strategy chosen; partner readiness answered from the
  * partner's side as self-reported, nothing verified; document requests drafted from the
- * open gaps; then the running partnership (seedDemoPartnership). Trade classification is
- * left to the user: no customs code is proposed on their behalf.
+ * open gaps; then the running partnership (seedDemoPartnership). The connection
+ * request is not sent yet: the page asks the user to send it, waits, then the
+ * fictional partner accepts. Trade classification is left to the user: no customs
+ * code is proposed on their behalf.
  */
  function seedDemoCase(c, partner, today) {
  if (!c || !partner) return null;
@@ -5952,6 +5955,45 @@ function ensureDemoChannels(c, partnerId, atDay) {
  seedDemoPartnership(c, id, today);
  seedDemoFiles(c, id, today);
  return c;
+ }
+
+ /** Connection request for one partner: pending until they accept. Nothing is stored for a partner with no request. */
+ function partnerConnectOf(c, partnerId) {
+ if (!c || !c.partnerConnect || partnerId == null) return null;
+ const cur = c.partnerConnect[String(Number(partnerId))];
+ if (!cur || (cur.status !== 'pending' && cur.status !== 'accepted')) return null;
+ return { status: cur.status, sentAt: cur.sentAt || '', acceptedAt: cur.acceptedAt || '', note: cur.note || '' };
+ }
+
+ function connectStamp(now) {
+ return typeof now === 'string' && now.includes('T') ? now : new Date().toISOString();
+ }
+
+ /** Start a connection request. An accepted request stays accepted. */
+ function beginPartnerConnect(c, partnerId, now, note) {
+ ensureCaseShape(c);
+ const key = String(Number(partnerId));
+ if (c.partnerConnect[key] && c.partnerConnect[key].status === 'accepted') return partnerConnectOf(c, partnerId);
+ c.partnerConnect[key] = {
+ status: 'pending',
+ sentAt: connectStamp(now),
+ acceptedAt: '',
+ note: String(note == null ? '' : note).trim().slice(0, 500)
+ };
+ return partnerConnectOf(c, partnerId);
+ }
+
+ /** The fictional partner accepts. No request means nothing changes. */
+ function acceptPartnerConnect(c, partnerId, now) {
+ ensureCaseShape(c);
+ const key = String(Number(partnerId));
+ const cur = c.partnerConnect[key];
+ if (!cur || (cur.status !== 'pending' && cur.status !== 'accepted')) return null;
+ if (cur.status !== 'accepted') {
+ cur.status = 'accepted';
+ cur.acceptedAt = connectStamp(now);
+ }
+ return partnerConnectOf(c, partnerId);
  }
 
  /**
@@ -6509,6 +6551,9 @@ function ensureDemoChannels(c, partnerId, atDay) {
  seedDemoPartnership,
  seedDemoCase,
  pickDemoPartner,
+ partnerConnectOf,
+ beginPartnerConnect,
+ acceptPartnerConnect,
  isInviteCode,
  partnerInvite,
  partnerInviteFor,

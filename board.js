@@ -129,7 +129,7 @@
     ).join('');
   }
 
-  function headerHtml(c, partnerId, partner) {
+  function headerHtml(c, partnerId, partner, stats, tipHtml) {
     const run = TB.partnerRunFor(c, partnerId);
     const actor = TB.actingMember(c, partnerId);
     const canInvite = TB.memberCanInvite(actor);
@@ -141,7 +141,7 @@
         ${g ? `<p class="muted">${safe(t('sw_board_lead_guided'))}</p>` : `<p class="muted">${safe(t('sw_board_lead'))}</p>`}
       </div>
       <div class="sw-board-people">
-        <ul class="sw-avatar-row">${run.members.map(m =>
+        <ul class="sw-avatar-row sw-board-team" aria-label="${safe(t('sw_nav_team'))}">${run.members.map(m =>
           `<li title="${safe(m.name)}"><span class="sw-mono">${safe(monogram(m.name))}</span></li>`
         ).join('')}</ul>
         <div class="sw-board-actions">
@@ -149,6 +149,7 @@
           <button type="button" class="btn small" onclick="openBoardCreate()">${safe(t('sw_board_create'))}</button>
         </div>
       </div>
+      <ul class="sw-board-stats">${statsRow(stats)}</ul>
       <div class="sw-board-toolbar">
         <div class="sw-board-views" role="tablist" aria-label="${safe(t('sw_board_view'))}">
           ${['board', 'list', 'calendar'].map(v =>
@@ -181,6 +182,7 @@
             </select></label>
         </div>
       </div>
+      ${tipHtml || ''}
     </header>`;
   }
 
@@ -590,13 +592,12 @@
     if (boardView === 'list') body = listHtml(c, partnerId, partner);
     else if (boardView === 'calendar') body = calendarViewHtml(c, partnerId, partner);
     else body = kanbanHtml(c, partnerId, partner);
+    // Tip stays with the controls, compact, so the board itself comes next.
     const cultureTip = window.TBCultureTips && window.TBCultureTips.tipHtml
-      ? window.TBCultureTips.tipHtml(c, partnerId, { limit: 1, titleKey: 'ci_tip_board' })
+      ? window.TBCultureTips.tipHtml(c, partnerId, { limit: 1, titleKey: 'ci_tip_board', compact: true })
       : '';
     return `<div class="sw-board">
-      ${headerHtml(c, partnerId, partner)}
-      ${cultureTip}
-      <ul class="sw-board-stats">${statsRow(stats)}</ul>
+      ${headerHtml(c, partnerId, partner, stats, cultureTip)}
       ${body}
       ${detailHtml(c, partnerId, partner)}
       ${createModalHtml(c, partnerId, partner)}

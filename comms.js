@@ -208,6 +208,12 @@
   window.showCommsTab = function (tab) {
     const allowed = ['chat', 'docs', 'call', 'meetings', 'prep'];
     const key = allowed.includes(tab) ? tab : 'chat';
+    // After the agreement the chat is in the team channels.
+    if (key === 'chat' && window.currentPage === 'meetings' && window.TBPartnerSpace && window.TBPartnerSpace.isSigned(ac())) {
+      window.openPartnerTab('chat');
+      window.openChannel('general');
+      return;
+    }
     const map = { chat: 'commsChat', docs: 'commsDocs', call: 'commsCall', meetings: 'commsMeetings', prep: 'commsPrep' };
     Object.keys(map).forEach(k => {
       const el = byId(map[k]);
@@ -303,7 +309,8 @@
     if (tabsEl) tabsEl.style.display = '';
     if (!activeChatPartner || Number(activeChatPartner) !== Number(partner.id)) activeChatPartner = partner.id;
     const active = document.querySelector('#commsTabs .tab.active');
-    showCommsTab(active?.dataset.comms || 'chat');
+    const wanted = active?.dataset.comms || 'chat';
+    showCommsTab(wanted === 'chat' && TB.isRunUnlocked(c, partner.id) ? 'meetings' : wanted);
   };
 
   function ensurePitchState() {
@@ -446,7 +453,6 @@
     activeChatPartner = companyId;
     go('meetings');
     setTimeout(() => {
-      showCommsTab('chat');
       const c = ac();
       if (!c.selectedPartners.includes(companyId)) {
         c.selectedPartners = [companyId, ...c.selectedPartners];
@@ -456,7 +462,7 @@
       conv.unanswered = conv.unanswered || [];
       conv.unanswered.push(question);
       touchCase(c); persist();
-      renderCommsChat();
+      showCommsTab('chat');
       toast(t('toast_cm_question_added'));
     }, 50);
   };
@@ -803,8 +809,8 @@
         return `<div class="ready-action${dr.id === focusId ? ' is-focus' : ''}" data-dr="${safe(dr.id)}">
           <div class="split" style="gap:10px;align-items:flex-start">
             <div style="flex:1;min-width:0">
-              <h4 class="ready-action-title">${safe(dr.title)}</h4>
-              <p class="muted" style="margin:4px 0 0;font-size:12px">${t('cm_docs_ready')}: ${safe(t(RESP_KEY[readyStatus] || 'pr_resp_needs'))}</p>
+              <h4 class="ready-action-title">${safe(readyItemText(dr.itemId, 'title', dr.title, c.partnerReadiness[partner.id]))}</h4>
+              ${item ? `<p class="muted" style="margin:4px 0 0;font-size:12px">${t('cm_docs_ready')}: ${safe(t(RESP_KEY[readyStatus] || 'pr_resp_needs'))}</p>` : ''}
               <div class="formgroup" style="margin-top:8px"><label>${t('cm_docs_draft')}</label>
                 <textarea rows="3" onchange="updateDocRequest('${dr.id}','draftMessage',this.value)">${safe(dr.draftMessage)}</textarea>
               </div>
@@ -817,7 +823,7 @@
           <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px">
             ${dr.status === 'draft' ? `<button class="btn small" onclick="sendDocRequestToChat('${dr.id}')">${t('cm_docs_send')}</button>` : ''}
             ${dr.status === 'requested' ? `<button class="btn small" onclick="setDocRequestStatus('${dr.id}','received')">${t('cm_docs_received')}</button>` : ''}
-            ${dr.status === 'received' ? `<button class="btn small outline" onclick="go('readiness')">${t('cm_docs_assess')}</button>` : ''}
+            ${dr.status === 'received' ? `<button class="btn small outline" onclick="openPartnerTab('documents','list')">${t('cm_docs_assess')}</button>` : ''}
             ${dr.status !== 'closed' ? `<button class="btn small outline" onclick="setDocRequestStatus('${dr.id}','closed')">${t('cm_docs_close')}</button>` : ''}
           </div>
           ${dr.status === 'received' ? `<p class="mi-meta" style="margin:8px 0 0">${t('cm_docs_received_note')}</p>` : ''}
@@ -904,7 +910,7 @@
     if (!(TB.DOC_REQUEST_STATUSES || []).includes(status)) return;
     dr.status = status;
     dr.updatedAt = new Date().toISOString();
-    // Received ≠ readiness verified — user must reassess in Partnership Readiness
+    // touchCase copies "received" to the document list and to Readiness ("yes", never "verified").
     if (status === 'received' && dr.itemId) {
       const pr = ensureReady(c, partner.id);
       const item = pr.items.find(i => i.id === dr.itemId);
@@ -964,7 +970,7 @@
       <p class="muted" id="meetZonePreview" style="font-size:12px;margin:0 0 10px">${t('cm_meet_zones_hint')}</p>
       <div class="formgroup" id="meetLinkGroup"><label>${t('cm_meet_link')}</label><input id="meetLink" placeholder="https://meet.google.com/…"></div>
       <div class="formgroup" id="meetLocGroup" style="display:none"><label>${t('cm_meet_location')}</label><input id="meetLocation" placeholder="${t('cm_meet_location_ph')}"></div>
-      <div class="formgroup"><label>${t('cm_meet_agenda')}</label><textarea id="meetAgenda" rows="3" placeholder="${t('cm_meet_agenda_ph')}"></textarea></div>
+      <div class="formgroup"><label>${t('cm_meet_agenda')}</label><textarea id="meetAgenda" rows="3" placeholder="${t('cm_meet_agenda_ph')}" oninput="syncStrategyTopic()"></textarea>${strategyTopicHtml(c, 'meetAgenda')}</div>
       <button class="btn" onclick="proposeBusinessMeeting()">${t('cm_meet_save')}</button>
     </div>`;
   };
@@ -1098,6 +1104,44 @@
     toast(t('toast_cm_meet_status', { status: meetStatusLabel(status) }));
   };
 
+  /* —— The chosen strategy as a meeting topic —— */
+
+  /** One agenda line from Market Intelligence: the chosen strategy and what to clarify about it. */
+  function strategyTopic(c) {
+    if (!c || !c.entryStrategy) return '';
+    const s = (TB.entryStrategiesForObjective(c.objective, c.targetCountry) || []).find(x => x.id === c.entryStrategy);
+    const check = !TB.isInvestmentPath(c) && s ? lt(`mi_strat_${s.id}_check`, (s.investigate || []).join(', ')) : '';
+    const name = strategyLabel(c.entryStrategy, c);
+    return check ? t('cm_topic_line', { strategy: name, check }) : t('cm_topic_line_short', { strategy: name });
+  }
+
+  function strategyTopicHtml(c, targetId) {
+    const topic = strategyTopic(c);
+    if (!topic) return `<p class="cm-topic">${t('cm_topic_none')} <button type="button" class="linklike" onclick="go('market')">${t('cm_topic_choose')}</button></p>`;
+    return `<div class="cm-topic"><div><strong>${t('cm_topic_title')}</strong><p>${safe(topic)}</p></div>
+      <button type="button" class="btn small outline" data-topic-for="${targetId}" data-topic="${safe(topic)}" onclick="addStrategyTopic('${targetId}')">${t('cm_topic_add')}</button></div>`;
+  }
+
+  /** The button says whether the topic is already in the text above it. */
+  window.syncStrategyTopic = function () {
+    document.querySelectorAll('[data-topic-for]').forEach(btn => {
+      const there = (byId(btn.dataset.topicFor)?.value || '').includes(btn.dataset.topic);
+      btn.disabled = there;
+      btn.textContent = t(there ? 'cm_topic_added' : 'cm_topic_add');
+    });
+  };
+
+  window.addStrategyTopic = function (targetId) {
+    const box = byId(targetId);
+    const btn = document.querySelector(`[data-topic-for="${targetId}"]`);
+    if (!box || !btn || box.value.includes(btn.dataset.topic)) return;
+    const text = box.value.trimEnd();
+    const last = text.split('\n').pop().match(/^(\d+)\)/); // a numbered agenda keeps its numbers
+    box.value = (text ? text + '\n' : '') + (last ? `${Number(last[1]) + 1}) ` : '') + btn.dataset.topic;
+    syncStrategyTopic();
+    box.focus();
+  };
+
   /* —— Meeting preparation (pitch + agenda + open Qs + pack) —— */
   function defaultAgendaLines(c) {
     const guided = !!(window.TBPresentation && window.TBPresentation.isGuided && window.TBPresentation.isGuided());
@@ -1130,7 +1174,14 @@
     ensureReady(c, partner.id);
     const gap = TB.buildGapAnalysis(c, partner.id, country, opts);
     const pack = c.meetingPack || TB.emptyMeetingPack();
-    const diligenceQs = TB.openDiligenceQuestions(c, partner.id, country, opts);
+    const catalog = TB.partnerReadinessCatalog(country, opts);
+    const diligenceQs = [...new Set([
+      ...TB.readinessGaps(c, partner.id, country, opts).map(i => {
+        const meta = catalog.find(x => x.id === i.id) || {};
+        return readyItemText(i.id, 'ask', meta.evidenceAsk || meta.question || meta.title, c.partnerReadiness[partner.id]);
+      }),
+      ...(c.tradePreparation?.unresolvedQuestions || [])
+    ].filter(Boolean))];
     const openQs = (pack.openTradeQuestions && pack.openTradeQuestions.length)
       ? pack.openTradeQuestions
       : diligenceQs;
@@ -1185,7 +1236,7 @@
         <div class="formgroup"><label>${t('cm_pack_gaps')}</label><textarea id="packMissing">${safe(missingLines.join('\n'))}</textarea></div>
         <div class="formgroup"><label>${t('cm_pack_questions')}</label><textarea id="packTradeQs">${safe(openQs.join('\n'))}</textarea></div>
         <h4 class="mi-subhead">${t('cm_pack_sec_meeting')}</h4>
-        <div class="formgroup"><label>${t('cm_pack_agenda')}</label><textarea id="packAgenda" rows="6">${safe(agenda)}</textarea></div>
+        <div class="formgroup"><label>${t('cm_pack_agenda')}</label><textarea id="packAgenda" rows="6" oninput="syncStrategyTopic()">${safe(agenda)}</textarea>${strategyTopicHtml(c, 'packAgenda')}</div>
         <div class="formgroup"><label>${t('cm_pack_decisions')}</label><textarea id="packDecisions">${safe(pack.expectedDecisions || t('cm_pack_decisions_default'))}</textarea></div>
         <div style="display:flex;flex-wrap:wrap;gap:8px">
           <button class="btn" onclick="saveMeetingPack('Draft')">${t('cm_pack_save')}</button>
@@ -1193,6 +1244,7 @@
         </div>
         <p class="mi-meta" style="margin:10px 0 0">${t('cm_pack_trip_note')}</p>
       </div>`;
+    syncStrategyTopic();
     if (pitch.outline) {
       const out = byId('prepPitchOutput');
       if (out) out.innerHTML = `<div class="insight"><strong>${t('pitch_outline')}</strong><pre style="white-space:pre-wrap;font:inherit">${safe(pitch.outline)}</pre></div>`;
@@ -1441,6 +1493,8 @@
     const translated = t(key);
     return translated === key ? (fallback || '') : translated;
   }
+
+  window.readyItemText = readyItemText;
 
   function renderReadyItem(partner, item, meta, pr) {
     const resp = TB.assessmentResponseFromItem(item);
@@ -1705,10 +1759,12 @@
     });
     touchCase(c); persist();
     toast(added ? `${added} actions → follow-up` : 'Actions already tracked');
+    window.setFollowUpView('actions');
     go('followup');
   };
 
-  window.requestPartnerDoc = function (companyId, itemId) {
+  /** custom: { title, ask } for a paper that is not a Readiness question. */
+  window.requestPartnerDoc = function (companyId, itemId, custom) {
     const c = ac();
     const numId = Number(companyId);
     ensureReady(c, numId);
@@ -1721,8 +1777,8 @@
       dr = TB.normalizeDocRequest({
         partnerId: numId,
         itemId,
-        title: meta?.title || itemId,
-        draftMessage: guidedDraftPrefix(meta?.evidenceAsk || ''),
+        title: meta?.title || custom?.title || itemId,
+        draftMessage: guidedDraftPrefix(meta?.evidenceAsk || custom?.ask || ''),
         status: 'draft'
       });
       list.push(dr);
@@ -1731,8 +1787,10 @@
     pendingDocRequest = { companyId: numId, itemId, docRequestId: dr.id };
     activeChatPartner = numId;
     touchCase(c); persist();
+    const request = pendingDocRequest;
     go('meetings');
     setTimeout(() => {
+      pendingDocRequest = request; // go() may already have drawn the requests once and used it up
       showCommsTab('docs');
       toast(t('toast_cm_docs_ready'));
     }, 40);

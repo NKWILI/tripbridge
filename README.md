@@ -4,7 +4,7 @@ Interactive workspace for **Germany ↔ Indonesia** B2B partnership preparation,
 
 ## Primary journey
 
-Onboarding → Market intelligence → Trade preparation → Partner discovery → **Partnership Readiness Scan** → **Gap analysis & action plan** → Communication (chat / video / Meeting Pack) → Business trip (map + travel docs + factory prep) → Follow-up.
+Onboarding → Market intelligence → Trade preparation → Partner discovery → **Partnership Readiness Scan** → **Gap analysis & action plan** → **Partner Workspace** (chat, meetings and trips, documents, tasks, agreement; after signing also orders and team).
 
 Everything is keyed to an active **Partnership Case** and persisted in `localStorage`.
 

@@ -2320,11 +2320,29 @@
  { id: 'trade', page: 'trade', index: 3 },
  { id: 'partners', page: 'partners', index: 4 },
  { id: 'readiness', page: 'readiness', index: 5 },
- { id: 'meetings', page: 'meetings', index: 6 },
- { id: 'itinerary', page: 'itinerary', index: 7, optional: true },
- { id: 'followup', page: 'followup', index: 8 },
- { id: 'partnership', page: 'partnership', index: 9 }
+ { id: 'partnership', page: 'partnership', index: 6 }
  ];
+
+ /**
+ * Where the work with the current partner stands, and what to do next in the Partner Workspace.
+ * stage: contact (get to know each other) | agree | run (agreement signed). tab/sub name the place in the workspace.
+ */
+ function workspaceNext(c, meetings = []) {
+ if (!c || !isPartnersComplete(c)) return null;
+ const id = c.selectedPartners[0] != null ? Number(c.selectedPartners[0]) : null;
+ if (id == null) return { stage: 'contact', partnerId: null, needHintKey: 'jg_need_ws_choose', nextKey: 'jg_next_ws_choose', tab: 'overview', sub: '' };
+ if (isRunUnlocked(c, id)) return { stage: 'run', partnerId: id, needHintKey: 'jg_need_partnership', nextKey: 'jg_next_partnership', tab: 'orders', sub: 'orders' };
+ const own = caseMeetingsList(c, meetings).filter(m => Number(m.companyId) === id);
+ const conv = (c.conversations || {})[id];
+ const contacted = own.length > 0
+ || documentRequestsForPartner(c, id).length > 0
+ || (c.videoCalls || []).some(v => Number(v.partnerId) === id)
+ || !!(conv && Array.isArray(conv.messages) && conv.messages.some(m => m.from === 'me'));
+ if (!contacted) return { stage: 'contact', partnerId: id, needHintKey: 'jg_need_meetings', nextKey: 'jg_next_comms', tab: 'chat', sub: '' };
+ const pf = (c.partnerFollowUp || {})[id];
+ if (!pf || !(pf.outcomes || []).length) return { stage: 'contact', partnerId: id, needHintKey: 'jg_need_followup', nextKey: 'jg_next_followup', tab: 'meetings', sub: 'results' };
+ return { stage: 'agree', partnerId: id, needHintKey: 'jg_need_agreement', nextKey: 'jg_next_agreement', tab: 'agreement', sub: '' };
+ }
 
  function caseMeetingsList(c, meetings) {
  const all = Array.isArray(meetings) ? meetings : [];
@@ -2482,73 +2500,15 @@
  const pr = c.partnerReadiness[partnerId] || c.partnerReadiness[String(partnerId)];
  if (!pr || !Array.isArray(pr.items)) return false;
  // Assessment progress ≠ legal verification — any answered applicable item counts
- return pr.items.some(i => itemAssessed(i));
- }
-
- function isCommsComplete(c, meetings) {
- if (!c) return false;
- ensureCaseShape(c);
- const caseMeetings = caseMeetingsList(c, meetings);
- if (caseMeetings.length) return true;
- if ((c.videoCalls || []).length) return true;
- if ((c.meetings || []).length) return true;
- const docs = c.documentRequests || {};
- if (Object.keys(docs).some(k => Array.isArray(docs[k]) && docs[k].length)) return true;
- const conv = c.conversations || {};
- if (Object.keys(conv).some(k => Array.isArray(conv[k]) && conv[k].length)) return true;
- return false;
- }
-
- function isTripComplete(c, meetings) {
- if (!c) return false;
- ensureCaseShape(c);
- if (c.tripPlan && c.tripPlan.generated) return true;
- const caseMeetings = caseMeetingsList(c, meetings);
- return caseMeetings.some(m =>
- isTripEligibleMeeting(m) ||
- (m.format === 'in_person' && (m.status === 'Completed' || m.status === 'Confirmed'))
- );
- }
-
- function isTripOptionalSkipped(c, meetings) {
- if (!c || isTripComplete(c, meetings)) return false;
- const caseMeetings = caseMeetingsList(c, meetings);
- const hasInPerson = caseMeetings.some(m => m.format === 'in_person');
- if (hasInPerson) return false;
- const hasOnline = caseMeetings.some(m =>
- m.format === 'online' && ['Confirmed', 'Completed', 'Proposed', 'Requested'].includes(m.status)
- );
- // Online-only path: trip is optional once communication exists and no in-person meeting was scheduled
- if (hasOnline && isCommsComplete(c, meetings)) return true;
- // Follow-up already started without any in-person meetings
- if (!hasInPerson && isFollowUpComplete(c, meetings) && isCommsComplete(c, meetings)) return true;
- return false;
- }
-
- function isFollowUpComplete(c, meetings) {
- if (!c) return false;
- ensureCaseShape(c);
- if ((c.followUpTasks || []).length) return true;
- if (c.followUpMilestone) return true;
- const ids = new Set([
- ...(c.selectedPartners || []),
- ...(c.shortlistedPartners || [])
- ].map(String));
- for (const id of ids) {
- const pf = c.partnerFollowUp && (c.partnerFollowUp[id] || c.partnerFollowUp[Number(id)]);
- if (!pf) continue;
- if ((pf.outcomes || []).length) return true;
- if (pf.partnershipStatus && pf.partnershipStatus !== 'initial_discussion') return true;
- if (pf.statusHistory && pf.statusHistory.length > 1) return true;
- const fields = (pf.negotiation && pf.negotiation.fields) || {};
- if (Object.keys(fields).some(k => fields[k] && fields[k].value)) return true;
- }
- return false;
+ // Answers the document list filled in do not count: the user has not worked on Readiness yet.
+ const store = docStore(c).partners[partnerId] || {};
+ const copied = new Set(documentDefs(c).filter(d => d.ready && store[d.id] && store[d.id].copied).map(d => d.ready));
+ return pr.items.some(i => itemAssessed(i) && !copied.has(i.id));
  }
 
  /**
  * Data-driven journey progress for the active Partnership Case.
- * status: completed | current | pending | optional
+ * status: completed | current | pending | locked
  * Visiting a page alone never marks a step completed.
  */
  function journeyProgressForCase(c, meetings = [], opts = {}) {
@@ -2560,10 +2520,7 @@
  const tradeDone = setupDone && isTradeComplete(c);
  const partnersDone = setupDone && isPartnersComplete(c);
  const readinessDone = partnersDone && isReadinessComplete(c);
- const commsDone = partnersDone && isCommsComplete(c, meetings);
- const tripDone = isTripComplete(c, meetings);
- const tripOptional = isTripOptionalSkipped(c, meetings);
- const followDone = isFollowUpComplete(c, meetings);
+ const runIds = c ? runPartnerIds(c) : [];
 
  const doneMap = {
  setup: setupDone,
@@ -2571,33 +2528,16 @@
  trade: tradeDone,
  partners: partnersDone,
  readiness: readinessDone,
- meetings: commsDone,
- itinerary: tripDone,
- followup: followDone,
- partnership: false
- };
- // Step 9 opens only once Follow-up records a signed agreement or an active partnership.
- const runIds = c ? runPartnerIds(c) : [];
- const runLocked = !runIds.length;
- doneMap.partnership = !runLocked && runIds.some(id => {
+ // The Partner Workspace step is done with the first shipment; the workspace itself stays open.
+ partnership: runIds.some(id => {
  const run = c.partnerRun && c.partnerRun[id];
  return !!(run && run.milestones && run.milestones.first_shipment && run.milestones.first_shipment.status === 'done');
- });
+ })
+ };
 
- // First incomplete, non-optional-skipped step is the progress "current"
- let progressCurrentId = 'setup';
- for (const step of JOURNEY_STEPS) {
- if (step.id === 'itinerary' && tripOptional) continue;
- if (step.id === 'partnership' && runLocked) continue;
- if (!doneMap[step.id]) {
- progressCurrentId = step.id;
- break;
- }
- progressCurrentId = step.id; // all done → last step remains current
- }
- if (JOURNEY_STEPS.every(s => doneMap[s.id] || (s.id === 'itinerary' && tripOptional) || (s.id === 'partnership' && runLocked))) {
- progressCurrentId = runLocked ? 'followup' : 'partnership';
- }
+ // First incomplete step is the progress "current"; when all are done the last one stays current.
+ const progressCurrentId = (JOURNEY_STEPS.find(step => !doneMap[step.id]) || JOURNEY_STEPS[JOURNEY_STEPS.length - 1]).id;
+ const workspace = partnersDone ? workspaceNext(c, meetings) : null;
 
  const pageToStep = {
  company: 'partners',
@@ -2606,17 +2546,17 @@
  trade: 'trade',
  partners: 'partners',
  readiness: 'readiness',
- meetings: 'meetings',
- itinerary: 'itinerary',
- followup: 'followup',
+ meetings: 'partnership',
+ itinerary: 'partnership',
+ followup: 'partnership',
  partnership: 'partnership'
  };
  const viewingId = pageToStep[currentPage] || null;
 
  const steps = JOURNEY_STEPS.map(meta => {
  let status = 'pending';
- if (meta.id === 'itinerary' && tripOptional && !tripDone) status = 'optional';
- else if (meta.id === 'partnership' && runLocked) status = 'locked';
+ // The workspace opens as soon as a partner is on the shortlist.
+ if (meta.id === 'partnership' && !partnersDone) status = 'locked';
  else if (doneMap[meta.id]) status = 'completed';
  else if (meta.id === progressCurrentId) status = 'current';
  else status = 'pending';
@@ -2625,7 +2565,6 @@
  id: meta.id,
  page: meta.page,
  index: meta.index,
- optional: !!meta.optional,
  status,
  isProgressCurrent: meta.id === progressCurrentId,
  isViewing: viewingId === meta.id,
@@ -2635,7 +2574,7 @@
 
  const current = steps.find(s => s.isProgressCurrent) || steps[0];
  const nextPending = steps.find(s => s.status === 'pending' || s.status === 'current');
- const completedCount = steps.filter(s => s.status === 'completed' || s.status === 'optional').length;
+ const completedCount = steps.filter(s => s.status === 'completed').length;
 
  // Hint for missing required action on the progress-current step
  const needHints = {
@@ -2644,10 +2583,7 @@
  trade: 'jg_need_trade',
  partners: 'jg_need_partners',
  readiness: 'jg_need_readiness',
- meetings: 'jg_need_meetings',
- itinerary: 'jg_need_trip',
- followup: 'jg_need_followup',
- partnership: 'jg_need_partnership'
+ partnership: workspace ? workspace.needHintKey : 'jg_need_partners'
  };
 
  return {
@@ -2657,11 +2593,10 @@
  viewingStepId: viewingId,
  nextStepId: nextPending && nextPending.status !== 'completed' ? nextPending.id : null,
  completedCount,
- // A locked step 9 is not counted until an agreement is signed.
- totalCount: runLocked ? JOURNEY_STEPS.length - 1 : JOURNEY_STEPS.length,
+ totalCount: JOURNEY_STEPS.length,
+ workspace,
  hasCase: !!c,
  setupComplete: setupDone,
- tripOptional,
  needHintKey: current.status === 'completed' ? null : needHints[current.id],
  nextPage: current.page === 'setup' ? 'dashboard' : current.page
  };
@@ -3097,6 +3032,7 @@
  itemId: seed.itemId || null,
  docRequestId: seed.docRequestId || null,
  outcomeId: seed.outcomeId || null,
+ movedTo: typeof seed.movedTo === 'string' ? seed.movedTo : '', // the Task Board task it became
  notes: String(seed.notes || '').slice(0, 1000),
  source: seed.source || 'manual',
  createdAt: seed.createdAt || new Date().toISOString(),
@@ -3143,6 +3079,7 @@
  decisions: String(seed.decisions || '').slice(0, 2000),
  interest: PARTNER_INTEREST.includes(seed.interest) ? seed.interest : 'unknown',
  nextSteps: String(seed.nextSteps || '').slice(0, 1000),
+ movedTo: typeof seed.movedTo === 'string' ? seed.movedTo : '', // the meeting note it became
  createdAt: seed.createdAt || new Date().toISOString(),
  updatedAt: seed.updatedAt || null
  };
@@ -3292,6 +3229,7 @@
  return {
  id: validId ? seed.id : ('sh-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5)),
  ref: String(seed.ref || '').slice(0, 60),
+ orderId: typeof seed.orderId === 'string' && PO_ID.test(seed.orderId) ? seed.orderId : '',
  shipDate: isoDay(seed.shipDate),
  clearanceDate: isoDay(seed.clearanceDate),
  items,
@@ -3315,7 +3253,7 @@
  const CULTURE_CONFLICT_TEMPLATES = ['communication', 'decision', 'deadline', 'formality'];
  const CULTURE_CONFLICT_STATUSES = ['open', 'guided', 'mediated', 'closed'];
  const CULTURE_CONFLICTS_MAX = 20;
- const RUN_ACTIVITY_ACTIONS = ['invited', 'joined', 'role_changed', 'note_private', 'milestone_confirmed', 'task_created', 'task_assigned', 'task_moved', 'task_approved', 'subtask_done', 'profile_updated', 'conflict_logged', 'channel_message', 'message_task', 'library_uploaded', 'library_reviewed', 'order_created', 'order_advanced', 'order_issue', 'agreement_approved', 'agreement_signed'];
+ const RUN_ACTIVITY_ACTIONS = ['invited', 'joined', 'role_changed', 'note_private', 'milestone_confirmed', 'task_created', 'task_assigned', 'task_moved', 'task_approved', 'subtask_done', 'profile_updated', 'conflict_logged', 'channel_message', 'message_task', 'library_uploaded', 'library_reviewed', 'order_created', 'order_advanced', 'order_anyway', 'order_issue', 'agreement_approved', 'agreement_signed'];
  const LIBRARY_FOLDERS = ['technical', 'certificates', 'commercial', 'contracts', 'orders', 'meetings'];
  const LIBRARY_STATUSES = ['draft', 'available', 'under_review', 'approved', 'awaiting_expert'];
  const LIBRARY_VIS = ['shared', 'private'];
@@ -3324,10 +3262,13 @@
  const PO_STATUSES = ['awaiting_confirmation', 'in_preparation', 'in_transit', 'delivered', 'cancelled'];
  const PO_STAGES = ['confirmed', 'preparation', 'quality', 'documentation', 'ready', 'transit', 'customs', 'delivered'];
  const PO_PRODUCTS = ['brake_pads', 'oil_filters', 'air_filters', 'shock_absorbers'];
+ const PO_PRODUCT_FAMILY = { brake_pads: 'braking', oil_filters: 'filtration', air_filters: 'filtration', shock_absorbers: 'suspension' };
+ const PO_ID = /^po-[a-z0-9-]{2,28}$/;
  const PO_MAX = 40;
+ const PO_GOODS_CHECK = ['', 'ok', 'problem'];
+ const PO_PAPER_KEY = /^((doc|ship):[a-z0-9_]{2,30}|goods)$/;
  const ORDER_ISSUE_TYPES = ['product_damage', 'missing_docs', 'delay', 'quantity', 'other'];
  const ORDER_ISSUE_PRIORITIES = ['low', 'medium', 'high', 'urgent'];
- const ORDER_ISSUES_MAX = 40;
  const OPS_AGREEMENT_STATUSES = ['draft', 'partner_review', 'negotiation', 'expert_consultation', 'management_approval', 'signed', 'active'];
  const OPS_AGREEMENTS_MAX = 20;
  const RUN_ACTIVITY_MAX = 80;
@@ -3335,9 +3276,9 @@
  const BOARD_STATUSES = ['backlog', 'todo', 'in_progress', 'review', 'done'];
  const BOARD_PRIORITIES = ['low', 'medium', 'high', 'urgent'];
  const BOARD_CATEGORIES = ['technical', 'commercial', 'logistics', 'compliance', 'cultural', 'general'];
- const BOARD_TASKS_MAX = 80;
+ const BOARD_TASKS_MAX = 200;
  const CHANNEL_IDS = ['general', 'technical', 'commercial', 'logistics', 'compliance'];
- const CHANNEL_MSG_MAX = 200;
+ const CHANNEL_MSG_MAX = 400;
  const CHANNEL_LANGS = ['en', 'de', 'id'];
 
  function emptyCulturalProfile() {
@@ -3446,13 +3387,14 @@
  : [];
  const actingRaw = seed.actingMemberId;
  const actingMemberId = typeof actingRaw === 'string' && members.some(m => m.id === actingRaw) ? actingRaw : (members[0] ? members[0].id : '');
- return {
+ const run = {
  milestones,
  shipments: Array.isArray(seed.shipments) ? seed.shipments.slice(0, 50).map(normalizeShipment) : [],
  lastContactAt: isoDay(seed.lastContactAt),
  documents,
- quality: Array.isArray(seed.quality) ? seed.quality.slice(0, 100).map(normalizeQualityEntry) : [],
- notes: Array.isArray(seed.notes) ? seed.notes.slice(0, 100).map(normalizeMeetingNote) : [],
+ quality: [...(Array.isArray(seed.orderIssues) ? seed.orderIssues.filter(Boolean).map(qualityFromOrderIssue) : []),
+ ...(Array.isArray(seed.quality) ? seed.quality.map(normalizeQualityEntry) : [])].slice(0, 140),
+ notes: Array.isArray(seed.notes) ? seed.notes.slice(0, 200).map(normalizeMeetingNote) : [],
  reminderChannel: REMINDER_CHANNELS.includes(seed.reminderChannel) ? seed.reminderChannel : '',
  files: Array.isArray(seed.files) ? seed.files.map(normalizeRunFile).filter(Boolean).slice(0, RUN_FILES_MAX) : [],
  fileLog: Array.isArray(seed.fileLog) ? seed.fileLog.map(normalizeFileLogEntry).filter(Boolean).slice(-RUN_FILE_LOG_MAX) : [],
@@ -3475,13 +3417,11 @@
  purchaseOrders: Array.isArray(seed.purchaseOrders)
  ? seed.purchaseOrders.slice(0, PO_MAX).map(normalizePurchaseOrder).filter(Boolean)
  : [],
- orderIssues: Array.isArray(seed.orderIssues)
- ? seed.orderIssues.slice(0, ORDER_ISSUES_MAX).map(normalizeOrderIssue).filter(Boolean)
- : [],
  opsAgreements: Array.isArray(seed.opsAgreements)
  ? seed.opsAgreements.slice(0, OPS_AGREEMENTS_MAX).map(normalizeOpsAgreement).filter(Boolean)
  : []
  };
+ return linkOrderShipments(run);
  }
 
  function isChannelId(id) {
@@ -3506,8 +3446,9 @@
  id: validId ? seed.id : ('cm-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5)),
  channelId: String(seed.channelId),
  memberId: typeof seed.memberId === 'string' ? seed.memberId.slice(0, 40) : '',
- text: String(seed.text || '').slice(0, 1000),
- lang: CHANNEL_LANGS.includes(seed.lang) ? seed.lang : 'en',
+ side: seed.side === 'us' || seed.side === 'partner' ? seed.side : '', // first-contact messages name a company, not a person
+ text: String(seed.text || '').slice(0, 4000),
+ lang: CHANNEL_LANGS.includes(seed.lang) ? seed.lang : (seed.side ? '' : 'en'),
  at: /^\d{4}-\d{2}-\d{2}T/.test(String(seed.at || '')) ? seed.at : (isoDay(seed.at) ? isoDay(seed.at) + 'T09:00:00.000Z' : new Date().toISOString()),
  translation: normalizeChannelTranslation(seed.translation),
  docRef: seed.docRef ? String(seed.docRef).slice(0, 120) : '',
@@ -3565,6 +3506,7 @@
  })).filter(a => a.label)
  : [],
  followUpTaskId: typeof seed.followUpTaskId === 'string' ? seed.followUpTaskId.slice(0, 40) : '',
+ itemId: typeof seed.itemId === 'string' ? seed.itemId.slice(0, 80) : '', // Readiness question this task is about
  createdBy: typeof seed.createdBy === 'string' ? seed.createdBy.slice(0, 40) : '',
  createdAt: seed.createdAt || new Date().toISOString(),
  updatedAt: seed.updatedAt || null
@@ -3767,7 +3709,7 @@
  mk('17', 'Oil-filter packaging artwork', 'done', { category: 'technical', priority: 'medium', companySide: 'us', assigneeIds: ['tm-anna'], deadline: at(-8), approved: true }),
  mk('18', 'Shock-absorber freight quote', 'todo', { category: 'logistics', priority: 'urgent', companySide: 'us', assigneeIds: ['tm-thomas'], deadline: at(-1) })
  ].filter(Boolean);
- run.boardTasks = tasks;
+ run.boardTasks = [...tasks, ...run.boardTasks];
  return run.boardTasks;
  }
 
@@ -4058,7 +4000,13 @@
  { key: 'origin_eu', kind: 'status', labelKey: 'prun_item_origin_eu_' + rule, noteKey: 'prun_note_origin_eu_' + rule, source: runSource(rule === 'gsp_rex' ? 'gsp' : 'ecCepa'), rule }
  );
  }
- return items;
+ if (!shipment || !shipment.orderId) return items;
+ // Part of an order: the company registrations are checked once, in the document list (first order step).
+ return [
+ ...items.filter(i => !['importer_licence', 'eori'].includes(i.key)),
+ { key: 'export_decl', kind: 'status', labelKey: 'prun_item_export_decl', noteKey: dest === 'Indonesia' ? 'prun_note_export_decl_de' : 'prun_note_export_decl_id', source: runSource(dest === 'Indonesia' ? 'zoll' : 'beacukai') },
+ { key: 'import_decl', kind: 'status', labelKey: 'prun_item_import_decl', noteKey: dest === 'Indonesia' ? 'prun_note_import_decl_id' : 'prun_note_import_decl_de', source: customs }
+ ];
  }
 
  /** Open items of a shipment: status items still 'open', questions still 'unsure'. */
@@ -4113,7 +4061,7 @@
  }
  });
  run.shipments.forEach(sh => {
- const open = shipmentOpenItems(c, sh).length;
+ const open = shipmentOpenNow(c, partnerId, sh);
  if (open) reasons.push({ key: 'prun_reason_shipment_open', vars: { ref: sh.ref, count: open } });
  });
  runDocumentCatalog(c, day).forEach(d => {
@@ -4243,6 +4191,274 @@
  return doc;
  }
 
+  /* ——— One document list: every paper has one status ———
+   * The same paper is also a Readiness question, a Trade Preparation item, a request, a file and a dated record.
+   * Each place keeps its own field; c.docList holds the one status, and syncDocuments copies a change made in
+   * any place to all others. Papers of the own company are kept once per case, all others per partner.
+   * missing | asked | stated (partner says yes, paper not received) | received | not_needed.
+   * "received" is the user's own mark: the app never checks a document.
+   */
+  const DOC_STATUSES = ['missing', 'asked', 'stated', 'received', 'not_needed'];
+  /** Which status wins when places disagree the first time they are read. */
+  const DOC_STATUS_RANK = { missing: 0, not_needed: 1, stated: 2, asked: 3, received: 4 };
+  const DOC_LIST_GROUPS = ['company', 'product', 'agreement'];
+  const DOC_TEST_PREP = { braking: 'a_brake_tests', filtration: 'a_filter_docs', suspension: 'a_suspension_docs' };
+
+  /** The papers that fit the trade direction. owner: us | partner | both. ready / prep / file / dated name the linked places. */
+  function documentDefs(c, today) {
+    const dest = c ? importDestinationForCase(c) : null;
+    if (dest !== 'Indonesia' && dest !== 'Germany') return [];
+    const dated = new Map(runDocumentCatalog(c, today).map(d => [d.id, d]));
+    const weShip = caseShipsGoods(c);
+    const supplier = weShip ? 'us' : 'partner';
+    const importer = weShip ? 'partner' : 'us';
+    const partnerGerman = (dest === 'Germany') === weShip;
+    const toIndonesia = dest === 'Indonesia';
+    const families = [...new Set(caseProductEntries(c).map(p => p.family).filter(f => DOC_TEST_PREP[f]))];
+    const defs = [];
+    const add = (group, id, owner, extra = {}) => defs.push({ id, group, owner, conditional: false, ready: '', prep: [], file: '', ...extra });
+
+    if (toIndonesia || !partnerGerman) add('company', 'nib', toIndonesia ? importer : 'partner', { ready: 'nib_kbli', prep: toIndonesia ? ['id_nib_api'] : [], file: 'nib' });
+    if (toIndonesia) {
+      add('company', 'api_u', importer, { ready: 'api_u', prep: ['id_api'], requirement: 'id_api' });
+      add('company', 'pi', importer, { conditional: true, file: 'pi' });
+    }
+    if (partnerGerman) {
+      add('company', 'handelsregister', 'partner', { ready: 'handelsregister' });
+      add('company', 'vat_id', 'partner', { ready: 'vat_id' });
+    }
+    if (!toIndonesia || partnerGerman) add('company', 'eori', toIndonesia ? 'partner' : importer, { conditional: toIndonesia, ready: 'eori', prep: toIndonesia ? [] : ['de_eori'], file: 'eori', requirement: 'de_eori' });
+    if (!partnerGerman && !weShip) add('company', 'export_licence', 'partner', { conditional: true, ready: 'export_licence' });
+    if (dated.has('rex')) add('company', 'rex', supplier, { conditional: true, file: 'rex' });
+
+    add('product', 'specs', supplier, { ready: 'product_specs', prep: [...(weShip ? ['a_product_id'] : []), ...(toIndonesia ? ['id_product_specs'] : [])] });
+    (families.length ? families : ['other']).forEach(f => add('product', 'test_' + f, supplier, {
+      conditional: true, ready: 'inspection_reports', prep: DOC_TEST_PREP[f] ? [DOC_TEST_PREP[f]] : [], file: f === 'braking' ? 'test_report' : ''
+    }));
+    add('product', 'iatf', supplier, { conditional: true, ready: 'iso_iatf', prep: ['a_conformity_pack', 'de_iatf_iso'], file: 'iatf' });
+    if (toIndonesia) add('product', 'sni_cert', supplier, { conditional: true, file: 'sni_cert' });
+    add('product', 'supplier_decl', supplier, { conditional: true, file: 'supplier_decl' });
+
+    add('agreement', 'responsibilities', 'both', { prep: ['b_responsibilities'] });
+    add('agreement', 'certs_list', 'both', { prep: ['b_certs_discuss'] });
+    add('agreement', 'terms', 'both', { conditional: true, prep: ['b_commercial_terms'] });
+    add('agreement', 'nda', 'both', { conditional: true, file: 'nda' });
+    add('agreement', 'contract', 'both', { fixed: true });
+
+    return defs.map(d => {
+      const run = dated.get(d.id);
+      return {
+        ...d,
+        ready: d.owner === 'partner' ? d.ready : '', // Readiness asks about the partner only
+        dated: !!run,
+        registration: !!(run && run.registration),
+        labelKey: run ? run.labelKey : 'dl_doc_' + d.id,
+        noteKey: run ? run.noteKey : d.id.startsWith('test_') ? 'dl_note_tests' : 'dl_note_' + d.id,
+        source: run ? run.source : d.requirement ? runSource('', d.requirement) : null
+      };
+    });
+  }
+
+  /** Statuses the user can choose for a paper; none for the contract, which follows the Agreement tab. */
+  function documentStatusOptions(def) {
+    if (def.fixed) return [];
+    const list = def.owner === 'partner' ? ['missing', 'asked', 'stated', 'received'] : ['missing', 'received'];
+    return def.conditional ? [...list, 'not_needed'] : list;
+  }
+
+  function docStore(c) {
+    if (!c.docList || typeof c.docList !== 'object') c.docList = {};
+    const s = c.docList;
+    if (!s.own || typeof s.own !== 'object') s.own = {};
+    if (!s.partners || typeof s.partners !== 'object') s.partners = {};
+    if (s.prepPartner === undefined) s.prepPartner = null;
+    return s;
+  }
+
+  function docRecord(c, partnerId, def) {
+    const s = docStore(c);
+    const box = def.owner === 'us' ? s.own : (s.partners[partnerId] = s.partners[partnerId] || {});
+    const r = box[def.id] && typeof box[def.id] === 'object' ? box[def.id] : {};
+    box[def.id] = { status: DOC_STATUSES.includes(r.status) ? r.status : 'missing', seen: r.seen && typeof r.seen === 'object' ? r.seen : {}, copied: r.copied === true };
+    return box[def.id];
+  }
+
+  /**
+   * The linked places of one paper. Each: get() its value now; to(value, first, status) the status a new value means
+   * ('' = says nothing); ok(status, value) whether value fits the status; put(status) writes the status there.
+   */
+  function docPlaces(c, partnerId, def, runIds) {
+    const places = [];
+    const done = ['received', 'stated'];
+    const partner = partnerId == null ? null : Number(partnerId);
+
+    const pr = def.ready && partner != null ? c.partnerReadiness[partner] : null;
+    const item = pr && (pr.items || []).find(i => i.id === def.ready);
+    if (item) {
+      places.push({
+        key: 'ready',
+        get: () => assessmentResponseFromItem(item),
+        to: (v, first, status) => ({ confirmed: 'stated', missing: 'missing', needs_verification: 'missing', not_applicable: 'not_needed' })[v] || (!first && status !== 'asked' ? 'missing' : ''),
+        ok: (s, v) => (s === 'not_needed' ? v === 'not_applicable' : done.includes(s) ? v === 'confirmed' : s === 'asked' ? v !== 'not_applicable' : ['', 'missing', 'needs_verification'].includes(v)),
+        put: s => applyAssessmentResponse(item, s === 'not_needed' ? 'not_applicable' : done.includes(s) ? 'confirmed' : 'needs_verification')
+      });
+    }
+
+    if (def.owner === 'partner' && partner != null) {
+      const request = () => (c.documentRequests[partner] || []).find(r => r.status !== 'closed' && (r.itemId === 'doc:' + def.id || (def.ready && r.itemId === def.ready)));
+      places.push({
+        key: 'request',
+        get: () => (request() || {}).status || '',
+        to: (v, first, status) => ({ requested: 'asked', received: 'received' })[v] || (!first && status === 'asked' ? 'missing' : ''),
+        ok: (s, v) => (s === 'received' ? v === '' || v === 'received' : s === 'asked' ? v !== 'received' : s === 'not_needed' ? v === '' : v === '' || v === 'draft'),
+        put: s => { request().status = s === 'received' ? 'received' : s === 'not_needed' ? 'closed' : s === 'asked' ? 'requested' : 'draft'; }
+      });
+    }
+
+    // Trade Preparation is one list per case. For the partner's papers it belongs to the current partner.
+    const current = c.selectedPartners[0] != null ? Number(c.selectedPartners[0]) : null;
+    const prepPartner = docStore(c).prepPartner;
+    if (def.owner === 'us' || (partner != null && partner === current)) {
+      def.prep.forEach(id => places.push({
+        key: 'prep:' + id,
+        writeOnly: def.owner !== 'us' && prepPartner != null && prepPartner !== partner,
+        get: () => ((c.tradePreparation.prepItems || {})[id] || {}).status || '',
+        to: (v, first) => (['ready', 'completed'].includes(v) ? (def.owner === 'partner' ? 'stated' : 'received') : v === 'not_applicable' ? 'not_needed' : first ? '' : 'missing'),
+        ok: (s, v) => (s === 'not_needed' ? v === 'not_applicable' : done.includes(s) ? ['ready', 'completed'].includes(v) : !['ready', 'completed', 'not_applicable'].includes(v)),
+        put: s => {
+          const prev = c.tradePreparation.prepItems[id] || {};
+          c.tradePreparation.prepItems[id] = { status: s === 'not_needed' ? 'not_applicable' : done.includes(s) ? 'ready' : 'not_started', notes: prev.notes || '', savedAt: new Date().toISOString() };
+        }
+      }));
+    }
+
+    (def.owner === 'us' ? runIds : partner != null && runIds.includes(partner) ? [partner] : []).forEach(id => {
+      const run = c.partnerRun[id];
+      if (def.dated) {
+        const doc = () => normalizeRunDocument((run.documents || {})[def.id] || {});
+        places.push({
+          key: 'dated:' + id,
+          get: () => (doc().notNeeded ? 'na' : doc().expiry ? 'date' : ''),
+          to: (v, first, status) => ({ na: 'not_needed', date: 'received' })[v] || (status === 'not_needed' && !first ? 'missing' : ''),
+          ok: (s, v) => (s === 'not_needed' ? v === 'na' : s === 'missing' ? v === '' : s === 'received' ? v !== 'na' : v === ''),
+          put: s => {
+            run.documents = run.documents || {};
+            run.documents[def.id] = { expiry: s === 'received' ? doc().expiry : '', notNeeded: s === 'not_needed' };
+          }
+        });
+      }
+      if (def.file) {
+        // A file that arrives means the paper is there. One that goes away says nothing: own files end with the session.
+        places.push({
+          key: 'file:' + id,
+          get: () => ((run.files || []).some(f => f.type === def.file) ? 'file' : ''),
+          to: v => (v ? 'received' : ''),
+          ok: (s, v) => !v || s === 'received',
+          put: () => {}
+        });
+      }
+    });
+    return places;
+  }
+
+  /** "Check importer's registrations" in Trade Preparation is done when each of these papers is. */
+  function docImporterRegs(defs) {
+    return defs.filter(d => d.prep.some(id => ['id_nib_api', 'id_api', 'de_eori'].includes(id)));
+  }
+
+  /** Brings all places in line. change = { partnerId, id, status } sets one status first. Call it after every change of the case. */
+  function syncDocuments(c, change) {
+    if (!c) return;
+    ensureCaseShape(c);
+    const defs = documentDefs(c).filter(d => !d.fixed);
+    if (!defs.length) return;
+    const store = docStore(c);
+    const num = keys => keys.map(Number).filter(Number.isFinite);
+    const current = c.selectedPartners[0] != null ? Number(c.selectedPartners[0]) : null;
+    const runIds = num(Object.keys(c.partnerRun));
+    const ids = [...new Set([...(current != null ? [current] : []), ...num(Object.keys(c.partnerReadiness)), ...num(Object.keys(c.documentRequests)), ...runIds, ...(change ? [Number(change.partnerId)] : [])])];
+    const rows = defs.flatMap(def => (def.owner === 'us' ? [null] : ids).map(pid => ({ def, pid, rec: docRecord(c, pid, def), places: docPlaces(c, pid, def, runIds) })));
+
+    rows.forEach(({ rec, places }) => {
+      // A Readiness answer the user gives is theirs again, even if the list had filled it in before.
+     const answered = places.find(p => p.key === 'ready');
+     if (answered && rec.seen.ready !== undefined && rec.seen.ready !== answered.get()) rec.copied = false;
+     const wanted = places.map(p => {
+        const v = p.get();
+        const first = !(p.key in rec.seen);
+        if (p.writeOnly || rec.seen[p.key] === v || p.ok(rec.status, v)) return '';
+        return p.to(v, first, rec.status);
+      }).filter(Boolean);
+      if (wanted.length) rec.status = wanted.sort((a, b) => DOC_STATUS_RANK[b] - DOC_STATUS_RANK[a])[0];
+    });
+
+    const regs = docImporterRegs(defs);
+    const regRows = rows.filter(r => regs.includes(r.def) && (r.def.owner === 'us' || r.pid === current));
+    const regDone = r => ['received', 'stated', 'not_needed'].includes(r.rec.status);
+    const regPrep = () => (c.tradePreparation.prepItems.b_importer_regs || {}).status || '';
+    if (regRows.length && regPrep() === 'ready' && store.regsSeen !== 'ready' && (store.prepPartner == null || store.prepPartner === current)) {
+      regRows.filter(r => !regDone(r)).forEach(r => { r.rec.status = r.def.owner === 'us' ? 'received' : 'stated'; });
+    }
+
+    if (change) {
+      const row = rows.find(r => r.def.id === change.id && (r.def.owner === 'us' || r.pid === Number(change.partnerId)));
+      if (row && documentStatusOptions(row.def).includes(change.status)) row.rec.status = change.status;
+    }
+
+    rows.forEach(({ rec, places }) => {
+      const seen = {};
+      places.forEach(p => {
+        const before = p.get();
+       if (!p.ok(rec.status, before)) {
+         p.put(rec.status);
+         if (p.key === 'ready' && !before) rec.copied = true;
+       }
+        seen[p.key] = p.get();
+      });
+      rec.seen = seen;
+    });
+    if (regRows.length) {
+      const all = regRows.every(regDone);
+      if (all !== (regPrep() === 'ready')) {
+        const prev = c.tradePreparation.prepItems.b_importer_regs || {};
+        if (all || regPrep() === 'ready') c.tradePreparation.prepItems.b_importer_regs = { status: all ? 'ready' : 'not_started', notes: prev.notes || '', savedAt: new Date().toISOString() };
+      }
+      store.regsSeen = regPrep();
+    }
+    if (current != null) store.prepPartner = current;
+  }
+
+  function setDocumentStatus(c, partnerId, id, status) {
+    const def = documentDefs(c).find(d => d.id === id);
+    if (!def || partnerId == null || !documentStatusOptions(def).includes(status)) return false;
+    syncDocuments(c, { partnerId, id, status });
+    return true;
+  }
+
+  /** The list for one partner: papers with their status; expiry is '' | valid | soon | expired for papers with a date. */
+  function documentList(c, partnerId, today) {
+    if (!c || partnerId == null) return [];
+    syncDocuments(c);
+    const day = isoDay(today) || localDay();
+    const run = c.partnerRun[Number(partnerId)];
+    return documentDefs(c, day).map(def => {
+      const status = def.fixed ? (isRunUnlocked(c, partnerId) ? 'received' : 'missing') : docRecord(c, Number(partnerId), def).status;
+      const date = def.dated && status === 'received' && run ? normalizeRunDocument((run.documents || {})[def.id] || {}).expiry : '';
+      return { ...def, status, date, expiry: date ? runDocumentStatus({ expiry: date }, day) : '' };
+    });
+  }
+
+  /** Papers that count: needed ones, and "only if needed" ones somebody already works on. */
+  function documentCounts(list) {
+    const rel = list.filter(d => d.status !== 'not_needed' && (!d.conditional || d.status !== 'missing'));
+    return {
+      total: rel.length,
+      done: rel.filter(d => d.status === 'received' && d.expiry !== 'expired').length,
+      asked: rel.filter(d => d.status === 'asked').length
+    };
+  }
+
+
  function normalizeQualityEntry(seed = {}) {
  const validId = typeof seed.id === 'string' && /^qe-[a-z0-9]{3,20}$/.test(seed.id);
  const text = v => String(v || '').slice(0, 1000);
@@ -4250,6 +4466,10 @@
  id: validId ? seed.id : ('qe-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5)),
  date: isoDay(seed.date),
  shipmentRef: String(seed.shipmentRef || '').slice(0, 60),
+ type: ORDER_ISSUE_TYPES.includes(seed.type) ? seed.type : '', // set when it was reported on an order
+ orderId: typeof seed.orderId === 'string' ? seed.orderId.slice(0, 40) : '',
+ quantity: Math.max(0, Math.min(100000, Math.round(Number(seed.quantity) || 0))),
+ taskId: typeof seed.taskId === 'string' ? seed.taskId.slice(0, 40) : '',
  problem: text(seed.problem),
  cause: text(seed.cause),
  fix: text(seed.fix),
@@ -4272,7 +4492,12 @@
  if (field === 'status') {
  if (!QUALITY_STATUSES.includes(value)) return null;
  e.status = value;
- } else if (field === 'date') e.date = isoDay(value);
+ if (value === 'closed' && e.taskId) {
+ setBoardTaskStatus(c, partnerId, e.taskId, 'done'); // solved: its task is done too
+ return partnerRunFor(c, partnerId).quality.find(q => q.id === entryId);
+ }
+ } else if (field === 'taskId') e.taskId = String(value || '').slice(0, 40);
+ else if (field === 'date') e.date = isoDay(value);
  else if (field === 'shipmentRef') e.shipmentRef = String(value || '').slice(0, 60);
  else if (['problem', 'cause', 'fix', 'prevent'].includes(field)) e[field] = String(value || '').slice(0, 1000);
  else return null;
@@ -4297,8 +4522,9 @@
  return {
  id: validId ? seed.id : ('mn-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5)),
  date: isoDay(seed.date),
- agreed: String(seed.agreed || '').slice(0, 1000),
- next: String(seed.next || '').slice(0, 500),
+ meetingId: seed.meetingId == null ? null : seed.meetingId,
+ agreed: String(seed.agreed || '').slice(0, 6000),
+ next: String(seed.next || '').slice(0, 1000),
  owner: MEETING_NOTE_OWNERS.includes(seed.owner) ? seed.owner : 'us',
  due: isoDay(seed.due),
  done: !!seed.done,
@@ -4318,8 +4544,8 @@
  const n = run.notes.find(x => x.id === noteId);
  if (!n) return null;
  if (field === 'date' || field === 'due') n[field] = isoDay(value);
- else if (field === 'agreed') n.agreed = String(value || '').slice(0, 1000);
- else if (field === 'next') n.next = String(value || '').slice(0, 500);
+ else if (field === 'agreed') n.agreed = String(value || '').slice(0, 6000);
+ else if (field === 'next') n.next = String(value || '').slice(0, 1000);
  else if (field === 'owner') { if (!MEETING_NOTE_OWNERS.includes(value)) return null; n.owner = value; }
  else if (field === 'done') n.done = !!value;
  else if (field === 'visibility') { if (!RUN_NOTE_VISIBILITY.includes(value)) return null; n.visibility = value; }
@@ -4459,12 +4685,13 @@
  defs.forEach(def => {
  if (sh.items[def.key] != null) items[def.key] = sh.items[def.key];
  });
- return { id: sh.id, ref: sh.ref, shipDate: sh.shipDate, clearanceDate: sh.clearanceDate, defs, items, open: shipmentOpenItems(c, sh).length };
+ return { id: sh.id, ref: sh.ref, shipDate: sh.shipDate, clearanceDate: sh.clearanceDate, defs, items, open: shipmentOpenNow(c, partnerId, sh) };
  });
- const documents = {};
+ const available = new Set(documentList(c, partnerId, day).filter(d => d.status === 'received').map(d => d.id));
+    const documents = {};
  runDocumentCatalog(c, day).filter(d => !d.personal).forEach(d => {
  const doc = run.documents[d.id] || {};
- documents[d.id] = { expiry: doc.expiry || '', notNeeded: !!doc.notNeeded, status: runDocumentStatus(doc, day) };
+ documents[d.id] = { expiry: doc.expiry || '', notNeeded: !!doc.notNeeded, status: runDocumentStatus(doc, day), available: available.has(d.id) };
  });
  // Meeting notes are shared unless marked private. owner is turned round: 'us' in the case is 'partner' for the reader of this view.
  const flip = { us: 'partner', partner: 'us', both: 'both' };
@@ -4699,8 +4926,9 @@
  translation: extra.translation || {},
  docRef: extra.docRef || ''
  });
+ const own = run.channelMessages;
  run.channelMessages = [
- mk('g1', 'general', 'tm-markus', 'Welcome to our Shared Workspace communication — demo only, nothing is sent by e-mail.', 'en', { day: -4, time: '08:00:00.000Z' }),
+ mk('g1', 'general', 'tm-markus', 'Welcome to our Partner Workspace — demo only, nothing is sent by e-mail.', 'en', { day: -4, time: '08:00:00.000Z' }),
  mk('g2', 'general', 'tm-budi', 'Terima kasih. Kami siap koordinasi mingguan untuk pengiriman pertama.', 'id', {
  day: -4, time: '08:20:00.000Z',
  translation: { en: 'Thank you. We are ready for weekly coordination on the first shipment.', de: 'Danke. Wir sind bereit für die wöchentliche Abstimmung zur ersten Sendung.' }
@@ -4735,16 +4963,19 @@
  day: -1, time: '16:25:00.000Z',
  translation: { en: 'Yes, I will send the list after the internal meeting.', de: 'Ja, ich sende die Liste nach dem internen Meeting.' }
  })
- ].filter(Boolean);
+ ].filter(Boolean).concat(own);
  run.channelReadAt = {};
  return run.channelMessages;
  }
 
- function ensureDemoChannels(c, partnerId, atDay) {
+ /** Seeds sample messages in a demo run; removes them from a real run. */
+function ensureDemoChannels(c, partnerId, atDay) {
+ const demo = isDemoRun(c, partnerId); // before reading the run: every read stores a fresh copy
  const run = partnerRunFor(c, partnerId);
- if (run.channelMessages.some(m => /^cm-demo/.test(m.id))) return false;
- seedDemoChannels(c, partnerId, atDay);
- return true;
+ const hasSamples = run.channelMessages.some(m => /^cm-demo/.test(m.id));
+ if (!demo && hasSamples) run.channelMessages = run.channelMessages.filter(m => !/^cm-demo/.test(m.id));
+ if (demo && !hasSamples) seedDemoChannels(c, partnerId, atDay);
+ return demo !== hasSamples;
  }
 
  /* ——— Package 5: library docs, purchase orders, agreements ——— */
@@ -4902,19 +5133,28 @@
 
  function normalizePurchaseOrder(seed = {}) {
  if (!seed || typeof seed !== 'object') return null;
- const productId = PO_PRODUCTS.includes(seed.productId) ? seed.productId : '';
- if (!productId) return null;
- const validId = typeof seed.id === 'string' && /^po-[a-z0-9-]{2,28}$/.test(seed.id);
+ // A sample product, or a product of the case with its name.
+ const productId = typeof seed.productId === 'string' && /^[a-z0-9_-]{2,40}$/i.test(seed.productId) ? seed.productId : '';
+ const productName = String(seed.productName || '').trim().slice(0, 80);
+ if (!PO_PRODUCTS.includes(productId) && !productName) return null;
+ const validId = typeof seed.id === 'string' && PO_ID.test(seed.id);
  const qty = Math.max(1, Math.min(100000, Math.round(Number(seed.quantity) || 1)));
  const unit = Math.max(0, Math.min(100000, Number(seed.unitPrice) || 0));
  let stage = Number(seed.stage);
  if (!Number.isFinite(stage)) stage = 0;
  stage = Math.max(0, Math.min(PO_STAGES.length - 1, Math.round(stage)));
  const status = PO_STATUSES.includes(seed.status) ? seed.status : 'awaiting_confirmation';
+ const paperTasks = {};
+ if (seed.paperTasks && typeof seed.paperTasks === 'object') {
+ Object.keys(seed.paperTasks).filter(k => PO_PAPER_KEY.test(k) && typeof seed.paperTasks[k] === 'string').slice(0, 40)
+ .forEach(k => { paperTasks[k] = seed.paperTasks[k].slice(0, 40); });
+ }
  return {
  id: validId ? seed.id : ('po-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5)),
  ref: String(seed.ref || '').slice(0, 40) || 'PO-NEW',
  productId,
+ productName,
+ family: String(seed.family || PO_PRODUCT_FAMILY[productId] || '').slice(0, 40),
  quantity: qty,
  unitPrice: unit,
  currency: seed.currency === 'IDR' ? 'IDR' : 'EUR',
@@ -4924,16 +5164,32 @@
  expectedDelivery: isoDay(seed.expectedDelivery),
  notes: String(seed.notes || '').slice(0, 500),
  docIds: Array.isArray(seed.docIds) ? seed.docIds.filter(id => typeof id === 'string').slice(0, 12) : [],
- taskIds: Array.isArray(seed.taskIds) ? seed.taskIds.filter(id => typeof id === 'string').slice(0, 12) : [],
- shipmentRef: String(seed.shipmentRef || '').slice(0, 60),
+ taskIds: Array.isArray(seed.taskIds) ? seed.taskIds.filter(id => typeof id === 'string').slice(0, 40) : [],
+ paperTasks,
+ goodsCheck: PO_GOODS_CHECK.includes(seed.goodsCheck) ? seed.goodsCheck : '',
+ shipmentRef: String(seed.shipmentRef || '').slice(0, 60), // only read once, by linkOrderShipments
  createdAt: isoMoment(seed.createdAt) || new Date().toISOString(),
  updatedAt: isoMoment(seed.updatedAt) || isoMoment(seed.createdAt) || new Date().toISOString(),
+ // Entries say which step was reached, so they can be shown in every language. text: entries saved earlier.
  history: Array.isArray(seed.history) ? seed.history.slice(-20).map(h => ({
  at: isoMoment(h.at) || new Date().toISOString(),
+ step: h.step === 'created' || PO_STAGES.includes(h.step) ? h.step : '',
+ missing: Math.max(0, Math.min(99, Math.round(Number(h.missing) || 0))),
  text: String(h.text || '').slice(0, 160),
  memberId: typeof h.memberId === 'string' ? h.memberId.slice(0, 40) : ''
  })) : []
  };
+ }
+
+ /** An order and its shipment are one thing: the shipment names its order. Older orders only named a shipment reference. */
+ function linkOrderShipments(run) {
+ run.purchaseOrders.forEach(o => {
+ if (!o.shipmentRef) return;
+ const sh = run.shipments.find(x => x.ref === o.shipmentRef && !x.orderId);
+ if (sh && !run.shipments.some(x => x.orderId === o.id)) sh.orderId = o.id;
+ o.shipmentRef = '';
+ });
+ return run;
  }
 
  function purchaseOrdersFor(c, partnerId) {
@@ -4960,30 +5216,291 @@
  ref: seed.ref || ('PO-' + String(n).padStart(3, '0')),
  createdAt: seed.createdAt || new Date().toISOString(),
  updatedAt: new Date().toISOString(),
- history: seed.history || [{ at: new Date().toISOString(), text: 'Order created (demo)', memberId: seed.ownerId || '' }]
+ history: seed.history || [{ at: new Date().toISOString(), step: 'created', memberId: seed.ownerId || '' }]
  });
  if (!order) return null;
  run.purchaseOrders.unshift(order);
+ if (!run.shipments.some(sh => sh.orderId === order.id)) run.shipments.push(normalizeShipment({ ref: nextShipmentRef(run), orderId: order.id }));
  return order;
  }
 
- function advancePurchaseOrder(c, partnerId, orderId, memberId) {
+ function nextShipmentRef(run) {
+ const used = run.shipments.map(sh => Number((/^SH-(\d+)$/.exec(sh.ref) || [])[1]) || 0);
+ return 'SH-' + String(Math.max(0, ...used) + 1).padStart(3, '0');
+ }
+
+ /* ——— The papers of an order ———
+  * Every order step has its papers. Company, product and agreement papers come from the one document list,
+  * the others from the order's own shipment. The app only warns: the user can always continue. */
+
+ /** Step in which a shipment paper is needed (index in PO_STAGES). */
+ const PO_SHIP_STAGE = { btki: 1, cn: 1, lartas: 1, sni: 1, invoice: 3, packing: 3, export_decl: 4, transport: 5, import_decl: 6, origin_id: 6, origin_eu: 6 };
+ /** Responsible side as in trade-data.js (stage C): the importer looks after the import side, the exporter after the rest. */
+ const PO_IMPORTER_ITEMS = ['btki', 'cn', 'lartas', 'sni', 'import_decl'];
+
+ function orderShipment(run, orderId) {
+ return run.shipments.find(sh => sh.orderId === orderId) || null;
+ }
+
+ function shipRequest(c, partnerId, shipmentId, key) {
+ const list = (c.documentRequests && c.documentRequests[Number(partnerId)]) || [];
+ return list.find(r => r.status !== 'closed' && r.itemId === 'ship:' + shipmentId + ':' + key) || null;
+ }
+
+ /**
+ * Papers of one order, in step order: { key, kind: 'doc' | 'ship' | 'goods', stage, owner, state, def, value }.
+ * state: ok | missing | asked | expired | idle (only needed in some cases) | info (a rule to know, nothing to tick).
+ */
+ function orderPapers(c, partnerId, orderId, today) {
+ const list = documentList(c, partnerId, today);
+ const run = partnerRunFor(c, partnerId);
+ const order = run.purchaseOrders.find(o => o.id === orderId);
+ if (!order) return [];
+ const stored = orderShipment(run, orderId);
+ const shipment = stored || normalizeShipment({ orderId });
+ const weShip = caseShipsGoods(c);
+ const sniApplies = shipment.items.sni === 'yes';
+ const papers = [];
+ list.forEach(def => {
+ if (DOC_TEST_PREP[order.family] && def.id.startsWith('test_') && def.id !== 'test_' + order.family) return;
+ const stage = def.group !== 'product' ? 0 : def.id === 'specs' ? 1 : 2;
+ const needed = !def.conditional || (def.id === 'sni_cert' && sniApplies);
+ const state = def.status === 'received' ? (def.expiry === 'expired' ? 'expired' : 'ok')
+ : def.status === 'asked' ? 'asked' : def.status === 'stated' ? 'missing'
+ : def.status === 'missing' && needed ? 'missing' : 'idle';
+ papers.push({ key: 'doc:' + def.id, kind: 'doc', stage, owner: def.owner, state, def, value: def.status });
+ });
+ shipmentChecklist(c, shipment).forEach(def => {
+ const value = shipment.items[def.key] || (def.kind === 'question' ? 'unsure' : 'open');
+ const owner = PO_IMPORTER_ITEMS.includes(def.key) === weShip ? 'partner' : 'us';
+ const req = stored && shipRequest(c, partnerId, stored.id, def.key);
+ const state = def.kind === 'info' ? 'info' : !['open', 'unsure'].includes(value) ? 'ok'
+ : req && req.status === 'requested' ? 'asked' : 'missing';
+ papers.push({ key: 'ship:' + def.key, kind: 'ship', stage: PO_SHIP_STAGE[def.key], owner, state, def, value });
+ });
+ papers.push({ key: 'goods', kind: 'goods', stage: PO_STAGES.length - 1, owner: weShip ? 'partner' : 'us', state: order.goodsCheck ? 'ok' : 'missing', def: null, value: order.goodsCheck });
+ return papers.sort((a, b) => a.stage - b.stage);
+ }
+
+ const PAPER_GAPS = ['missing', 'asked', 'expired'];
+
+ /** What is still missing for the current step (now) and from the steps before it (earlier). */
+ function orderCheck(c, partnerId, orderId, today) {
+ const papers = orderPapers(c, partnerId, orderId, today);
+ const order = findPurchaseOrder(c, partnerId, orderId);
+ if (!order) return null;
+ // Delivered before orders had papers: there is nothing to ask for.
+ const archived = order.stage === PO_STAGES.length - 1 && !orderShipment(partnerRunFor(c, partnerId), orderId);
+ const gaps = archived ? [] : papers.filter(p => PAPER_GAPS.includes(p.state));
+ return { stage: order.stage, archived, papers, now: gaps.filter(p => p.stage === order.stage), earlier: gaps.filter(p => p.stage < order.stage) };
+ }
+
+ /** Open papers of a shipment. With an order only those of the steps reached so far. */
+ function shipmentOpenNow(c, partnerId, shipment) {
+ const open = shipmentOpenItems(c, shipment);
+ if (!shipment.orderId) return open.length;
+ const order = findPurchaseOrder(c, partnerId, shipment.orderId);
+ return order ? open.filter(i => PO_SHIP_STAGE[i.key] <= order.stage).length : open.length;
+ }
+
+ /** Status of a shipment paper or of the goods check. Papers of the document list are set with setDocumentStatus. */
+ function setOrderPaper(c, partnerId, orderId, key, value) {
+ const run = partnerRunFor(c, partnerId);
+ const order = run.purchaseOrders.find(o => o.id === orderId);
+ if (!order) return null;
+ if (key === 'goods') {
+ if (!PO_GOODS_CHECK.includes(value)) return null;
+ order.goodsCheck = value;
+ return order;
+ }
+ if (!/^ship:/.test(key)) return null;
+ const sh = ensureOrderShipment(run, orderId);
+ const item = key.slice(5);
+ if (!setShipmentItem(c, partnerId, sh.id, item, value)) return null;
+ const req = shipRequest(c, partnerId, sh.id, item);
+ if (req) req.status = value === 'open' ? 'requested' : value === 'na' ? 'closed' : 'received';
+ return findPurchaseOrder(c, partnerId, orderId);
+ }
+
+ /** The shipment of an order; orders saved before orders had papers get one when it is first needed. */
+ function ensureOrderShipment(run, orderId) {
+ let sh = orderShipment(run, orderId);
+ if (!sh) {
+ sh = normalizeShipment({ ref: nextShipmentRef(run), orderId });
+ run.shipments.push(sh);
+ }
+ return sh;
+ }
+
+ function ensureShipmentForOrder(c, partnerId, orderId) {
+ const run = partnerRunFor(c, partnerId);
+ return run.purchaseOrders.some(o => o.id === orderId) ? ensureOrderShipment(run, orderId) : null;
+ }
+
+ /** A board task that belongs to an order, and to one of its papers when paperKey is given. One open task per paper. */
+ function addOrderTask(c, partnerId, orderId, paperKey, seed) {
+ const before = findPurchaseOrder(c, partnerId, orderId);
+ if (!before) return null;
+ const linked = paperKey && before.paperTasks[paperKey] && findBoardTask(c, partnerId, before.paperTasks[paperKey]);
+ if (linked && linked.status !== 'done') return null;
+ const task = addBoardTask(c, partnerId, seed);
+ if (!task) return null;
+ const order = findPurchaseOrder(c, partnerId, orderId);
+ order.taskIds = [...order.taskIds, task.id].slice(-40);
+ if (paperKey) order.paperTasks[paperKey] = task.id;
+ return task;
+ }
+
+ /** The open task about one Readiness question: on the Task Board, or in the follow-up list before the agreement. */
+ function readinessTask(c, partnerId, itemId) {
+ const id = Number(partnerId);
+ const signed = isRunUnlocked(c, id);
+ const board = signed && (((c.partnerRun || {})[id] || {}).boardTasks || []).find(x => x && x.itemId === itemId && x.status !== 'done');
+ if (board) return { place: 'board', task: board };
+ const action = (c.followUpTasks || []).find(x => !(signed && x.movedTo) && x.itemId === itemId && x.source !== 'document_request' && Number(x.partnerId) === id
+ && ['open', 'in_progress'].includes(normalizeFollowActionStatus(x.status)));
+ return action ? { place: 'actions', task: action } : null;
+ }
+
+ /** One task per question. It stays private: what we doubt about a partner is not shown to the partner. */
+ function addReadinessTask(c, partnerId, itemId, seed) {
+ if (!itemId || readinessTask(c, partnerId, itemId)) return null;
+ if (isRunUnlocked(c, partnerId)) {
+ const task = addBoardTask(c, partnerId, { ...seed, itemId, visibility: 'private' });
+ return task && { place: 'board', task };
+ }
+ const task = makeFollowUpTask({ ...seed, status: 'open', partnerId, itemId, source: 'readiness' });
+ c.followUpTasks.push(task);
+ return { place: 'actions', task };
+ }
+
+ /** After every change: an answered question closes its task. A question that opens again can get a new one. */
+ function syncReadinessTasks(c) {
+ if (!c || !c.partnerReadiness) return;
+ Object.keys(c.partnerReadiness).forEach(id => {
+ (c.partnerReadiness[id].items || []).forEach(item => {
+ if (!['confirmed', 'not_applicable'].includes(assessmentResponseFromItem(item))) return;
+ const open = readinessTask(c, id, item.id);
+ if (!open) return;
+ open.task.status = open.place === 'board' ? 'done' : 'completed';
+ open.task.updatedAt = new Date().toISOString();
+ });
+ });
+ }
+
+ const ACTION_TO_BOARD = { open: 'todo', in_progress: 'in_progress', completed: 'done' };
+ const BOARD_TO_ACTION = { backlog: 'open', todo: 'open', in_progress: 'in_progress', review: 'in_progress', done: 'completed' };
+
+ /**
+ * After every change: one chat, one task list and one list of meeting results per partner.
+ * Before the agreement these are the first-contact chat, the follow-up tasks and the meeting results; once it is
+ * signed, each of them moves into the channel "general", the Task Board and the meeting notes. The old record
+ * stays and remembers where it went, so nothing is lost or moved twice. Moved tasks and notes start private.
+ * Returns how many records moved.
+ */
+ function syncWorkspaceLists(c) {
+ if (!c || !c.partnerFollowUp) return 0;
+ let moved = 0;
+ const movedTasks = {}; // marked at the end: reading a run stores fresh copies of the lists
+ const movedResults = {};
+ const current = c.selectedPartners && c.selectedPartners[0] != null ? Number(c.selectedPartners[0]) : null;
+ Object.keys(c.partnerFollowUp).map(Number).filter(id => isRunUnlocked(c, id)).forEach(id => {
+ const conv = (c.conversations || {})[id];
+ const waiting = ((conv && conv.messages) || []).filter(m => m && m.text && !m.moved);
+ // The sample greeting alone is not a conversation.
+ if (waiting.some(m => !String(m.id).startsWith('seed-'))) {
+ waiting.forEach((m, i) => {
+ const done = addChannelMessage(c, id, { id: ('cm-fc-' + i + '-' + String(m.id).toLowerCase().replace(/[^a-z0-9-]/g, '')).slice(0, 31), channelId: 'general', side: m.from === 'me' ? 'us' : 'partner', text: m.text, at: m.ts });
+ if (done) { m.moved = true; moved++; }
+ });
+ const run = partnerRunFor(c, id);
+ run.channelMessages.sort((a, b) => String(a.at).localeCompare(String(b.at)));
+ }
+ (c.followUpTasks || []).filter(x => !x.movedTo && (x.partnerId == null ? id === current : Number(x.partnerId) === id)).forEach(x => {
+ const status = ACTION_TO_BOARD[normalizeFollowActionStatus(x.status)];
+ if (!status) return; // cancelled
+ const title = x.title || x.text || '';
+ const same = x.itemId && x.source !== 'document_request' ? boardTasksFor(c, id).find(b => b.itemId === x.itemId && b.status !== 'done') : null;
+ const task = same || addBoardTask(c, id, {
+ title,
+ description: [title.length > 160 ? title : '', x.description, x.notes].filter(Boolean).join('\n\n'),
+ status,
+ priority: x.priority,
+ deadline: x.deadline,
+ category: x.itemId ? 'compliance' : 'general',
+ itemId: x.source === 'document_request' ? '' : x.itemId || '',
+ followUpTaskId: String(x.id),
+ visibility: 'private'
+ });
+ if (task) { movedTasks[x.id] = task.id; moved++; }
+ });
+ (c.partnerFollowUp[id].outcomes || []).filter(o => !o.movedTo).forEach(o => {
+ const note = addMeetingNote(c, id, {
+ date: o.date, meetingId: o.meetingId,
+ agreed: [...new Set([o.summary, o.topics, o.decisions].filter(Boolean))].join('\n\n'),
+ next: o.nextSteps, visibility: 'private'
+ });
+ movedResults[o.id] = note.id; moved++;
+ });
+ });
+ (c.followUpTasks || []).filter(x => movedTasks[x.id]).forEach(x => { x.movedTo = movedTasks[x.id]; });
+ Object.values(c.partnerFollowUp).flatMap(f => f.outcomes || []).filter(o => movedResults[o.id]).forEach(o => { o.movedTo = movedResults[o.id]; });
+ syncReadinessTasks(c);
+ // If the agreement is taken back, the follow-up list shows where the work stood.
+ (c.followUpTasks || []).filter(x => x.movedTo).forEach(x => {
+ const task = Object.values(c.partnerRun || {}).flatMap(r => (r && r.boardTasks) || []).find(b => b && b.id === x.movedTo);
+ if (task && BOARD_TO_ACTION[task.status]) x.status = BOARD_TO_ACTION[task.status];
+ });
+ return moved;
+ }
+
+ /** After every change: a received request ticks the shipment paper, and a paper that is there closes its task. */
+ function syncOrders(c, today) {
+ if (!c || !c.partnerRun) return;
+ Object.keys(c.partnerRun).forEach(id => {
+ const stored = c.partnerRun[id];
+ if (!stored || !Array.isArray(stored.purchaseOrders)) return;
+ (stored.shipments || []).filter(sh => sh && sh.orderId).forEach(sh => {
+ ((c.documentRequests || {})[id] || []).forEach(r => {
+ const key = r.status === 'received' && String(r.itemId || '').startsWith('ship:' + sh.id + ':') ? r.itemId.split(':')[2] : '';
+ const value = key && (sh.items || {})[key];
+ if (key && (!value || value === 'open')) setShipmentItem(c, id, sh.id, key, 'done');
+ });
+ });
+ stored.purchaseOrders.filter(o => o && o.paperTasks && Object.keys(o.paperTasks).length).map(o => o.id).forEach(orderId => {
+ const there = new Set(orderPapers(c, id, orderId, today).filter(p => p.state === 'ok').map(p => p.key));
+ const order = findPurchaseOrder(c, id, orderId);
+ Object.keys(order.paperTasks).filter(k => there.has(k)).forEach(k => {
+ updateBoardTask(c, id, order.paperTasks[k], { status: 'done' });
+ delete findPurchaseOrder(c, id, orderId).paperTasks[k];
+ });
+ });
+ });
+ }
+
+ /**
+ * Next step of an order. With papers missing it returns null unless opts.anyway is set: the user decides,
+ * and the number of missing papers is kept in the history.
+ */
+ function advancePurchaseOrder(c, partnerId, orderId, memberId, opts = {}) {
+ const check = orderCheck(c, partnerId, orderId, opts.today);
  const order = findPurchaseOrder(c, partnerId, orderId);
  if (!order || order.status === 'cancelled' || order.stage >= PO_STAGES.length - 1) return null;
+ const missing = check.now.length + check.earlier.length;
+ if (missing && !opts.anyway) return null;
  order.stage += 1;
  order.status = poStatusFromStage(order.stage);
  order.updatedAt = new Date().toISOString();
- order.history.push({
- at: order.updatedAt,
- text: 'Advanced to ' + PO_STAGES[order.stage],
- memberId: memberId || ''
- });
- return order;
+ order.history.push({ at: order.updatedAt, step: PO_STAGES[order.stage], missing, text: '', memberId: memberId || '' });
+ if (order.status === 'delivered' && partnerRunFor(c, partnerId).milestones.first_shipment.status !== 'done') {
+ setRunMilestone(c, partnerId, 'first_shipment', 'status', 'done');
+ }
+ return findPurchaseOrder(c, partnerId, orderId);
  }
 
  function orderStats(c, partnerId) {
  const list = purchaseOrdersFor(c, partnerId);
- const issues = orderIssuesFor(c, partnerId).filter(i => i.status === 'open');
+ const issues = orderIssuesFor(c, partnerId).filter(q => q.status === 'open');
  return {
  active: list.filter(o => o.status !== 'delivered' && o.status !== 'cancelled').length,
  awaiting_confirmation: list.filter(o => o.status === 'awaiting_confirmation').length,
@@ -5004,35 +5521,35 @@
  normalizePurchaseOrder({
  id: 'po-demo-1', ref: 'PO-001', productId: 'brake_pads', quantity: 500, unitPrice: 15, currency: 'EUR',
  status: 'in_preparation', stage: 2, ownerId: 'tm-thomas', expectedDelivery: at(14),
- notes: 'Initial distributor evaluation order', shipmentRef: 'SH-001',
+ notes: 'Initial distributor evaluation order', shipmentRef: 'SH-002', taskIds: ['bt-demo-4'],
  docIds: [docId('Brake Pad Technical Specifications.pdf'), docId('First Shipment Packing List.pdf')].filter(Boolean),
  createdAt: at(-12) + 'T09:00:00.000Z', updatedAt: at(-1) + 'T11:00:00.000Z',
  history: [
- { at: at(-12) + 'T09:00:00.000Z', text: 'Order created', memberId: 'tm-markus' },
- { at: at(-10) + 'T10:00:00.000Z', text: 'Confirmed by buyer', memberId: 'tm-budi' },
- { at: at(-3) + 'T09:00:00.000Z', text: 'Preparation started', memberId: 'tm-thomas' }
+ { at: at(-12) + 'T09:00:00.000Z', step: 'created', memberId: 'tm-markus' },
+ { at: at(-10) + 'T10:00:00.000Z', step: 'preparation', memberId: 'tm-budi' },
+ { at: at(-3) + 'T09:00:00.000Z', step: 'quality', memberId: 'tm-thomas' }
  ]
  }),
  normalizePurchaseOrder({
  id: 'po-demo-2', ref: 'PO-002', productId: 'oil_filters', quantity: 1000, unitPrice: 4.8, currency: 'EUR',
  status: 'awaiting_confirmation', stage: 0, ownerId: 'tm-budi', expectedDelivery: at(28),
  notes: 'Volume trial for filtration line', createdAt: at(-4) + 'T08:00:00.000Z', updatedAt: at(-4) + 'T08:00:00.000Z',
- history: [{ at: at(-4) + 'T08:00:00.000Z', text: 'Order drafted', memberId: 'tm-budi' }]
+ history: [{ at: at(-4) + 'T08:00:00.000Z', step: 'created', memberId: 'tm-budi' }]
  }),
  normalizePurchaseOrder({
  id: 'po-demo-3', ref: 'PO-003', productId: 'shock_absorbers', quantity: 200, unitPrice: 60, currency: 'EUR',
- status: 'in_transit', stage: 5, ownerId: 'tm-thomas', expectedDelivery: at(5), shipmentRef: 'SH-002',
+ status: 'in_transit', stage: 5, ownerId: 'tm-thomas', expectedDelivery: at(5), shipmentRef: 'SH-003',
  createdAt: at(-20) + 'T09:00:00.000Z', updatedAt: at(-2) + 'T16:00:00.000Z',
  history: [
- { at: at(-20) + 'T09:00:00.000Z', text: 'Order created', memberId: 'tm-markus' },
- { at: at(-2) + 'T16:00:00.000Z', text: 'Departed origin', memberId: 'tm-thomas' }
+ { at: at(-20) + 'T09:00:00.000Z', step: 'created', memberId: 'tm-markus' },
+ { at: at(-2) + 'T16:00:00.000Z', step: 'transit', memberId: 'tm-thomas' }
  ]
  }),
  normalizePurchaseOrder({
- id: 'po-demo-4', ref: 'PO-004', productId: 'air_filters', quantity: 800, unitPrice: 4, currency: 'EUR',
- status: 'delivered', stage: 7, ownerId: 'tm-andi', expectedDelivery: at(-7),
- createdAt: at(-40) + 'T09:00:00.000Z', updatedAt: at(-7) + 'T12:00:00.000Z',
- history: [{ at: at(-7) + 'T12:00:00.000Z', text: 'Delivered', memberId: 'tm-andi' }]
+ id: 'po-demo-4', ref: 'PO-004', productId: 'brake_pads', quantity: 500, unitPrice: 15, currency: 'EUR',
+ status: 'delivered', stage: 7, ownerId: 'tm-andi', expectedDelivery: at(-4), shipmentRef: 'SH-001', goodsCheck: 'problem',
+ createdAt: at(-40) + 'T09:00:00.000Z', updatedAt: at(-4) + 'T12:00:00.000Z',
+ history: [{ at: at(-4) + 'T12:00:00.000Z', step: 'delivered', memberId: 'tm-andi' }]
  })
  ].filter(Boolean);
  // Pad delivered count toward demo dashboard (7 delivered including PO-004)
@@ -5042,59 +5559,50 @@
  quantity: 100 * i, unitPrice: 10, currency: 'EUR', status: 'delivered', stage: 7,
  ownerId: 'tm-thomas', expectedDelivery: at(-30 - i),
  createdAt: at(-60 - i) + 'T09:00:00.000Z', updatedAt: at(-30 - i) + 'T12:00:00.000Z',
- history: [{ at: at(-30 - i) + 'T12:00:00.000Z', text: 'Delivered (demo archive)', memberId: 'tm-thomas' }]
+ history: [{ at: at(-30 - i) + 'T12:00:00.000Z', step: 'delivered', memberId: 'tm-thomas' }]
  }));
  }
+ // Each sample order up to the step it has reached: delivered, in quality check, on its way without a transport document.
+ const samples = [['SH-001', 7, -20, -5], ['SH-002', 1, 10, 35], ['SH-003', 4, -12, 3]];
+ samples.forEach(([ref, upTo, ship, clear]) => {
+ let sh = run.shipments.find(x => x.ref === ref);
+ if (!sh) {
+ sh = normalizeShipment({ ref, shipDate: at(ship), clearanceDate: at(clear) });
+ run.shipments.push(sh);
+ }
+ const order = run.purchaseOrders.find(o => o.shipmentRef === ref);
+ sh.orderId = order.id;
+ order.shipmentRef = '';
+ shipmentChecklist(c, sh).filter(def => def.kind !== 'info' && PO_SHIP_STAGE[def.key] <= upTo && !(ref === 'SH-002' && def.key === 'lartas'))
+ .forEach(def => { sh.items[def.key] = def.kind === 'question' ? 'no' : 'done'; });
+ });
  return run.purchaseOrders;
  }
 
- function normalizeOrderIssue(seed = {}) {
- if (!seed || typeof seed !== 'object') return null;
- const validId = typeof seed.id === 'string' && /^oi-[a-z0-9-]{2,28}$/.test(seed.id);
- return {
- id: validId ? seed.id : ('oi-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5)),
- type: ORDER_ISSUE_TYPES.includes(seed.type) ? seed.type : 'other',
- orderId: typeof seed.orderId === 'string' ? seed.orderId.slice(0, 40) : '',
- quantity: Math.max(0, Math.min(100000, Math.round(Number(seed.quantity) || 0))),
- priority: ORDER_ISSUE_PRIORITIES.includes(seed.priority) ? seed.priority : 'medium',
- ownerId: typeof seed.ownerId === 'string' ? seed.ownerId.slice(0, 40) : '',
- description: String(seed.description || '').slice(0, 800),
- status: seed.status === 'closed' ? 'closed' : 'open',
- taskId: typeof seed.taskId === 'string' ? seed.taskId.slice(0, 40) : '',
- createdAt: isoMoment(seed.createdAt) || new Date().toISOString()
- };
+ /** Problems of one order; they are entries of the one quality list. */
+ function orderIssuesFor(c, partnerId, orderId) {
+ return partnerRunFor(c, partnerId).quality.filter(q => q.orderId && (!orderId || q.orderId === orderId));
  }
 
- function orderIssuesFor(c, partnerId) {
- return partnerRunFor(c, partnerId).orderIssues;
- }
-
- function addOrderIssue(c, partnerId, seed = {}) {
- const run = partnerRunFor(c, partnerId);
- if (run.orderIssues.length >= ORDER_ISSUES_MAX) return null;
- const issue = normalizeOrderIssue(seed);
- if (!issue) return null;
- run.orderIssues.unshift(issue);
- return issue;
+ /** Earlier versions kept order problems in a second list. */
+ function qualityFromOrderIssue(i) {
+ return normalizeQualityEntry({
+ id: 'qe-' + String(i.id || '').replace(/[^a-z0-9]/g, '').slice(0, 20),
+ date: String(i.createdAt || '').slice(0, 10), type: i.type, orderId: i.orderId, quantity: i.quantity,
+ problem: i.description, status: i.status === 'closed' ? 'closed' : 'open', taskId: i.taskId
+ });
  }
 
  function seedDemoOrderIssues(c, partnerId, atDay) {
  const run = partnerRunFor(c, partnerId);
- if (run.orderIssues.some(i => /^oi-demo/.test(i.id))) return run.orderIssues;
+ if (run.quality.some(q => /^qe-oidemo/.test(q.id))) return run.quality;
  const at = typeof atDay === 'function' ? atDay : n => localDay();
- run.orderIssues = [
- normalizeOrderIssue({
- id: 'oi-demo-1', type: 'product_damage', orderId: 'po-demo-1', quantity: 15, priority: 'high',
- ownerId: 'tm-anna', description: 'Packaging damaged during transport — 15 brake-pad sets affected.',
- status: 'open', createdAt: at(-2) + 'T15:00:00.000Z'
- }),
- normalizeOrderIssue({
- id: 'oi-demo-2', type: 'missing_docs', orderId: 'po-demo-1', quantity: 0, priority: 'medium',
- ownerId: 'tm-siti', description: 'Import documentation still under review for the trial order.',
- status: 'open', createdAt: at(-1) + 'T08:00:00.000Z'
- })
- ].filter(Boolean);
- return run.orderIssues;
+ run.quality = [
+ normalizeQualityEntry({ id: 'qe-oidemo1', date: at(-2), type: 'product_damage', orderId: 'po-demo-4', quantity: 15, problem: 'Packaging damaged during transport — 15 brake-pad sets affected.' }),
+ normalizeQualityEntry({ id: 'qe-oidemo2', date: at(-1), type: 'missing_docs', orderId: 'po-demo-1', problem: 'Import documentation still under review for the trial order.' }),
+ ...run.quality
+ ];
+ return run.quality;
  }
 
  function normalizeOpsAgreement(seed = {}) {
@@ -5232,12 +5740,25 @@
  return run.opsAgreements;
  }
 
+ /** Sample orders, agreements and library files belong to demo runs (fictional team); a real company starts empty. */
+ function isDemoRun(c, partnerId) {
+ return partnerRunFor(c, partnerId).members.some(m => m.id === 'tm-markus');
+ }
+
+ /** Seeds a demo run once. In a real run it removes samples that earlier versions stored there. */
  function ensureDemoOps(c, partnerId, atDay) {
+ const demo = isDemoRun(c, partnerId); // before reading the run: every read stores a fresh copy
  const run = partnerRunFor(c, partnerId);
  let changed = false;
+ if (!demo) {
+ [['libraryDocs', /^ld-demo/], ['purchaseOrders', /^po-demo/], ['quality', /^qe-oidemo/], ['opsAgreements', /^oa-demo/]].forEach(([key, sample]) => {
+ const own = run[key].filter(x => !sample.test(x.id));
+ if (own.length !== run[key].length) { run[key] = own; changed = true; }
+ });
+ return changed;
+ }
  if (!run.libraryDocs.some(d => /^ld-demo/.test(d.id))) { seedDemoLibrary(c, partnerId, atDay); changed = true; }
- if (!run.purchaseOrders.some(o => /^po-demo/.test(o.id))) { seedDemoOrders(c, partnerId, atDay); changed = true; }
- if (!run.orderIssues.some(i => /^oi-demo/.test(i.id))) { seedDemoOrderIssues(c, partnerId, atDay); changed = true; }
+ if (!run.purchaseOrders.some(o => /^po-demo/.test(o.id))) { seedDemoOrders(c, partnerId, atDay); seedDemoOrderIssues(c, partnerId, atDay); changed = true; }
  if (!run.opsAgreements.some(a => /^oa-demo/.test(a.id))) { seedDemoAgreements(c, partnerId, atDay); changed = true; }
  return changed;
  }
@@ -5850,7 +6371,8 @@
  RUN_DOC_STATUSES,
  QUALITY_STATUSES,
  REMINDER_CHANNELS,
- runDocumentCatalog,
+ DOC_LIST_GROUPS, documentDefs, documentStatusOptions, syncDocuments, setDocumentStatus, documentList, documentCounts,
+    runDocumentCatalog,
  runDocumentStatus,
  runDocumentNeedsAttention,
  setRunDocument,
@@ -5925,6 +6447,17 @@
  PO_STATUSES,
  PO_STAGES,
  PO_PRODUCTS,
+ orderCheck,
+ orderShipment,
+ setOrderPaper,
+ ensureShipmentForOrder,
+ addOrderTask,
+ syncOrders,
+ readinessTask,
+ addReadinessTask,
+ syncReadinessTasks,
+ syncWorkspaceLists,
+ shipmentOpenNow,
  normalizePurchaseOrder,
  purchaseOrdersFor,
  findPurchaseOrder,
@@ -5934,9 +6467,7 @@
  seedDemoOrders,
  ORDER_ISSUE_TYPES,
  ORDER_ISSUE_PRIORITIES,
- normalizeOrderIssue,
  orderIssuesFor,
- addOrderIssue,
  seedDemoOrderIssues,
  OPS_AGREEMENT_STATUSES,
  normalizeOpsAgreement,
@@ -5947,6 +6478,8 @@
  demoExpertContractReport,
  seedDemoAgreements,
  ensureDemoOps,
+ isDemoRun,
+ workspaceNext,
  BOARD_STATUSES,
  BOARD_PRIORITIES,
  BOARD_CATEGORIES,
@@ -5988,7 +6521,6 @@
  isBerlinBrakeTechDemoCase,
  healBerlinBrakeTechDemoProducts,
  demoSetupDraft,
- isTripOptionalSkipped,
  partnerFit,
  partnerMatchesProductFilter,
  productMatchLevel,

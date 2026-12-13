@@ -153,6 +153,9 @@
   function touchCase(c) {
     if (!c) return;
     c.updatedAt = new Date().toISOString();
+    TB.syncDocuments(c); // one status per document, whichever screen changed it
+    TB.syncOrders(c);
+    TB.syncWorkspaceLists(c);
     // mirror legacy fields for any leftover code
     window.state.case = {
       product: c.productDescription,
@@ -1867,6 +1870,12 @@
     }
   };
 
+  /** Status of the same paper in the document list of the current partner. */
+  function tpDocChip(itemId) {
+    const c = ensureCase();
+    return window.TBDocList ? window.TBDocList.chipHtml(c, c.selectedPartners[0], 'prep', itemId) : '';
+  }
+
   /** One checklist row: tick box, plain title, why it matters; expands to who / when / link. */
   function tpTaskHtml(item, clsReady, kind = 'req') {
     const done = tpIsDone(item.prepStatus);
@@ -1908,7 +1917,7 @@
           <div><dt>${ic('partners')}${t('tp_task_who')}</dt><dd>${safe(who || '—')}</dd></div>
           ${when ? `<div><dt>${ic('itinerary')}${t('tp_task_when')}</dt><dd>${safe(when)}</dd></div>` : ''}
         </dl>
-        <div class="tp-task-tags"><span class="tp-task-tag">${safe(applicabilityLabel(item.applicability))}</span>${dep}${isDoc ? '' : applies}</div>
+        <div class="tp-task-tags"><span class="tp-task-tag">${safe(applicabilityLabel(item.applicability))}</span>${dep}${isDoc ? '' : applies}${tpDocChip(item.id)}</div>
         ${!isDoc && typeof window.tbRequirementLessonCard === 'function' ? window.tbRequirementLessonCard(item.id) : ''}
         ${typeof window.tbRequirementExpertLink === 'function' ? `<div class="lx-chip-row">${window.tbRequirementExpertLink(item.id)}</div>` : ''}
         <div class="tp-task-actions">
@@ -2584,7 +2593,8 @@
       const active = String(c.selectedPartners[0]) === String(id) || String(c.selectedPartners[0]) === String(co.id);
       return `<li class="pd-side-row${active ? ' assessing' : ''}">
         ${typeof companyLogoHtml === 'function' ? companyLogoHtml(co, { className: 'company-logo company-logo-sm' }) : ''}
-        <button type="button" class="pd-side-name" onclick="openCompany(${co.id})"><strong>${safe(name)}</strong><span>${safe(co.city)}${active ? ` · ${safe(t('pd_assessing'))}` : ''}</span></button>
+        <div class="pd-side-main"><button type="button" class="pd-side-name" onclick="openCompany(${co.id})"><strong>${safe(name)}</strong><span>${safe(co.city)}${active ? ` · ${safe(t('pd_assessing'))}` : ''}</span></button>
+          <button type="button" class="linklike pd-side-work" aria-label="${safe(t('ps_choose_btn') + ': ' + name)}" onclick="workWithPartner(${co.id})">${safe(t('ps_choose_btn'))}</button></div>
         <button type="button" class="pd-side-remove" aria-label="${safe(t('pd_side_remove', { name }))}" title="${safe(t('pd_remove_shortlist'))}" onclick="removePartnerShortlist(${co.id})">${icon('x', 18)}</button>
       </li>`;
     }).join('');
@@ -2773,6 +2783,7 @@
         <div class="pd-card-actions">
           <button type="button" class="btn small pd-sl-btn${shortlisted ? ' on' : ''}" aria-pressed="${shortlisted}" onclick="togglePartnerShortlist(${co.id})">${icon(shortlisted ? 'bookmark-check' : 'bookmark', 18)}${safe(shortlisted ? t('pd_card_shortlisted') : t('pd_card_shortlist'))}</button>
           <button type="button" class="linklike pd-view" onclick="openCompany(${co.id})">${safe(t('view_entreprise'))} ${icon('arrow-right', 16)}</button>
+          ${shortlisted ? `<button type="button" class="btn small outline pd-work" onclick="workWithPartner(${co.id})">${icon('partnership', 16)} ${safe(t('ps_choose_btn'))}</button>` : ''}
         </div>
       </article>`;
     }).join('') : `<div class="empty">${t('no_profiles')}</div>`;
@@ -3017,7 +3028,7 @@
         <button type="button" class="linklike" onclick="joinMeetingCall(${m.id})">${t('cm_join_demo_call')}</button>`;
     }
     if (m.status === 'Completed') {
-      return `<button class="btn small" onclick="go('followup')">${t('cm_next_followup')}</button>`;
+      return `<button class="btn small" onclick="openPartnerTab('meetings','results')">${t('cm_next_followup')}</button>`;
     }
     return '';
   }
@@ -3812,7 +3823,7 @@
     saveFinding, addResearchQuestion, addPartnerCriterion, addMeetingQuestion,
     saveKeyFindings, addAllMeetingQuestions, saveMarketOverview, saveOpportunitiesAndRisks, saveMarketNotes, saveMarketStrategy,
     continueFromMarket, goToPartnerDiscovery, syncCaseToTradeForm, renderChecks, renderTradeWorkspace, tradeResult,
-    renderPartners, selectPartnerForCase, assessPartnerReadiness, togglePartnerShortlist, removePartnerShortlist, setPartnerDirectoryMode,
+    strategyLabel, renderPartners, selectPartnerForCase, assessPartnerReadiness, togglePartnerShortlist, removePartnerShortlist, setPartnerDirectoryMode,
     syncPartnerFiltersFromCase, fillPartnerFilterOptions, localizePartnerFilterChrome, partnerCitiesForCountry, lockedPartnerCountry,
     openCepaForPartner, openCepaFromMarket,
     startOrOpenCase, openMeeting, goCepaFromGate, confirmMeetingAnyway, submitMeeting,

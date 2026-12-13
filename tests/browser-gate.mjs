@@ -12,7 +12,7 @@ import vm from 'node:vm';
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const { chromium } = createRequire(join(ROOT, 'package-placeholder.js'))('playwright');
 
-const PAGES = ['dashboard', 'market', 'trade', 'partners', 'readiness', 'meetings', 'itinerary', 'followup', 'culture', 'resources', 'learn', 'experts', 'plans'];
+const PAGES = ['dashboard', 'market', 'trade', 'partners', 'readiness', 'meetings', 'itinerary', 'followup', 'partnership', 'culture', 'resources', 'learn', 'experts', 'plans'];
 const WIDTHS = [360, 768, 1440];
 const LANGS = ['en', 'de', 'id'];
 // Each scenario: home-country role and the case's products (one multi-product case, ADR 0001).
@@ -96,7 +96,7 @@ try {
           await page.waitForTimeout(150);
           const r = await page.evaluate(() => ({
             scrollW: document.documentElement.scrollWidth,
-            text: document.querySelector('.page.active')?.innerText || '',
+            text: (document.getElementById('partnerSpace')?.innerText || '') + '\n' + (document.querySelector('.page.active')?.innerText || ''),
             hasAllProductsCard: !!document.querySelector('button.mx-pcard.mx-pcard-all')
           }));
           checks++;
@@ -117,7 +117,7 @@ try {
             };
           });
           if (nav.falseComplete) failures.push(`${where}: journey shown as complete while steps are open`);
-          if (nav.steps !== 9) failures.push(`${where}: sidebar shows ${nav.steps} of 9 journey steps`);
+          if (nav.steps !== 6) failures.push(`${where}: sidebar shows ${nav.steps} of 6 journey steps`);
           if (name === 'dashboard' && nav.hero !== nav.side) failures.push(`${where}: Overview button "${nav.hero}" differs from sidebar "${nav.side}"`);
           if (name === 'trade') {
             await page.evaluate(() => setTradeTab('tp-documents'));
@@ -152,25 +152,60 @@ try {
           }
         }
       }
-      // Leaving Shared Workspace must not loop, and must keep a language chosen inside it.
-      for (const name of ['partnership', 'market']) await step(`${direction} ${width}px leave Shared Workspace: ${name}`, p => go(p), name);
+      // Partner Workspace: every tab opens before and after signing, a real company has no sample orders; leaving must not loop, and must keep a language chosen inside it.
+      for (const name of ['partnership', 'market']) await step(`${direction} ${width}px leave Partner Workspace: ${name}`, p => go(p), name);
       const kept = await page.evaluate(() => {
         const c = activeCase();
         const id = companies.find(x => x.country === c.targetCountry).id;
-        TBCase.shortlistPartner(c, id);
-        const realIds = TBCase.runPartnerIds;
-        TBCase.runPartnerIds = () => [id]; // as if an agreement were signed
         const out = {};
+        const visit = () => TBPartnerSpace.TABS.flatMap(tab => tab.places.map(p => {
+          openPartnerTab(tab.id, p.id);
+          const on = document.querySelector('#partnerSpace .ps-tab.is-on');
+          const page = document.querySelector('.page.active');
+          return on && on.id === 'psTab-' + tab.id && page.innerText.trim().length > 20
+            && document.documentElement.scrollWidth <= innerWidth ? '' : `${tab.id}/${p.id}`;
+        })).filter(Boolean);
         try {
-          setLang('en'); go('partnership'); go('market'); out.restored = state.lang;
-          go('partnership'); const other = state.lang === 'id' ? 'de' : 'id'; setLang(other); go('market');
+          c.shortlistedPartners = []; c.selectedPartners = [];
+          setLang('en'); go('partnership');
+          out.empty = document.body.classList.contains('ps-empty');
+          choosePartner(id);
+          out.before = visit();
+          out.locked = document.querySelectorAll('#partnerSpace .ps-tab.is-locked').length;
+          TBCase.setPartnershipStatus(c, id, 'agreement_signed');
+          go('partnership'); const member = TBCase.partnerRunFor(c, id).members.find(m => m.lang !== state.lang); setWorkspaceActor(member.id);
+          openPartnerTab('agreement'); out.stays = state.lang === member.lang; go('market'); out.restored = state.lang;
+          go('partnership'); out.after = visit();
+          out.samples = TBCase.purchaseOrdersFor(c, id).length + TBCase.partnerRunFor(c, id).channelMessages.length; out.lang = state.lang;
+          // A first order (with its shipment SH-001) must not turn a real company into the demo.
+          const own = TBCase.addPurchaseOrder(c, id, { productId: 'brake_pads', quantity: 5 }); openOrder(own.id);
+          for (let i = 0; i < 8; i++) { advanceOrder(own.id); if (document.getElementById('odWarn')) advanceOrder(own.id, true); }
+          out.order = TBCase.findPurchaseOrder(c, id, own.id).stage === 7 && document.documentElement.scrollWidth <= innerWidth;
+          out.samples += TBCase.purchaseOrdersFor(c, id).length - 1; closeOrder();
+          // One task per open Readiness question, closed by the answer.
+          const q = c.partnerReadiness[id].items.find(i => i.category !== 'post_appointment').id;
+          const openTask = () => TBCase.readinessTask(activeCase(), id, q);
+          setAssessmentResponse(id, q, 'missing'); openPartnerTab('overview');
+          const listed = !!document.querySelector(`.ps-questions [data-question="${q}"]`);
+          if (!openTask()) createQuestionTask(id, q);
+          out.question = listed && openTask().place === 'board';
+          setAssessmentResponse(id, q, 'confirmed'); out.question = out.question && !openTask();
+          // One chat and one task list: first-contact messages and follow-up tasks move over.
+          (c.conversations[id] = c.conversations[id] || { messages: [] }).messages.push({ id: 'm-gate', from: 'me', text: 'Gate message', ts: new Date().toISOString() });
+          c.followUpTasks.push(TBCase.makeFollowUpTask({ title: 'Gate task', partnerId: id }));
+          touchCase(c); openPartnerTab('chat'); openChannel('general');
+          out.joined = /Gate message/.test(document.getElementById('partnershipWorkspace').innerText) && !document.querySelector('.ps-subs');
+          openPartnerTab('tasks');
+          out.joined = out.joined && TBCase.boardTasksFor(c, id).filter(x => x.title === 'Gate task').length === 1 && !document.querySelector('.ps-subs');
+          const other = state.lang === 'id' ? 'de' : 'id'; setLang(other); go('market');
           out.chosen = state.lang === other;
           out.view = document.documentElement.dataset.presentation === TBPresentation.currentProfileId();
-        } catch (e) { out.error = e.message; } finally { TBCase.runPartnerIds = realIds; }
+        } catch (e) { out.error = e.message; }
         return out;
       });
       checks++;
-      if (kept.error || kept.restored !== 'en' || !kept.chosen || !kept.view) failures.push(`${direction} ${width}px: leaving Shared Workspace (${JSON.stringify(kept)})`);
+      const demo = !!scenario.demo;
+      if (kept.error || !kept.empty || kept.before.length || kept.after.length || kept.locked !== 2 || (!demo && kept.samples) || !kept.order || !kept.question || !kept.joined || !kept.stays || kept.restored !== 'en' || kept.lang !== 'en' || !kept.chosen || !kept.view) failures.push(`${direction} ${width}px: Partner Workspace (${JSON.stringify(kept)})`);
       if (width > 980) {
         const collapsed = await page.evaluate(() => document.body.classList.contains('sidebar-collapsed'));
         if (collapsed) failures.push(`${direction} ${width}px: desktop sidebar collapsed itself while navigating`);

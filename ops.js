@@ -1,5 +1,5 @@
 /* PartPakt — Shared Workspace Business Operations (Package 5).
- * Document library, purchase orders / shipment timeline, agreements & demo signatures.
+ * Document library, agreements & demo signatures. Orders live in orders.js.
  * Reuses board tasks, channels, experts, quality and protected documents — no cloud backend.
  */
 (function () {
@@ -11,9 +11,6 @@
   let libView = 'list';
   let libDetailId = '';
   let libUploadOpen = false;
-  let orderDetailId = '';
-  let orderCreateOpen = false;
-  let issueOpen = false;
   let agrDetailId = '';
 
   function ac() {
@@ -54,16 +51,6 @@
     if (gb >= 0.1) return gb.toFixed(1) + ' GB';
     const mb = n / (1024 * 1024);
     return mb.toFixed(1) + ' MB';
-  }
-
-  function money(order) {
-    const total = (order.quantity || 0) * (order.unitPrice || 0);
-    if (order.currency === 'IDR') return 'Rp ' + Math.round(total).toLocaleString('id-ID');
-    return '€' + total.toLocaleString('en-GB', { maximumFractionDigits: 0 });
-  }
-
-  function productLabel(id) {
-    return t('ops_product_' + id);
   }
 
   function withOps(fn) {
@@ -219,7 +206,7 @@
     TB.ensureDemoOps(c, partnerId);
     const used = TB.libraryStorageUsed(c, partnerId);
     const quota = planStorageQuota();
-    const displayUsed = Math.max(used, Math.min(quota * 0.24, quota));
+    const displayUsed = TB.isDemoRun(c, partnerId) ? Math.max(used, Math.min(quota * 0.24, quota)) : used;
     return `<div class="ops-docs">
       <div class="ops-toolbar">
         <div>
@@ -246,171 +233,6 @@
   }
 
   /* ——— Orders ——— */
-
-  function ordersDashboard(c, partnerId) {
-    const s = TB.orderStats(c, partnerId);
-    const keys = ['active', 'awaiting_confirmation', 'in_preparation', 'in_transit', 'delivered', 'outstanding_issues'];
-    return `<ul class="ops-stats">${keys.map(k =>
-      `<li><strong>${s[k]}</strong><span>${safe(t('ops_stat_' + k))}</span></li>`
-    ).join('')}</ul>`;
-  }
-
-  function orderCreateModal(c, partnerId) {
-    if (!orderCreateOpen) return '';
-    const run = TB.partnerRunFor(c, partnerId);
-    return `<div class="modalback show" onclick="if(event.target===this)opsCloseOrderCreate()">
-      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="opsPoTitle">
-        <h2 id="opsPoTitle">${safe(t('ops_po_create_title'))}</h2>
-        <p class="sw-demo-note">${safe(t('ops_po_demo'))}</p>
-        <label class="prun-q-field"><span>${safe(t('ops_po_product'))}</span>
-          <select id="opsPoProduct" class="field">${TB.PO_PRODUCTS.map(p =>
-            `<option value="${p}">${safe(productLabel(p))}</option>`).join('')}</select></label>
-        <label class="prun-q-field"><span>${safe(t('ops_po_qty'))}</span>
-          <input id="opsPoQty" class="field" type="number" min="1" value="500"></label>
-        <label class="prun-q-field"><span>${safe(t('ops_po_unit'))}</span>
-          <input id="opsPoUnit" class="field" type="number" min="0" step="0.1" value="15"></label>
-        <label class="prun-q-field"><span>${safe(t('ops_po_delivery'))}</span>
-          <input id="opsPoDue" class="field" type="date"></label>
-        <label class="prun-q-field"><span>${safe(t('ops_po_owner'))}</span>
-          <select id="opsPoOwner" class="field">${run.members.map(m =>
-            `<option value="${m.id}"${m.id === 'tm-thomas' ? ' selected' : ''}>${safe(m.name)}</option>`).join('')}</select></label>
-        <label class="prun-q-field"><span>${safe(t('ops_po_notes'))}</span>
-          <textarea id="opsPoNotes" class="field" rows="2">${safe(t('ops_po_notes_sample'))}</textarea></label>
-        <div class="ops-actions">
-          <button type="button" class="btn outline" onclick="opsCloseOrderCreate()">${safe(t('ops_cancel'))}</button>
-          <button type="button" class="btn" onclick="opsSubmitOrder()">${safe(t('ops_po_submit'))}</button>
-        </div>
-      </div>
-    </div>`;
-  }
-
-  function issueModal(c, partnerId) {
-    if (!issueOpen) return '';
-    const orders = TB.purchaseOrdersFor(c, partnerId);
-    const run = TB.partnerRunFor(c, partnerId);
-    return `<div class="modalback show" onclick="if(event.target===this)opsCloseIssue()">
-      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="opsIsTitle">
-        <h2 id="opsIsTitle">${safe(t('ops_issue_title'))}</h2>
-        <p class="sw-demo-note">${safe(t('ops_issue_demo'))}</p>
-        <label class="prun-q-field"><span>${safe(t('ops_issue_type'))}</span>
-          <select id="opsIsType" class="field">${TB.ORDER_ISSUE_TYPES.map(ty =>
-            `<option value="${ty}">${safe(t('ops_issue_type_' + ty))}</option>`).join('')}</select></label>
-        <label class="prun-q-field"><span>${safe(t('ops_issue_order'))}</span>
-          <select id="opsIsOrder" class="field">${orders.map(o =>
-            `<option value="${o.id}">${safe(o.ref)}</option>`).join('')}</select></label>
-        <label class="prun-q-field"><span>${safe(t('ops_issue_qty'))}</span>
-          <input id="opsIsQty" class="field" type="number" min="0" value="15"></label>
-        <label class="prun-q-field"><span>${safe(t('ops_issue_priority'))}</span>
-          <select id="opsIsPrio" class="field">${TB.ORDER_ISSUE_PRIORITIES.map(p =>
-            `<option value="${p}"${p === 'high' ? ' selected' : ''}>${safe(t('sw_board_prio_' + p))}</option>`).join('')}</select></label>
-        <label class="prun-q-field"><span>${safe(t('ops_po_owner'))}</span>
-          <select id="opsIsOwner" class="field">${run.members.map(m =>
-            `<option value="${m.id}"${m.id === 'tm-anna' ? ' selected' : ''}>${safe(m.name)}</option>`).join('')}</select></label>
-        <label class="prun-q-field"><span>${safe(t('ops_issue_desc'))}</span>
-          <textarea id="opsIsDesc" class="field" rows="3">${safe(t('ops_issue_sample'))}</textarea></label>
-        <div class="ops-actions">
-          <button type="button" class="btn outline" onclick="opsCloseIssue()">${safe(t('ops_cancel'))}</button>
-          <button type="button" class="btn" onclick="opsSubmitIssue()">${safe(t('ops_issue_submit'))}</button>
-        </div>
-      </div>
-    </div>`;
-  }
-
-  function orderDetailHtml(c, partnerId) {
-    const run = TB.partnerRunFor(c, partnerId);
-    const o = TB.findPurchaseOrder(c, partnerId, orderDetailId);
-    if (!o) return '';
-    const owner = memberById(run, o.ownerId);
-    const docs = (o.docIds || []).map(id => TB.findLibraryDoc(c, partnerId, id)).filter(Boolean);
-    const issues = TB.orderIssuesFor(c, partnerId).filter(i => i.orderId === o.id);
-    const tasks = (o.taskIds || []).map(id => TB.findBoardTask(c, partnerId, id)).filter(Boolean);
-    const related = TB.boardTasksFor(c, partnerId).filter(tk =>
-      /brake|import|shipment|packing|po-001|trial/i.test(tk.title + ' ' + (tk.description || ''))
-    ).slice(0, 4);
-    return `<section class="ops-detail card">
-      <div class="prun-sec-head">
-        <h3>${safe(o.ref)} · ${safe(productLabel(o.productId))}</h3>
-        <button type="button" class="btn small outline" onclick="opsCloseOrder()">${safe(t('ops_close'))}</button>
-      </div>
-      <p class="sw-demo-note">${safe(t('ops_po_demo'))}</p>
-      <div class="ops-meta">
-        <span class="ops-pill is-${o.status}">${safe(t('ops_po_status_' + o.status))}</span>
-        <span>${safe(o.quantity)} × ${safe(money({ ...o, quantity: 1 }))} = <strong>${safe(money(o))}</strong></span>
-        <span>${safe(t('ops_po_delivery'))}: ${safe(fmtDay(o.expectedDelivery))}</span>
-        <span>${safe(owner ? owner.name : '—')}</span>
-      </div>
-      ${o.notes ? `<p>${safe(o.notes)}</p>` : ''}
-      <h4>${safe(t('ops_timeline'))}</h4>
-      <ol class="ops-timeline">${TB.PO_STAGES.map((st, i) =>
-        `<li class="${i < o.stage ? 'is-done' : i === o.stage ? 'is-now' : ''}">${safe(t('ops_stage_' + st))}</li>`
-      ).join('')}</ol>
-      <div class="ops-actions">
-        <button type="button" class="btn" onclick="opsAdvanceOrder('${o.id}')"${o.stage >= TB.PO_STAGES.length - 1 ? ' disabled' : ''}>${safe(t('ops_simulate_next'))}</button>
-        <button type="button" class="btn outline" onclick="opsTaskFromOrder('${o.id}')">${safe(t('ops_create_task'))}</button>
-        <button type="button" class="btn outline" onclick="opsOpenIssue()">${safe(t('ops_report_issue'))}</button>
-      </div>
-      <h4>${safe(t('ops_related_docs'))}</h4>
-      <ul class="ops-compact">${docs.map(d => `<li><button type="button" class="ch-linkish" onclick="setRunTab('documents');opsOpenLibraryDoc('${d.id}')">${safe(d.title)}</button></li>`).join('')
-        || `<li class="muted">${safe(t('ops_no_docs'))}</li>`}</ul>
-      <h4>${safe(t('ops_related_tasks'))}</h4>
-      <ul class="ops-compact">${[...tasks, ...related].slice(0, 5).map(tk =>
-        `<li>${safe(tk.title)} · ${safe(t('sw_board_status_' + tk.status))}</li>`
-      ).join('') || `<li class="muted">${safe(t('ops_no_tasks'))}</li>`}</ul>
-      <h4>${safe(t('ops_issues'))}</h4>
-      <ul class="ops-compact">${issues.map(i =>
-        `<li><strong>${safe(t('ops_issue_type_' + i.type))}</strong> — ${safe(i.description)}</li>`
-      ).join('') || `<li class="muted">${safe(t('ops_no_issues'))}</li>`}</ul>
-      <h4>${safe(t('ops_history'))}</h4>
-      <ul class="ops-compact">${(o.history || []).slice().reverse().map(h =>
-        `<li>${safe(fmtDay(String(h.at).slice(0, 10)))}: ${safe(h.text)}</li>`
-      ).join('')}</ul>
-    </section>`;
-  }
-
-  function ordersPanel(c, partnerId, partner, legacyHtml) {
-    TB.ensureDemoOps(c, partnerId);
-    const B = window.TBBilling;
-    const allowed = !B || !B.planFeature || B.planFeature(currentDemoPlan(), 'orders') === true;
-    const primary = TB.purchaseOrdersFor(c, partnerId).filter(o => /^po-demo-[1-4]$/.test(o.id) || !/^po-demo-/.test(o.id));
-    const list = primary.length ? primary : TB.purchaseOrdersFor(c, partnerId).slice(0, 8);
-    const gate = allowed ? '' : `<div class="prun-plan-banner" role="note">
-      <p><strong>${safe(t('bill_upgrade_title'))}</strong> ${safe(t('bill_up_orders_note'))}</p>
-      <button type="button" class="btn small" onclick="typeof openUpgradeModal==='function'&&openUpgradeModal('orders','annual')">${safe(t('plan_try_annual'))}</button>
-    </div>`;
-    return `<div class="ops-orders">
-      <div class="ops-toolbar">
-        <div>
-          <h2>${safe(t('ops_orders_title'))}</h2>
-          <p class="muted">${safe(t(guided() ? 'ops_orders_lead_guided' : 'ops_orders_lead'))}</p>
-        </div>
-        <div class="ops-toolbar-actions">
-          <button type="button" class="btn outline" onclick="opsOpenIssue()">${safe(t('ops_report_issue'))}</button>
-          <button type="button" class="btn" onclick="${allowed ? 'opsOpenOrderCreate()' : "openUpgradeModal('orders','annual')"}">${safe(t('ops_po_create'))}</button>
-        </div>
-      </div>
-      ${gate}
-      <p class="sw-demo-note">${safe(t('ops_po_demo'))}</p>
-      ${ordersDashboard(c, partnerId)}
-      <table class="ops-table"><thead><tr>
-        <th>${safe(t('ops_col_order'))}</th><th>${safe(t('ops_po_product'))}</th>
-        <th>${safe(t('ops_po_qty'))}</th><th>${safe(t('ops_col_value'))}</th><th>${safe(t('ops_col_status'))}</th>
-      </tr></thead><tbody>${list.map(o =>
-        `<tr class="ops-row" onclick="opsOpenOrder('${o.id}')">
-          <td><strong>${safe(o.ref)}</strong></td>
-          <td>${safe(productLabel(o.productId))}</td>
-          <td>${safe(String(o.quantity))}</td>
-          <td>${safe(money(o))}</td>
-          <td><span class="ops-pill is-${o.status}">${safe(t('ops_po_status_' + o.status))}</span></td>
-        </tr>`
-      ).join('')}</tbody></table>
-      ${orderDetailId ? orderDetailHtml(c, partnerId) : ''}
-      ${typeof window.TBCultureTips !== 'undefined' && window.TBCultureTips.tipHtml
-        ? window.TBCultureTips.tipHtml(c, partnerId, { limit: 1, titleKey: 'ci_tip_board' }) : ''}
-      ${legacyHtml || ''}
-      ${orderCreateModal(c, partnerId)}
-      ${issueModal(c, partnerId)}
-    </div>`;
-  }
 
   /* ——— Agreements ——— */
 
@@ -641,143 +463,6 @@
     });
   };
 
-  window.opsOpenOrder = function (id) {
-    orderDetailId = id;
-    if (typeof window.renderPartnership === 'function') window.renderPartnership();
-  };
-  window.opsCloseOrder = function () {
-    orderDetailId = '';
-    if (typeof window.renderPartnership === 'function') window.renderPartnership();
-  };
-  window.opsOpenOrderCreate = function () {
-    orderCreateOpen = true;
-    if (typeof window.renderPartnership === 'function') window.renderPartnership();
-  };
-  window.opsCloseOrderCreate = function () {
-    orderCreateOpen = false;
-    if (typeof window.renderPartnership === 'function') window.renderPartnership();
-  };
-  window.opsSubmitOrder = function () {
-    withOps((c, partnerId) => {
-      const actor = TB.actingMember(c, partnerId);
-      const productId = (document.getElementById('opsPoProduct') || {}).value || 'brake_pads';
-      const quantity = Number((document.getElementById('opsPoQty') || {}).value || 500);
-      const unitPrice = Number((document.getElementById('opsPoUnit') || {}).value || 15);
-      const expectedDelivery = (document.getElementById('opsPoDue') || {}).value || '';
-      const ownerId = (document.getElementById('opsPoOwner') || {}).value || (actor ? actor.id : '');
-      const notes = (document.getElementById('opsPoNotes') || {}).value || '';
-      const order = TB.addPurchaseOrder(c, partnerId, {
-        productId, quantity, unitPrice, expectedDelivery, ownerId, notes,
-        status: 'awaiting_confirmation', stage: 0, currency: 'EUR'
-      });
-      if (!order) return false;
-      TB.appendRunActivity(c, partnerId, {
-        memberId: actor ? actor.id : '',
-        action: 'order_created',
-        targetName: order.ref,
-        visibility: 'shared'
-      });
-      orderCreateOpen = false;
-      orderDetailId = order.id;
-      if (typeof toast === 'function') toast(t('ops_po_toast'));
-    });
-  };
-  window.opsAdvanceOrder = function (id) {
-    withOps((c, partnerId) => {
-      const actor = TB.actingMember(c, partnerId);
-      const order = TB.advancePurchaseOrder(c, partnerId, id, actor ? actor.id : '');
-      if (!order) return false;
-      TB.appendRunActivity(c, partnerId, {
-        memberId: actor ? actor.id : '',
-        action: 'order_advanced',
-        targetName: order.ref + ' → ' + TB.PO_STAGES[order.stage],
-        visibility: 'shared'
-      });
-      if (order.expectedDelivery && order.stage === 5) {
-        TB.addMeetingNote(c, partnerId, {
-          date: new Date().toISOString().slice(0, 10),
-          agreed: t('ops_cal_transit', { ref: order.ref }),
-          next: t('ops_cal_transit_next'),
-          owner: 'both',
-          due: order.expectedDelivery,
-          visibility: 'shared'
-        });
-      }
-      if (typeof toast === 'function') toast(t('ops_advance_toast', { stage: t('ops_stage_' + TB.PO_STAGES[order.stage]) }));
-    });
-  };
-  window.opsTaskFromOrder = function (id) {
-    withOps((c, partnerId) => {
-      const o = TB.findPurchaseOrder(c, partnerId, id);
-      const actor = TB.actingMember(c, partnerId);
-      if (!o) return false;
-      const task = TB.addBoardTask(c, partnerId, {
-        title: t('ops_task_from_order', { ref: o.ref }),
-        description: o.notes || productLabel(o.productId),
-        category: 'logistics',
-        status: 'todo',
-        priority: 'high',
-        assigneeIds: o.ownerId ? [o.ownerId] : [],
-        deadline: o.expectedDelivery || '',
-        createdBy: actor ? actor.id : '',
-        visibility: 'shared'
-      });
-      if (task) {
-        o.taskIds = [...(o.taskIds || []), task.id].slice(0, 12);
-        TB.appendRunActivity(c, partnerId, { memberId: actor ? actor.id : '', action: 'task_created', targetName: task.title, visibility: 'shared' });
-      }
-      if (typeof toast === 'function') toast(t('ops_task_toast'));
-    });
-  };
-  window.opsOpenIssue = function () {
-    issueOpen = true;
-    if (typeof window.renderPartnership === 'function') window.renderPartnership();
-  };
-  window.opsCloseIssue = function () {
-    issueOpen = false;
-    if (typeof window.renderPartnership === 'function') window.renderPartnership();
-  };
-  window.opsSubmitIssue = function () {
-    withOps((c, partnerId) => {
-      const actor = TB.actingMember(c, partnerId);
-      const issue = TB.addOrderIssue(c, partnerId, {
-        type: (document.getElementById('opsIsType') || {}).value || 'product_damage',
-        orderId: (document.getElementById('opsIsOrder') || {}).value || orderDetailId,
-        quantity: Number((document.getElementById('opsIsQty') || {}).value || 0),
-        priority: (document.getElementById('opsIsPrio') || {}).value || 'high',
-        ownerId: (document.getElementById('opsIsOwner') || {}).value || '',
-        description: (document.getElementById('opsIsDesc') || {}).value || ''
-      });
-      if (!issue) return false;
-      const task = TB.addBoardTask(c, partnerId, {
-        title: t('ops_task_from_issue', { type: t('ops_issue_type_' + issue.type) }),
-        description: issue.description,
-        category: 'compliance',
-        status: 'todo',
-        priority: issue.priority,
-        assigneeIds: issue.ownerId ? [issue.ownerId] : [],
-        createdBy: actor ? actor.id : '',
-        visibility: 'shared'
-      });
-      if (task) issue.taskId = task.id;
-      TB.addChannelMessage(c, partnerId, {
-        channelId: 'logistics',
-        memberId: actor ? actor.id : '',
-        text: t('ops_channel_issue', { desc: issue.description.slice(0, 120) }),
-        lang: 'en',
-        at: new Date().toISOString()
-      });
-      TB.appendRunActivity(c, partnerId, {
-        memberId: actor ? actor.id : '',
-        action: 'order_issue',
-        targetName: issue.type,
-        visibility: 'shared'
-      });
-      issueOpen = false;
-      if (typeof toast === 'function') toast(t('ops_issue_toast'));
-    });
-  };
-
   window.opsOpenAgreement = function (id) {
     agrDetailId = id;
     if (typeof window.renderPartnership === 'function') window.renderPartnership();
@@ -845,9 +530,6 @@
 
   window.TBOps = {
     documentsHtml: documentsPanel,
-    ordersHtml(c, partnerId, partner, legacyShipmentsHtml) {
-      return ordersPanel(c, partnerId, partner, legacyShipmentsHtml);
-    },
     agreementsHtml: agreementsPanel,
     ensure(c, partnerId, atDay) {
       return TB.ensureDemoOps(c, partnerId, atDay);

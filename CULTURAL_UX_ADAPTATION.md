@@ -31,7 +31,7 @@ Both profiles:
 
 - Use the same Partnership Case, market figures, trade statuses, and partner directory
 - Preserve “Needs verification” (never auto-upgraded to Required)
-- Keep all eight journey steps accessible (including optional Business Trip)
+- Keep all six journey steps and the workspace tabs accessible in both views
 - Keep legal disclaimers and research source links
 - Allow the same actions (shortlist, assess, request docs, meetings)
 

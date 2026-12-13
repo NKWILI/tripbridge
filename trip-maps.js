@@ -285,11 +285,11 @@
     } else if (done) {
       title = t('trip_st_done_t');
       body = t('trip_st_done_b');
-      actions = btn(t('trip_st_followup'), "go('followup')") + btn(t('trip_st_propose'), "openMeetingsTab('in_person')", true);
+      actions = btn(t('trip_st_followup'), "openPartnerTab('meetings','results')") + btn(t('trip_st_propose'), "openMeetingsTab('in_person')", true);
     } else if (all.length) {
       title = t('trip_st_online_t');
       body = t('trip_st_online_b');
-      actions = btn(t('trip_st_followup'), "go('followup')") + btn(t('trip_st_propose'), "openMeetingsTab('in_person')", true);
+      actions = btn(t('trip_st_followup'), "openPartnerTab('meetings','results')") + btn(t('trip_st_propose'), "openMeetingsTab('in_person')", true);
     } else if (!(c?.selectedPartners || []).length) {
       title = t('trip_st_none_t');
       body = t('trip_st_nopartner_b');
@@ -1202,7 +1202,7 @@
       </div>
       <div class="trip-actions">
         <button class="btn" onclick="saveTripPlan()">${t('trip_save')}</button>
-        <button class="btn outline" onclick="go('followup')">${t('trip_continue_followup')}</button>
+        <button class="btn outline" onclick="openPartnerTab('meetings','results')">${t('trip_continue_followup')}</button>
       </div>`;
 
     // Keep legacy hidden fields in sync for any leftover listeners

@@ -25,7 +25,7 @@
 
 **Show**
 - PartPakt branding + Germany ↔ Indonesia automotive scope.
-- Partnership Journey in the left rail: Prepare, Find, Meet, Run together (the Shared Workspace step stays locked until an agreement is recorded).
+- Partnership Journey in the left rail: Prepare, Find, Work together (the Partner Workspace step opens once a partner is shortlisted).
 - Footer / notices: professional product framing.
 
 **Say**
@@ -130,14 +130,15 @@
 
 ---
 
-## 7. Communication & Meeting Preparation (≈ 60–75 s)
+## 7. Partner Workspace: chat, meetings, documents (≈ 60–75 s)
 
-**Navigate:** Journey → **Communication**.
+**Navigate:** Journey → **Partner Workspace**, tabs **Chat**, **Meetings & trips**, **Documents**.
 
 **Show**
 - Simulation notice: chat/meetings are **not** delivered to real companies.
 - Partner context populated from shortlist (select partner if prompted).
-- Document request / Meeting preparation tab — draft Meeting Pack with open questions.
+- **Overview** → open questions from Readiness: **Ask partner** or **Create task** (the task closes when the question is answered).
+- **Meetings & trips** → **Add to agenda** puts the chosen market strategy on the agenda; **Preparation** holds the draft Meeting Pack with open questions.
 
 **Say**
 > Communication runs in-app for preparation. The value is structuring requests and meeting prep against the same Partnership Case.
@@ -150,11 +151,12 @@
 ## 8. Trip Planning & Follow-up + cultural styles (≈ 90–120 s)
 
 ### A. Trip & Follow-up (brief)
-**Navigate:** Business Trip (optional) → Follow-up.
+**Navigate:** Partner Workspace → **Meetings & trips** (Business trip, Results) → **Agreement**.
 
 **Show**
 - Trip unlocks only for **confirmed in-person** meetings (online-only stays optional).
-- Follow-up tracks outcomes and actions — **no auto-signed partnership**.
+- Results, Tasks and Agreement track outcomes, actions and status — **no auto-signed partnership**.
+- **Orders & quality** and **Team** open after the agreement is recorded as signed. Open a sample order: each of the eight steps shows its papers, and the app warns when one is missing ("Continue anyway" stays possible).
 
 ### B. Cultural presentation switch (same case)
 **Action:** Keep Berlin BrakeTech case; switch Presentation Style **Compact → Guided**.
@@ -186,7 +188,7 @@
 | Trade & CEPA | 1:30 |
 | Partners | 1:15 |
 | Readiness | 1:00 |
-| Communication | 1:00 |
+| Partner Workspace | 1:00 |
 | Trip / Follow-up / cultural switch | 1:30 |
 | **Total** | **≈ 9:45** |
 
@@ -195,6 +197,6 @@
 ## Reliability notes
 
 - Prefer **incognito** so prior cases do not confuse the story.
-- If Journey Communication is below the fold, scroll the left rail or use the pinned Continue CTA — active steps auto-scroll into view after navigation.
+- If Partner Workspace is below the fold, scroll the left rail or use the pinned Continue CTA — active steps auto-scroll into view after navigation.
 - If production lacks Compact/Guided or research partners, **stop** and use localhost — that means the validated build is not deployed yet.
 - Never claim CEPA duties, signed contracts, or live messaging.

@@ -4,3 +4,5 @@ node_modules
 agent-transcripts
 *.log
 package-lock.json
+# Review screenshots and write-ups. The site never requests them.
+docs

@@ -1,6 +1,9 @@
 /* PartPakt — plans, demo checkout, Expert Support and workshops (Group C).
  * DEMO ONLY: nothing is charged, no card or bank details are asked for, nothing personal is stored.
  * Providers in the real product: Stripe (company in Germany, EUR) and Midtrans (company in Indonesia, IDR).
+ * Methods follow the currency the visitor picks: EUR → PayPal and one Visa/Mastercard choice;
+ * IDR → GoPay, OVO and the same card choice. PayPal, Visa and Mastercard are named in
+ * PAYMENT_SOURCE_DE. GoPay and OVO are the wallets from the course, not a market ranking.
  * Price rule: Rp = € × 10,000 (plans, Expert Support). Workshops are a deliberate exception (Rp 290,000).
  * Status: 'decided' = agreed by the group; 'proposal' = [A] still to confirm. Last checked: 2026-12-12.
  * Prices exclude VAT / PPN; tax is added at checkout in the real product (no rate shown: no source).
@@ -40,8 +43,26 @@
   const EXPERT_SHARE = 0.7;
 
   const PROVIDERS = {
-    stripe: { currency: 'EUR', methods: ['card', 'sepa'] },
-    midtrans: { currency: 'IDR', methods: ['qris', 'ewallet', 'va'] }
+    stripe: { currency: 'EUR', methods: ['paypal', 'card'] },
+    midtrans: { currency: 'IDR', methods: ['gopay', 'ovo', 'card'] }
+  };
+  /** Drawn wordmarks for a method. `card` is one choice that shows both networks. */
+  const METHOD_MARKS = {
+    paypal: ['paypal'],
+    card: ['visa', 'mastercard'],
+    gopay: ['gopay'],
+    ovo: ['ovo']
+  };
+  /**
+   * PayPal, Visa and Mastercard are named in this study. It is not a claim that they are
+   * the largest German methods (girocard is wider for debit). Status: sourced.
+   */
+  const PAYMENT_SOURCE_DE = {
+    publisher: 'Deutsche Bundesbank',
+    title: 'Payment behaviour in Germany in 2025',
+    published: '2026-06-17',
+    url: 'https://www.bundesbank.de/en/publications/reports/studies/payment-behaviour-in-germany-in-2025-997852',
+    status: 'sourced'
   };
 
   /** Chamber licence (demo): a fictional chamber buys one licence a year; each member code gives a
@@ -116,6 +137,15 @@
 
   function currencyForProvider(provider) {
     return (PROVIDERS[provider] || PROVIDERS.stripe).currency;
+  }
+
+  /** The € / Rp switch selects the provider, and with it the method list. */
+  function providerForCurrency(currency) {
+    return currency === 'IDR' ? 'midtrans' : 'stripe';
+  }
+
+  function methodsForCurrency(currency) {
+    return (PROVIDERS[providerForCurrency(currency)] || PROVIDERS.stripe).methods.slice();
   }
 
   /** Plan price in a currency. period: 'monthly' | 'yearly' for Trade Intelligence. */
@@ -311,11 +341,11 @@
   }
 
   global.TBBilling = {
-    PLANS, PLAN_ORDER, PLAN_FEATURES, PROVIDERS, EXPERT_PACKAGES, EXPERT_SERVICES, EXPERT_LANGS,
+    PLANS, PLAN_ORDER, PLAN_FEATURES, PROVIDERS, METHOD_MARKS, PAYMENT_SOURCE_DE, EXPERT_PACKAGES, EXPERT_SERVICES, EXPERT_LANGS,
     ANNUAL_FREE_EXPERT, PRO_FREE_EXPERT, WORKSHOPS,
     PASS_CREDIT_GRACE_DAYS, PASS_ENDING_DAYS, EXPERT_SHARE,
     CHAMBER, DEMO_MEMBER_CODES, CHAMBER_SAMPLE, HOTEL_REFERRAL, chamberPerMember, normalizeMemberCode, redeemMemberCode,
-    isoDay, addDays, daysBetween, providerForCountry, currencyForProvider, planPrice, planDays, itemPrice,
+    isoDay, addDays, daysBetween, providerForCountry, currencyForProvider, providerForCurrency, methodsForCurrency, planPrice, planDays, itemPrice,
     expertPackage, workshop, normalizeSubscription, receiptId, passCredit, checkoutAmount, activate,
     planTeamSeats, planStorageBytes, planFeature, planIncludesWorkspace, planIncludesOps, suggestedUpgrade,
     subscriptionActive, freeSeatsLeft, freeExpertLeft, workshopsFor, upsellReason

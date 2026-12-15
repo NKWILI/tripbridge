@@ -2193,6 +2193,10 @@ assert(/Vertrag unterzeichnet/.test(I18N.de.rx_later_hidden_one), 'DE later-stag
   const BL = bctx.window.TBBilling;
   assert(BL && BL.providerForCountry('Germany') === 'stripe' && BL.providerForCountry('Indonesia') === 'midtrans', 'Billing: Stripe for companies in Germany, Midtrans for Indonesia');
   assert(BL.currencyForProvider('stripe') === 'EUR' && BL.currencyForProvider('midtrans') === 'IDR', 'Billing: Stripe charges in EUR, Midtrans in IDR');
+  assert(BL.providerForCurrency('EUR') === 'stripe' && BL.providerForCurrency('IDR') === 'midtrans', 'Billing: the currency switch selects the provider');
+  assert(JSON.stringify(BL.methodsForCurrency('EUR')) === JSON.stringify(['paypal', 'card']) && JSON.stringify(BL.methodsForCurrency('IDR')) === JSON.stringify(['gopay', 'ovo', 'card']), 'Billing: EUR offers PayPal and card; IDR offers GoPay, OVO and card');
+  assert(JSON.stringify(BL.METHOD_MARKS.card) === JSON.stringify(['visa', 'mastercard']) && !BL.PROVIDERS.stripe.methods.includes('sepa') && !BL.PROVIDERS.midtrans.methods.includes('qris'), 'Billing: Visa and Mastercard are one card choice; SEPA and QRIS are not offered');
+  assert(BL.PAYMENT_SOURCE_DE.status === 'sourced' && BL.PAYMENT_SOURCE_DE.published === '2026-06-17' && BL.PAYMENT_SOURCE_DE.url.startsWith('https://www.bundesbank.de/'), 'Billing: German card and PayPal methods cite the Bundesbank 2025 study');
   assert(BL.planPrice('pass', 'EUR') === 149 && BL.planPrice('pass', 'IDR') === 1490000 && BL.planPrice('annual', 'EUR') === 590 && BL.planPrice('annual', 'IDR') === 5900000, 'Billing: Pass and Annual prices');
   assert(BL.planPrice('pro', 'EUR') === 990 && BL.planPrice('pro', 'IDR') === 9900000 && BL.PLANS.pro.teamSeats === 15 && BL.PLANS.pro.storageGb === 25, 'Billing: Partnership Pro price, 15 seats and 25 GB');
   assert(BL.PLAN_ORDER.includes('pro') && BL.planFeature('pass', 'workspace') === 'preview' && BL.planFeature('annual', 'orders') === true && !BL.planFeature('pass', 'orders'), 'Billing: Pro is listed; Pass previews workspace; orders need Annual/Pro');

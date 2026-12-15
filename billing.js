@@ -1,6 +1,7 @@
 /* PartPakt — Plans page, demo checkout (Stripe for Germany, Midtrans for Indonesia), Expert Support,
  * workshops and the upsell to Partnership Annual (Group C).
- * DEMO ONLY: no payment is taken, no card or bank details are asked for, no provider logos or styling.
+ * DEMO ONLY: no payment is taken, no card or bank details are asked for.
+ * Method marks are drawn wordmarks (PayPal, Visa, Mastercard, GoPay, OVO), not official logo files.
  * Stored: state.subscription, state.purchases, state.receiptSeq, state.upsellShown, state.memberCodesUsed (nothing personal).
  * Group D: chamber licence with member codes and the chamber view (counts only), referral fee for partner hotels.
  */
@@ -338,7 +339,7 @@
         </div>
       </div>
       <div class="bl-plans">${B.PLAN_ORDER.map(p => planCard(p, currency)).join('')}</div>
-      <p class="bl-note">${safe(t('bill_tax_note'))} ${safe(t('bill_pay_with', { provider: t('bill_prov_' + provider()) }))}
+      <p class="bl-note">${safe(t('bill_tax_note'))} ${safe(t('bill_pay_with', { provider: t('bill_prov_' + B.providerForCurrency(currency)) }))}
         <button type="button" class="lx-linkbtn" onclick="openPlanSwitcher()">${safe(t('bill_switch_instant'))}</button></p>
       ${compareHtml()}
       ${workshopsHtml()}
@@ -359,7 +360,12 @@
   window.setBillCurrency = function (c) {
     if (c !== 'EUR' && c !== 'IDR') return;
     ui.currency = c;
-    window.renderPlans();
+    if (co.method && !B.methodsForCurrency(c).includes(co.method)) {
+      co.method = '';
+      co.failed = false;
+    }
+    if (byId('plansWorkspace')) window.renderPlans();
+    if (co.item) paintCheckout();
   };
 
   window.setBillPeriod = function (p) {
@@ -389,7 +395,7 @@
   }
 
   function amountFor(item) {
-    const currency = B.currencyForProvider(provider());
+    const currency = pageCurrency();
     if (item.kind === 'plan') return Object.assign({ currency }, B.checkoutAmount(item.id, item.period, currency, state.subscription, todayIso()));
     const src = item.kind === 'workshop' ? B.workshop(item.id) : B.expertPackage(item.id);
     const base = B.itemPrice(src, currency);
@@ -440,15 +446,41 @@
     return `<ol class="bl-steps" aria-label="${safe(t('bill_co_progress'))}">${[1, 2, 3].map(n => `<li class="${co.step === n ? 'is-on' : co.step > n ? 'is-done' : ''}"${co.step === n ? ' aria-current="step"' : ''}>${safe(t('bill_co_s' + n))}</li>`).join('')}</ol>`;
   }
 
+  const MARK_WORD = { paypal: 'PayPal', visa: 'Visa', mastercard: 'Mastercard', gopay: 'GoPay', ovo: 'OVO' };
+
+  function currencySwitchHtml() {
+    const currency = pageCurrency();
+    return `<div class="bl-seg bl-seg-co" role="group" aria-label="${safe(t('bill_currency'))}">
+      <button type="button" aria-pressed="${currency === 'EUR'}" onclick="setBillCurrency('EUR')">€ EUR</button>
+      <button type="button" aria-pressed="${currency === 'IDR'}" onclick="setBillCurrency('IDR')">Rp IDR</button>
+    </div>`;
+  }
+
+  function marksHtml(method) {
+    const marks = B.METHOD_MARKS[method] || [method];
+    return `<span class="bl-marks" aria-hidden="true">${marks.map(mark => `<span class="bl-mark bl-mark-${mark}">${safe(MARK_WORD[mark] || mark)}</span>`).join('')}</span>`;
+  }
+
+  function payGuideHtml(currency) {
+    if (currency === 'IDR') {
+      return `<div class="bl-guide-wrap"><p class="bl-guide-label">${safe(t('bill_co_guide_label'))}</p><ol class="bl-guide">${[1, 2, 3].map(n => `<li>${safe(t('bill_co_id_' + n))}</li>`).join('')}</ol><p class="bl-secure">${safe(t('bill_co_secure'))}</p><p class="bl-src">${safe(t('bill_co_src_id'))}</p></div>`;
+    }
+    const src = B.PAYMENT_SOURCE_DE;
+    return `<div class="bl-guide-wrap"><p class="bl-guide">${safe(t('bill_co_hint_de'))}</p><p class="bl-secure">${safe(t('bill_co_secure'))}</p><p class="bl-src">${safe(t('bill_co_src_de'))} <a href="${src.url}" target="_blank" rel="noopener noreferrer">${safe(t('bill_co_src_link'))}</a></p></div>`;
+  }
+
   function paintCheckout() {
     const box = byId('checkoutBody');
     if (!box || !co.item) return;
     const item = co.item;
     const a = amountFor(item);
-    const prov = provider();
+    const prov = B.providerForCurrency(a.currency);
+    const methods = B.methodsForCurrency(a.currency);
+    box.classList.toggle('is-pay-id', a.currency === 'IDR');
+    box.classList.toggle('is-pay-de', a.currency !== 'IDR');
     let body = '';
     if (co.step === 1) {
-      body = `<dl class="bl-sum">
+      body = `${currencySwitchHtml()}<dl class="bl-sum">
           <div><dt>${safe(t('bill_co_item'))}</dt><dd>${safe(itemTitle(item))}</dd></div>
           <div><dt>${safe(t('bill_co_price'))}</dt><dd>${safe(fmt(a.base, a.currency))}</dd></div>
           ${a.credit ? `<div><dt>${safe(t('bill_co_credit'))}</dt><dd>− ${safe(fmt(a.credit, a.currency))}</dd></div>` : ''}
@@ -459,9 +491,10 @@
         <div class="modalfooter"><button type="button" class="btn outline" onclick="closeCheckout()">${safe(t('bill_co_cancel'))}</button>
           <button type="button" class="btn" id="coPrimary" onclick="checkoutStep(2)">${safe(t('bill_co_next'))}</button></div>`;
     } else if (co.step === 2) {
-      body = `<fieldset class="bl-methods"><legend>${safe(t('bill_co_method'))}</legend>
-          ${B.PROVIDERS[prov].methods.map(m => `<label class="bl-method"><input type="radio" name="coMethod" value="${m}"${co.method === m ? ' checked' : ''} onchange="checkoutMethod('${m}')"> <span>${safe(t('bill_m_' + m))}</span></label>`).join('')}
+      body = `${currencySwitchHtml()}<fieldset class="bl-methods"><legend>${safe(t('bill_co_method'))}</legend>
+          ${methods.map(m => `<label class="bl-method"><input type="radio" name="coMethod" value="${m}"${co.method === m ? ' checked' : ''} onchange="checkoutMethod('${m}')"> ${marksHtml(m)}<span class="sr-only">${safe(t('bill_m_' + m))}</span></label>`).join('')}
         </fieldset>
+        ${payGuideHtml(a.currency)}
         <div class="bl-demo-box" role="note"><strong>${safe(t('bill_co_demo_title'))}</strong> ${safe(t('bill_co_demo_box', { provider: t('bill_prov_' + prov) }))}</div>
         ${co.failed ? `<p class="bl-error" role="alert">${safe(t('bill_co_failed'))}</p>` : ''}
         <div class="modalfooter bl-sim">
@@ -538,7 +571,7 @@
   };
 
   window.checkoutMethod = function (m) {
-    if (!B.PROVIDERS[provider()].methods.includes(m)) return;
+    if (!B.methodsForCurrency(pageCurrency()).includes(m)) return;
     co.method = m;
     co.failed = false;
     paintCheckout();
@@ -563,9 +596,11 @@
     const item = co.item;
     const today = todayIso();
     const a = amountFor(item);
+    if (!B.methodsForCurrency(a.currency).includes(co.method)) return;
+    const prov = B.providerForCurrency(a.currency);
     let line = '';
     if (item.kind === 'plan') {
-      state.subscription = B.activate(item.id, item.period, provider(), co.method, today, nextSeq(), state.subscription);
+      state.subscription = B.activate(item.id, item.period, prov, co.method, today, nextSeq(), state.subscription);
       state.demoPlan = item.id;
       co.done = { receiptId: state.subscription.receiptId, amount: state.subscription.amount, currency: state.subscription.currency };
       line = t('bill_co_plan_active', { plan: t('plan_' + item.id), date: fmtDay(state.subscription.expiresAt) });

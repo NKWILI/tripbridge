@@ -4823,29 +4823,125 @@
  ).length;
  }
 
- /** Soften a draft for a diplomatic / formal / collective recipient (simulated). */
- function adaptMessageForProfile(text, recipientProfile) {
+ /**
+ * Which adaptations a draft may need, from wording alone — not from nationality.
+ * document: requests to send/share papers or certificates
+ * decision: confirms, orders, quantities or other commercial commitments
+ * general: everything else
+ */
+ function messageAdaptIntent(text) {
  const raw = String(text || '').trim();
- if (!raw) return { text: '', reasonKeys: [] };
+ if (!raw) return 'general';
+ const lower = raw.toLowerCase();
+ const decisionCue = /\b(confirm|confirmation|order|purchase|quantity|quote|offer|agree|agreement|accept|acceptance|decision|decide|commit|commitment)\b/.test(lower)
+ || /\b(brake[\s-]?pad|first order|trial order|\d+\s+(sets?|units?|pieces?))\b/.test(lower);
+ const documentCue = /\b(certificate|certificates|document|documents|specification|specifications|drawing|drawings|file|files|attachment|upload|pack(?:ing)? list|invoice)\b/.test(lower)
+ || /\b(send|provide|forward|share|attach)\b/.test(lower);
+ if (decisionCue && !documentCue) return 'decision';
+ if (documentCue && !decisionCue) return 'document';
+ if (decisionCue && documentCue) {
+ // "Confirm … documents" stays a decision; "Send certificate for the order" stays a document request.
+ if (/\b(confirm|agree|accept|decide|decision)\b/.test(lower)) return 'decision';
+ return 'document';
+ }
+ return 'general';
+ }
+
+ function alreadyDiplomatic(text) {
+ return /\b(thank you|thanks|please|could you|would you|kindly|terima kasih|bitte|möchten|könnten)\b/i.test(text);
+ }
+
+ function alreadyCollective(text) {
+ return /\b(discuss with (?:your |the )?team|internal (?:consultation|alignment)|consult(?:ation)?|with your team|let us know your decision|abstimmung|tim Anda)\b/i.test(text);
+ }
+
+ /** Soften an imperative document request without changing deadlines or the ask. */
+ function adaptDiplomaticRequest(text) {
+ const trimmed = String(text || '').trim().replace(/[.!?]+$/, '');
+ if (!trimmed || alreadyDiplomatic(trimmed)) return null;
+ let body = trimmed;
+ if (/^(send|give|provide|upload|forward|share)\b/i.test(body)) {
+ body = body.charAt(0).toLowerCase() + body.slice(1);
+ return ('Thank you for your cooperation. Could you please ' + body + '?').slice(0, 1000);
+ }
+ body = body.charAt(0).toLowerCase() + body.slice(1);
+ return ('Thank you for your cooperation. Could you please ' + body + '?').slice(0, 1000);
+ }
+
+ /**
+ * Rewrite a confirm/order ask so a collective decision-maker can consult internally,
+ * keeping quantity, product and deadline wording intact.
+ */
+ function adaptCollectiveDecision(text) {
+ const trimmed = String(text || '').trim().replace(/[.!?]+$/, '');
+ if (!trimmed || alreadyCollective(trimmed)) return null;
+ const confirmBy = trimmed.match(/^Confirm\s+(.+?)\s+by\s+(.+)$/i);
+ if (confirmBy) {
+ return ('Could you discuss ' + confirmBy[1].trim() + ' with your team and let us know your decision by ' + confirmBy[2].trim() + '?').slice(0, 1000);
+ }
+ const pleaseConfirmBy = trimmed.match(/^(?:Please\s+)?confirm\s+(.+?)\s+by\s+(.+)$/i);
+ if (pleaseConfirmBy) {
+ return ('Could you discuss ' + pleaseConfirmBy[1].trim() + ' with your team and let us know your decision by ' + pleaseConfirmBy[2].trim() + '?').slice(0, 1000);
+ }
+ if (/^Confirm\b/i.test(trimmed)) {
+ const rest = trimmed.replace(/^Confirm\s+/i, '').trim();
+ if (rest) return ('Could you discuss ' + rest + ' with your team and let us know your decision?').slice(0, 1000);
+ }
+ return null;
+ }
+
+ /**
+ * Adapt a draft using the recipient's individual cultural profile only.
+ * Applies diplomatic wording for document-style asks, and collective consultation
+ * for confirm/order decisions — never both unless both intents clearly apply.
+ * Never sends; returns the original text with a tip when no reliable rewrite exists.
+ */
+ function adaptMessageForProfile(text, recipientProfile) {
+ const original = String(text || '').trim();
+ if (!original) return { text: '', original: '', reasonKeys: [], applied: [], recommendationOnly: false };
  const p = normalizeCulturalProfile(recipientProfile);
+ const intent = messageAdaptIntent(original);
  const reasons = [];
- let out = raw;
- if (p.communication === 'diplomatic' || p.formality === 'high') {
- if (!/thank you|please|could you|kindly|terima kasih|bitte|möchten/i.test(out)) {
- out = 'Thank you for your cooperation. Could you please ' + out.replace(/^[A-Z]/, ch => ch.toLowerCase()).replace(/\?*$/, '') + '?';
- reasons.push('ci_rec_communication');
+ const applied = [];
+ let out = original;
+
+ if (intent === 'document' && p.communication === 'diplomatic') {
+ const next = adaptDiplomaticRequest(out);
+ if (next) {
+ out = next;
+ applied.push('communication');
+ reasons.push('ch_adapt_reason_diplomatic');
+ } else {
+ reasons.push('ch_adapt_tip_diplomatic');
  }
- if (p.formality === 'high' && !reasons.includes('ci_rec_formality')) reasons.push('ci_rec_formality');
  }
- if (p.decision === 'collective' && !/consult|internal|team|approval|abstimmung/i.test(out)) {
- out += ' Please allow time for internal consultation before confirming.';
- reasons.push('ci_rec_decision');
+
+ if (intent === 'decision' && p.decision === 'collective') {
+ const next = adaptCollectiveDecision(out);
+ if (next) {
+ out = next;
+ applied.push('decision');
+ reasons.push('ch_adapt_reason_collective');
+ } else {
+ reasons.push('ch_adapt_tip_collective');
  }
- if (p.negotiation === 'relationship_first' && !/appreciate|partnership|relationship|kerjasama/i.test(out)) {
- out = out.replace(/^Thank you for your cooperation\.\s*/i, 'Thank you for the good partnership so far. ');
- if (!reasons.includes('ci_rec_negotiation')) reasons.push('ci_rec_negotiation');
  }
- return { text: out.slice(0, 1000), reasonKeys: reasons };
+
+ // General asks: only tip when a preference is set but wording does not support a safe rewrite.
+ if (intent === 'general') {
+ if (p.communication === 'diplomatic' && !alreadyDiplomatic(out)) reasons.push('ch_adapt_tip_diplomatic');
+ if (p.decision === 'collective' && !alreadyCollective(out)) reasons.push('ch_adapt_tip_collective');
+ }
+
+ const recommendationOnly = applied.length === 0;
+ return {
+ text: (recommendationOnly ? original : out).slice(0, 1000),
+ original,
+ reasonKeys: reasons,
+ applied,
+ recommendationOnly,
+ intent
+ };
  }
 
  /** Simulated phrase-book translation for demo messages. */
@@ -4858,7 +4954,9 @@
  { id: 'Kami sedang memeriksa dokumen impor.', en: 'We are currently reviewing the import documents.', de: 'Wir prüfen gerade die Importdokumente.' },
  { id: 'Mohon kirim spesifikasi teknis sebelum Jumat.', en: 'Please send the technical specifications before Friday.', de: 'Bitte senden Sie die technischen Spezifikationen vor Freitag.' },
  { en: 'Send us the certificates before Friday.', de: 'Senden Sie uns die Zertifikate vor Freitag.', id: 'Mohon kirimkan sertifikat sebelum hari Jumat.' },
- { en: 'Thank you for your cooperation. Could you please send us the certificates before Friday?', de: 'Vielen Dank für Ihre Zusammenarbeit. Könnten Sie uns die Zertifikate bitte vor Freitag senden?', id: 'Terima kasih atas kerja samanya. Bisakah Anda mengirimkan sertifikat sebelum hari Jumat?' }
+ { en: 'Thank you for your cooperation. Could you please send us the certificates before Friday?', de: 'Vielen Dank für Ihre Zusammenarbeit. Könnten Sie uns die Zertifikate bitte vor Freitag senden?', id: 'Terima kasih atas kerja samanya. Bisakah Anda mengirimkan sertifikat sebelum hari Jumat?' },
+ { en: 'Confirm the first order of 500 brake pad sets by tomorrow.', de: 'Bestätigen Sie die erste Bestellung von 500 Bremsbelag-Sätzen bis morgen.', id: 'Konfirmasikan pesanan pertama 500 set kampas rem sebelum besok.' },
+ { en: 'Could you discuss the first order of 500 brake pad sets with your team and let us know your decision by tomorrow?', de: 'Könnten Sie die erste Bestellung von 500 Bremsbelag-Sätzen mit Ihrem Team besprechen und uns Ihre Entscheidung bis morgen mitteilen?', id: 'Bisakah Anda mendiskusikan pesanan pertama 500 set kampas rem dengan tim Anda dan memberi tahu keputusan Anda sebelum besok?' }
  ];
  const hit = book.find(row => row[fromLang] && row[fromLang].toLowerCase() === src.toLowerCase());
  if (hit && hit[toLang]) return hit[toLang];
@@ -4959,11 +5057,8 @@
  day: -1, time: '12:00:00.000Z',
  translation: { en: 'Could you send us the technical documentation?', id: 'Bisakah Anda mengirimkan dokumen teknis kepada kami?' }
  }),
- mk('dm1', 'dm-tm-siti', 'tm-markus', 'Siti — can we align on the certificate list before Friday?', 'en', { day: -1, time: '16:00:00.000Z' }),
- mk('dm2', 'dm-tm-siti', 'tm-siti', 'Ya, saya kirim daftar setelah rapat internal.', 'id', {
- day: -1, time: '16:25:00.000Z',
- translation: { en: 'Yes, I will send the list after the internal meeting.', de: 'Ja, ich sende die Liste nach dem internen Meeting.' }
- })
+ // Direct messages for Markus → Budi and Markus → Andi stay empty so the cultural
+ // adapt demo starts from a clean composer (no fictional DM history).
  ].filter(Boolean).concat(own);
  run.channelReadAt = {};
  return run.channelMessages;
@@ -6465,6 +6560,7 @@ function ensureDemoChannels(c, partnerId, atDay) {
  linkChannelMessageTask,
  markChannelRead,
  channelUnreadCount,
+ messageAdaptIntent,
  adaptMessageForProfile,
  simulateChannelTranslation,
  nextFridayIso,

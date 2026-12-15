@@ -10,7 +10,9 @@
   let activeChannel = 'general';
   let showTranslated = {};
   let replyToId = '';
-  let adaptPreview = null;
+  /** Survives re-renders so Adapt → Use adapted text does not wipe the composer. */
+  let composeDraft = '';
+  let adaptPreview = null; // { original, text, reasonKeys, recommendationOnly }
   let viewMode = 'channel'; // channel | summary
   let summarySelected = {};
   let callExtras = null;
@@ -110,24 +112,51 @@
     return { text, note, show };
   }
 
+  function dmRecipient(run) {
+    if (!activeChannel.startsWith('dm-')) return null;
+    return memberById(run, activeChannel.slice(3));
+  }
+
+  /** Only communication + decision in the DM header — not the full cultural profile. */
+  function dmPrefLine(profile) {
+    const p = TB.normalizeCulturalProfile(profile || {});
+    const bits = [];
+    if (p.communication) bits.push(t('ch_pref_communication_' + p.communication));
+    if (p.decision) bits.push(t('ch_pref_decision_' + p.decision));
+    return bits.join(' · ');
+  }
+
+  function companyForMember(c, partner, member) {
+    if (!member) return '';
+    if (member.companySide === 'partner') return partnerName(partner);
+    return c.companyName || t('mi_your_company');
+  }
+
   function threadHtml(c, partnerId, partner) {
     const run = TB.partnerRunFor(c, partnerId);
     const actor = TB.actingMember(c, partnerId);
     const msgs = TB.channelMessagesFor(c, partnerId, activeChannel);
-    const title = activeChannel.startsWith('dm-') ? dmLabel(run, activeChannel) : ('# ' + t('ch_channel_' + activeChannel));
+    const isDm = activeChannel.startsWith('dm-');
+    const recipient = dmRecipient(run);
+    const title = isDm ? dmLabel(run, activeChannel) : ('# ' + t('ch_channel_' + activeChannel));
     const g = guided();
-    return `<section class="ch-main">
+    const prefLine = isDm && recipient ? dmPrefLine(TB.getMemberCulturalProfile(c, partnerId, recipient.id)) : '';
+    const subLine = isDm && recipient
+      ? [companyForMember(c, partner, recipient), recipient.department || ''].filter(Boolean).join(' · ')
+      : t(g ? 'ch_head_guided' : 'ch_head_lead');
+    return `<section class="ch-main${isDm ? ' is-dm' : ''}">
       <header class="ch-head">
         <div>
           <h2>${safe(title)}</h2>
-          <p class="muted">${safe(t(g ? 'ch_head_guided' : 'ch_head_lead'))}</p>
+          <p class="muted">${safe(subLine)}</p>
+          ${prefLine ? `<p class="ch-pref-line">${safe(prefLine)}</p>` : ''}
         </div>
-        <div class="ch-head-actions">
+        ${isDm ? '' : `<div class="ch-head-actions">
           <button type="button" class="btn small outline" onclick="openChannelMeetings()">${safe(t('ch_prepare_meeting'))}</button>
           <button type="button" class="btn small" onclick="startWorkspaceCall()">${safe(t('ch_start_meeting'))}</button>
-        </div>
+        </div>`}
       </header>
-      <p class="sw-demo-note">${safe(t('ch_demo_banner'))}</p>
+      ${isDm ? '' : `<p class="sw-demo-note">${safe(t('ch_demo_banner'))}</p>`}
       <div class="ch-thread" id="chThread">${msgs.map(msg => {
         const who = memberById(run, msg.memberId) || (msg.side && { name: msg.side === 'us' ? c.companyName || t('mi_your_company') : partnerName(partner) });
         const mine = msg.side ? msg.side === (actor && actor.companySide === 'partner' ? 'partner' : 'us') : actor && msg.memberId === actor.id;
@@ -155,40 +184,54 @@
     </section>`;
   }
 
+  function adaptPreviewHtml() {
+    if (!adaptPreview) return '';
+    const reasons = (adaptPreview.reasonKeys || []).map(k => safe(t(k))).filter(Boolean).join(' ');
+    return `<div class="ch-adapt" role="region" aria-label="${safe(t('ch_adapt'))}">
+      <div class="ch-adapt-block is-original">
+        <span class="ch-adapt-label">${safe(t('ch_adapt_original'))}</span>
+        <p class="ch-adapt-text">${safe(adaptPreview.original || '')}</p>
+      </div>
+      <div class="ch-adapt-block is-suggested">
+        <span class="ch-adapt-label">${safe(t(adaptPreview.recommendationOnly ? 'ch_adapt_unchanged' : 'ch_adapt_suggested'))}</span>
+        <p class="ch-adapt-text">${safe(adaptPreview.text || '')}</p>
+      </div>
+      ${reasons ? `<p class="ch-adapt-reason"><strong>${safe(t('ch_adapt_reason'))}</strong> ${reasons}</p>` : ''}
+      <div class="ch-adapt-actions">
+        <button type="button" class="btn small outline" onclick="rejectChannelAdapt()">${safe(t('ch_adapt_reject'))}</button>
+        ${adaptPreview.recommendationOnly
+          ? ''
+          : `<button type="button" class="btn small" onclick="acceptChannelAdapt()">${safe(t('ch_adapt_accept'))}</button>`}
+      </div>
+    </div>`;
+  }
+
   function composeHtml(c, partnerId, partner) {
-    const run = TB.partnerRunFor(c, partnerId);
-    const actor = TB.actingMember(c, partnerId);
-    const other = TB.cultureComparePartner(c, partnerId, actor);
+    const isDm = activeChannel.startsWith('dm-');
     const reply = replyToId ? TB.findChannelMessage(c, partnerId, replyToId) : null;
     const docs = [];
-    try {
-      const view = TB.sharedRunView(c, partnerId, new Date().toISOString().slice(0, 10));
-      (view.files || []).slice(0, 6).forEach(f => { if (f && f.type) docs.push(f.type); });
-    } catch (e) { /* ignore */ }
-    TB.runDocumentCatalog(c).slice(0, 4).forEach(d => docs.push(d.id));
+    if (!isDm) {
+      try {
+        const view = TB.sharedRunView(c, partnerId, new Date().toISOString().slice(0, 10));
+        (view.files || []).slice(0, 6).forEach(f => { if (f && f.type) docs.push(f.type); });
+      } catch (e) { /* ignore */ }
+      TB.runDocumentCatalog(c).slice(0, 4).forEach(d => docs.push(d.id));
+    }
     return `<footer class="ch-compose">
       ${reply ? `<p class="ch-reply-bar">${safe(t('ch_replying'))}: ${safe(String(reply.text).slice(0, 80))}
         <button type="button" class="btn small outline" onclick="clearChannelReply()">${safe(t('ch_cancel'))}</button></p>` : ''}
-      ${adaptPreview ? `<div class="ch-adapt">
-        <p class="sw-demo-note">${safe(t('ch_adapt_demo'))}</p>
-        ${adaptPreview.reasonKeys.map(k => `<p class="ci-hint">${safe(t(k))}</p>`).join('')}
-        <textarea id="chAdaptText" class="field" rows="3">${safe(adaptPreview.text)}</textarea>
-        <div class="ci-actions">
-          <button type="button" class="btn small" onclick="acceptChannelAdapt()">${safe(t('ch_adapt_accept'))}</button>
-          <button type="button" class="btn small outline" onclick="rejectChannelAdapt()">${safe(t('ch_adapt_reject'))}</button>
-        </div>
-      </div>` : ''}
-      ${guided() ? `<p class="ci-hint">${safe(t('ch_compose_guided', { name: other ? other.name : t('sw_someone') }))}</p>` : ''}
+      ${adaptPreviewHtml()}
       <label class="prun-q-field"><span class="sr-only">${safe(t('ch_compose'))}</span>
-        <textarea id="chInput" class="field" rows="2" maxlength="1000" placeholder="${safe(t('ch_compose_ph'))}"></textarea></label>
+        <textarea id="chInput" class="field" rows="3" maxlength="1000" placeholder="${safe(t('ch_compose_ph'))}"
+          oninput="saveChannelDraft(this.value)">${safe(composeDraft)}</textarea></label>
       <div class="ch-compose-bar">
-        <label class="ch-doc-pick"><span>${safe(t('ch_attach'))}</span>
+        ${isDm ? '' : `<label class="ch-doc-pick"><span>${safe(t('ch_attach'))}</span>
           <select id="chDocRef" class="field">
             <option value="">${safe(t('ch_attach_none'))}</option>
             ${[...new Set(docs)].slice(0, 10).map(d => `<option value="${safe(d)}">${safe(d)}</option>`).join('')}
             <option value="Brake-pad specifications.pdf">Brake-pad specifications.pdf</option>
             <option value="Product certificate.pdf">Product certificate.pdf</option>
-          </select></label>
+          </select></label>`}
         <button type="button" class="btn outline" onclick="adaptChannelDraft()">${safe(t('ch_adapt'))}</button>
         <button type="button" class="btn" onclick="sendChannelMessage()">${safe(t('ch_send'))}</button>
       </div>
@@ -258,9 +301,18 @@
     activeChannel = id;
     viewMode = 'channel';
     adaptPreview = null;
+    composeDraft = '';
     withChannels((c, partnerId) => {
       TB.markChannelRead(c, partnerId, id);
     });
+  };
+
+  window.saveChannelDraft = function (value) {
+    composeDraft = String(value || '').slice(0, 1000);
+    if (adaptPreview && adaptPreview.original && composeDraft.trim() !== String(adaptPreview.original).trim()) {
+      adaptPreview = null;
+      if (typeof window.renderPartnership === 'function') window.renderPartnership();
+    }
   };
 
   /** The sample call and its summary belong to the example; a real company plans under Meetings & Trips. */
@@ -292,38 +344,58 @@
   };
 
   window.adaptChannelDraft = function () {
-    withChannels((c, partnerId) => {
-      const input = document.getElementById('chInput');
-      const text = input ? input.value : '';
-      const actor = TB.actingMember(c, partnerId);
-      let recipient = null;
-      if (activeChannel.startsWith('dm-')) recipient = memberById(TB.partnerRunFor(c, partnerId), activeChannel.slice(3));
-      if (!recipient) recipient = TB.cultureComparePartner(c, partnerId, actor);
-      const profile = recipient ? TB.getMemberCulturalProfile(c, partnerId, recipient.id) : TB.emptyCulturalProfile();
-      adaptPreview = TB.adaptMessageForProfile(text || t('ch_adapt_sample'), profile);
-      return false; // re-render without double save
-    });
+    const input = document.getElementById('chInput');
+    if (input) composeDraft = String(input.value || '').slice(0, 1000);
+    const text = composeDraft.trim();
+    if (!text) {
+      adaptPreview = null;
+      if (typeof toast === 'function') toast(t('ch_adapt_empty'));
+      return;
+    }
+    const c = ac();
+    if (!c) return;
+    const pid = typeof window.getRunPartnerId === 'function' ? window.getRunPartnerId() : null;
+    const ids = TB.runPartnerIds(c);
+    if (!ids.length) return;
+    const partnerId = pid != null && ids.includes(Number(pid)) ? Number(pid) : ids[0];
+    const actor = TB.actingMember(c, partnerId);
+    let recipient = null;
+    if (activeChannel.startsWith('dm-')) recipient = memberById(TB.partnerRunFor(c, partnerId), activeChannel.slice(3));
+    if (!recipient) recipient = TB.cultureComparePartner(c, partnerId, actor);
+    const profile = recipient ? TB.getMemberCulturalProfile(c, partnerId, recipient.id) : TB.emptyCulturalProfile();
+    adaptPreview = TB.adaptMessageForProfile(text, profile);
     if (typeof window.renderPartnership === 'function') window.renderPartnership();
+    const box = document.getElementById('chInput');
+    if (box) box.focus();
   };
 
   window.acceptChannelAdapt = function () {
-    const el = document.getElementById('chAdaptText');
-    const input = document.getElementById('chInput');
-    if (el && input) input.value = el.value;
+    if (!adaptPreview || adaptPreview.recommendationOnly) return;
+    composeDraft = String(adaptPreview.text || '').slice(0, 1000);
     adaptPreview = null;
     if (typeof window.renderPartnership === 'function') window.renderPartnership();
+    const input = document.getElementById('chInput');
+    if (input) {
+      input.value = composeDraft;
+      input.focus();
+    }
   };
 
   window.rejectChannelAdapt = function () {
+    // Keep composeDraft as the original message the user typed.
+    if (adaptPreview && adaptPreview.original != null) composeDraft = String(adaptPreview.original).slice(0, 1000);
     adaptPreview = null;
     if (typeof window.renderPartnership === 'function') window.renderPartnership();
+    const input = document.getElementById('chInput');
+    if (input) input.focus();
   };
 
   window.sendChannelMessage = function () {
     withChannels((c, partnerId) => {
       const input = document.getElementById('chInput');
       const docEl = document.getElementById('chDocRef');
-      const text = input ? String(input.value || '').trim() : '';
+      if (input) composeDraft = String(input.value || '').slice(0, 1000);
+      const text = composeDraft.trim();
       if (!text) return false;
       const actor = TB.actingMember(c, partnerId);
       const lang = actor && TB.CHANNEL_LANGS.includes(actor.lang) ? actor.lang : uiLang();
@@ -351,6 +423,7 @@
       TB.markChannelRead(c, partnerId, activeChannel);
       replyToId = '';
       adaptPreview = null;
+      composeDraft = '';
       // Simulated partner reply, only in the example
       if (TB.isDemoRun(c, partnerId) && activeChannel === 'technical' && actor && actor.companySide === 'us') {
         TB.addChannelMessage(c, partnerId, {

@@ -777,8 +777,13 @@
       body = window.TBOrders.html(c, runPartnerId, looseShipmentsHtml(c, runPartnerId)) + glossaryHtml(c);
     }
     else if (runTab === 'documents') {
-      body = (window.TBOps && window.TBOps.documentsHtml ? window.TBOps.documentsHtml(c, runPartnerId, partner) : '')
-        + (window.TBDocuments ? window.TBDocuments.storageHtml(c, runPartnerId, guided()) : '') + glossaryHtml(c);
+      // Encrypted vault first: the privacy/security live demo. Simulated library is secondary and folded.
+      const vault = window.TBDocuments ? window.TBDocuments.storageHtml(c, runPartnerId, guided()) : '';
+      const vaultLog = window.TBDocuments ? window.TBDocuments.logHtml(c, runPartnerId, guided(), { compact: true }) : '';
+      const library = window.TBOps && window.TBOps.documentsHtml
+        ? `<details class="ops-lib-fold card"><summary><span class="ops-lib-fold-title">${safe(t('ops_lib_fold_title'))}</span><span class="muted">${safe(t('ops_lib_fold_sub'))}</span></summary>${window.TBOps.documentsHtml(c, runPartnerId, partner, { nested: true })}</details>`
+        : '';
+      body = vault + vaultLog + library + glossaryHtml(c);
     }
     else if (runTab === 'doclist') body = window.TBDocList.html(c, runPartnerId);
     else if (runTab === 'log') {

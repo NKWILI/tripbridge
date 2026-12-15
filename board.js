@@ -12,6 +12,8 @@
   let createDefaults = null;
   let filters = { q: '', memberId: '', company: '', priority: '', status: '' };
   let calMode = 'month';
+  /** Month shown in calendar mode: { y, m } with m 0–11. Null = current month. */
+  let calCursor = null;
   let dragTaskId = null;
 
   function ac() {
@@ -279,17 +281,97 @@
     return cells;
   }
 
+  function holidayKind(e) {
+    return e && (e.kind === 'holiday' || e.kind === 'religious' || e.kind === 'leave');
+  }
+
+  function allHolidayEvents() {
+    const data = window.TBCalendarData;
+    return ((data && data.EVENTS) || []).filter(holidayKind);
+  }
+
+  function holidaysOverlappingMonth(year, month) {
+    const ym = `${year}-${String(month + 1).padStart(2, '0')}`;
+    return allHolidayEvents().filter(e => e.start.slice(0, 7) <= ym && e.end.slice(0, 7) >= ym);
+  }
+
+  function holidaysOnIso(iso, events) {
+    return (events || []).filter(e => e.start <= iso && e.end >= iso);
+  }
+
+  function calFocus() {
+    const day = todayIso();
+    if (calCursor) return { y: calCursor.y, m: calCursor.m, day };
+    const d = new Date(day + 'T00:00:00');
+    return { y: d.getFullYear(), m: d.getMonth(), day };
+  }
+
+  function holidayCellClass(dayHolidays) {
+    if (!dayHolidays.length) return '';
+    const official = dayHolidays.filter(e => e.kind === 'holiday' || e.kind === 'leave');
+    const countries = [...new Set((official.length ? official : dayHolidays).map(e => e.country))];
+    const bits = [' has-holiday'];
+    if (!official.length) bits.push(' has-religious-only');
+    else if (countries.includes('DE') && countries.includes('ID')) bits.push(' has-holiday-both');
+    else if (countries.includes('DE')) bits.push(' has-holiday-DE');
+    else if (countries.includes('ID')) bits.push(' has-holiday-ID');
+    return bits.join('');
+  }
+
+  /** Compact in-cell mark: wash from CSS; official days get a short label, long religious spans only a tip. */
+  function holidayDayHeadHtml(iso, dayHolidays, opts) {
+    const showNum = !opts || opts.showNum !== false;
+    if (!dayHolidays.length) {
+      return showNum ? `<span class="sw-board-month-num">${Number(iso.slice(8))}</span>` : '';
+    }
+    const titles = dayHolidays.map(e => t('prun_cal_' + e.id)).join(' · ');
+    const official = dayHolidays.filter(e => e.kind === 'holiday' || e.kind === 'leave');
+    const labelEvents = official.length
+      ? official
+      : dayHolidays.filter(e => e.kind === 'religious' && e.start === iso);
+    const countries = [...new Set(dayHolidays.map(e => e.country))];
+    const primary = labelEvents[0];
+    const dots = countries.map(c =>
+      `<span class="sw-board-hol-dot is-${c}" title="${safe(t('prun_cal_country_' + c))}">${safe(c)}</span>`
+    ).join('');
+    const label = primary
+      ? `<span class="sw-board-hol-label" title="${safe(titles)}">${safe(t('prun_cal_' + primary.id))}${labelEvents.length > 1 ? ` +${labelEvents.length - 1}` : ''}</span>`
+      : '';
+    return `<div class="sw-board-hol-head" title="${safe(titles)}">
+      ${showNum ? `<span class="sw-board-month-num">${Number(iso.slice(8))}</span>` : ''}
+      <span class="sw-board-hol-dots" aria-hidden="true">${dots}</span>
+    </div>${label}`;
+  }
+
+  function holidayLegendHtml() {
+    return `<p class="sw-board-hol-legend" aria-hidden="true">
+      <span class="sw-board-hol-legend-item is-DE"><span class="sw-board-hol-dot is-DE">DE</span> ${safe(t('sw_board_cal_legend_de'))}</span>
+      <span class="sw-board-hol-legend-item is-ID"><span class="sw-board-hol-dot is-ID">ID</span> ${safe(t('sw_board_cal_legend_id'))}</span>
+    </p>`;
+  }
+
+  function monthNavHtml(year, month, monthLabel) {
+    return `<div class="sw-board-cal-nav">
+      <button type="button" class="btn small outline" onclick="setBoardCalMonth(-1)" aria-label="${safe(t('sw_board_cal_prev'))}">‹</button>
+      <h3 class="sw-board-cal-month">${safe(monthLabel)}</h3>
+      <button type="button" class="btn small outline" onclick="setBoardCalMonth(1)" aria-label="${safe(t('sw_board_cal_next'))}">›</button>
+    </div>`;
+  }
+
   function calendarViewHtml(c, partnerId, partner) {
-    const run = TB.partnerRunFor(c, partnerId);
     const actor = TB.actingMember(c, partnerId);
     const day = todayIso();
     const deadlines = TB.boardDeadlines(c, partnerId, actor, day);
-    const holidays = (TB.upcomingCalendar(day) || []).slice(0, 8);
-    const now = new Date(day + 'T00:00:00');
-    const year = now.getFullYear();
-    const month = now.getMonth();
+    const focus = calFocus();
+    const year = focus.y;
+    const month = focus.m;
     const loc = state.lang === 'de' ? 'de-DE' : state.lang === 'id' ? 'id-ID' : 'en-GB';
-    const monthLabel = now.toLocaleDateString(loc, { month: 'long', year: 'numeric' });
+    const monthDate = new Date(year, month, 1);
+    const monthLabel = monthDate.toLocaleDateString(loc, { month: 'long', year: 'numeric' });
+    const monthHolidays = holidaysOverlappingMonth(year, month);
+    const upcomingHolidays = allHolidayEvents()
+      .filter(e => e.end >= day)
+      .slice(0, 16);
 
     if (calMode === 'list') {
       return `<div class="sw-board-cal card">
@@ -304,28 +386,38 @@
             </button>
           </li>`;
         }).join('') || `<li class="muted">${safe(t('sw_board_cal_empty'))}</li>`}</ul>
-        ${holidayStrip(holidays)}
+        ${holidayStrip(upcomingHolidays)}
       </div>`;
     }
 
     if (calMode === 'week') {
-      const start = new Date(now);
-      start.setDate(now.getDate() - ((now.getDay() + 6) % 7));
+      const todayDate = new Date(day + 'T00:00:00');
+      const onCurrentMonth = !calCursor || (calCursor.y === todayDate.getFullYear() && calCursor.m === todayDate.getMonth());
+      const weekAnchor = onCurrentMonth
+        ? todayDate
+        : new Date(year, month, Math.min(15, new Date(year, month + 1, 0).getDate()));
+      const start = new Date(weekAnchor);
+      start.setDate(weekAnchor.getDate() - ((weekAnchor.getDay() + 6) % 7));
       const days = Array.from({ length: 7 }, (_, i) => {
         const d = new Date(start);
         d.setDate(start.getDate() + i);
-        return d.toISOString().slice(0, 10);
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
       });
+      const weekHolidays = allHolidayEvents().filter(e => e.end >= days[0] && e.start <= days[6]);
       return `<div class="sw-board-cal card">
         ${calModeTabs()}
+        ${monthNavHtml(year, month, monthLabel)}
+        ${holidayLegendHtml()}
         <div class="sw-board-week">${days.map(iso => {
           const items = deadlines.filter(d => d.deadline === iso);
-          return `<section class="sw-board-week-day${iso === day ? ' is-today' : ''}">
+          const dayHolidays = holidaysOnIso(iso, weekHolidays);
+          return `<section class="sw-board-week-day${iso === day ? ' is-today' : ''}${holidayCellClass(dayHolidays)}">
             <h3>${safe(fmtDay(iso))}</h3>
-            ${items.map(d => `<button type="button" class="sw-board-cal-chip${d.overdue ? ' is-overdue' : ''}" onclick="openBoardTask('${d.id}')">${safe(d.title)}</button>`).join('') || `<p class="muted">—</p>`}
+            ${holidayDayHeadHtml(iso, dayHolidays, { showNum: false })}
+            ${items.map(d => `<button type="button" class="sw-board-cal-chip${d.overdue ? ' is-overdue' : ''}" onclick="openBoardTask('${d.id}')">${safe(d.title)}</button>`).join('') || (dayHolidays.length ? '' : `<p class="muted">—</p>`)}
           </section>`;
         }).join('')}</div>
-        ${holidayStrip(holidays)}
+        ${holidayStrip(weekHolidays.length ? weekHolidays : upcomingHolidays)}
       </div>`;
     }
 
@@ -337,7 +429,8 @@
     });
     return `<div class="sw-board-cal card">
       ${calModeTabs()}
-      <h3 class="sw-board-cal-month">${safe(monthLabel)}</h3>
+      ${monthNavHtml(year, month, monthLabel)}
+      ${holidayLegendHtml()}
       <div class="sw-board-month" role="grid">
         ${['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'].map(k =>
           `<div class="sw-board-month-head">${safe(t('sw_board_dow_' + k))}</div>`
@@ -345,8 +438,9 @@
         ${cells.map(iso => {
           if (!iso) return `<div class="sw-board-month-cell is-pad"></div>`;
           const items = byDay[iso] || [];
-          return `<div class="sw-board-month-cell${iso === day ? ' is-today' : ''}">
-            <span class="sw-board-month-num">${Number(iso.slice(8))}</span>
+          const dayHolidays = holidaysOnIso(iso, monthHolidays);
+          return `<div class="sw-board-month-cell${iso === day ? ' is-today' : ''}${holidayCellClass(dayHolidays)}">
+            ${holidayDayHeadHtml(iso, dayHolidays)}
             ${items.slice(0, 3).map(d =>
               `<button type="button" class="sw-board-cal-chip${d.overdue ? ' is-overdue' : ''}" onclick="openBoardTask('${d.id}')">${safe(d.title)}</button>`
             ).join('')}
@@ -354,7 +448,7 @@
           </div>`;
         }).join('')}
       </div>
-      ${holidayStrip(holidays)}
+      ${holidayStrip(monthHolidays.length ? monthHolidays : upcomingHolidays)}
       <p class="sw-demo-note">${safe(t('sw_board_cal_tz'))}</p>
     </div>`;
   }
@@ -373,7 +467,7 @@
       <h4>${safe(t('sw_board_holidays'))}</h4>
       <ul>${events.map(e => {
         const range = e.start === e.end ? fmtDay(e.start) : `${fmtDay(e.start)} – ${fmtDay(e.end)}`;
-        return `<li><strong>${safe(t('prun_cal_' + e.id))}</strong> <span class="muted">${safe(range)} · ${safe(t('prun_cal_country_' + e.country))}</span></li>`;
+        return `<li><span class="sw-board-hol-dot is-${e.country}">${safe(e.country)}</span> <strong>${safe(t('prun_cal_' + e.id))}</strong> <span class="muted">${safe(range)}</span></li>`;
       }).join('')}</ul>
     </div>`;
   }
@@ -630,6 +724,15 @@
   window.setBoardCalMode = function (mode) {
     if (!['month', 'week', 'list'].includes(mode)) return;
     calMode = mode;
+    if (typeof window.renderPartnership === 'function') window.renderPartnership();
+  };
+
+  window.setBoardCalMonth = function (delta) {
+    const n = Number(delta);
+    if (!Number.isFinite(n) || !n) return;
+    const focus = calFocus();
+    const d = new Date(focus.y, focus.m + n, 1);
+    calCursor = { y: d.getFullYear(), m: d.getMonth() };
     if (typeof window.renderPartnership === 'function') window.renderPartnership();
   };
 

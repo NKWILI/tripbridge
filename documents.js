@@ -556,18 +556,49 @@
     }).join('');
   }
 
+  function demoPathHtml(c) {
+    const demo = TB.isDemoRun(c, ctx.partnerId);
+    return `<div class="dv-demo-path" id="dvDemoPath">
+      <p class="dv-demo-path-lead"><strong>${safe(t('dv_demo_kicker'))}</strong> ${safe(t('dv_demo_lead'))}</p>
+      <ol class="dv-demo-steps" aria-label="${safe(t('dv_demo_kicker'))}">
+        <li><span class="dv-demo-n">1</span>${safe(t('dv_demo_step_encrypt'))}</li>
+        <li><span class="dv-demo-n">2</span>${safe(t('dv_demo_step_share'))}</li>
+        <li><span class="dv-demo-n">3</span>${safe(t('dv_demo_step_withdraw'))}</li>
+        <li><span class="dv-demo-n">4</span>${safe(t('dv_demo_step_log'))}</li>
+      </ol>
+      ${demo ? `<button type="button" class="btn" id="dvDemoStart" onclick="startPrivacyDocDemo()">${safe(t('dv_demo_start'))}</button>` : ''}
+    </div>`;
+  }
+
   function storageHtml(c, partnerId, g) {
     const order = TB.RUN_FILE_GROUPS.flatMap(x => x.types);
     const files = TB.partnerRunFor(c, partnerId).files.slice().sort((a, b) => order.indexOf(a.type) - order.indexOf(b.type));
     const list = !files.length ? `<p class="prun-sh-empty">${safe(t('dv_empty'))}</p>` : g ? cardsHtml(files) : tableHtml(files);
-    return `<section class="card dv-vault" aria-labelledby="dvTitle">
-      <h2 id="dvTitle">${safe(t('dv_title'))}</h2>
-      ${g ? lockHtml() : `<p class="muted">${safe(t('dv_lead'))}</p>`}
+    return `<section class="card dv-vault is-primary" aria-labelledby="dvTitle">
+      <div class="dv-vault-head">
+        <div>
+          <p class="dv-kicker">${safe(t('dv_kicker'))}</p>
+          <h2 id="dvTitle">${safe(t('dv_title'))}</h2>
+          ${g ? lockHtml() : `<p class="muted">${safe(t('dv_lead'))}</p>`}
+        </div>
+        <p class="dv-aes-badge" title="${safe(t('dv_lead'))}"><span aria-hidden="true">AES-256-GCM</span></p>
+      </div>
+      ${demoPathHtml(c)}
       ${addHtml(c, g)}
       ${list}
       <p class="muted dv-foot">${safe(t('dv_foot'))}</p>
     </section>`;
   }
+
+  window.startPrivacyDocDemo = function () {
+    if (busy()) return;
+    addType = 'iatf';
+    const sel = byId('dvType');
+    if (sel) sel.value = 'iatf';
+    const add = byId('dvDemoPath') || byId('dvType');
+    if (add && add.scrollIntoView) add.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    addSampleDocument();
+  };
 
   /* ——— Partner preview: only what sharedRunView returns ——— */
 
@@ -605,15 +636,22 @@
       <time datetime="${safe(e.at)}">${safe(fmtMoment(e.at))}</time></div></li>`).join('')}</ol>`;
   }
 
-  function logHtml(c, partnerId, g) {
+  function logHtml(c, partnerId, g, opts) {
+    const compact = !!(opts && opts.compact);
     const all = TB.runFileLog(c, partnerId);
-    const only = g ? null : LOG_FILTERS[logFilter];
-    const log = only ? all.filter(e => only.includes(e.action)) : all;
-    const filter = g || !all.length ? '' : `<label class="prun-inline dv-log-filter" for="dvLogFilter"><span>${safe(t('dv_log_filter'))}</span>
+    const only = g || compact ? null : LOG_FILTERS[logFilter];
+    const filtered = only ? all.filter(e => only.includes(e.action)) : all;
+    const log = compact ? filtered.slice(0, 8) : filtered;
+    const filter = g || compact || !all.length ? '' : `<label class="prun-inline dv-log-filter" for="dvLogFilter"><span>${safe(t('dv_log_filter'))}</span>
       <select class="field" id="dvLogFilter" onchange="setDocLogFilter(this.value)">${Object.keys(LOG_FILTERS).map(k => `<option value="${k}" ${k === logFilter ? 'selected' : ''}>${safe(t('dv_log_f_' + k))}</option>`).join('')}</select></label>`;
-    const body = !log.length ? `<p class="prun-sh-empty">${safe(t('dv_log_empty'))}</p>` : g ? timelineHtml(c, log) : logTableHtml(c, log);
-    return `<section class="card dv-vault" aria-labelledby="dvLogTitle"><h2 id="dvLogTitle">${safe(t('dv_log_title'))}</h2>
-      <p class="muted">${safe(t(g ? 'dv_log_lead_guided' : 'dv_log_lead'))}</p>${filter}${body}</section>`;
+    const body = !log.length ? `<p class="prun-sh-empty">${safe(t('dv_log_empty'))}</p>` : g || compact ? timelineHtml(c, log) : logTableHtml(c, log);
+    const more = compact
+      ? `<p class="dv-log-more"><button type="button" class="btn small outline" onclick="openPartnerTab('team','log')">${safe(t('dv_log_open_full'))}</button></p>`
+      : '';
+    return `<section class="card dv-vault${compact ? ' is-compact-log' : ''}" aria-labelledby="dvLogTitle">
+      <h2 id="dvLogTitle">${safe(t(compact ? 'dv_log_title_compact' : 'dv_log_title'))}</h2>
+      <p class="muted">${safe(t(compact ? 'dv_log_lead_compact' : (g ? 'dv_log_lead_guided' : 'dv_log_lead')))}</p>
+      ${filter}${body}${more}</section>`;
   }
 
   window.setDocLogFilter = function (v) {

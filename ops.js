@@ -202,24 +202,35 @@
     return TB.LIBRARY_QUOTA_BYTES;
   }
 
-  function documentsPanel(c, partnerId, partner) {
+  function documentsPanel(c, partnerId, partner, opts) {
     TB.ensureDemoOps(c, partnerId);
+    const nested = !!(opts && opts.nested);
     const used = TB.libraryStorageUsed(c, partnerId);
     const quota = planStorageQuota();
     const displayUsed = TB.isDemoRun(c, partnerId) ? Math.max(used, Math.min(quota * 0.24, quota)) : used;
-    return `<div class="ops-docs">
-      <div class="ops-toolbar">
-        <div>
-          <h2>${safe(t('ops_lib_title'))}</h2>
-          <p class="muted">${safe(t(guided() ? 'ops_lib_lead_guided' : 'ops_lib_lead'))}</p>
+    const head = nested
+      ? `<div class="ops-toolbar ops-toolbar-nested">
           <p class="ops-quota">${safe(t('ops_storage', { used: fmtBytes(displayUsed), total: fmtBytes(quota || TB.LIBRARY_QUOTA_BYTES) }))}</p>
-        </div>
-        <div class="ops-toolbar-actions">
-          <input id="opsLibSearch" class="field" type="search" placeholder="${safe(t('ops_search'))}" value="${safe(libQuery)}" oninput="opsSetLibQuery(this.value)">
-          <button type="button" class="btn small outline" onclick="opsSetLibView('${libView === 'list' ? 'grid' : 'list'}')">${safe(t(libView === 'list' ? 'ops_view_grid' : 'ops_view_list'))}</button>
-          <button type="button" class="btn small" onclick="opsOpenUpload()">${safe(t('ops_upload'))}</button>
-        </div>
-      </div>
+          <div class="ops-toolbar-actions">
+            <input id="opsLibSearch" class="field" type="search" placeholder="${safe(t('ops_search'))}" value="${safe(libQuery)}" oninput="opsSetLibQuery(this.value)">
+            <button type="button" class="btn small outline" onclick="opsSetLibView('${libView === 'list' ? 'grid' : 'list'}')">${safe(t(libView === 'list' ? 'ops_view_grid' : 'ops_view_list'))}</button>
+            <button type="button" class="btn small" onclick="opsOpenUpload()">${safe(t('ops_upload'))}</button>
+          </div>
+        </div>`
+      : `<div class="ops-toolbar">
+          <div>
+            <h2>${safe(t('ops_lib_title'))}</h2>
+            <p class="muted">${safe(t(guided() ? 'ops_lib_lead_guided' : 'ops_lib_lead'))}</p>
+            <p class="ops-quota">${safe(t('ops_storage', { used: fmtBytes(displayUsed), total: fmtBytes(quota || TB.LIBRARY_QUOTA_BYTES) }))}</p>
+          </div>
+          <div class="ops-toolbar-actions">
+            <input id="opsLibSearch" class="field" type="search" placeholder="${safe(t('ops_search'))}" value="${safe(libQuery)}" oninput="opsSetLibQuery(this.value)">
+            <button type="button" class="btn small outline" onclick="opsSetLibView('${libView === 'list' ? 'grid' : 'list'}')">${safe(t(libView === 'list' ? 'ops_view_grid' : 'ops_view_list'))}</button>
+            <button type="button" class="btn small" onclick="opsOpenUpload()">${safe(t('ops_upload'))}</button>
+          </div>
+        </div>`;
+    return `<div class="ops-docs${nested ? ' is-nested' : ''}">
+      ${head}
       <p class="sw-demo-note">${safe(t('ops_lib_demo'))}</p>
       <div class="ops-lib-layout">
         ${librarySidebar()}

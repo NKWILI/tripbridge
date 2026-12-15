@@ -2020,6 +2020,12 @@ assert(/Vertrag unterzeichnet/.test(I18N.de.rx_later_hidden_one), 'DE later-stag
   const CAL = ctx.window.TBCalendarData;
   assert(CAL && CAL.EVENTS.every(e => e.status && e.source && e.source.name && e.start <= e.end), 'Group A: every calendar date has a status and a source');
   assert(CAL.EVENTS.find(e => e.id === 'gsp_end').start === TD.CEPA.gspTransition.indonesiaLeavesGsp, 'Group A: GSP end in the calendar matches trade-data.js');
+  const deHol = CAL.EVENTS.filter(e => e.country === 'DE' && e.kind === 'holiday');
+  const idHol = CAL.EVENTS.filter(e => e.country === 'ID' && e.kind === 'holiday');
+  assert(['new_year_de', 'easter_de', 'labour_de', 'ascension_de', 'whit_monday_de', 'unity_day', 'christmas_de'].every(id => deHol.some(e => e.id === id)), 'Group A: nationwide German holidays for 2027 are on the calendar');
+  assert(['new_year_id', 'isra_mikraj_jan', 'imlek', 'nyepi', 'idul_fitri', 'good_friday_id', 'easter_id', 'labour_id', 'ascension_id', 'iduladha', 'waisak', 'pancasila', 'islamic_new_year', 'maulid', 'independence_id', 'christmas_id', 'isra_mikraj_dec'].every(id => idHol.some(e => e.id === id)), 'Group A: Indonesian SKB 2027 national holidays are on the calendar');
+  assert(CAL.EVENTS.find(e => e.id === 'idul_fitri').start === '2027-03-09' && CAL.EVENTS.find(e => e.id === 'christmas_id').start === '2027-12-24', 'Group A: Idul Fitri and Christmas Indonesia include cuti bersama from SKB 2027');
+  assert(CAL.EVENTS.find(e => e.id === 'ascension_de').start === '2027-05-06' && CAL.EVENTS.find(e => e.id === 'whit_monday_de').start === '2027-05-17', 'Group A: German Ascension and Whit Monday 2027 match the nationwide list');
   const pads = TB.normalizeProductEntry({ id: 'brake_pads' });
   const de = TB.createCase({ companyName: 'GA DE', objective: 'find_distributor', originCountry: 'Germany', targetCountry: 'Indonesia', caseProducts: [pads], products: [pads] });
   TB.ensureCaseShape(de);
